@@ -1,4 +1,5 @@
 import {attachPdfService} from './pdf-service.js';
+import {attachViewCaptureService} from './view-capture.js';
 import {app,BrowserWindow,Menu,dialog,shell,session,safeStorage,nativeTheme} from 'electron';
 import {launchService} from './service-process.js';
 import path from 'node:path';
@@ -120,7 +121,7 @@ else{
   childExited=new Promise(resolve=>{resolveExit=resolve;});
   child=launchService(executable,service,env);
   supervisor.monitor();
-  attachPdfService(child);child.stdout.resume();child.stderr.resume();
+  attachPdfService(child);attachViewCaptureService(child,{origin:()=>origin});child.stdout.resume();child.stderr.resume();
   child.on('error',error=>{resolveExit();void reportFailure(error.code==='ENOENT'?{code:'INSTALL_FILE_MISSING'}:dt('serviceStartFailed'));});
   child.on('exit',()=>{const unexpected=supervisor.exited();resolveExit();for(const request of stateRequests.values())request.reject(Error('Service stopped'));stateRequests.clear();if(unexpected)void reportFailure(dt('serviceStopped'));});
   child.on('message',async message=>{

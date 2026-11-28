@@ -460,5 +460,10 @@
   "PDF_FONT_SUBSTITUTED": "This object contains text printed with a substitute font. Choose a font that covers those characters.",
   "PDF_UNMAPPED_GLYPH": "The printed font cannot represent some characters as searchable Unicode in this profile. For Arabic, select Scheherazade New for the affected text. You can also choose another font or standard PDF.",
   "WEBSITE_DESIGN_PACKAGE": "This file is not a usable website design package. Export the design again and choose the new file.",
-  "WEBSITE_DESIGN_VERSION": "This design package was made by a newer version of Observanda. Update Observanda to import it."
+  "WEBSITE_DESIGN_VERSION": "This design package was made by a newer version of Observanda. Update Observanda to import it.",
+  "VIEW_DESKTOP": "Pictures of pages are taken by the desktop application. Open Observanda from the desktop application to use them.",
+  "VIEW_BUSY": "Another picture is being taken. Try again when it is finished.",
+  "VIEW_TIMEOUT": "The page did not finish drawing in time, so no picture was taken. Try again.",
+  "VIEW_PAGE": "This PDF has no page with that number.",
+  "VIEW_FAILED": "The page could not be drawn, so no picture was taken. Try again."
 }

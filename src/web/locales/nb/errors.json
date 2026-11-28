@@ -460,5 +460,10 @@
   "PDF_FONT_SUBSTITUTED": "Dette objektet inneholder tekst som skrives ut med en erstatningsskrift. Velg en skrifttype som dekker disse tegnene.",
   "PDF_UNMAPPED_GLYPH": "Skrifttypen kan ikke gjengi enkelte tegn som søkbar Unicode i denne profilen. For arabisk kan du velge Scheherazade New for den aktuelle teksten. Du kan også velge en annen skrifttype eller standard PDF.",
   "WEBSITE_DESIGN_PACKAGE": "Denne filen er ikke en brukbar designpakke for nettsteder. Eksporter designet på nytt og velg den nye filen.",
-  "WEBSITE_DESIGN_VERSION": "Denne designpakken ble laget med en nyere versjon av Observanda. Oppdater Observanda for å importere den."
+  "WEBSITE_DESIGN_VERSION": "Denne designpakken ble laget med en nyere versjon av Observanda. Oppdater Observanda for å importere den.",
+  "VIEW_DESKTOP": "Bilder av sider lages av skrivebordsprogrammet. Åpne Observanda fra skrivebordsprogrammet for å bruke dem.",
+  "VIEW_BUSY": "Et annet bilde lages nå. Prøv igjen når det er ferdig.",
+  "VIEW_TIMEOUT": "Siden ble ikke ferdig tegnet i tide, så det ble ikke laget noe bilde. Prøv igjen.",
+  "VIEW_PAGE": "Denne PDF-en har ingen side med det nummeret.",
+  "VIEW_FAILED": "Siden kunne ikke tegnes, så det ble ikke laget noe bilde. Prøv igjen."
 }

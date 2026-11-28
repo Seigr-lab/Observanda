@@ -460,5 +460,10 @@
   "PDF_FONT_SUBSTITUTED": "Aquest objecte conté text que s'imprimeix amb una tipografia de substitució. Tria una tipografia que inclogui aquests caràcters.",
   "PDF_UNMAPPED_GLYPH": "La lletra impresa no pot representar alguns caràcters com a text Unicode cercable amb aquest perfil. Per a l’àrab, tria Scheherazade New per al text afectat. També pots triar una altra lletra o el PDF estàndard.",
   "WEBSITE_DESIGN_PACKAGE": "Aquest fitxer no és un paquet de disseny de lloc web utilitzable. Torna a exportar el disseny i tria el fitxer nou.",
-  "WEBSITE_DESIGN_VERSION": "Aquest paquet de disseny s’ha fet amb una versió més nova d’Observanda. Actualitza Observanda per importar-lo."
+  "WEBSITE_DESIGN_VERSION": "Aquest paquet de disseny s’ha fet amb una versió més nova d’Observanda. Actualitza Observanda per importar-lo.",
+  "VIEW_DESKTOP": "Les imatges de pàgines les fa l'aplicació d'escriptori. Obre Observanda des de l'aplicació d'escriptori per fer-les servir.",
+  "VIEW_BUSY": "S'està fent una altra imatge. Torna-ho a provar quan hagi acabat.",
+  "VIEW_TIMEOUT": "La pàgina no s'ha acabat de dibuixar a temps i no s'ha fet cap imatge. Torna-ho a provar.",
+  "VIEW_PAGE": "Aquest PDF no té cap pàgina amb aquest número.",
+  "VIEW_FAILED": "No s'ha pogut dibuixar la pàgina i no s'ha fet cap imatge. Torna-ho a provar."
 }

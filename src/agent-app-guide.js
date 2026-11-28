@@ -31,7 +31,7 @@ export const AGENT_APP_GUIDE=Object.freeze([
   notes:'path defaults to index.html. The reply\'s html and css are what website-save expects back.'}),
  step({id:'website-save',method:'POST',command:'website-files/save',summary:'Save a page\'s HTML and stylesheet.',
   body:{siteId:'{siteId}',expectedRevision:'{siteRevision}',path:'results.html',html:'{html}',css:'{css}',title:'Results'},
-  notes:'html and css are required: start from the html and css that website-open returned and change them. title is optional; historyKey and recovery are used by the editor\'s own undo and recovery.'}),
+  notes:'html and css are required: start from the html and css that website-open returned and change them. title is optional; historyKey and recovery are used by the editor\'s own undo and recovery. To see the page as it looks, call the view operation with target {"kind":"website-page","websiteId":"{siteId}","path":"results.html"}.'}),
  step({id:'website-feed-save',method:'POST',command:'website-files/feed/save',summary:'Place a list of lab book records on a page, kept up to date as records are shared.',
   body:{siteId:'{siteId}',expectedRevision:'{siteRevision}',path:'results.html',heading:'Experiments',criteria:{recordType:'experiment',sort:'title-asc'},template:'full',layout:'list',pageSize:12},
   notes:'criteria takes the same keys as a saved search (an empty object lists every shared record); template is full, card or custom (custom needs itemHTML; card may add cardFields); layout is list or grid; pageSize is 1 to 100. Add feedId to change an existing list. Only records available to websites appear. The reply is plain JSON, with feedId; with Accept: application/x-ndjson it streams progress lines and ends with the result line.'}),
@@ -47,5 +47,5 @@ export const AGENT_APP_GUIDE=Object.freeze([
  step({id:'website-destination',method:'POST',command:'website-files/destination',summary:'Read the website\'s remote publishing destination and the state of its last transfer.',body:{siteId:'{siteId}'},
   notes:'configured is false until the owner sets up a destination in the app.'}),
  step({id:'pdf-list',method:'POST',command:'pdf/list',summary:'List the workspace\'s PDF documents.',body:{workspaceId:'{rootWorkspaceId}',limit:20},
-  notes:'rootWorkspaceId is metadata.id from workspace-start. Pass the reply\'s next as after to read the following page. Needs a workspace key.'})
+  notes:'rootWorkspaceId is metadata.id from workspace-start. Pass the reply\'s next as after to read the following page. Needs a workspace key. To see a page of a document as it prints, call the view operation with target {"kind":"pdf","documentId":"{documentId}","revision":"{revision}","page":1}.'})
 ]);

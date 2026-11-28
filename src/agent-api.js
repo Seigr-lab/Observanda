@@ -30,6 +30,9 @@ const recordFields={
 };
 const book={projectId:id,labBookId:id};
 const OVERVIEW_LAB_BOOKS=50;
+// A picture's size, in pixels of the page as the app lays it out (the view operation).
+export const AGENT_VIEW_SIZE=Object.freeze({width:Object.freeze({minimum:320,maximum:3840,default:1440}),height:Object.freeze({minimum:240,maximum:4320,default:900}),fullHeight:16384});
+const viewSize=(name,what)=>({type:'integer',minimum:AGENT_VIEW_SIZE[name].minimum,maximum:AGENT_VIEW_SIZE[name].maximum,description:what+' Defaults to '+AGENT_VIEW_SIZE[name].default+'.'});
 const recordOutput={type:'object',properties:{
  id,revision:{type:'string',description:'Pass this as expectedRevision when you update the record.'},type:{type:'string'},title:{type:'string'},status:{type:'string'},tags:{type:'array',items:{type:'string'}},
  occurredOn:{type:['string','object']},text:{type:'string',description:'The record text as plain text.'},
@@ -83,7 +86,27 @@ export const AGENT_OPERATIONS=Object.freeze([
   output:{type:'object',properties:{id,proposalId:id,pin:{type:'string'},state:{type:'string'},files:{type:'array'},job:{type:['object','null']},completed:{type:'boolean'}}}},
  {name:'files/apply',method:'POST',access:'write',activity:'files/attach',summary:'Add prepared files to the record. Call it once files/status reports prepared.',
   input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','proposalId','pin'],properties:{...book,recordId:id,proposalId:id,pin:{type:'string',pattern:'^[a-f0-9]{64}$'}}},
-  output:{type:'object',properties:{id,title:{type:'string'},proposalId:id,state:{type:'string'}}}}
+  output:{type:'object',properties:{id,title:{type:'string'},proposalId:id,state:{type:'string'}}}},
+ {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, a website page or a PDF page, as a PNG picture.',
+  description:'The desktop app draws the page in a hidden window with the app\'s own rendering and answers with the picture (Content-Type image/png); refusals are JSON, as for every operation. '+
+   'A record page is the record\'s reading view in the app window; with a project or lab book key the picture shows only the page itself, without the app\'s navigation. '+
+   'A website page is drawn exactly as the website editor previews it: edition draft is the page as it is now in the editor, published is the page as the published files show it (only pages included in the published site). '+
+   'A PDF page is drawn from the PDF the app makes of that saved document revision, as the PDF editor previews its pages. Website and PDF pictures need a workspace key. '+
+   'One picture is taken at a time (VIEW_BUSY). Without the desktop app, for example when Observanda runs from the command line, the answer is VIEW_DESKTOP.',
+  input:{type:'object',additionalProperties:false,required:['target'],properties:{
+   target:{type:'object',additionalProperties:false,required:['kind'],description:'What to see. record: projectId, labBookId and recordId. website-page: websiteId, path and optionally edition. pdf: documentId, revision and optionally page.',properties:{
+    kind:{type:'string',enum:['record','website-page','pdf']},
+    projectId:{...id,description:'record: the record\'s project.'},labBookId:{...id,description:'record: the record\'s lab book.'},recordId:{...id,description:'record: the record.'},
+    websiteId:{...id,description:'website-page: the website, site.id from the website-files/list command.'},
+    path:{type:'string',minLength:6,maxLength:512,pattern:'\\.html$',description:'website-page: the page, for example index.html or results.html.'},
+    edition:{type:'string',enum:['draft','published'],description:'website-page: draft (the default) or published.'},
+    documentId:{...id,description:'pdf: the PDF document, from the pdf/list command.'},
+    revision:{type:'string',pattern:'^[a-f0-9]{64}$',description:'pdf: the saved revision of the document to draw, from pdf/list.'},
+    page:{type:'integer',minimum:1,maximum:100000,description:'pdf: the page number, from 1 (the default).'}}},
+   width:viewSize('width','The window width; for a PDF page, the width of the drawn page.'),
+   height:viewSize('height','The window height; not used for a PDF page.'),
+   fullPage:{type:'boolean',description:'Draw the whole length of a record or website page instead of one window height, up to '+AGENT_VIEW_SIZE.fullHeight+' pixels. Defaults to false.'}}},
+  output:{type:'string',format:'binary',description:'A PNG picture.'}}
 ]);
 const byName=new Map(AGENT_OPERATIONS.map(operation=>[operation.name,operation]));
 
@@ -162,12 +185,37 @@ async function overview(input,{key,run}){
  return {projects,nextCursor};
 }
 
+// A picture of one page. Each kind of target takes exactly its own fields; the page
+// must be one the key reaches, and the server checks that it exists before the
+// desktop app draws it.
+const VIEW_TARGETS={record:{required:['projectId','labBookId','recordId'],optional:[]},'website-page':{required:['websiteId','path'],optional:['edition']},pdf:{required:['documentId','revision'],optional:['page']}};
+async function viewPage(input,{key,run,view}){
+ const target=input.target,fields=VIEW_TARGETS[target.kind];
+ for(const name of Object.keys(target))if(name!=='kind'&&!fields.required.includes(name)&&!fields.optional.includes(name))throw new AppError('INVALID',[{field:'input.target.'+name}]);
+ for(const name of fields.required)if(!Object.hasOwn(target,name))throw new AppError('INVALID',[{field:'input.target.'+name}]);
+ const picture={width:input.width??AGENT_VIEW_SIZE.width.default,height:input.height??AGENT_VIEW_SIZE.height.default,fullPage:input.fullPage??false};
+ if(target.kind==='record'){
+  if(!inScope(key,{projectId:target.projectId,labBookId:target.labBookId}))forbidden();
+  const prefix='/api/projects/'+target.projectId+'/lab-books/'+target.labBookId,start=await run(prefix+'/workspace/read/start',{});
+  const selected=await run(prefix+'/workspace/read/selection',{workspaceId:start.metadata.id,ids:[target.recordId]});
+  if(!selected.book?.entries?.some(entry=>entry.id===target.recordId))throw new AppError('NOT_FOUND');
+  // The app's navigation lists the workspace's projects: only a workspace key sees it.
+  return view({...picture,kind:'record',projectId:target.projectId,labBookId:target.labBookId,recordId:target.recordId,clip:key.scope.kind==='workspace'?'window':'main'});
+ }
+ // Websites and the workspace's PDFs belong to the workspace, as their commands do.
+ if(key.scope.kind!=='workspace')forbidden();
+ if(target.kind==='website-page')return view({...picture,kind:'website-page',websiteId:target.websiteId,path:target.path,edition:target.edition??'draft'});
+ return view({...picture,kind:'pdf',documentId:target.documentId,revision:target.revision,page:target.page??1});
+}
+
 // run(route,data) executes one of the app's own commands through the owner's
 // session; the server enforces the key's read or write access on each command.
-export async function runAgentOperation(operation,input,{key,run,now=()=>new Date()}){
+// view(request) asks the desktop app for the picture (server.js); it answers with PNG bytes.
+export async function runAgentOperation(operation,input,{key,run,view,now=()=>new Date()}){
  if(operation.access==='write'&&key.access!=='write')forbidden();
  if(operation.input)check(operation.input,input??{});else if(input!==undefined&&input!==null)throw new AppError('INVALID');
  if(operation.name==='me')return {name:key.name,workspaceId:key.workspaceId,scope:key.scope,access:key.access,expiresAt:key.expiresAt,apiVersion:AGENT_API_VERSION};
+ if(operation.name==='view')return viewPage(input,{key,run,view});
  if(!inScope(key,{projectId:input.projectId??(operation.name==='projects/list'?key.scope.projectId??null:null),labBookId:input.labBookId??null})&&!['projects/list','workspace/overview'].includes(operation.name))forbidden();
  if(operation.name==='projects/list'){
   const page=decode(input.cursor)??{offset:0},size=input.limit??50;if(!Number.isSafeInteger(page.offset)||page.offset<0)throw new AppError('INVALID',[{field:'input.cursor'}]);
@@ -281,7 +329,7 @@ export function agentOpenApi(origin){
    description:(operation.description?operation.description+' ':'')+(operation.access==='write'?'Needs a key with read and write access.':'Any key may call this within its scope.'),
    security:[{agentKey:[]}],
    ...(operation.input?{requestBody:{required:true,content:{'application/json':{schema:operation.input}}}}:{}),
-   responses:{200:{description:'Done.',content:{'application/json':{schema:operation.output}}},422:error,401:error,403:error,404:error,409:error,423:error}
+   responses:{200:{description:'Done.',content:{[operation.media??'application/json']:{schema:operation.output}}},422:error,401:error,403:error,404:error,409:error,423:error}
   }};
  }
  const command={name:'command',in:'path',required:true,schema:{type:'string'},description:'The app command, without /api/: for example projects/<projectId>/lab-books/<labBookId>/research/records/values/save, website-files/save or pdf/list.'};
@@ -296,7 +344,7 @@ export function agentOpenApi(origin){
   ...(guide(method).length?{'x-observanda-guide':guide(method)}:{})});
  paths['/api/v1/agent/app/{command}']={get:appCommand('Get'),post:appCommand('Post')};
  return {openapi:'3.1.0',
-  info:{title:'Observanda agent API',version:AGENT_API_VERSION,description:'Use Observanda from programs on this computer. The workspace owner creates a key in Observanda (Preferences, Agents); send it as a bearer token. A key works only while its workspace, and the project or lab book it reaches, is unlocked in the app. Every change goes through the same checks as a change made in the app. x-observanda-guide lists the main app commands with example bodies.','x-observanda-guide':AGENT_APP_GUIDE},
+  info:{title:'Observanda agent API',version:AGENT_API_VERSION,description:'Use Observanda from programs on this computer. The workspace owner creates a key in Observanda (Preferences, Agents); send it as a bearer token. A key works only while its workspace, and the project or lab book it reaches, is unlocked in the app. Every change goes through the same checks as a change made in the app. x-observanda-guide lists the main app commands with example bodies. To see how a record, website page or PDF page looks, call the view operation: it answers with a PNG picture drawn by the app itself.','x-observanda-guide':AGENT_APP_GUIDE},
   servers:[{url:origin}],
   components:{securitySchemes:{agentKey:{type:'http',scheme:'bearer',description:'An Observanda agent key (obsk_...).'}}},
   paths};

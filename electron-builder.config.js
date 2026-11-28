@@ -4,7 +4,7 @@ import {installWindowsPayload,verifyWindowsPayload} from './scripts/windows-desk
 const reviewedWindowsPayloads=new Map();
 export default {
  appId:'org.observanda.desktop',productName:'Observanda',directories:{app:'desktop',output:'dist/installers'},
- fileOptions:{files:['pdf-renderer.js','pdf-service.js','bootstrap.js','runtime-inventory.js','main.js','policy.js','branding.js','close-guard.js','service-supervisor.js','service-process.js','icon.png','icon-black.png','icon-white.png','package.json'],
+ fileOptions:{files:['pdf-renderer.js','pdf-service.js','view-capture.js','bootstrap.js','runtime-inventory.js','main.js','policy.js','branding.js','close-guard.js','service-supervisor.js','service-process.js','icon.png','icon-black.png','icon-white.png','package.json'],
   extraResources:process.platform==='win32'?[]:[{from:'dist/desktop-resources',to:'.',filter:['**/*','!**/.package-lock.json']}]},asar:true,nativeModules:{npmRebuild:false},
  forceCodeSigning:true,
  electronFuses:{runAsNode:false,enableCookieEncryption:true,enableNodeOptionsEnvironmentVariable:false,enableNodeCliInspectArguments:false,onlyLoadAppFromAsar:true,enableEmbeddedAsarIntegrityValidation:true,loadBrowserProcessSpecificV8Snapshot:false,grantFileProtocolExtraPrivileges:false},

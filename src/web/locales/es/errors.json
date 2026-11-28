@@ -460,5 +460,10 @@
   "PDF_FONT_SUBSTITUTED": "Este objeto contiene texto que se imprime con una fuente de sustitución. Elige una fuente que incluya esos caracteres.",
   "PDF_UNMAPPED_GLYPH": "La tipografía impresa no puede representar algunos caracteres como texto Unicode que se pueda buscar en este perfil. Para el árabe, selecciona Scheherazade New en el texto afectado. También puedes elegir otra tipografía o el PDF estándar.",
   "WEBSITE_DESIGN_PACKAGE": "Este archivo no es un paquete de diseño de sitio web utilizable. Vuelve a exportar el diseño y elige el archivo nuevo.",
-  "WEBSITE_DESIGN_VERSION": "Este paquete de diseño se creó con una versión más reciente de Observanda. Actualiza Observanda para importarlo."
+  "WEBSITE_DESIGN_VERSION": "Este paquete de diseño se creó con una versión más reciente de Observanda. Actualiza Observanda para importarlo.",
+  "VIEW_DESKTOP": "Las imágenes de páginas las hace la aplicación de escritorio. Abre Observanda desde la aplicación de escritorio para usarlas.",
+  "VIEW_BUSY": "Se está haciendo otra imagen. Vuelve a intentarlo cuando haya terminado.",
+  "VIEW_TIMEOUT": "La página no terminó de dibujarse a tiempo y no se hizo ninguna imagen. Vuelve a intentarlo.",
+  "VIEW_PAGE": "Este PDF no tiene ninguna página con ese número.",
+  "VIEW_FAILED": "No se pudo dibujar la página y no se hizo ninguna imagen. Vuelve a intentarlo."
 }

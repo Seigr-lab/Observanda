@@ -1,5 +1,6 @@
 import './i18n/catalogues/pdfEditor.js';
 import {t} from './i18n/index.js';
+import {pdfPreviewDocumentOptions} from './pdf-preview-document.js';
 let library;
 const pdfLibrary=()=>library??=(async()=>{
  const url='/vendor/pdfjs/pdf.js',pdf=await import(url);
@@ -8,7 +9,7 @@ const pdfLibrary=()=>library??=(async()=>{
 export async function loadPdfPreview(blob,signal){
  const pdf=await pdfLibrary();signal.throwIfAborted();
  const data=new Uint8Array(await blob.arrayBuffer());signal.throwIfAborted();
- return pdf.getDocument({data,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,useWasm:false,useWorkerFetch:false,isOffscreenCanvasSupported:false,maxImageSize:64*1024*1024,stopAtErrors:true});
+ return pdf.getDocument({data,...pdfPreviewDocumentOptions});
 }
 const batch=6,maximumPages=100000;
 export function pdfPageNavigator({getHost,getFrame,esc}){

@@ -158,6 +158,8 @@ import {createNotebook,upgradeNotebook,MAX_BYTES} from './model.js';
 import {MAX_RECORD_COMMAND_BYTES} from './web/research-capacity.js';
 import {agentRoute,runAgentOperation,agentOpenApi,AGENT_API_VERSION} from './agent-api.js';
 import {AGENT_APP_PREFIX,agentAppCommand,agentAppInScope} from './agent-app-commands.js';
+import {viewCaptureRequest} from './view-capture-access.js';
+import {viewCaptureAvailable,captureView} from './view-capture-service.js';
 import {sandboxPreviewPath,serveSandboxPreview} from './website-sandbox-previews.js';
 import {AgentKeyStore} from './security/agent-keys.js';
 import {admitResearchBytes} from './research-capacity.js';
@@ -170,8 +172,12 @@ const assets=await createApplicationAssets();
 // A window's session ends this long after its last renewal. An open window renews
 // it (/api/session/renew), so it ends only once the window has gone.
 const SESSION_LIFETIME=8*60*60*1000;
+// A capture window's session (the agent view operation) lasts for one picture at most this long.
+const VIEW_SESSION_LIFETIME=110000;
 // The most of a refused request body that is read and discarded before the connection closes.
 const REFUSED_BODY_DRAIN=64*1024*1024,REFUSED_BODY_DRAIN_MS=15000;
+// How long a view request's connection may stay quiet while the desktop app draws the picture.
+const VIEW_SOCKET_TIMEOUT_MS=150000;
 const mime = name => name.endsWith('.bin') ? 'application/octet-stream' : name.endsWith('.csv') ? 'text/csv; charset=utf-8' : name.endsWith('.png') ? 'image/png' : name.endsWith('.mp4') ? 'video/mp4' : name.endsWith('.wav') ? 'audio/wav' : name.endsWith('.ttf') ? 'font/ttf' : name.endsWith('.otf') ? 'font/otf' : name.endsWith('.woff2') ? 'font/woff2' : name.endsWith('.woff') ? 'font/woff' : name.endsWith('.txt') ? 'text/plain; charset=utf-8' : name.endsWith('.css') ? 'text/css; charset=utf-8' : name.endsWith('.js') ? 'text/javascript; charset=utf-8' : name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
 
 async function body(req,limit=MAX_BYTES,capacityOwner=null) {
@@ -330,7 +336,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   const agentOwner=async()=>{
    let editor=null;
    for(const id of [...sessions.keys()].reverse()){
-    const client=liveSession(id);if(!client?.access||(await status(client)).locked)continue;
+    // A capture window's session only reads, for one picture: it is never the owner.
+    const client=liveSession(id);if(!client?.access||client.capture||(await status(client)).locked)continue;
     if(!client.filesOnly)return {id,client};editor??={id,client};
    }
    // The owner may be working in the website editor, whose session keeps the
@@ -364,7 +371,39 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
     };
    }
   };
-  const agentHttp=async(req,operation,json)=>{
+  // A picture of a page for an agent (the view operation), drawn by the desktop app in a hidden
+  // window. A record or website page is the app itself: the window opens it with a one-use launch,
+  // issued here and handed to the desktop process only, for a capture session that reads, only
+  // within the key's scope (view-capture-access.js), and is forgotten once the picture is taken.
+  // A PDF page is drawn from the PDF the app makes of that saved revision; it needs no session.
+  const agentView=async(request,{key,owner,selectedContext,check})=>{
+   if(!viewCaptureAvailable())throw new AppError('VIEW_DESKTOP');
+   const picture={version:1,width:request.width,height:request.height,fullPage:request.fullPage},workspace=selectedContext.workspace;
+   // The same admission as the website and PDF commands' own reads.
+   const reading=async work=>{
+    if(changing||loginBusy)throw new AppError('LOCKED');
+    const release=selectedContext.readers.enter();if(!release)throw new AppError('LOCKED');
+    try{await check();return await work();}finally{release();}
+   };
+   if(request.kind==='pdf'){
+    const publicationFiles=(selectedContext.publicationConversion??=new PublicationConversion(workspace)).files;
+    const exported=await reading(()=>executePdfRequest(workspace,pdfDocumentRequest('/api/pdf/export','POST'),{workspaceId:key.workspaceId,id:request.documentId,revision:request.revision},{check,binary:file=>file,publicationFiles,publicationConversion:selectedContext.publicationConversion}));
+    await check();return captureView({...picture,kind:'pdf',pdf:Buffer.from(exported.content).toString('base64'),page:request.page});
+   }
+   let page;
+   if(request.kind==='website-page'){
+    const store=new WebsiteFileStore(workspace),site=await reading(()=>store.scope(()=>store.current(request.websiteId)));
+    const selected=site.pages.find(item=>item.path===request.path&&!item.archived);
+    if(!selected||request.edition==='published'&&selected.draft)throw new AppError('NOT_FOUND');
+    page='/api/website-files/'+(request.edition==='published'?'edition':'preview')+'/'+request.websiteId+'/'+site.revision+'/'+request.path.split('/').map(encodeURIComponent).join('/');
+   }
+   const capture={key,owner:owner.id,contextId:selectedContext.id,expires:Date.now()+VIEW_SESSION_LIFETIME,session:null,closed:false},launch=launches.issue(capture);
+   try{
+    await check();
+    return await captureView({...picture,kind:request.kind,launch,...(page?{path:page}:{route:'#/owners/'+request.projectId+'/books/'+request.labBookId+'/records/'+request.recordId+'/read',clip:request.clip})});
+   }finally{capture.closed=true;launches.revoke(launch);if(capture.session)forgetSession(capture.session);}
+  };
+  const agentHttp=async(req,res,operation,json)=>{
    const {key,selectedContext,owner}=await agentAuthority(req),input=operation.method==='POST'?await body(req,operation.access==='write'?MAX_RECORD_COMMAND_BYTES:65536):undefined;
    const check=async()=>{if(shuttingDown)throw new AppError('SERVER_CLOSING');if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');if(!liveSession(owner.id)||(await status(owner.client)).locked)throw new AppError('ACCESS_LOCKED');};
    const run=async(route,data)=>{
@@ -372,7 +411,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
     if(selected.write&&key.access!=='write')throw new AppError('AGENT_KEY_SCOPE');
     await check();return projectApplication(selectedContext).run(owner.client,selected,data,{check});
    };
-   const output=await runAgentOperation(operation,input,{key,run});
+   const output=await runAgentOperation(operation,input,{key,run,view:request=>{
+    // A picture can take longer than the idle limit of other requests; the connection waits for it.
+    req.socket.setTimeout(VIEW_SOCKET_TIMEOUT_MS);return agentView(request,{key,owner,selectedContext,check});}});
+   if(operation.media==='image/png'){res.writeHead(200,{'Content-Type':'image/png','Content-Length':output.length});res.end(output);return;}
    // The owner sees every agent change under the key's name; the change is already saved.
    if(operation.access==='write'&&operation.activity!==null)await agentKeys.recordActivity({key,operation:operation.activity??operation.name,projectId:input.projectId,labBookId:input.labBookId??output.labBookId??null,recordId:output.id??null,title:output.title}).catch(()=>{});
    return json(output);
@@ -457,13 +499,24 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       if(shuttingDown)throw new AppError('SERVER_CLOSING');
       const agent=agentRoute(req.method,url.pathname);
       if(agent?.description)return json(agentOpenApi(origin));
-      if(agent)return await agentHttp(req,agent.operation,json);
+      if(agent)return await agentHttp(req,res,agent.operation,json);
       if(url.pathname.startsWith('/api/v1/agent/')||url.pathname==='/api/v1/openapi.json')throw new AppError('NOT_FOUND');
       if(url.pathname.startsWith(sandboxPreviewPath))return await serveSandboxPreview(req,res,{pathname:url.pathname,contextId:context.id});
       if (req.method === 'POST' && url.pathname === '/api/session') {
         const data = await body(req);
         const claim=launches.claim(data?.token,data?.binding);
         if(claim.replay){const session=await claim.replay;requireSession(session);return json(sessionResponse(res,session));}
+        if(claim.descriptor){
+         // A capture window (agent view): it reads with the owner's unlocked access, for one picture, within the key's scope.
+         try{
+          const capture=claim.descriptor,owner=liveSession(capture.owner);
+          if(capture.closed||capture.session||capture.expires<=Date.now()||context.id!==capture.contextId||!owner?.access||(await status(owner)).locked)throw new AppError('AUTH');
+          if(sessions.size>=128)forgetSession(sessions.keys().next().value);
+          const session=randomBytes(32).toString('hex');
+          sessions.set(session,{access:owner.access,expires:Math.min(owner.expires,capture.expires),filesOnly:false,capture:{key:capture.key}});capture.session=session;
+          claim.complete(session);return json(sessionResponse(res,session));
+         }catch(error){claim.fail(error);throw error;}
+        }
         try{
         if(changing||loginBusy){
           const prior=req.headers['x-observanda-session'],client=liveSession(prior);
@@ -493,6 +546,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         }catch(error){claim.fail(error);throw error;}
       }
       const session=downloadSession??req.headers['x-observanda-session'],client=requireSession(session);
+      // A capture window draws a page for an agent: it only reads, within the agent key's scope.
+      if(client.capture&&!viewCaptureRequest(client.capture.key,req.method,url.pathname))throw new AppError('AGENT_KEY_SCOPE');
       if(req.method==='POST'&&url.pathname==='/api/session/download'){
        if((await status(client)).locked)throw new AppError('ACCESS_LOCKED');
        const data=await body(req),target=new URL(data?.url,origin);
@@ -500,7 +555,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
        target.search=target.searchParams.toString();const token=downloads.issue(session,context.id,target.pathname+target.search);target.searchParams.set('__observanda_download',token);
        return json({url:target.pathname+target.search});
       }
-      if(req.method==='POST'&&url.pathname==='/api/session/renew'){await body(req);client.expires=Date.now()+SESSION_LIFETIME;return json({ok:true});}
+      if(req.method==='POST'&&url.pathname==='/api/session/renew'){await body(req);if(!client.capture)client.expires=Date.now()+SESSION_LIFETIME;return json({ok:true});}
       if(req.method==='GET'&&url.pathname==='/api/health'){
        const health=await serviceHealth({root:context.root,workspace:context.workspace,locked:context.manualLock||client.expires<=Date.now()||context.protectedOnce&&(!client.access||!context.vault.key),authorize:async()=>!(await status(client)).locked,closing:shuttingDown,provider:databaseProvider()});
        return json({...health,capacity:databaseCapacity(),requests:requestAdmission.stats(),nativeResources:nativeResources.stats()},health.ready?200:503);
@@ -1492,7 +1547,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       diagnosticError=error;
       req.activity?.finish(error);
       const safe = safeError(error);
-      const statuses = { WEBSITE_CHANGED:409, TASK_DEPENDENCY_OWNER_LIMIT:422, TASK_DEPENDENCY_DATABASE_LIMIT:422, TASK_PREREQUISITE_ACCESS:403, TASK_PREREQUISITE_CHANGED:409, TASK_PREREQUISITE_UNSUPPORTED:422, RECORD_COMMAND_LIMIT:413, DRAFT_SIZE_LIMIT:413, STARTER_CHANGED:409, STARTER_ARCHIVED:409, RECORD_SELECTION_LIMIT:413, RECORD_SIZE_LIMIT:413, WORKSPACE_METADATA_LIMIT:413, WORKSPACE_READ_LIMIT:413, SERVER_CLOSING:503, DATABASE_BUSY:503, DATABASE_UNAVAILABLE:503, RECORD_VIEW_CHANGED:409, RECORD_VIEW_NAME:409, RECORD_VIEW_FORMAT:500, MODULE_CHANGED:409, MODULE_REPLAY:409, BOOKING_CONFLICT:409, STOCK_UNAVAILABLE:409, RESOURCE_QUALITY_BLOCK:409, DRAFT_CHANGED:409, RECORD_CHANGED:409, DASHBOARD_CHANGED:409, FOLDER_PICKER_BUSY:409, PREFERENCES_CHANGED:409, ACCESS_LOCKED:401, ACCESS_DENIED:401, ACCESS_WAIT:429, WORKSPACE_CHANGED:409, AUTH: 401, AGENT_KEY_INVALID: 401, AGENT_KEY_SCOPE: 403, ORIGIN: 403, CONFLICT: 409, EXISTS: 409, STALE: 409, LOCKED: 423, MISSING: 404, NOT_FOUND: 404, LIMIT: 413, IO: 500 };
+      const statuses = { WEBSITE_CHANGED:409, TASK_DEPENDENCY_OWNER_LIMIT:422, TASK_DEPENDENCY_DATABASE_LIMIT:422, TASK_PREREQUISITE_ACCESS:403, TASK_PREREQUISITE_CHANGED:409, TASK_PREREQUISITE_UNSUPPORTED:422, RECORD_COMMAND_LIMIT:413, DRAFT_SIZE_LIMIT:413, STARTER_CHANGED:409, STARTER_ARCHIVED:409, RECORD_SELECTION_LIMIT:413, RECORD_SIZE_LIMIT:413, WORKSPACE_METADATA_LIMIT:413, WORKSPACE_READ_LIMIT:413, SERVER_CLOSING:503, DATABASE_BUSY:503, DATABASE_UNAVAILABLE:503, RECORD_VIEW_CHANGED:409, RECORD_VIEW_NAME:409, RECORD_VIEW_FORMAT:500, MODULE_CHANGED:409, MODULE_REPLAY:409, BOOKING_CONFLICT:409, STOCK_UNAVAILABLE:409, RESOURCE_QUALITY_BLOCK:409, DRAFT_CHANGED:409, RECORD_CHANGED:409, DASHBOARD_CHANGED:409, FOLDER_PICKER_BUSY:409, PREFERENCES_CHANGED:409, ACCESS_LOCKED:401, ACCESS_DENIED:401, ACCESS_WAIT:429, WORKSPACE_CHANGED:409, AUTH: 401, AGENT_KEY_INVALID: 401, AGENT_KEY_SCOPE: 403, VIEW_BUSY: 409, ORIGIN: 403, CONFLICT: 409, EXISTS: 409, STALE: 409, LOCKED: 423, MISSING: 404, NOT_FOUND: 404, LIMIT: 413, IO: 500 };
       if (!res.headersSent){
        // A request refused for its size is read to its end (discarded, within a byte and time
        // cap) so the client receives this answer instead of a broken connection. Any other
