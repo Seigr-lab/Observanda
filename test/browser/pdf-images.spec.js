@@ -5,7 +5,7 @@ import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -15,7 +15,7 @@ import {navigate} from './preferences-helper.js';
 
 test('PDF image authoring retains selected pixels, text, physical crop and placement through reopen and PDF download',async({page,browser})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-images-ui-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[],rendered=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-images-ui-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),errors=[],rendered=[];
  const removeRenderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();try{
    await view.route('**/*',route=>route.abort());await view.setContent(input.html);await view.evaluate(()=>document.fonts.ready);
@@ -28,7 +28,7 @@ test('PDF image authoring retains selected pixels, text, physical crop and place
   await page.goto(app.url);await navigate(page,'PDF editor');const ui=page.locator('[data-pdf-editor]');await ui.getByRole('button',{name:'New document',exact:true}).click();await expect(page).toHaveURL(/#\/modules\/pdf-editor\/[a-f0-9-]{36}$/);const id=new URL(page.url()).hash.split('/').at(-1);
   const content=ui.getByRole('textbox',{name:'Content',exact:true});await content.fill('Before the selected image.');await content.press('End');await content.press('Enter');await content.pressSequentially('After the selected image.');await expect(ui.locator('[data-pdf-status]')).toHaveText('Saved');
   const sectionId=(await documents.read('sections',{id})).items[0].id;
-  await ui.locator('[data-pdf-images] summary').click();await ui.locator('[data-pdf-image-file]').setInputFiles({name:'synthetic-specimen.png',mimeType:'image/png',buffer:await readFile(new URL('../../src/preview-assets/image.png',import.meta.url))});
+  {const options=ui.locator('[data-disclosure="pdf-section-options"]');if(!await options.evaluate(el=>el.open))await options.locator(':scope > summary').click();}await ui.locator('[data-pdf-images] summary').click();await ui.locator('[data-pdf-image-file]').setInputFiles({name:'synthetic-specimen.png',mimeType:'image/png',buffer:await readFile(new URL('../../src/preview-assets/image.png',import.meta.url))});
   await expect(ui.getByRole('button',{name:'Add image',exact:true})).toBeVisible();await ui.getByRole('button',{name:'Add image',exact:true}).click();await expect(page.locator('#notice')).toContainText('Describe the image before adding it.');expect((await documents.read('section',{id,sectionId})).section.images).toBeUndefined();
   await ui.locator('[data-pdf-image-new="alt"]').fill('Synthetic specimen with scale');await ui.locator('[data-pdf-image-new="caption"]').fill('Selected observation, retained pixels.');await ui.getByRole('button',{name:'Add image',exact:true}).click();
   const image=ui.locator('[data-pdf-image]');await expect(image).toHaveCount(1);
@@ -37,7 +37,7 @@ test('PDF image authoring retains selected pixels, text, physical crop and place
   const stored=(await documents.read('section',{id,sectionId})).section.images[0];expect(stored).toMatchObject({alt:'Synthetic specimen with scale',caption:'Selected observation, retained pixels.',widthMm:70,heightMm:45,fit:'cover',crop:{x:25,y:75},position:{block:1,align:'right'}});
   const asset=await documents.domains.run(['pdf'],get=>new PdfDocumentImages(get('pdf'),id).read(stored.asset));expect(asset.mime).toBe('image/png');expect(Object.keys(asset).sort()).toEqual(['asset','content','height','mime','size','width']);
   await page.reload();await expect(ui.locator('[data-pdf-image]')).toHaveCount(1);await expect(ui.locator('[data-pdf-image-field="alt"]')).toHaveValue(stored.alt);await expect(ui.locator('[data-pdf-image-field="widthMm"]')).toHaveValue('70');
-  await ui.getByRole('button',{name:'Preview image',exact:true}).click();await expect(ui.locator('[data-pdf-image] img')).toBeVisible();
+  {const options=ui.locator('[data-disclosure="pdf-section-options"]');if(!await options.evaluate(el=>el.open))await options.locator(':scope > summary').click();}await ui.getByRole('button',{name:'Preview image',exact:true}).click();await expect(ui.locator('[data-pdf-image] img')).toBeVisible();
   await ui.getByRole('button',{name:'Preview PDF',exact:true}).click();await expect(ui.getByTitle('PDF preview',{exact:true})).toBeVisible();await expect.poll(()=>rendered.at(-1)?.length??0).toBe(1);
   expect(rendered.at(-1)[0]).toMatchObject({alt:stored.alt,caption:stored.caption,fit:'cover',position:'25% 75%',previous:true,following:true});expect(rendered.at(-1)[0].width).toBeCloseTo(70*96/25.4,0);expect(rendered.at(-1)[0].height).toBeCloseTo(45*96/25.4,0);
   const downloadEvent=page.waitForEvent('download');await ui.getByRole('button',{name:'Download PDF',exact:true}).click();const download=await downloadEvent;await download.saveAs(test.info().outputPath('selected-image.pdf'));expect((await readFile(await download.path())).subarray(0,5).toString()).toBe('%PDF-');
