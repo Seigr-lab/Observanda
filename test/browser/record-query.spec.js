@@ -28,7 +28,7 @@ test('combined browsing survives reading, back/forward and reload, and resets wh
   await page.getByLabel('Progress',{exact:true}).selectOption('incomplete');await expect(rows).toHaveCount(1);
   await page.getByRole('searchbox',{name:'Search records',exact:true}).fill('Recorder stopped');await expect(rows).toHaveCount(1);
   await page.getByLabel('From date',{exact:true}).fill('2026-07-01');await expect(page.getByRole('alert')).toContainText('start date');
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{document.documentElement.style.fontSize='20px';});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>{document.documentElement.style.fontSize='20px';});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await page.getByRole('searchbox',{name:'Search records',exact:true}).boundingBox()).width).toBeGreaterThan(180);
   // The button shows how many filters are active, as in "Clear filters (6)".

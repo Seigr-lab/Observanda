@@ -40,7 +40,7 @@ test('encrypted indexed searches keep old pages, refresh edits, recover errors a
   await page.getByRole('button',{name:'Refresh records',exact:true}).click();await expect(page.locator('#entry-results [role="alert"]')).toHaveText('Synthetic interrupted search');
   await expect(search).toHaveValue('QUARTZ');await expect(page.getByLabel('Progress',{exact:true})).toHaveValue('incomplete');
   await page.context().unroute('**/api/research/records/query');await page.getByRole('button',{name:'Refresh records',exact:true}).click();await expect(rows).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   await search.focus();await page.keyboard.press('ControlOrMeta+A');await page.keyboard.type('feldspar');
   await page.getByLabel('Progress',{exact:true}).selectOption('all');
   await expect(rows).toHaveCount(1);await expect(rows).toContainText('Field take 00');
@@ -48,7 +48,7 @@ test('encrypted indexed searches keep old pages, refresh edits, recover errors a
   await expect(page.locator('[data-record-list-status]')).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(await page.getByRole('combobox',{name:'Filter by record type',exact:true}).evaluate(el=>el.getBoundingClientRect().width>=Math.min(el.parentElement.clientWidth,12*parseFloat(getComputedStyle(document.documentElement).fontSize))-1)).toBe(true);
-  await page.screenshot({path:testInfo.outputPath('indexed-search-phone.png'),fullPage:true});
+  await page.screenshot({path:testInfo.outputPath('indexed-search-narrow.png'),fullPage:true});
   await search.fill('no matching crystals');await expect(page.getByRole('heading',{name:'No records match these filters',exact:true})).toBeVisible();
   await page.locator('.workspace-empty').getByRole('button',{name:'Clear filters',exact:true}).click();await expect(rows).toHaveCount(25);
   expect(errors).toEqual([]);

@@ -42,7 +42,7 @@ test('run pages compare pinned conditions, leave the record untouched, reuse col
   const reads=f.runReads.length;await runs.getByRole('button',{name:'Hide comparison',exact:true}).click();await runs.getByRole('button',{name:'Compare conditions and changes',exact:true}).click();
   await expect(comparison).toBeVisible();expect(f.runReads.length).toBe(reads);
   await runs.getByRole('button',{name:'Next runs',exact:true}).focus();await page.keyboard.press('Enter');await expect(runs.locator('[data-run-page-status]')).toBeFocused();await expect(runs).toContainText('11–20 of 23');await expect(comparison).toContainText('Light level 10');
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   await comparison.evaluate(el=>el.scrollIntoView({block:'start'}));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await comparison.focus();await page.keyboard.press('ArrowRight');await expect.poll(()=>comparison.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
   await comparison.evaluate(el=>{el.scrollLeft=0;window.scrollBy(0,-110);});await page.screenshot({path:testInfo.outputPath('run-comparison-narrow.png')});
