@@ -4,10 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {workspaceModules} from '../../src/modules/index.js';
@@ -18,21 +15,19 @@ import {navigate,preferences} from './preferences-helper.js';
 
 test('retained BOM table mapping is reviewed before draft changes; originals, exact values and stock stay separate',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-import-browser-')),book=upgradeNotebook(sampleNotebook());
- book.entries[0].title='Synthetic board build';
- const f=await encryptedFixture(directory,book),store=workspaceModules(f.workspace),materials=new ResearchMaterials(f.workspace),itemId=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-import-browser-')),f=await labBookWorkspace(directory,{records:id=>sampleRecords(id).map((r,i)=>i?r:{...r,title:'Synthetic board build'})}),store=workspaceModules(f.book.storage),materials=new ResearchMaterials(f.book.storage),itemId=randomUUID();
  const bytes=Buffer.from('Ref,Description,Needed,Do not fit,Exclude from BOM,Footprint,MPN,Private file\nR1-R2,4k7,2,no,,0603,00123,private/source\nC1,100n,1,yes,,0805,,\nX1,Excluded,1,no,yes,,,\n');
- const session=await materials.startImport({recordId:book.entries[0].id,name:'synthetic-pcb.csv',size:bytes.length,provenance:'Synthetic test',derivesFrom:[]});
+ const session=await materials.startImport({recordId:f.records[0].id,name:'synthetic-pcb.csv',size:bytes.length,provenance:'Synthetic test',derivesFrom:[]});
  await materials.appendImport(session.id,0,[bytes]);const original=await materials.finishImport(session.id);
- await store.execute({workspaceId:book.id,commandId:randomUUID(),action:'resource.create',payload:{id:itemId,data:{projectId:null,placementId:null,name:'4k7',code:'RES',kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Drawer',unit:'items',capacity:1,status:'available',links:[]},openingStock:{quantity:'10',projectId:null}}});
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),main=page.locator('main'),dialog=page.locator('#dialog'),errors=[];
+ await store.execute({workspaceId:f.book.workspaceId,commandId:randomUUID(),action:'resource.create',payload:{id:itemId,data:{projectId:null,placementId:null,name:'4k7',code:'RES',kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Drawer',unit:'items',capacity:1,status:'available',links:[]},openingStock:{quantity:'10',projectId:null}}});
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),main=page.locator('main'),dialog=page.locator('#dialog'),errors=[];
  const requestErrors=[];page.on('response',r=>{if(r.status()>=400)requestErrors.push(new URL(r.url()).pathname+' '+r.status());});
- const stock=async()=>{const row=(await new InventoryReader(f.workspace).stock({workspaceId:book.id,ids:[itemId]})).items[0].locations.find(value=>value.projectId===null);return {physical:row.physical,reserved:row.reserved,available:row.available};};
+ const stock=async()=>{const row=(await new InventoryReader(f.book.storage).stock({workspaceId:f.book.workspaceId,ids:[itemId]})).items[0].locations.find(value=>value.projectId===null);return {physical:row.physical,reserved:row.reserved,available:row.available};};
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(app.url);await navigate(page,'Preferences');await preferences(page,'Modules');
   await main.getByRole('switch',{name:'Enable Inventory',exact:true}).check();
-  await page.goto(app.origin+'/#/records/'+book.entries[0].id);
+  await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+f.records[0].id);
   await expect(main.locator('[data-create-type="bom"]')).toBeAttached();const evidence=main.locator('[data-disclosure="record-evidence"]');if(await evidence.count()&&await evidence.getAttribute('open')===null)await evidence.locator(':scope > summary').click();
   await main.getByRole('button',{name:'New bill of materials',exact:true}).click();
   await main.getByLabel('BOM title',{exact:true}).fill('Board A');
@@ -68,21 +63,21 @@ test('retained BOM table mapping is reviewed before draft changes; originals, ex
   await dialog.getByLabel('Unit',{exact:true}).selectOption('');
   await dialog.getByRole('button',{name:'Review mapped components',exact:true}).click();
   await dialog.getByRole('checkbox',{name:'I reviewed the column mapping, quantities, DNP and exclusions.',exact:true}).check();
-  const checkpoint=page.waitForResponse(r=>r.url().endsWith('/api/modules/drafts/write')&&r.request().postDataJSON()?.drafts?.some(d=>d.data.source?.artifact.id===original.id)&&r.ok());
+  const checkpoint=page.waitForResponse(r=>r.url().endsWith('/modules/drafts/write')&&r.request().postDataJSON()?.drafts?.some(d=>d.data.source?.artifact.id===original.id)&&r.ok());
   await dialog.getByRole('button',{name:'Add reviewed components',exact:true}).click();await checkpoint;
   await expect(dialog).not.toBeVisible();await expect(main.locator('.bom-line')).toHaveCount(2);
   await expect(main.locator('.bom-line').first().getByRole('button',{name:'Choose inventory item',exact:true})).toHaveText('Choose inventory item');
   expect((await stock()).physical).toBe('10');
   expect(requestErrors).toEqual([]);
   // The new BOM has a recovery checkpoint, but no saved original yet.
-  const missing=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/modules/item'&&r.status()===404);
+  const missing=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/modules/item')&&r.status()===404);
   await page.reload();await missing;await main.getByRole('button',{name:'Restore draft',exact:true}).click();
   await expect(main.locator('.bom-line')).toHaveCount(2);
-  expect(requestErrors.splice(0)).toEqual(['/api/modules/item 404']);
+  expect(requestErrors.splice(0)).toEqual(['/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/modules/item 404']);
   await main.locator('.bom-line').first().getByRole('button',{name:'Choose inventory item',exact:true}).click();await page.locator('#dialog').getByRole('button',{name:'Select 4k7',exact:true}).click();
   await main.getByRole('button',{name:'Save BOM',exact:true}).click();
   await expect(main.locator('[data-module-status]')).toHaveText('Saved');
-  const reader=new ProjectModuleReader(f.workspace,book.id),bomId=(await reader.list({workspaceId:book.id,type:'bom',limit:25})).items[0].id,bom=(await reader.selected({workspaceId:book.id,id:bomId})).entity;
+  const reader=new ProjectModuleReader(f.book.storage,f.book.workspaceId),bomId=(await reader.list({workspaceId:f.book.workspaceId,type:'bom',limit:25})).items[0].id,bom=(await reader.selected({workspaceId:f.book.workspaceId,id:bomId})).entity;
   expect(bom.data.source.artifact).toEqual(original);expect(bom.data.lines[0].partNumber).toBe('00123');
   expect(bom.data.lines[1].dnp).toBe(true);
   await main.getByText('Original BOM source',{exact:true}).click();
@@ -95,7 +90,7 @@ test('retained BOM table mapping is reviewed before draft changes; originals, ex
   await main.getByLabel('Scrapped',{exact:true}).fill('1');
   await main.getByRole('button',{name:'Record use and release unused',exact:true}).click();
   await expect(main.getByRole('heading',{name:'Actual component use',exact:true})).toBeVisible();
-  await page.goto(app.origin+'/#/modules/resources/resource/'+itemId);
+  await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/modules/resources/resource/'+itemId);
   await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
   await expect(main.locator('.inventory-bom-use')).toContainText('1 items used; 1 items scrapped');
   expect((await stock())).toEqual({physical:'8',reserved:'0',available:'8'});
@@ -115,11 +110,11 @@ test('retained BOM table mapping is reviewed before draft changes; originals, ex
   await inspector.getByRole('button',{name:'Close card settings',exact:true}).click();
   await expect(card.locator('.figure-series-graphic[data-series-name="Used in BOMs"]')).toBeVisible();
   await card.locator('summary').filter({hasText:'Exact quantities'}).click();
-  await expect(card.getByRole('row').filter({hasText:path.basename(f.workspace.root)+' / Central stock'})).toHaveText(/8\s*1\s*1/);
+  await expect(card.getByRole('row').filter({hasText:f.book.title+' / Central stock'})).toHaveText(/8\s*1\s*1/);
   await expect.poll(async()=>((await readWorkspaceDashboard(f.workspace)).settings.views[0].panels.find(p=>(p.source?.provider??p.tool)==='resources')?.options?.comparisonMetrics)).toEqual(['available','used','scrapped']);
   await page.reload();
   await expect(card.locator('.figure-series-graphic[data-series-name="Scrapped in BOMs"]')).toBeVisible();
   expect(errors).toEqual([]);expect(requestErrors).toEqual([]);
 
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
