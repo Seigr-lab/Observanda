@@ -9,7 +9,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {initializeLocation} from '../src/locations.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {startServer} from '../src/server.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -41,7 +41,7 @@ async function fixture(t){
 }
 test('module reference APIs discover and resolve owner summaries, save links, isolate grants and preserve unavailable targets',{timeout:180000},async t=>{
  const f=await fixture(t),id=randomUUID(),ref={workspaceId:f.a.namespaceId,type:'calculation',id},foreignRecord={workspaceId:f.a.namespaceId,type:'record',id:randomUUID()},prefix=f.other+'/modules/references/',host=f.b.namespaceId;
- const record={...sampleNotebook().entries[0],id:foreignRecord.id,notebookId:f.a.labBookId,title:'Measured observation'};
+ const record={...sampleRecords()[0],id:foreignRecord.id,notebookId:f.a.labBookId,title:'Measured observation'};
  await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
  await result(await f.call(f.own+'/modules/command',calculation(f.a.namespaceId,id,'Target calculation')));
  await result(await f.call(f.other+'/modules/command',calculation(host,id,'Same identity, different owner')));
@@ -75,7 +75,7 @@ test('module reference APIs discover and resolve owner summaries, save links, is
  const operations=(await result(await f.call('/api/activity'))).operations;assert.equal(operations.some(row=>row.kind.includes('/modules/references/')),false);
 });
 test('the first structured calculation saved in a workspace may link a record in a project lab book in the same request',{timeout:120000},async t=>{
- const f=await fixture(t),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:f.a.labBookId,title:'Linked target'},ref={workspaceId:f.a.namespaceId,type:'record',id:record.id};
+ const f=await fixture(t),record={...sampleRecords()[0],id:randomUUID(),notebookId:f.a.labBookId,title:'Linked target'},ref={workspaceId:f.a.namespaceId,type:'record',id:record.id};
  await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
  // No calculator exists in the workspace yet: this save also upgrades its catalogue features,
  // while the link is admitted through the project registry on another connection.

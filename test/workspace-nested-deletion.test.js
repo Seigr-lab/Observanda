@@ -16,7 +16,7 @@ import {MediaStore} from '../src/media.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {createNotebook} from '../src/model.js';
 import {initializeLocation} from '../src/locations.js';
 import {Workspace} from '../src/storage.js';
@@ -38,7 +38,7 @@ test('workspace deletion stops nested project and book owners and leaves an owne
  }
  async function book(parent,title){
   const result=await new LabBookCreation(parent,device).create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId:parent.projectId,title}}),entry=result.book,vault=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:device});keys.push(vault);
-  const storage=new LabBookStorage(entry.root,entry.labBookId,vault),outline=await storage.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:entry.labBookId};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});books.set(entry.labBookId,storage);return storage;
+  const storage=new LabBookStorage(entry.root,entry.labBookId,vault),outline=await storage.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:entry.labBookId};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});books.set(entry.labBookId,storage);return storage;
  }
  const selected=await project('Selected Project'),nested=await project('Nested Project',selected),outside=await project('External Project',null,{external:true}),selectedBook=await book(selected,'Observations'),nestedBook=await book(nested,'Nested observations'),outsideBook=await book(outside,'Retained observations'),externalBefore=await outsideBook.read(),receipts=path.join(directory,'deletions');
  const deletions=new WorkspaceDeletions(receipts),review=await deletions.review(workspace,{protectedPaths:[outside.root]}),withProject=async(id,use)=>use(projects.get(id)),withBook=async(parent,id,use)=>{assert.equal(path.dirname(books.get(id).root),parent.root);return use(books.get(id));};

@@ -10,7 +10,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
 import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -30,7 +30,7 @@ test('a dedicated book copies and exports independently, preserving records, evi
  const ownerHome=await ownerWorkspace(directory);vaults.push(ownerHome.vault);
  const metadata=createNotebook('Field Project 1'),projectId=randomUUID();metadata.projects=[{id:projectId,title:metadata.title,parentId:null,description:'',share:false,logoId:null}];
  const project=await initializeProjectLocation(path.join(ownerHome.root,metadata.title),projectId,metadata,accessDocument,vault),created=await new LabBookCreation(project,device).create({id:randomUUID(),username:'',password:'Book transfer password',book:{id:randomUUID(),projectId,title:'Observations \u00c5 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Book transfer password',{deviceStore:device});vaults.push(key);
- const source=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await source.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:source.labBookId};
+ const source=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await source.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:source.labBookId};
  await new ResearchRecords(source,new MediaStore(source)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  const materials=new ResearchMaterials(source),bytes=Buffer.from('Original field observation'),upload=await materials.startImport({recordId:record.id,name:'original.txt',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);const ref=await materials.finishImport(upload.id),before=await source.read();
  const parent=path.join(directory,'Copies');await mkdir(parent);const destination=path.join(parent,created.book.directory),id=randomUUID();

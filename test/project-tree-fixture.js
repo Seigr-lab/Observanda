@@ -3,7 +3,7 @@ import {mkdtemp,rm,stat} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {Workspace} from '../src/storage.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeLocation} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
@@ -32,7 +32,7 @@ export async function projectTreeFixture(t){
   const key=await verifyAccess(await readAccess(entry.root),'','',{deviceStore});vaults.push(key);
   const storage=new ProjectStorage(entry.root,projectId,key);projects.push({...entry,key,binding:await catalogueBinding(entry.root),inode:(await stat(path.join(entry.root,'.observanda/research.observanda'))).ino});
   const {book}=await new LabBookCreation(storage,deviceStore).create({id:randomUUID(),username:'',password:'Protected observations 456!',book:{id:randomUUID(),projectId,title:'Observations for '+title}}),bookKey=await verifyAccess(await readAccess(book.root),'','Protected observations 456!',{deviceStore});vaults.push(bookKey);const bookStorage=new LabBookStorage(book.root,book.labBookId,bookKey);
-  await bookStorage.update(value=>{value.entries=[{...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'}];return value;});books.push({...book,projectId,key:bookKey,binding:await catalogueBinding(book.root),before:await bookStorage.read(),inode:(await stat(path.join(book.root,'.observanda/research.observanda'))).ino});
+  await bookStorage.update(value=>{value.entries=[{...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'}];return value;});books.push({...book,projectId,key:bookKey,binding:await catalogueBinding(book.root),before:await bookStorage.read(),inode:(await stat(path.join(book.root,'.observanda/research.observanda'))).ino});
  }
  return {runtime,stopProvider,restartProvider,directory,provider,deviceStore,workspace,registry,creation,projects,books,root};
 }

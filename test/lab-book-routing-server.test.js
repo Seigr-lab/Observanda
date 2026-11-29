@@ -8,7 +8,7 @@ import {ResearchMaterials} from '../src/research-materials.js';
 import {MediaImports} from '../src/media-imports.js';
 import {randomUUID} from 'node:crypto';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {Workspace} from '../src/storage.js';
 import {ProjectStorage} from '../src/project-storage.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -43,7 +43,7 @@ test('HTTP creation and authoring select dedicated nested book databases during 
  try{assert.equal((await result(await call(base+'/list',{}))).total,2);}finally{LabBookStorage.prototype.openCatalogue=openBookCatalogue;}
  async function owned(entry,Class,id){const key=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:device});vaults.push(key);return new Class(entry.root,id,key);}
  const selected=await owned(a,LabBookStorage,a.labBookId),parent=await owned(project,ProjectStorage,projectId);
- const record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:b.labBookId,title:'Saved in the second book'};
+ const record={...sampleRecords()[0],id:randomUUID(),notebookId:b.labBookId,title:'Saved in the second book'};
  let enter,release;const entered=new Promise(resolve=>enter=resolve),hold=new Promise(resolve=>release=resolve);
  const busy=parent.withLock(()=>selected.withLock(async()=>{enter();await hold;}));await entered;
  try{

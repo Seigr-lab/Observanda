@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -29,7 +29,7 @@ test('selected book copy and export retain progress and recovery through navigat
   const metadata=createNotebook('Field Project 1'),id=randomUUID();metadata.projects=[{id,title:metadata.title,parentId:null,description:'',share:false,logoId:null}];
   const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,metadata.title),id,metadata,access,vault);await new ProjectRegistry(f.workspace,model.id).attach(project,{expected:'new'});
   const created=await new LabBookCreation(project,f.deviceStore).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:id,title:'Observations 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const source=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await source.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:source.labBookId,title:'Retained observation'};await new ResearchRecords(source,new MediaStore(source)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+  const source=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await source.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:source.labBookId,title:'Retained observation'};await new ResearchRecords(source,new MediaStore(source)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
   const copies=path.join(directory,'Copies'),exports=path.join(directory,'Backups');await mkdir(copies);await mkdir(exports);
   LabBookCopies.prototype.run=function(storage,options){const kind=this.kind;return original.call(this,storage,{...options,checkpoint:async stage=>{if(kind==='copy'&&stage==='verified'){entered();await gate;}if(kind==='export'&&stage==='files'&&!interrupted){interrupted=true;throw Error('Interrupted disposable export');}}});};
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',error=>errors.push(error.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();

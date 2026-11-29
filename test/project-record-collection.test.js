@@ -12,6 +12,7 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
@@ -35,7 +36,7 @@ test('project collection reads nested owners, authenticates each book and keeps 
   const project=await create('Research Project'),child=await create('Nested Project',project.storage),sibling=await create('Other Project');
   const section={id:randomUUID(),profileId:null,key:'field-template',label:'Field template',description:'',fields:[],enabled:true};
   const created=await new LabBookCreation(project.storage,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(project.storage.projectId,entry)}).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:project.storage.projectId,title:'Observations Book',configuration:{profiles:[],sections:[section]}}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId,title:'Dedicated observation',sections:[{id:randomUUID(),title:'Measured conditions',body:'Retained conditions'}],template:templateFrom(section),updatedAt:'2026-10-15T12:00:00.000Z'};
+  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:'Dedicated observation',sections:[{id:randomUUID(),title:'Measured conditions',body:'Retained conditions'}],template:templateFrom(section),updatedAt:'2026-10-15T12:00:00.000Z'};
   await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
   application=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore});const client={},route='/api/projects/'+project.storage.projectId+'/record-collection/query',selected=projectRequest(route,'POST'),command={workspaceId:project.book.id,query:viewQuery({project:project.storage.projectId,recordBrowse:{sort:'title'}}),mode:'browse',cursor:null,limit:2},read=data=>application.run(client,selected,data??command);
   await assert.rejects(read(),error=>['ACCESS_LOCKED','DEVICE_UNKNOWN'].includes(error.code)&&error.projectId===project.storage.projectId&&error.labBookId===storage.labBookId);

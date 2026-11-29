@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -29,7 +29,7 @@ test('links open the owning book and its retained revisions after authentication
   const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,metadata.title),id,metadata,access,vault);await registry.attach(project,{expected:'new'});
   async function make(title,password,relations=[]){
    const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>addresses.register(id,entry)}).create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId:id,title}}),key=await verifyAccess(await readAccess(created.book.root),'',password,{deviceStore:f.deviceStore});keys.push(key);
-   const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId,title:title+' observation',body:title+' original',relations};
+   const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:title+' observation',body:title+' original',relations};
    await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:created.book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
    return {...created.book,storage,record:(await storage.read()).book.entries[0]};
   }

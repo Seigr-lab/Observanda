@@ -11,6 +11,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -29,7 +30,7 @@ test('dashboard reads, selects and opens dedicated project and book data without
   const project=await initializeProjectLocation(path.join(f.workspace.root,book.title),id,book,access,vault),registry=new ProjectRegistry(f.workspace,root.id);await registry.attach(project,{expected:'new'});
   const section={id:randomUUID(),profileId:null,key:'field-template',label:'Field template',description:'',fields:[],enabled:true};
   const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(id,entry)}).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:id,title:'Field Observations',configuration:{profiles:[],sections:[section]}}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId,title:'Independent book observation',updatedAt:'2026-10-16T12:00:00.000Z',template:templateFrom(section)};
+  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:'Independent book observation',updatedAt:'2026-10-16T12:00:00.000Z',template:templateFrom(section)};
   const media=new MediaStore(storage),asset=await media.import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="teal"/></svg>'),'image');record.attachments=[{...asset,caption:'Field image',alt:'A teal square',transcript:'',share:false}];
   const records=[record,...Array.from({length:7},(_,i)=>({...record,id:randomUUID(),attachments:[],title:'Independent observation '+i,updatedAt:new Date(Date.UTC(2026,9,16,12,i+1)).toISOString()}))];
   await new ResearchRecords(storage,media).save({workspaceId:metadata.id,changes:records.map(value=>({id:value.id,expectedRevision:null,record:value}))});

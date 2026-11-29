@@ -21,7 +21,7 @@ import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
 import {readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {workspaceFile} from '../src/storage.js';
 import {backupCatalogue} from '../src/postgres.js';
 import {verifyCatalogueArchive} from '../src/research-catalogue.js';
@@ -97,7 +97,7 @@ test('incoming research links from transferred former addresses require per-reco
   const result=await new RecordOwnerTransfer(source,open(to),{registry:f.registry,sourceOwner:owner(from),targetOwner:owner(to)}).start({id:randomUUID(),workspaceId:from.namespaceId,recordId:id,sourceNotebookId:from.labBookId,expectedStorageRevision:member.revision,targetWorkspaceId:to.namespaceId,targetNotebookId:to.labBookId});
   assert.equal(result.phase,'complete');
  };
- const recordId=origin.before.book.entries[0].id,sibling={...sampleNotebook().entries[0],id:randomUUID(),notebookId:elsewhere.labBookId,title:'Unrelated sibling'};
+ const recordId=origin.before.book.entries[0].id,sibling={...sampleRecords()[0],id:randomUUID(),notebookId:elsewhere.labBookId,title:'Unrelated sibling'};
  await open(elsewhere).update(value=>{value.entries=[sibling];return value;});
  await move(origin,through,recordId);await move(through,selected,recordId);await move(elsewhere,selected,sibling.id);
  const storage=open(selected),prior=origin.namespaceId,former=through.namespaceId,foreign=elsewhere.namespaceId,target={workspaceId:selected.namespaceId,type:'record',id:recordId};

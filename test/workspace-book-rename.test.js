@@ -5,7 +5,7 @@ import {mkdtemp,rm,stat,readdir} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {Workspace} from '../src/storage.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeLocation} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
@@ -29,7 +29,7 @@ async function fixture(t){
  const deviceStore=new TestDeviceStore({file:path.join(directory,'device.key')}),book=createNotebook('Research Workspace 1'),root=path.join(directory,book.title),access=await createWorkspaceAccess('','',deviceStore),vault=takeCreatedVault(access);vaults.push(vault);await initializeLocation(root,book,access,vault);
  const workspace=new Workspace(root,vault),registry=new ProjectRegistry(workspace,book.id),projectId=randomUUID(),{project:entry}=await new ProjectCreation(registry,deviceStore).create({id:randomUUID(),username:'',password:'',project:{id:projectId,title:'Field Project 1',description:'',parentId:null,share:false,logoId:null}});
  const projectKey=await verifyAccess(await readAccess(entry.root),'','',{deviceStore});vaults.push(projectKey);const project=new ProjectStorage(entry.root,projectId,projectKey),creation=new LabBookCreation(project,deviceStore),books=[];
- for(const title of ['Field observations 1','Measurements 2']){const password=title==='Measurements 2'?'Protected book password 345!':'',result=await creation.create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId,title}}),key=await verifyAccess(await readAccess(result.book.root),'',password,{deviceStore});vaults.push(key);const storage=new LabBookStorage(result.book.root,result.book.labBookId,key);await storage.update(book=>{book.entries=[{...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId,title:'Observation in '+title}];return book;});books.push({entry:result.book,key,password,before:await storage.read(),binding:await catalogueBinding(storage.root),inode:(await stat(path.join(storage.root,'.observanda/research.observanda'))).ino});}
+ for(const title of ['Field observations 1','Measurements 2']){const password=title==='Measurements 2'?'Protected book password 345!':'',result=await creation.create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId,title}}),key=await verifyAccess(await readAccess(result.book.root),'',password,{deviceStore});vaults.push(key);const storage=new LabBookStorage(result.book.root,result.book.labBookId,key);await storage.update(book=>{book.entries=[{...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:'Observation in '+title}];return book;});books.push({entry:result.book,key,password,before:await storage.read(),binding:await catalogueBinding(storage.root),inode:(await stat(path.join(storage.root,'.observanda/research.observanda'))).ino});}
  return {directory,provider,deviceStore,vault,workspace,project,projectKey,projectId,books};
 }
 async function assertBooks(f,root){

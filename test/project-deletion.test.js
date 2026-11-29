@@ -20,6 +20,7 @@ import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '..
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {workspaceDeletion} from '../src/workspace-delete-state.js';
 import {attachAsEarlierVersion} from './fixtures/earlier-nested-project.js';
 async function fixture(t){
@@ -30,7 +31,7 @@ async function fixture(t){
  async function project(name,parentId=null){const book=sampleNotebook(),id=book.projects[0].id,{access,vault}=await key();book.title=book.projects[0].title=name;const storage=await initializeProjectLocation(path.join(parentId?(await registry.locate(parentId)).root:registry.workspace.root,name),id,book,access,vault);await attachAsEarlierVersion(registry,storage,{parentId,expected:(await registry.read()).revision});await storage.writeFile(path.join(storage.root,'.observanda/original.bin'),'original '+name);return {storage,vault,id,book};}
  async function book(parent,title){
   const {book}=await new LabBookCreation(parent.storage,device).create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId:parent.id,title}}),vault=await verifyAccess(await readAccess(book.root),'','',{deviceStore:device});keys.push(vault);
-  const storage=new LabBookStorage(book.root,book.labBookId,vault),initial=await storage.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId};
+  const storage=new LabBookStorage(book.root,book.labBookId,vault),initial=await storage.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId};
   await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:initial.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});return storage;
  }
  return {root,registry,registryKey,project,book,owner,device};

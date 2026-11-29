@@ -11,7 +11,7 @@ import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {catalogueBinding,CATALOGUE_FILE} from '../src/postgres-activation.js';
 import {openCatalogue} from '../src/postgres.js';
 import {MediaImports} from '../src/media-imports.js';
@@ -44,7 +44,7 @@ async function fixture(t){
  async function create(name){
   const entry=(await new LabBookCreation(field,home.deviceStore,{publish:book=>addresses.register(field.projectId,book)}).create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId:field.projectId,title:name}})).book;
   const vault=await verifyAccess(await readAccess(entry.root),'',password,{deviceStore:home.deviceStore});vaults.push(vault);
-  const storage=new LabBookStorage(entry.root,entry.labBookId,vault),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:entry.labBookId};
+  const storage=new LabBookStorage(entry.root,entry.labBookId,vault),record={...sampleRecords()[0],id:randomUUID(),notebookId:entry.labBookId};
   await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:entry.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
   return {storage,id:entry.labBookId,vault,entry,projectId:field.projectId};
  }

@@ -10,7 +10,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
 import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -35,7 +35,7 @@ async function fixture(t){
 }
 
 test('renaming a book preserves physical data and remains independent of parent and sibling writers',{timeout:180000},async t=>{
- const f=await fixture(t),book=await f.create('Observation Book 1'),sibling=await f.create('Observation Book 2'),before=await book.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId};
+ const f=await fixture(t),book=await f.create('Observation Book 1'),sibling=await f.create('Observation Book 2'),before=await book.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId};
  await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:before.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  const materials=new ResearchMaterials(book),bytes=Buffer.from('Original observation bytes'),upload=await materials.startImport({recordId:record.id,name:'observation.txt',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);const ref=await materials.finishImport(upload.id),oldRoot=book.root,inode=await stat(oldRoot);
  await assert.rejects(f.renames.run(book,{id:randomUUID(),name:'Observation Book 2',expectedName:'Observation Book 1'}),{code:'EXISTS'});

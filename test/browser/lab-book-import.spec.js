@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -32,7 +32,7 @@ test('import a protected book from its project section and resume after navigati
   const sourceHome=await encryptedFixture(path.join(directory,'source workspace'),createNotebook('Source workspace'));keys.push(sourceHome.vault);
   const external=await makeProject(sourceHome.workspace.root,'External Project'),destination=await makeProject(f.workspace.root,'Target Project');await registry.attach(destination,{expected:(await registry.read()).revision});
   const created=await new LabBookCreation(external,f.deviceStore).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:external.projectId,title:'Observations 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const book=new LabBookStorage(created.book.root,created.book.labBookId,key),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId,title:'Imported observation'};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:created.book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
+  const book=new LabBookStorage(created.book.root,created.book.labBookId,key),record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId,title:'Imported observation'};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:created.book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
   const backups=path.join(directory,'Backups');await mkdir(backups);const backup=path.join(backups,created.book.directory);await copyLabBookLocation(book,backup,{id:randomUUID(),portable:true});
   LabBookImports.prototype.run=function(command,options){return original.call(this,command,{...options,checkpoint:async stage=>{if(mode==='hold'&&stage==='copied'){entered();await gate;mode='interrupt';}if(mode==='interrupt'&&stage==='restored'){mode='resume';throw Error('Interrupted disposable import');}}});};
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',error=>errors.push(error.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();

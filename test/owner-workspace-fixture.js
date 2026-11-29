@@ -3,7 +3,6 @@
 // open workspace first and place every owner below its root.
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../src/sample.js';
 import {createNotebook} from '../src/model.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
@@ -14,7 +13,7 @@ import {catalogueBinding,CATALOGUE_ARCHIVE} from '../src/postgres-activation.js'
 import {assertRegular} from '../src/storage.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 
-export async function ownerWorkspace(directory,{name='owner workspace',book=sampleNotebook()}={}){
+export async function ownerWorkspace(directory,{name='owner workspace',book=createNotebook('Owner workspace')}={}){
  const fixture=await encryptedFixture(path.join(directory,name),book);
  return {root:fixture.workspace.root,workspace:fixture.workspace,vault:fixture.vault,deviceStore:fixture.deviceStore};
 }

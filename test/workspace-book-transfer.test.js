@@ -13,7 +13,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
 import {ProjectRegistry} from '../src/project-registry.js';
 import {ProjectApplication,projectRequest} from '../src/project-application.js';
@@ -31,7 +31,7 @@ test('workspace copy hands protected project and book access to the requesting c
  const access=await createWorkspaceAccess('','Project password',f.deviceStore),vault=takeCreatedVault(access);vaults.push(vault);
  const project=await initializeProjectLocation(path.join(f.workspace.root,metadata.title),projectId,metadata,access,vault),registry=new ProjectRegistry(f.workspace,(await f.workspace.outline()).metadata.id);await registry.attach(project,{expected:'new'});
  const created=await new LabBookCreation(project,f.deviceStore).create({id:randomUUID(),username:'',password:'Book password',book:{id:randomUUID(),projectId,title:'Field book 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Book password',{deviceStore:f.deviceStore});vaults.push(key);
- const book=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await book.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+ const book=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await book.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  const app=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore}),client={},other={},destination=path.join(directory,'Copy');applications.push(app);await app.unlock(client,projectId,{password:'Project password'});
  const request=operation=>projectRequest('/api/projects/'+projectId+'/lab-books/'+book.labBookId+'/'+operation),target={workspaceId:outline.metadata.id,recordId:record.id,sectionId:null};
  await assert.rejects(withWorkspaceCopySession(app,client,session=>session.plan(destination,{inspect:false})),error=>['ACCESS_LOCKED','DEVICE_UNKNOWN'].includes(error.code)&&error.labBookId===book.labBookId);

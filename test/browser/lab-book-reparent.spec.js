@@ -9,7 +9,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -31,7 +31,7 @@ for(const crossFilesystem of [false,true])test('move a protected book between pr
   const registry=new ProjectRegistry(f.workspace,model.id);
   async function makeProject(title){const metadata=createNotebook(title),id=randomUUID();metadata.projects=[{id,title,parentId:null,description:'',share:false,logoId:null}];const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const storage=await initializeProjectLocation(path.join(f.workspace.root,title),id,metadata,access,vault);await registry.attach(storage,{expected:(await registry.read()).revision});return storage;}
   const source=await makeProject('Source Project'),destination=await makeProject('Target Project'),created=await new LabBookCreation(source,f.deviceStore).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:source.projectId,title:'Observations 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const book=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await book.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+  const book=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await book.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
   if(crossFilesystem){fs.rename=async(from,to)=>{if(path.basename(from)===created.book.directory&&path.basename(to)===created.book.directory&&[source.root,destination.root].includes(path.dirname(from))&&[source.root,destination.root].includes(path.dirname(to)))throw Object.assign(Error('Another filesystem'),{code:'EXDEV'});return rename(from,to);};syncBuiltinESMExports();}
   LabBookReparents.prototype.run=function(...args){return original.call(this,...args.slice(0,3),{...args[3],checkpoint:async stage=>{if(mode==='hold'&&stage===(crossFilesystem?'copy:files':'prepared')){entered();await gate;}if(mode==='interrupt'&&stage===(crossFilesystem?'source-retired':'renamed')){mode='resume';throw Error('Interrupted disposable move');}}});};
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',error=>errors.push(error.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();

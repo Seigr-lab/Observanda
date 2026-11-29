@@ -9,7 +9,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {initializeLocation} from '../src/locations.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {startServer} from '../src/server.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -46,7 +46,7 @@ test('book namespace links resolve current and retained content with independent
  const own=base+'/lab-books/'+book.labBookId,other=base+'/lab-books/'+sibling.labBookId;
  async function owned(entry,Class,id){const key=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:device});vaults.push(key);return new Class(entry.root,id,key);}
  const selected=await owned(book,LabBookStorage,book.labBookId),unrelated=await owned(sibling,LabBookStorage,sibling.labBookId),parent=await owned(project,ProjectStorage,projectId);
- const record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'};
+ const record={...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId,title:'Retained observation'};
  await result(await call(own+'/research/records/save',{workspaceId:book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
  const saved=(await selected.read()).book.entries[0],reference={workspaceId:book.namespaceId,kind:'record',id:saved.id},retained={...reference,revision:recordRevision(saved)};
  const before=await result(await call(own+'/research/records/writing/read',{workspaceId:book.namespaceId,recordId:saved.id,sectionId:null}));

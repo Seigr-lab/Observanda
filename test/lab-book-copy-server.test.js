@@ -16,7 +16,7 @@ import {TestDeviceStore} from './device-fixture.js';
 async function result(response,status=200){assert.equal(response.status,status,await response.clone().text());return response.json();}
 
 import {LabBookCopies} from '../src/lab-book-copy.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 
 test('book transfer API preserves authorization, owner boundaries and independent writers',{timeout:180000},async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-copy-api-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider);let app,vault,release,pending;
@@ -38,7 +38,7 @@ test('book transfer API preserves authorization, owner boundaries and independen
  LabBookCopies.prototype.run=function(storage,options){return original.call(this,storage,{...options,checkpoint:async stage=>{if(stage==='files'){entered();await held;}}});};
  const id=randomUUID();pending=first(own+'/storage/copy',{id,parent:copies});await ready;
  assert.equal((await result(await first(own+'/storage/details'))).copy.running,true);
- const outline=await result(await first(other+'/workspace/read/start')),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:sibling.labBookId};
+ const outline=await result(await first(other+'/workspace/read/start')),record={...sampleRecords()[0],id:randomUUID(),notebookId:sibling.labBookId};
  await result(await first(other+'/research/records/save',{workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]}));
  await result(await first(base+'/workspace/read/start'));release();assert.equal((await result(await pending)).phase,'complete');pending=null;
  const final=await result(await first(own+'/storage/details'));assert.equal(final.copy.running,false);assert.equal(final.copy.destination,path.join(copies,book.directory));assert.equal((await result(await first(own+'/storage/copy/resume',{id}))).phase,'complete');

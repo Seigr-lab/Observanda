@@ -9,6 +9,7 @@ import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {sampleNotebook} from '../../src/sample.js';
+import {sampleRecords} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -35,7 +36,7 @@ for(const crossFilesystem of [false,true])test('move a project nested by an earl
   const book=sampleNotebook(),id=book.projects[0].id;book.title=book.projects[0].title='Experiment Project 1';const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const source=await initializeProjectLocation(path.join(target.root,book.title),id,book,access,vault);await attachAsEarlierVersion(registry,source,{parentId:target.projectId,expected:(await registry.read()).revision});
   const created=await new LabBookCreation(source,f.deviceStore).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:id,title:'Observations 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const nested=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await nested.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:nested.labBookId};await new ResearchRecords(nested,new MediaStore(nested)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+  const nested=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await nested.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:nested.labBookId};await new ResearchRecords(nested,new MediaStore(nested)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
   const destination=path.join(f.workspace.root,book.title);
   if(crossFilesystem){fs.rename=async(from,to)=>{if(from===source.root&&to===destination)throw Object.assign(Error('Another filesystem'),{code:'EXDEV'});return originalRename(from,to);};syncBuiltinESMExports();}
   NativeProjectRelocation.prototype.finish=function(value,key,options){return finish.call(this,value,key,{...options,checkpoint:async(stage,...args)=>{await options?.checkpoint?.(stage,...args);if(stage==='stopped'){entered();await gate;}if(stage==='registered'){enteredCleanup();await cleanupGate;}}});};

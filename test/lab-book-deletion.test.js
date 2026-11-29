@@ -10,7 +10,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
 import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -29,7 +29,7 @@ import {MediaStore} from '../src/media.js';
  const model=createNotebook('Field Project 1'),projectId=randomUUID();model.projects=[{id:projectId,title:model.title,parentId:null,description:'',share:false,logoId:null}];
  const project=await initializeProjectLocation(path.join(ownerHome.root,model.title),projectId,model,grant,vault),registry=new LabBookRegistry(project);
  async function create(title){const {book}=await new LabBookCreation(project,device).create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId,title}}),key=await verifyAccess(await readAccess(book.root),'','',{deviceStore:device});vaults.push(key);return new LabBookStorage(book.root,book.labBookId,key);}
- const selected=await create('Selected Book'),sibling=await create('Sibling Book'),initial=await selected.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:selected.labBookId};
+ const selected=await create('Selected Book'),sibling=await create('Sibling Book'),initial=await selected.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:selected.labBookId};
  await new ResearchRecords(selected,new MediaStore(selected)).save({workspaceId:initial.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  const deletions=new LabBookDeletions(project,selected.labBookId),command={id:randomUUID(),expectedName:'Selected Book'};
  await assert.rejects(deletions.run(sibling.vault,command),{code:'DATABASE_LOCATION'});

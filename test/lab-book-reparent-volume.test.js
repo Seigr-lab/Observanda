@@ -11,7 +11,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {Workspace} from '../src/storage.js';
 import {initializeLocation} from '../src/locations.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
@@ -38,7 +38,7 @@ async function fixture(t){
  const source=await project('Field Project 1'),target=await project('Field Project 2');
  async function book(parent,title){const entry=(await new LabBookCreation(parent,device).create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId:parent.projectId,title}})).book,vault=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:device});keys.push(vault);return new LabBookStorage(entry.root,entry.labBookId,vault);}
  const storage=await book(source,'\u00c5ngstr\u00f6m Notes 1'),sibling=await book(target,'Independent Notes');
- const record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:(await storage.outline()).metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+ const record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:(await storage.outline()).metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  const before=await storage.read(),reference={workspaceId:before.book.id,kind:'record',id:record.id,revision:recordRevision(before.book.entries[0])};
  const materials=new ResearchMaterials(storage),bytes=Buffer.from('Original observation bytes'),upload=await materials.startImport({recordId:record.id,name:'observations.txt',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);const artifact=await materials.finishImport(upload.id);
  return {directory,provider,registry,source,target,storage,sibling,before,reference,artifact,bytes,device};
@@ -87,7 +87,7 @@ test('a transferring book does not reserve unrelated book creation or writing',{
  await differentFilesystem(storage,destination,()=>command.run(source,target,storage.vault,{id,checkpoint:async stage=>{
   if(stage!=='copy:files'||exercised)return;exercised=true;
   const started=Date.now(),created=await new LabBookCreation(target,f.device).create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId:target.projectId,title:'New Independent Notes'}});assert.ok(Date.now()-started<15000);assert.equal(created.book.directory,'New Independent Notes');
-  const record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:f.sibling.labBookId};await new ResearchRecords(f.sibling,new MediaStore(f.sibling)).save({workspaceId:(await f.sibling.outline()).metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+  const record={...sampleRecords()[0],id:randomUUID(),notebookId:f.sibling.labBookId};await new ResearchRecords(f.sibling,new MediaStore(f.sibling)).save({workspaceId:(await f.sibling.outline()).metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
  }}));assert.equal(exercised,true);assert.equal((await new LabBookRegistry(target).read()).value.books.length,3);assert.equal((await f.sibling.read()).book.entries.length,1);
 });
 

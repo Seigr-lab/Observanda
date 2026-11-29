@@ -13,7 +13,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {initializeLocation} from '../src/locations.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {startServer} from '../src/server.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -59,7 +59,7 @@ test('retained comparison sources are read-only, client-bound and survive the in
  const began=Date.now(),mark=phase=>t.diagnostic('Comparison phase '+(Date.now()-began)+'ms: '+phase);mark('create owners');
  const f=await fixture(t),recordId=randomUUID(),source=new ResearchMaterials(f.selected),output=new ResearchMaterials(f.sibling),prefix=f.other+'/research/materials/';
  for(const [route,namespace,book,title] of [[f.own,f.a.namespaceId,f.a.labBookId,'Source observation'],[f.other,f.b.namespaceId,f.b.labBookId,'Comparison observation']]){
-  const record={...sampleNotebook().entries[0],id:recordId,notebookId:book,title};await result(await f.call(route+'/research/records/save',{workspaceId:namespace,changes:[{id:recordId,expectedRevision:null,record}]}));
+  const record={...sampleRecords()[0],id:recordId,notebookId:book,title};await result(await f.call(route+'/research/records/save',{workspaceId:namespace,changes:[{id:recordId,expectedRevision:null,record}]}));
  }
  mark('prepare retained dataset');
  const bytes=Buffer.from('Reading,State\n2,correct\n3,mismatched\n'),upload=await source.startImport({recordId,name:'readings.csv',size:bytes.length});await source.appendImport(upload.id,0,[bytes]);const artifact=await source.finishImport(upload.id),columns=['Reading','State'].map(label=>defaultColumn({label}));columns[0].representation='integer';

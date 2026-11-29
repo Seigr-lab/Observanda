@@ -10,7 +10,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {initializeLocation} from '../src/locations.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {startServer} from '../src/server.js';
 import {Workspace} from '../src/storage.js';
@@ -78,7 +78,7 @@ test('nested owners retain concurrent work, evidence and links through rename, p
   // Every owner's schema is in the workspace cluster; no owner runs its own.
   assert.equal(binding.cluster,bindings[0].cluster);await assert.rejects(stat(path.join(owner.root,'.observanda/postgresql')),{code:'ENOENT'});
  }
- const records=books.map((book,index)=>({...structuredClone(sampleNotebook().entries[0]),id:randomUUID(),notebookId:book.labBookId,title:'Observation '+index,body:'Original observation '+index,attachments:[],figures:[],relations:[],sections:[]}));
+ const records=books.map((book,index)=>({...sampleRecords()[0],id:randomUUID(),notebookId:book.labBookId,title:'Observation '+index,body:'Original observation '+index,attachments:[],figures:[],relations:[],sections:[]}));
  for(const [index,book] of books.entries())await api.call(bookRoute(book)+'/research/records/save',{workspaceId:book.namespaceId,changes:[{id:records[index].id,expectedRevision:null,record:records[index]}]});
  const address=index=>({workspaceId:books[index].namespaceId,recordId:records[index].id,sectionId:null});
  const saved=await Promise.all(books.map((book,index)=>api.call(bookRoute(book)+'/workspace/read/selection',{workspaceId:book.namespaceId,ids:[records[index].id]})));

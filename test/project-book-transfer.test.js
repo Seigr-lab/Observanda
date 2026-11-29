@@ -10,7 +10,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {createNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {ProjectStorage,initializeProjectLocation} from '../src/project-storage.js';
 import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -36,7 +36,7 @@ test('nested project copies and portable exports publish every independently own
  const source=await initializeProjectLocation(path.join(ownerHome.root,metadata.title),projectId,metadata,accessDocument,vault),books=[];
  async function addBook(title){
   const created=await new LabBookCreation(source,device).create({id:randomUUID(),username:'',password:'Book transfer password',book:{id:randomUUID(),projectId,title}}),key=await verifyAccess(await readAccess(created.book.root),'','Book transfer password',{deviceStore:device});vaults.push(key);
-  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await storage.outline(),record={...sampleNotebook().entries[0],id:randomUUID(),notebookId:storage.labBookId};
+  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await storage.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId};
   await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
   const target={workspaceId:outline.metadata.id,recordId:record.id,sectionId:null},writing=new RecordWriting(storage),first=await writing.read(target);await writing.save({...target,expectedRevision:first.revision,value:{body:'Retained '+title}});
   books.push({storage,key,entry:created.book,target,before:await storage.read()});
