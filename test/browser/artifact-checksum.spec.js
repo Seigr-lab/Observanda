@@ -3,21 +3,18 @@ import path from 'node:path';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {test,expect} from '@playwright/test';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('a retained original is verified against a published SHA-512 and a mismatch is reported',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-artifact-checksum-')),book=upgradeNotebook(sampleNotebook()),record=book.entries[0];
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,book),app=await startServer({root:workspace.root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-artifact-checksum-')),f=await labBookWorkspace(directory),record=f.records[0];
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog');
  const bytes=Buffer.concat([Buffer.from('release image\n'),Buffer.alloc(3*1024*1024,7)]),sha512=createHash('sha512').update(bytes).digest('hex');
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(({id,project,book})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,{id:record.id,project:f.project.id,book:f.book.id});
   await openEvidence(page);await dialog.getByRole('button',{name:'Import original file',exact:true}).click();
   await dialog.getByLabel('Original file',{exact:true}).setInputFiles({name:'release.img',mimeType:'application/octet-stream',buffer:bytes});
   await dialog.getByRole('button',{name:'Import original',exact:true}).click();
@@ -48,5 +45,5 @@ test('a retained original is verified against a published SHA-512 and a mismatch
   await expect(checksum).toContainText('no longer prove that it was not deliberately altered');
   await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });

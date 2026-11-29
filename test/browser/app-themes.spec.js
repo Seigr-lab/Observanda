@@ -2,10 +2,8 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {preferences} from './preferences-helper.js';
 import {answerConfirmation} from './confirm-helper.js';
 
@@ -14,7 +12,7 @@ const rgb=hex=>'rgb('+hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)).joi
 test('an author creates their own app theme and it recolours every part of the app, persists and can be deleted',async({page})=>{
  test.setTimeout(120000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-app-themes-')),preferencesFile=path.join(directory,'preferences.json');
- const f=await encryptedFixture(directory,sampleNotebook()),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile}),errors=[];
+ const f=await labBookWorkspace(directory),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  const night={background:'#14161c',surface:'#1d212a',text:'#e9e6df',muted:'#a7a39a',border:'#383d49',accent:'#e0a63c'};
  const set=async(key,value)=>page.locator('[data-app-theme="'+key+'"]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
@@ -45,5 +43,5 @@ test('an author creates their own app theme and it recolours every part of the a
   await expect(page.getByRole('button',{name:/^Research$/})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.sidebar')).not.toHaveCSS('background-color',rgb(night.surface));
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
