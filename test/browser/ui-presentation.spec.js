@@ -23,7 +23,7 @@ test('translated discovery and shared controls reflow across presets and enlarge
   }
   const gallery=await readFile(new URL('./fixtures/control-gallery.html',import.meta.url),'utf8');
   for(const theme of ['research','studio']){
-   await page.goto(app.origin+'/#/preferences/interface');await page.locator('[data-interface=appTheme]').selectOption(theme);await page.locator('[data-action=interface-save]').click();await expect(page.locator('[data-interface-status]')).toHaveText('Saved on this computer. Applies across workspaces.');
+   await page.goto(app.origin+'/#/preferences/interface');await page.locator('[data-action=app-theme-use][data-theme-id="'+theme+'"]').click();await page.locator('[data-action=interface-save]').click();await expect(page.locator('[data-interface-status]')).toHaveText('Saved on this computer. Applies across workspaces.');
    await page.evaluate(html=>{document.querySelector('main').innerHTML=html;},gallery);
    for(const font of [17,34])for(const width of [1440,320]){
     await page.setViewportSize({width,height:1000});await page.evaluate(size=>document.documentElement.style.setProperty('--app-font-size',size+'px'),font);await page.locator('[data-gallery-focus]').focus();await expect(page.locator('[data-gallery-focus]')).toBeFocused();
