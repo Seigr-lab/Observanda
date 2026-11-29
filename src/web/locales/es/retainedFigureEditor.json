@@ -168,6 +168,8 @@
   "importRequired": "Elige un gráfico conservado que importar.",
   "imported": "El gráfico conservado está en este punto de recuperación.",
   "copySavedPlot": "Copiar el gráfico guardado",
+  "importData": "Importar datos de un archivo",
+  "importDataHelp": "Elige un archivo, escoge sus columnas y crea una figura. Después vuelve aquí.",
   "markerArea.enabled": "Dimensionar marcadores según el recuento",
   "inspectOriginal": "Inspeccionar el cálculo original"
 }

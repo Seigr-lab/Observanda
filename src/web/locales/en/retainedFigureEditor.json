@@ -168,6 +168,8 @@
  "importRequired": "Choose a retained plot to import.",
  "imported": "The retained plot is in this recovery checkpoint.",
  "copySavedPlot": "Copy saved plot",
+ "importData": "Import data from a file",
+ "importDataHelp": "Choose a file, pick its columns and make a figure. It comes back here.",
  "markerArea.enabled": "Size markers by count",
  "inspectOriginal": "Inspect original calculation"
 }

@@ -12,7 +12,7 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
  const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.setAttribute('aria-labelledby',adapter.route+'-value-title');document.body.append(dialog);
  let owner=null,editorEpoch=0,base=null,value=null,writer=null,dirty=false,busy=false,loading=false,checkpointError=false,error='',status='',conflict=null,timer=null,queue=Promise.resolve(),pending=null,last='',resolveClose=null,focusBefore=null,draftMutation=null,openingInput=null,lastDraftMutation=null;
  const context=()=>state.access?.locked?null:JSON.stringify([state.storage?.contextId,state.book?.id]);
- const view=adapter.view({context:()=>owner?owner.id+':'+editorEpoch:null,refresh:()=>paint(),draftRead,draftChange,draftState:()=>writer?{id:writer.id,revision:writer.revision}:null,close:async()=>{if(busy||loading)return false;await close();return !dialog.open;}});
+ const view=adapter.view({context:()=>owner?owner.id+':'+editorEpoch:null,refresh:()=>paint(),draftRead,draftChange,draftState:()=>writer?{id:writer.id,revision:writer.revision}:null,close:async()=>{if(busy||loading)return false;await close();return !dialog.open;},keep:()=>keep()});
  const target=base=>({workspaceId:base.workspaceId,recordId:base.recordId,...adapter.target(base)});
  // A saved record's value is based on a stored version; a new record's on its draft at one edit.
  const selection=base=>({...adapter.target(base),revision:base.revision,...(base.recordDraft?{recordDraft:base.recordDraft}:{storageRevision:base.storageRevision})});
@@ -174,6 +174,14 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
   if(dirty){busy=true;paint();try{await flush();}catch{if(owner===closingOwner){busy=false;paint();}return;}}
   if(owner===closingOwner){navigation?.remember(base,writer,view.editorState?.());finish();}
  }
+ // Close while keeping the checkpoint, and name the kept draft so it can be reopened exactly.
+ async function keep(){
+  if(busy||loading)return null;const keepingOwner=owner;busy=true;paint();
+  try{await flush();}finally{if(owner===keepingOwner){busy=false;paint();}}
+  if(owner!==keepingOwner||!writer?.revision)return null;
+  const header={draft:{id:writer.id,workspaceId:base.workspaceId,base:{recordId:base.recordId},[adapter.baseName]:selection(base)},revision:writer.revision};
+  navigation?.remember(base,writer,view.editorState?.());finish();return header;
+ }
  dialog.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();event.stopPropagation();if(!busy&&!loading&&dirty&&!conflict)void save().catch(failure=>notify(failure.message,true));}});
  dialog.addEventListener('click',async event=>{
   const control=event.target.closest('[data-writing]');if(!control||busy||loading)return;
@@ -234,5 +242,5 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
  }
  window.addEventListener('beforeunload',event=>{if(dirty||pending||draftMutation||view.pendingPaste?.()){event.preventDefault();event.returnValue='';}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)void flush().catch(()=>{});});
- return {open,recover:header=>open({},header),locked(){navigation?.clear();if(dialog.open){owner=null;finish();}}};
+ return {open,recover:(header,input={})=>open(input,header),locked(){navigation?.clear();if(dialog.open){owner=null;finish();}}};
 }

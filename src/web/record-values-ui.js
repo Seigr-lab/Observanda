@@ -27,7 +27,7 @@ const dateIssueLabel=issue=>{const key=Object.keys(messages).find(key=>key.start
 
 export function recordValuesUI(options){
  const preparation=recordPreparationUI(options),ordinary=recordValueEditor({...options,adapter:{route:'values',baseName:'selection',messages:'recordValues',conflictCodes:['ATTEMPT_CONFLICT'],target:value=>({field:value.field}),view:lifecycle=>recordValuesView(options,lifecycle)}});
- return {open:input=>attemptValueField(input.field)?.kind==='preparation'?preparation.open(input):ordinary.open(input),recover:header=>attemptValueField(header.draft.selection?.field)?.kind==='preparation'?preparation.recover(header):ordinary.recover(header),locked(){preparation.locked();ordinary.locked();}};
+ return {open:input=>attemptValueField(input.field)?.kind==='preparation'?preparation.open(input):ordinary.open(input),recover:(header,input)=>attemptValueField(header.draft.selection?.field)?.kind==='preparation'?preparation.recover(header):ordinary.recover(header,input),locked(){preparation.locked();ordinary.locked();}};
 }
 export function recordValuesView(options,lifecycle){
  const {esc,field}=options,option=(value,name,current)=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(name)+'</option>',helpers={esc,field,option};

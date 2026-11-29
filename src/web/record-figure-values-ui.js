@@ -12,12 +12,14 @@ import {t} from './i18n/index.js';
 const text=(key,args)=>t('recordValues',key,args);
 
 // Reuse the scientific editor with a selected-value draft and DOM owner.
-export function recordFigureView({state,api,esc,notify},lifecycle){
- let editor=null,dialog=null,listener=null,picker=null,retained=null,selected=null,activateManual=null,manualActive=false;
+export function recordFigureView({state,api,esc,notify,importFigureData},lifecycle){
+ // A figure made in Evidence for this value is imported once, when its editor opens.
+ let pendingImport=null,editor=null,dialog=null,listener=null,picker=null,retained=null,selected=null,activateManual=null,manualActive=false;
  const manualText=key=>t('retainedFigureEditor',key);
  const feedback=(message,error=false)=>{const status=dialog?.querySelector('[data-figure-message]');if(status){status.textContent=message;status.classList.toggle('error',error);}else notify(message,error);};
  return {
   async prepare(base,value,input){
+   pendingImport=input.retainedImport??null;
    if(input.retainedFigure)return;
    if(value.value?.document?.format==='figure-authoring')return;
    if(value.value===null&&['plot','panels'].includes(input.create)||value.value&&(!isRetainedFigure(value.value)||!value.value.source))await lifecycle.draftChange('start',{create:value.value===null?input.create:null});
@@ -42,7 +44,7 @@ export function recordFigureView({state,api,esc,notify},lifecycle){
   bind(host){
    if(selected){
     dialog=host;const {base,value,changed}=selected;
-    const root=host.querySelector('[data-retained-figure-editor]'),manual=()=>{retained?.release();manualActive=true;retained=retainedFigureAuthoringUI({root,state,api,base,value,lifecycle,changed});};
+    const root=host.querySelector('[data-retained-figure-editor]'),manual=()=>{retained?.release();manualActive=true;const retainedImport=pendingImport;pendingImport=null;retained=retainedFigureAuthoringUI({root,state,api,base,value,lifecycle,changed,retainedImport,importData:importFigureData});};
     activateManual=manual;if(value.value.document.format==='figure-authoring'||!value.value.source){manual();return;}
     root.innerHTML='<button type="button" class="button" data-edit-measurements>'+esc(manualText('editMeasurements'))+'</button><p>'+esc(manualText('authoredCopy'))+'</p><div data-source-presentation></div>';
     const converting=root.querySelector('[data-edit-measurements]');converting.onclick=async()=>{if(converting.disabled)return;const token=lifecycle.context();converting.disabled=true;

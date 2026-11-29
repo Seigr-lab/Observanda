@@ -168,6 +168,8 @@
   "importRequired": "Velg et bevart plott å importere.",
   "imported": "Det bevarte plottet er i dette gjenopprettingspunktet.",
   "copySavedPlot": "Kopier lagra plott",
+  "importData": "Importer data fra en fil",
+  "importDataHelp": "Velg en fil, velg kolonnene og lag en figur. Den kommer tilbake hit.",
   "markerArea.enabled": "Tilpass markørstørrelse etter telling",
   "inspectOriginal": "Se gjennom opprinnelig beregning"
 }

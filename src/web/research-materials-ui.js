@@ -86,7 +86,7 @@ const referenceSlot=slot=>mt(slot==='outputs'?'slotOutputs':'slotInputs');
 const materialJobState=state=>({queued:mt('stateQueued'),running:mt('stateRunning'),completed:mt('stateCompleted'),failed:mt('stateFailed'),cancelled:mt('stateCancelled')})[state]??state;
 const materialJobStage=stage=>({queued:mt('stateQueued'),preparing:mt('stagePreparing'),completed:mt('stateCompleted'),verifying:mt('verifyingOriginal'),'reading dataset':mt('stageReading'),'validating dataset rows':mt('stageValidating'),'calculating dataset rows':mt('stageCalculating'),'Calculating retained rows':mt('stageCalculating'),'Calculating retained graph rows':mt('stageCalculating'),"Grouping retained rows":t("datasetAggregation","groupingStage"),"Retaining grouped values":t("datasetAggregation","retainingGroupsStage"),"Retaining source positions":t("datasetAggregation","retainingMembersStage"),"Validating covariance model":t("statisticalUncertainty","progressCovariance"),"Validated uncertainty model":t("statisticalUncertainty","progressValidated"),"Reading spectral input":t("datasetSpectrum","progressInput"),"Calculating the declared Fourier transform":t("datasetSpectrum","progressTransform"),"Retaining spectral bins":t("datasetSpectrum","progressOutput"),"Reading CUSUM sources":t("datasetCusum","progressInput"),"Calculating declared CUSUM scores":t("datasetCusum","progressCalculation"),"Retaining CUSUM rows":t("datasetCusum","progressOutput")})[stage]??stage;
 
-export function researchMaterialsUI({state,api,esc,field,showDialog,notify,render,revisions,create,getRecord=null,editRetainedFigure,refreshReader=null,showFigureResults=null,currentRecordRevision=()=>null,access=run=>run()}){
+export function researchMaterialsUI({state,api,esc,field,showDialog,notify,render,revisions,create,getRecord=null,editRetainedFigure,returnFigure=null,refreshReader=null,showFigureResults=null,currentRecordRevision=()=>null,access=run=>run()}){
  const retainedRecords=retainedRecordUI({state,api,esc,showDialog});
  let figureReader=null,referenceContext=false,referenceOrigin=false,readingOverview=false,schemaDispose=null,referenceTrail=[],readerRefreshPending=false;
  const previews=figurePreviews();document.getElementById('dialog')?.addEventListener('close',()=>{referenceContext=false;previews.release();stopWatching();uploader.pause();});
@@ -103,6 +103,8 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
  const option=(v,label,selected)=>`<option value="${esc(v)}"${String(v)===String(selected)?' selected':''}>${esc(label)}</option>`;
  const value=id=>document.getElementById('material-'+id)?.value??'';
  let calculatorIntent=null;
+ // A figure value waiting for a figure made here from a file: {recordId,field,header}.
+ let figureTarget=null;document.getElementById('dialog')?.addEventListener('close',()=>{figureTarget=null;});
  let items=[],catalog=[],imports=[],opened=null,selectedRef=null,page=0,controller=null,uploading=false,repeating=false,owner=null,workspaceContext=null,schemaRows=[];
  let heatmapSettings=null,plotIntent=null,plotBase=null,plotDraft=null,datasetIntent=null,previewController=null,jobTimer=null,jobView=0,datasetJobCursor=null,datasetJobPage={items:[],next:null};
  let columnOffset=0,schemaOffset=0,schemaTotal=0,schemaOriginal=[],schemaDraft=new Map(),schemaExclusions=[],schemaInitialExclusions='[]';
@@ -122,7 +124,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   stopWatching();previews.release();
   actions??=referenceContext?(referenceTrail.length?button(esc(t('figureProvenance','back')),'reference-back'):readingOverview?button(esc(t("evidenceIntake","back")),'home'):'')+'<button type="button" class="button" data-action="close-dialog">'+esc(t('attempts','close'))+'</button>':button(esc(t("evidenceIntake","back")),'home');
   let n=0;body=body.replace(/<(input|select|textarea)\b(?![^>]*\bname=)/g,(_,tag)=>'<'+tag+' name="material-'+(++n)+'" ');
-  showDialog(`<div class="material-workbench"><h2 id="dialog-title">${esc(title)}</h2><form id="material-form">${body}</form><div class="dialog-actions">${actions}</div></div>`);
+  showDialog(`<div class="material-workbench"><h2 id="dialog-title">${esc(title)}</h2>${figureTarget?`<section class="material-figure-target" data-material-figure-target><p role="status">${esc(mt("figureTarget"))}</p>${button(esc(mt("figureTargetCancel")),'figure-target-cancel')}</section>`:''}<form id="material-form">${body}</form><div class="dialog-actions">${actions}</div></div>`);
   const form=document.getElementById('material-form'),reference=selectedRef;
   cancelSchemaFind=bindDatasetColumnSearch(form,{call,guard,notify});
   void materialReferenceElements(form,readNamespace??state.book?.id,{resolve:reference?items=>call('reference-addresses',{ref:reference,items}):undefined}).catch(error=>{if(form.isConnected)notify(error.message,true);});
@@ -251,7 +253,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   const generation=jobView,current=()=>generation===jobView&&document.getElementById('dialog')?.open&&document.getElementById('material-job')?.dataset.job===job.id&&workspaceContext===state.storage?.contextId&&sameResearchOwner(projectOwner,researchOwner(state))&&owner===record()?.id;
   const update=async result=>{
    if(!current())return;
-   if(result.state==='completed'){stopWatching();if(material){await inspect(result.result,{atPage:result.result.id===selectedRef?.id?page:0});notify(figure?mt("figureRetained"):mt("datasetRetained"));}else{await home({expectedView:jobView,fresh:true});notify(mt("originalRetained"));}return;}
+   if(result.state==='completed'){stopWatching();if(material){if(figure&&figureTarget&&returnFigure){const target=figureTarget;figureTarget=null;document.getElementById('dialog').close();notify(mt("figureRetained"));returnFigure(target,ref(result.result));return;}await inspect(result.result,{atPage:result.result.id===selectedRef?.id?page:0});notify(figure?mt("figureRetained"):mt("datasetRetained"));}else{await home({expectedView:jobView,fresh:true});notify(mt("originalRetained"));}return;}
    const status=document.getElementById('material-job-status'),meter=document.getElementById('material-job-meter');
    const done=result.progress.done.toLocaleString(appLanguage()),total=result.progress.total.toLocaleString(appLanguage()),unit=figure?(result.progress.stage.includes('median')?mt('unitValues'):t('operationProgress','rows')):dataset&&result.progress.stage==='validating dataset rows'?t('operationProgress','rows'):t('operationProgress','bytes');
    status.textContent=result.state==='failed'?mt("jobStopped",{operation:label,message:result.message??mt("retryWhenResolved")}) : result.state==='cancelled'?mt("jobCancelled",{operation:label,message:material?mt("originalsRetained"):mt("uploadRetry")}):result.cancelRequested?mt("jobCancelling",{operation:verb}):result.state==='queued'?mt("jobWaiting",{operation:verb}):mt("jobCounts",{stage:material?materialJobStage(result.progress.stage):mt("verifyingOriginal"),done,total,unit});
@@ -608,6 +610,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
  async function action(control){
   const name=control.dataset.action;if(!name?.startsWith('material-'))return false;const act=name.slice(9);
   if(act==='recovery-keep'){await recovery.keep();return true;}
+  if(act==='figure-target-cancel'){figureTarget=null;document.querySelector('[data-material-figure-target]')?.remove();notify(mt("figureTargetCancelled"));return true;}
   if(act==='recovery-more'){const node=document.querySelector('[data-scientific-drafts]');const markup=await recovery.list({more:true});if(node?.isConnected)node.innerHTML=markup;return true;}
   if(act==='recovery-open'){const summary=recovery.find(control.dataset.id);if(summary)await openRecovery(summary);return true;}
   if(act==='home-extras-retry'){void loadHomeExtras();return true;}
@@ -790,6 +793,15 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(act==='verify'){notify(mt("verifying"));const result=await call('verify');notify(mt("verifiedCounts",{revisions:result.revisions,bytes:result.originalBytes.toLocaleString(appLanguage())}));}
   return true;
  }
+ // Start at adding an original file for a figure value; the made figure returns to that value.
+ async function openForFigure(target){
+  if(!saved()){notify(mt("saveBeforeEvidence"),true);return false;}
+  if(record()?.id!==target.recordId)throw Error(mt("workspaceChanged"));
+  referenceOrigin=false;referenceContext=false;readingOverview=false;readNamespace=state.book?.id;referenceTrail=[];
+  if(owner!==record().id||workspaceContext!==state.storage?.contextId||!sameResearchOwner(projectOwner,researchOwner(state))){referenceIntent=null;referenceDraft=null;draftCursor=null;datasetJobCursor=null;materialCursor=null;importCursor=null;}
+  owner=record().id;workspaceContext=state.storage?.contextId;projectOwner=researchOwner(state);figureTarget=target;
+  await uploader.form();return true;
+ }
  async function openReference(target){
   referenceOrigin=true;readingOverview=false;owner=record()?.id??null;workspaceContext=state.storage?.contextId;projectOwner=researchOwner(state);referenceContext=true;readNamespace=state.book?.id;referenceTrail=[];selectedRef=null;
   if(target.kind==='record')return openRevision(target);
@@ -802,5 +814,5 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(record()?.id!==recordId||state.storage?.contextId!==context||!sameResearchOwner(project,researchOwner(state))||JSON.stringify(figures)!==before)throw Error(t('figureProvenance','changed'));
   const byId=new Map(result.sources.map(s=>[s.figureId,s.ref]));for(const figure of allFigurePlots(figures))if(byId.has(figure.id))figure.source=byId.get(figure.id);
  }
- return {view,action,openRevision,openReference,openRecovery,pinFigureSources,discardRecovery:form=>recovery.discard(form),recoveryForm:()=>recovery.pendingForm(),canKeepRecovery:form=>recovery.owns(form),keepRecovery:()=>recovery.keep(),isReadingReference:()=>referenceContext,isBusy:()=>uploading||repeating||corrections.isBusy()||reuse.isBusy()||intake.isBusy()||measurements.isBusy()||comparisons.isBusy()||calculations.isBusy()||aggregations.isBusy()||synchronization.isBusy()};
+ return {view,action,openRevision,openReference,openForFigure,openRecovery,pinFigureSources,discardRecovery:form=>recovery.discard(form),recoveryForm:()=>recovery.pendingForm(),canKeepRecovery:form=>recovery.owns(form),keepRecovery:()=>recovery.keep(),isReadingReference:()=>referenceContext,isBusy:()=>uploading||repeating||corrections.isBusy()||reuse.isBusy()||intake.isBusy()||measurements.isBusy()||comparisons.isBusy()||calculations.isBusy()||aggregations.isBusy()||synchronization.isBusy()};
 }

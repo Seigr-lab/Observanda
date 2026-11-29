@@ -168,6 +168,8 @@
   "importRequired": "Tria un gràfic conservat per importar.",
   "imported": "El gràfic conservat és en aquest punt de recuperació.",
   "copySavedPlot": "Copia el gràfic guardat",
+  "importData": "Importa dades d’un fitxer",
+  "importDataHelp": "Tria un fitxer, escull-ne les columnes i fes una figura. Després torna aquí.",
   "markerArea.enabled": "Dimensiona els marcadors per recompte",
   "inspectOriginal": "Inspecciona el càlcul original"
 }
