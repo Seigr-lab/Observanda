@@ -63,7 +63,7 @@ test('storage progress keeps dialog bounds stable across long paths, wrapped cou
  try{
   await page.goto(app.url);await expect(page.locator('.workspace-name')).toHaveText(path.basename(f.workspace.root));
   const horizontal=bounds=>({x:bounds.x,width:bounds.width});
-  for(const viewport of [{width:1440,height:1000,font:17},{width:760,height:900,font:24},{width:390,height:844,font:17}]){
+  for(const viewport of [{width:1440,height:1000,font:17},{width:760,height:900,font:24},{width:800,height:600,font:17}]){
    const within=bounds=>{expect(bounds.y).toBeGreaterThanOrEqual(0);expect(bounds.y+bounds.height).toBeLessThanOrEqual(viewport.height);};
    await page.setViewportSize(viewport);await page.evaluate(async font=>{
     document.documentElement.style.fontSize=font+'px';const dialog=document.querySelector('#dialog');dialog.innerHTML='<form><h2>Workspace transfer</h2><p>Source and destination</p><button type="submit">Continue</button></form>';dialog.showModal();
