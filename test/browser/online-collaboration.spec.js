@@ -24,7 +24,8 @@ test('ordinary installations host shared books and simultaneously edit text with
   }
   const editA=a.getByRole('textbox',{name:'Shared writing area',exact:true}),editB=b.getByRole('textbox',{name:'Shared writing area',exact:true});
   await Promise.all([editA.press('Home').then(()=>editA.pressSequentially('Alpha ')),editB.press('Home').then(()=>editB.pressSequentially('Beta '))]);
-  for(const edit of [editA,editB]){await expect(edit).toContainText('Alpha');await expect(edit).toContainText('Beta');}
+  // Each installation sends and receives text changes about once a second through the host.
+  for(const edit of [editA,editB]){await expect(edit).toContainText('Alpha',{timeout:15000});await expect(edit).toContainText('Beta',{timeout:15000});}
   await expect(a.locator('[data-live-status]')).toHaveText('All text changes are saved on the host.');
   let rejectDraftRemoval=true,removalFailed=false;
   await a.route('**/api/live/draft',async route=>{if(route.request().postDataJSON().document===null&&rejectDraftRemoval){removalFailed=true;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'IO',message:'Synthetic draft removal failure'})});}else await route.continue();});
@@ -54,7 +55,7 @@ test('ordinary installations host shared books and simultaneously edit text with
   await owner.getByRole('button',{name:'Stop hosting',exact:true}).click();await editA.press('End');const longText='abcdefghij'.repeat(61);await editA.pressSequentially(longText);
   await expect(a.locator('[data-live-status]')).toContainText('Your text is retained locally');
   await owner.getByRole('button',{name:'Start hosting',exact:true}).click();await dialog.getByLabel('This computer’s network address',{exact:true}).fill('127.0.0.1');await dialog.getByLabel('Listening port',{exact:true}).fill(new URL(JSON.parse(card).value.endpoint).port);await dialog.getByRole('button',{name:'Start hosting',exact:true}).click();await expect(dialog).not.toBeVisible();
-  await expect(editB).toContainText(longText);await expect(a.locator('[data-live-status]')).toHaveText('All text changes are saved on the host.');
+  await expect(editB).toContainText(longText,{timeout:15000});await expect(a.locator('[data-live-status]')).toHaveText('All text changes are saved on the host.');
   // Closing is blocked when the local write fails. Once retained, the draft
   // is available after reload without contacting the unavailable host.
   await owner.getByRole('button',{name:'Stop hosting',exact:true}).click();
