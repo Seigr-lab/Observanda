@@ -18,7 +18,7 @@ import {AppError} from './errors.js';
 import {recoveryAssets} from './website-recovery.js';
 import {assertPublicFiles} from './privacy.js';
 import {replaceSourceTags} from './website-source-tags.js';
-import {canonicalGalleryFile} from './website-gallery-support.js';
+import {canonicalGalleryFile,canonicalGalleryText} from './website-gallery-support.js';
 import {publicPictureNames,saveWebsitePictures} from './website-picture-files.js';
 import {websiteFileName,websiteHTMLByteLimit,validateWebsiteHTML,validateWebsiteCSS} from './website-file-policy.js';
 import {websiteSourceLocation} from './website-source-location.js';
@@ -651,10 +651,18 @@ export class WebsiteFileStore{
   const ownStyle=creation?.stylePath??former?.stylePath;
   if(ownStyle&&ownStyle===cssPath&&/<\/head\s*>/i.test(html)){const linked=addPageStyle(html,page,ownStyle);if(linked!==html){html=linked;validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames});}}
   const historyFiles=editHistory(manifest,historyKey,page);
-  const files=manifest.files.filter(file=>file.name!==page&&file.name!==cssPath);
+  // The gallery viewer's files are the app's own: a page that uses them is saved with their
+  // current version, so a site never keeps an earlier copy once one of its pages is saved.
+  const outdated=new Set();
+  for(const name of ['public-gallery.js','public-gallery.css']){
+   const kept=manifest.files.find(file=>file.name===name);
+   const same=(a,b)=>a.replaceAll('\r\n','\n')===b.replaceAll('\r\n','\n');
+   if(kept&&html.includes(name)&&!same(await this.readText(kept),await canonicalGalleryText(name)))outdated.add(name);
+  }
+  const files=manifest.files.filter(file=>file.name!==page&&file.name!==cssPath&&!outdated.has(file.name));
   for(const file of historyFiles)if(htmlPictures.has(file.name)||cssPictures.has(file.name)||recordingNames.has(file.name))files.push(file);
   files.push(await this.siteFile(id,page,html,{signal,draft}),await this.siteFile(id,cssPath,css,{signal,draft}));
-  if(addViewer)files.push(await canonicalGalleryFile(this,id,'public-gallery.js',signal));
+  if(addViewer||outdated.has('public-gallery.js'))files.push(await canonicalGalleryFile(this,id,'public-gallery.js',signal));
   if(html.includes('public-gallery.css')&&!files.some(file=>file.name==='public-gallery.css')){
    files.push(await canonicalGalleryFile(this,id,'public-gallery.css',signal));
   }

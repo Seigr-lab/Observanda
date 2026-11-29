@@ -2,7 +2,7 @@ import {hasPrivateText} from './privacy-text.js';
 export {hasPrivateText} from './privacy-text.js';
 import {isDownloadPath} from './web/website-file.js';
 import {PUBLIC_POPUPS_SCRIPT} from './publication-popups.js';
-import {PUBLIC_GALLERY_SCRIPT} from './publication-gallery.js';
+import {knownPublicGalleryScript} from './publication-gallery.js';
 import {PUBLIC_REGIONS_SCRIPT} from './public-regions.js';
 import {FileContent} from './file-content.js';
 import {relativePagePath} from './web/publication-links-model.js';
@@ -55,7 +55,7 @@ export function assertPublicFiles(files, blockedValues = []) {
     } else if(name==='public-popups.js'){
       if(content!==PUBLIC_POPUPS_SCRIPT)throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){
-      if(content!==PUBLIC_GALLERY_SCRIPT)throw new AppError('UNSAFE');
+      if(!knownPublicGalleryScript(content))throw new AppError('UNSAFE');
     } else if(name==='public-regions.js'){
       if(content!==PUBLIC_REGIONS_SCRIPT)throw new AppError('UNSAFE');
     } else if(name==='public-feeds.js'){

@@ -22,7 +22,10 @@ export function attachGalleryViewer(html,page){
  return html.slice(0,offset)+tags.join('')+html.slice(offset);
 }
 
+// The current text of the gallery viewer's own files.
+export async function canonicalGalleryText(name){
+ return name==='public-gallery.js'?PUBLIC_GALLERY_SCRIPT:galleryGridCSS+imageFrameCSS+await readFile(new URL('./web/public-gallery.css',import.meta.url),'utf8');
+}
 export async function canonicalGalleryFile(store,siteId,name,signal){
- const content=name==='public-gallery.js'?PUBLIC_GALLERY_SCRIPT:galleryGridCSS+imageFrameCSS+await readFile(new URL('./web/public-gallery.css',import.meta.url),'utf8');
- return store.siteFile(siteId,name,content,{signal});
+ return store.siteFile(siteId,name,await canonicalGalleryText(name),{signal});
 }
