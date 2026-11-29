@@ -637,7 +637,7 @@
   "fileTitle": "Website page",
   "replacement": "Review replacing existing destination files",
   "conflicts": "The destination has conflicting files. Review replacement before publishing.",
-  "closePreview": "Return to editing",
+  "closePreview": "Back to the page",
   "closePanel": "Back to the page",
   "libraryNotice": "Inserted content keeps its place when its visibility changes.",
   "pdf": "Save page as PDF",

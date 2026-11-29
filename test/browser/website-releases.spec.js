@@ -37,7 +37,7 @@ test('the release view tracks a folder edition, withdraws it after review and re
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(out);
   await page.getByRole('button',{name:'Review file changes'}).click();await page.locator('[data-website-file-folder-confirm]').check();
   await page.getByRole('button',{name:'Write reviewed files'}).click();await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Return to editing'}).click();
+  await page.getByRole('button',{name:'Back to the page'}).click();
   await openReleases();
   await expect(panel.locator('[data-release-current]')).toHaveText('The destination has the current saved website.');
   await expect(panel).toContainText(out);await expect(panel).toContainText('Written and verified in the folder');
@@ -63,7 +63,7 @@ test('the release view tracks a folder edition, withdraws it after review and re
   expect(await readFile(path.join(out,'index.html'),'utf8')).toBe(withdrawalNotice());
   expect(await readFile(path.join(out,'notes.txt'),'utf8')).toBe('Kept by the site owner');
   expect(await readFile(path.join(out,'publication.json'),'utf8')).not.toMatch(/Estuary|Methods|Sampling/);
-  await page.getByRole('button',{name:'Return to editing'}).click();
+  await page.getByRole('button',{name:'Back to the page'}).click();
 
   await openReleases();
   await expect(panel).toContainText('Last delivered edition');await expect(panel.locator('.website-release-facts').nth(1)).toContainText('Withdrawal notice');

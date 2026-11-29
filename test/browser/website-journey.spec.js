@@ -38,7 +38,7 @@ test('a designed page is reused in a nested folder, a private page is included a
    await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(folder);
    await button('Review file changes').click();await page.locator('[data-website-file-folder-confirm]').check();
    await button('Write reviewed files').click();await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
-   await button('Return to editing').click();
+   await button('Back to the page').click();
   };
 
   // Typography and a responsive grid on the methods page.

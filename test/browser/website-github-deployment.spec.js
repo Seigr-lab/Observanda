@@ -68,7 +68,7 @@ test('an earlier release is reopened from Releases, restored and published again
  const button=name=>page.getByRole('button',{name,exact:true}),home=()=>{const entry=tree(remote).find(item=>item.path==='index.html');return entry?remote.blobs.get(entry.sha).toString():'';};
  try{
   await destination(e);await mountFilesEditor(page);
-  const deliver=async()=>{await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await approve(page,remote);await button('Return to editing').click();};
+  const deliver=async()=>{await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await approve(page,remote);await button('Back to the page').click();};
   await deliver();expect(home()).not.toContain('Second edition');
   await button('Page code (HTML)').click();const html=page.getByRole('textbox',{name:'Page code (HTML)',exact:true});
   await html.fill((await html.inputValue()).replace('</main>','<p>Second edition</p></main>'));await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');

@@ -147,7 +147,7 @@ test('the website preview is one history step and its frames and the appearance 
   // The preview screen is one step of its own; the pages loading inside it add none.
   const previewIndex=await page.evaluate(()=>history.state.observandaIndex);
   expect(await page.evaluate(()=>history.length)).toBe(historyLength+1);await expect(page).toHaveURL(editorURL);
-  await files(page).getByRole('button',{name:'Return to editing',exact:true}).click();await expect(page.locator('#website-files-canvas')).toBeVisible();
+  await files(page).getByRole('button',{name:'Back to the page',exact:true}).click();await expect(page.locator('#website-files-canvas')).toBeVisible();
   // Returning to editing goes back to the editor's own step instead of adding another.
   await expect.poll(()=>page.evaluate(()=>history.state.observandaIndex)).toBe(previewIndex-1);
   await files(page).getByRole('button',{name:'Site appearance',exact:true}).click();const appearance=page.getByRole('dialog',{name:'Site appearance',exact:true});

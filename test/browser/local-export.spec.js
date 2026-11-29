@@ -21,7 +21,7 @@ async function signedIn(page,app,f,{website=true}={}){
 }
 async function folderExport(page){
  await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
- await files.getByRole('button',{name:'Return to editing',exact:true}).click({timeout:60000});
+ await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
  await expect(files.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();
  const panel=files.locator('[data-folder-review-panel]');await expect(panel).toBeVisible();return panel;
 }
@@ -42,11 +42,11 @@ test('Publishing exports through folder review, preserves existing pages, and in
   await folder.fill(path.join(directory,'another'));await expect(write).toHaveCount(0);
   await folder.fill(destination);await control(panel,'Review file changes').click();await expect(confirm(panel)).not.toBeChecked({timeout:60000});await expect(write).toBeDisabled();
   await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');await confirm(panel).check();await write.click();await expect(panel.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
-  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expect(page.getByRole('button',{name:'Return to editing',exact:true})).toBeVisible();await page.screenshot({path:test.info().outputPath('local-export-narrow.png')});
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expect(page.getByRole('button',{name:'Back to the page',exact:true})).toBeVisible();await page.screenshot({path:test.info().outputPath('local-export-narrow.png')});
   expect(await readFile(path.join(destination,'unrelated.html'),'utf8')).toBe('Unrelated page');expect(await readFile(path.join(destination,'index.html'),'utf8')).not.toContain('PRIVATE_EXPORT_SENTINEL');expect(requests).toEqual([]);
   // After a reload, publishing the update returns to the recorded folder, whose
   // receipt now matches every reviewed file.
-  await page.getByRole('button',{name:'Return to editing',exact:true}).click();await expect(panel).toHaveCount(0);
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();await expect(panel).toHaveCount(0);
   await page.setViewportSize({width:1280,height:720});await page.evaluate(()=>document.documentElement.style.fontSize='');await page.reload();
   await expect(page.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await expect(folder).toHaveValue(destination,{timeout:60000});
   await expect(panel.getByText('Conflicts: 0',{exact:true})).toBeVisible({timeout:60000});await expect(panel.getByText(/^Unchanged: \d+$/)).toBeVisible();await expect(panel.getByText(/^Add: \d+$/)).toHaveCount(0);await expect(panel.getByText('No completed publication recorded',{exact:true})).toHaveCount(0);
@@ -99,10 +99,10 @@ test('a delayed file review holds the editor until it arrives and a later review
   await signedIn(page,app,f);let panel=await folderExport(page);await panel.getByLabel('Destination folder',{exact:true}).fill(destination);
   await page.context().route('**/api/website-files/folder/plan',async route=>{const response=await route.fetch();reached();await waiting;await route.fulfill({response});});
   // While the review is on its way the editor is busy: it cannot be closed under it.
-  await control(panel,'Review file changes').click();await ready;await expect(page.getByRole('button',{name:'Return to editing',exact:true})).toBeDisabled();
+  await control(panel,'Review file changes').click();await ready;await expect(page.getByRole('button',{name:'Back to the page',exact:true})).toBeDisabled();
   release();await expect(confirm(panel)).toBeEnabled({timeout:60000});await expect(confirm(panel)).not.toBeChecked();await expect(control(panel,'Write reviewed files')).toBeDisabled();await expect(panel.getByLabel('Destination folder',{exact:true})).toHaveValue(destination);
   await page.context().unroute('**/api/website-files/folder/plan');
-  await page.getByRole('button',{name:'Return to editing',exact:true}).click();await expect(panel).toHaveCount(0);
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();await expect(panel).toHaveCount(0);
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();panel=page.locator('[data-folder-review-panel]');await panel.getByLabel('Destination folder',{exact:true}).fill(destination);
   await control(panel,'Review file changes').click();await expect(control(panel,'Write reviewed files')).toBeDisabled({timeout:60000});await expect(confirm(panel)).not.toBeChecked();await expect(panel.getByLabel('Destination folder',{exact:true})).toHaveValue(destination);
  }finally{release();await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}

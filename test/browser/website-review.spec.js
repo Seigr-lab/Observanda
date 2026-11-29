@@ -39,7 +39,7 @@ test('a required review comments on a figure caption, approves the corrected edi
   await closeReview();
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(out);
   await page.getByRole('button',{name:'Review file changes'}).click();await expect(page.getByText('requires an approved review of the current saved edition')).toBeVisible();
-  await page.getByRole('button',{name:'Return to editing'}).click();
+  await page.getByRole('button',{name:'Back to the page'}).click();
 
   // Request a review and comment on the selected section.
   await openReview();await panel.getByLabel('Message for reviewers').fill('Check the counts section.');
@@ -70,7 +70,7 @@ test('a required review comments on a figure caption, approves the corrected edi
   await publish();await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
   expect(await readFile(path.join(out,'index.html'),'utf8')).toContain('Depth 0–50 m.');
   expect(await readFile(path.join(out,'index.html'),'utf8')).not.toContain('sampling depth');
-  await page.getByRole('button',{name:'Return to editing'}).click();
+  await page.getByRole('button',{name:'Back to the page'}).click();
 
   // A later edit leaves the approval with the earlier edition.
   await paragraph.click();await page.keyboard.press('End');await page.keyboard.type(' Revised.');

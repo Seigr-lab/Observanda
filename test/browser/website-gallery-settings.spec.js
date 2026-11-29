@@ -99,7 +99,7 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   await expect(viewer.getByRole('button',{name:'Play slideshow',exact:true})).toBeVisible();
   // A new gallery from Add goes into the page and opens in its Edit section, ready for pictures;
   // the sidebar's Image gallery entry opens a page's gallery the same way.
-  await page.getByRole('button',{name:'Return to editing',exact:true}).click();
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();
   const card=page.locator('.element-card[data-block="gallery"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
   await card.click();
   await expect(settings.getByRole('heading',{name:'Pictures (0)',exact:true})).toBeVisible();await expect(settings.locator('[data-gallery-add]')).toBeFocused();

@@ -124,7 +124,7 @@ test('an authored feed republishes new lab grants, changed writing and section w
   await expect(block.locator('a[rel=prev]')).toBeVisible();
   expect(firstPreview+' '+await block.innerText()).toMatch(/Corrected reading: 526 nm/);
   expect(firstPreview+' '+await block.innerText()).toMatch(/Second assay approved/);
-  await page.getByRole('button',{name:'Return to editing',exact:true}).click();
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();
   await expect(canvas().locator('[data-website-feed]')).toBeVisible();
   await addInstrumentPlates(page);
   await publish();await expect(page.getByLabel('Destination folder',{exact:true})).toHaveValue(output);

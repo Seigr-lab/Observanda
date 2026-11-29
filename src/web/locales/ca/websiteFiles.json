@@ -637,7 +637,7 @@
   "fileTitle": "Pàgina del lloc web",
   "replacement": "Revisa la substitució dels fitxers de destinació existents",
   "conflicts": "La destinació conté fitxers en conflicte. Revisa’n la substitució abans de publicar.",
-  "closePreview": "Torna a editar",
+  "closePreview": "Torna a la pàgina",
   "closePanel": "Torna a la pàgina",
   "libraryNotice": "El contingut inserit manté la posició quan canvia la visibilitat.",
   "pdf": "Desa la pàgina com a PDF",

@@ -27,7 +27,7 @@ test('the author updates a placed record from the lab book before writing the we
   const command=(name,data)=>executeResearchRequest(f.workspace,'/api/research/records/'+name,data,{publicationConversion:conversion});
   const title=await command('values/read',identity);await command('values/save',{...identity,expectedRevision:title.revision,value:{value:'Seeds unfold overnight'}});
   await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
-  await files.getByRole('button',{name:'Return to editing',exact:true}).click({timeout:60000});
+  await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
   await files.getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});
   const panel=files.locator('[data-folder-review-panel]');
   await panel.getByRole('button',{name:'Choose folder',exact:true}).click();await panel.getByRole('button',{name:'Review file changes',exact:true}).click();
