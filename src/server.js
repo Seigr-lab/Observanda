@@ -419,7 +419,13 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    if(operation.access==='write'&&operation.activity!==null)await agentKeys.recordActivity({key,operation:operation.activity??operation.name,projectId:input.projectId,labBookId:input.labBookId??output.labBookId??null,recordId:output.id??null,title:output.title}).catch(()=>{});
    return json(output);
   };
-  const activate=async(location,client,vault=null,{movingFrom,followSettings=false}={})=>operationStage('activate',{},async()=>{
+  // A copy session holds the source workspace's projects and lab books until it ends, and releases them through
+  // that workspace's database. Activating the copy inside the session therefore closes the source database only
+  // after the session has ended, and only when the application no longer uses it.
+  const withPriorDatabase=async run=>{const deferred=[];let failed=false;try{return await run(deferred);}catch(error){failed=true;throw error;}finally{
+    const closing=deferred.filter(root=>root!==context.root).map(root=>databaseProvider()?.closeWorkspace(root));
+    if(failed)await Promise.allSettled(closing);else await Promise.all(closing);}};
+  const activate=async(location,client,vault=null,{movingFrom,followSettings=false,deferPriorDatabase=null}={})=>operationStage('activate',{},async()=>{
     savedDeletion.assertAvailable(location);
     if(context.workspace&&context.root!==location){
       try{const prior=(await context.workspace.outline()).metadata,detail=await rememberWorkspaceLocation(preferencesFile,context.root,{title:context.vault.id?'':prior.title,label:context.vault.id?'Encrypted workspace':identityLabel(prior.identity)},{github});localPreferences.recent=[detail,...localPreferences.recent.filter(item=>item.path!==context.root)].slice(0,30);}catch(e){if(!['MISSING','CATALOGUE_UNAVAILABLE',...(movingFrom===context.root?['STORAGE_MOVED']:[])].includes(e.code))throw e;}
@@ -434,7 +440,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
     await Promise.all(priorContext.settingsWrites??[]);
     cancelFolderRequests();await stopJobs(context);
     if(followSettings&&context.workspace&&context.vault.key&&vault?.key)await dashboardEdits.relocate(context.workspace,new Workspace(location,vault));
-    if(context.root&&context.root!==location)await databaseProvider()?.closeWorkspace(context.root);
+    if(context.root&&context.root!==location){if(deferPriorDatabase)deferPriorDatabase.push(context.root);else await databaseProvider()?.closeWorkspace(context.root);}
     savedDeletion.assertAvailable(location);
     localPreferences.recent=[detail,...localPreferences.recent.filter(item=>item.path!==location&&item.path!==movingFrom)].slice(0,30);if(context.publisher)context.publisher.token=null;await context.calendarSources.clear();await clearVault(context.vault);context=makeContext(location,true,vault??{id:null,key:null});contextRequired=true;plans.clear();const access=await readAccess(location);context.protectedOnce=access.value!==null;client.access=access.etag;client.expires=Date.now()+SESSION_LIFETIME;activities.relocate(priorContextId,context.id);startJobs(context);
     }finally{priorContext.adopting=false;if(context===priorContext)priorContext.readers.open();}
@@ -1085,34 +1091,34 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
           if(url.pathname==='/api/storage/encrypt'){
             const plan=plans.get(data.id);if(!plan||plan.portable||plan.expires<Date.now()||data.reviewed!==true)throw new AppError('STALE');
            return await storageResponse(req,res,async()=>{
-            return withWorkspaceCopySession(historyProjects,client,async copy=>{
+            return withPriorDatabase(deferred=>withWorkspaceCopySession(historyProjects,client,async copy=>{
               const {access,vault}=await workspaceEncryptedCopyAccess(workspace,plan,{username:data.username??'',password:data.password??'',deviceStore});
               let adopted=false;
               try{return await workspaceDirectory.using(plan.destination,{},async()=>{
                 const location=await copy.encrypted(plan,access,vault);plans.delete(data.id);
-                await activate(location,client,vault);adopted=true;
+                await activate(location,client,vault,{deferPriorDatabase:deferred});adopted=true;
                 await copy.install(context.projects??=new ProjectApplication(context.workspace,{publicationConversion:context.publicationConversion??=new PublicationConversion(context.workspace),deviceStore,authenticate,workspaceLocations:()=>workspaceDirectory.list(),publisherOptions:storage=>({...publishingOptions,connection:github?.forWorkspace(storage.root)})}));
                 return metadata();
               });}catch(error){if(!adopted)await clearVault(vault);throw error;}
-            });
+            }));
            },json);
           }
           if(url.pathname==='/api/storage/copy'){
             if(data.path!==undefined){
               if(data.confirmed!==true||data.id!==undefined||data.catalogue!==undefined)throw new AppError('INVALID');
-              return await storageResponse(req,res,async()=>workspaceDirectory.using(await resolveLocation(data.path),{},()=>withWorkspaceCopySession(historyProjects,client,async copy=>{
+              return await storageResponse(req,res,async()=>workspaceDirectory.using(await resolveLocation(data.path),{},()=>withPriorDatabase(deferred=>withWorkspaceCopySession(historyProjects,client,async copy=>{
                 const location=await copy.copy(await copy.plan(data.path,{inspect:false}));operationTransfer({phase:'opening'});
-                await activate(location,client,cloneVault(context.vault),{followSettings:true});
+                await activate(location,client,cloneVault(context.vault),{followSettings:true,deferPriorDatabase:deferred});
                 await copy.install(context.projects??=new ProjectApplication(context.workspace,{publicationConversion:context.publicationConversion??=new PublicationConversion(context.workspace),deviceStore,authenticate,workspaceLocations:()=>workspaceDirectory.list(),publisherOptions:storage=>({...publishingOptions,connection:github?.forWorkspace(storage.root)})}));return metadata();
-              })),json);
+              }))),json);
             }
             const plan=plans.get(data.id);if(!plan||plan.portable||plan.expires<Date.now()||data.reviewed!==true)throw new AppError('STALE');
             if(data.catalogue!==undefined)throw new AppError('INVALID');
-            return await storageResponse(req,res,()=>workspaceDirectory.using(plan.destination,{},()=>withWorkspaceCopySession(historyProjects,client,async copy=>{
+            return await storageResponse(req,res,()=>workspaceDirectory.using(plan.destination,{},()=>withPriorDatabase(deferred=>withWorkspaceCopySession(historyProjects,client,async copy=>{
               const location=await copy.copy(plan);plans.delete(data.id);operationTransfer({phase:'opening'});
-              await activate(location,client,cloneVault(context.vault),{followSettings:true});
+              await activate(location,client,cloneVault(context.vault),{followSettings:true,deferPriorDatabase:deferred});
               await copy.install(context.projects??=new ProjectApplication(context.workspace,{publicationConversion:context.publicationConversion??=new PublicationConversion(context.workspace),deviceStore,authenticate,workspaceLocations:()=>workspaceDirectory.list(),publisherOptions:storage=>({...publishingOptions,connection:github?.forWorkspace(storage.root)})}));return metadata();
-            })),json);
+            }))),json);
           }
           if(url.pathname==='/api/storage/move'){
             if(data.confirmed!==true||data.id!==undefined)throw new AppError('INVALID');
@@ -1141,14 +1147,14 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
                 // journalled deletion, and the copy opens. An interruption leaves
                 // the complete copy, and the deletion resumes like any other.
                 const vault=cloneVault(context.vault),target=new Workspace(source,vault);let opening=cloneVault(context.vault);
-                try{await withWorkspaceCopySession(historyProjects,client,async copy=>{
+                try{await withPriorDatabase(deferred=>withWorkspaceCopySession(historyProjects,client,async copy=>{
                   const location=await workspaceDirectory.using(destination,{},async()=>copy.copy(await copy.plan(destination,{inspect:false})));
                   const review=await deletions.review(target,{protectedPaths:[preferencesFile,deviceStore.file,fileURLToPath(new URL('..',import.meta.url)),location],recent:preferencesFile?(await readPreferences(preferencesFile)).recent:localPreferences.recent});
                   const deleted=await withWorkspaceDeletionSession(historyProjects,client,owners=>deletions.begin(target,review,{...owners,onFrozen:receipt=>detachDeleted(receipt.source,client)}));
                   await forgetDeleted(deleted.source);await deletions.acknowledge(deleted.id);await recordWorkspaceRelocation(location,{id:deleted.id,source});
                   operationTransfer({phase:'opening'});const adopted=opening;opening=null;
-                  await workspaceDirectory.using(location,{replacing:source,allowExisting:true},()=>activate(location,client,adopted,{movingFrom:source,followSettings:true}));await install(copy);
-                });}finally{await clearVault(vault);await clearVault(opening);}
+                  await workspaceDirectory.using(location,{replacing:source,allowExisting:true},()=>activate(location,client,adopted,{movingFrom:source,followSettings:true,deferPriorDatabase:deferred}));await install(copy);
+                }));}finally{await clearVault(vault);await clearVault(opening);}
                 return metadata();
               }
               return workspaceDirectory.using(destination,{replacing:source},async()=>{await moveWorkspaceTo(source,data.path,{vault:context.vault,activate:(moved,movingFrom)=>activate(moved,client,cloneVault(context.vault),{movingFrom,followSettings:true})});return metadata();});
