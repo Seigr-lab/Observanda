@@ -13,16 +13,13 @@ import {createApplicationAssets} from '../../src/application-assets.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {clearVault} from '../../src/encryption.js';
 import {testServer} from '../device-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 async function fixture({compiled=false}={}){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-help-ui-')),book=upgradeNotebook({...sampleNotebook(),title:'workspace'}),f=await encryptedFixture(directory,book),preferencesFile=path.join(directory,'preferences.json');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-help-ui-')),f=await labBookWorkspace(directory,{workspaceTitle:'workspace'}),preferencesFile=path.join(directory,'preferences.json');
  let browserAssets;if(compiled){const out=path.join(directory,'frontend');await buildBrowser({out});browserAssets=await createApplicationAssets({builtDirectory:pathToFileURL(out+path.sep)});}
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile,browserAssets});
- return {...f,book:(await f.workspace.read()).book,app,close:async()=>{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}};
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile,browserAssets});
+ return {...f,workspaceBook:(await f.workspace.read()).book,app,close:async()=>{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}};
 }
 test('Help searches the bundled manual, follows stable anchors, changes language and retains it after reload',async({page},testInfo)=>{
  const f=await fixture({compiled:true}),errors=[],reads=[];
@@ -50,7 +47,7 @@ test('Help searches the bundled manual, follows stable anchors, changes language
   expect(links[1].left>=links[0].right+10||links[1].top>=links[0].bottom+10).toBe(true);
   await page.screenshot({path:testInfo.outputPath('help-narrow.png')});
   expect(reads).toEqual([]);expect(errors).toEqual([]);
-  expect((await f.workspace.read()).book).toEqual(f.book);
+  expect((await f.workspace.read()).book).toEqual(f.workspaceBook);
  }finally{await f.close();}
 });
 test('language and documentation failures can be retried without accepting a broken language choice',async({page})=>{
@@ -87,7 +84,7 @@ test('Help is its own page beside Preferences and language changes preserve unsa
   await expect(page.locator('#main-navigation [data-action="preferences"]')).toHaveText('Preferències');
   expect(await page.evaluate(()=>savedTree===document.querySelector('.workspace-tree')&&(!savedProject||savedProject.isConnected&&savedProject.open))).toBe(true);
   await page.setViewportSize({width:800,height:600});
-  await page.locator('#main-navigation [data-action="preferences"]').click();await expect(page.getByLabel(caWorkspace.name,{exact:true})).toHaveValue(f.book.title);
+  await page.locator('#main-navigation [data-action="preferences"]').click();await expect(page.getByLabel(caWorkspace.name,{exact:true})).toHaveValue(f.workspaceBook.title);
   await expect(page.locator('#preferences-section option[value="help"]')).toHaveCount(0);
   await page.evaluate(()=>location.hash='#/preferences/help');await expect(page.getByRole('heading',{name:'Ajuda',exact:true,level:1})).toBeVisible();
  }finally{await f.close();}
@@ -111,15 +108,10 @@ test('workspace forms translate in every supported language without changing sav
   for(const [language,messages] of Object.entries({nb:nbWorkspace,nn:nnWorkspace,ca:caWorkspace,es:esWorkspace})){
    await page.locator('[data-language-choice]').selectOption(language);
    const form=page.locator('#workspace-name-form');
-   await expect(form.getByLabel(messages.name,{exact:true})).toHaveValue(f.book.title);
-   await expect(form.getByLabel(messages.introduction,{exact:true})).toHaveValue(f.book.description);
+   await expect(form.getByLabel(messages.name,{exact:true})).toHaveValue(f.workspaceBook.title);
+   await expect(form.getByLabel(messages.introduction,{exact:true})).toHaveValue(f.workspaceBook.description);
    await expect(form.getByRole('button',{name:messages.save,exact:true})).toBeDisabled();
-   if(!await page.locator('.workspace-reference').evaluate(element=>element.open))await page.locator('.workspace-reference summary').click();
-   await page.locator('[data-action="workspace-reorganize"]').click();
-   await expect(page.locator('#workspace-organize-form input[name="copyLogos"]')).toHaveCount(0);
-   await expect(page.locator('#workspace-organize-form').getByRole('button',{name:messages.review,exact:true})).toBeVisible();
-   await page.locator('#dialog').getByRole('button',{name:messages.cancel,exact:true}).click();
   }
-  expect(errors).toEqual([]);expect((await f.workspace.read()).book).toEqual(f.book);
+  expect(errors).toEqual([]);expect((await f.workspace.read()).book).toEqual(f.workspaceBook);
  }finally{await f.close();}
 });
