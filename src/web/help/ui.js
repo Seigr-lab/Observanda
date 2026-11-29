@@ -27,8 +27,9 @@ export function helpUI({state,esc,render}){
   const topic=guide.topics.find(topic=>topic.id===state.helpTopic);
   return topic&&(!state.helpSection||topic.sections.some(section=>section.id===state.helpSection))?article(topic):`<p role="status">${message('missing')}</p>`;
  }
- function view(){
-  return `<section class="help-view" lang="${language()}"><h2>${message('title')}</h2><p>${message('intro')}</p><p>${repositoryLink(esc)}</p>${loading||locale!==language()?`<p role="status">${message('loading')}</p>`:failed?`<p role="alert">${message('failed')}</p><button class="button" data-action="help-retry">${message('retry')}</button>`:guide?`<div class="help-tools"><label class="field">${message('search')}<input type="search" data-help-search maxlength="200" value="${esc(query)}"></label><button class="button" data-action="help-clear">${message('clear')}</button></div><nav class="help-navigation" aria-label="${message('contents')}">${link(t('help','contents'))}${link(t('help','all'),'all')}</nav><div id="help-reading">${body()}</div>`:''}</section>`;
+ // Help is its own page: its title, then the reading language, then the guide.
+ function view(languageChoice=''){
+  return `<section class="help-view" lang="${language()}"><h1>${message('title')}</h1><p>${message('intro')}</p><p>${repositoryLink(esc)}</p>${languageChoice}${loading||locale!==language()?`<p role="status">${message('loading')}</p>`:failed?`<p role="alert">${message('failed')}</p><button class="button" data-action="help-retry">${message('retry')}</button>`:guide?`<div class="help-tools"><label class="field">${message('search')}<input type="search" data-help-search maxlength="200" value="${esc(query)}"></label><button class="button" data-action="help-clear">${message('clear')}</button></div><nav class="help-navigation" aria-label="${message('contents')}">${link(t('help','contents'))}${link(t('help','all'),'all')}</nav><div id="help-reading">${body()}</div>`:''}</section>`;
  }
  function stop(){controller?.abort();controller=null;loading=false;locale=null;}
  function bind(){

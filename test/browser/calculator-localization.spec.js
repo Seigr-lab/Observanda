@@ -47,7 +47,7 @@ test('cached calculator errors and exact results follow language changes without
     const messages=JSON.parse(await readFile(new URL('../../src/web/locales/'+locale+'/calculator.json',import.meta.url),'utf8'));
     await page.evaluate(()=>location.hash='#/preferences/help');
     await page.locator('[data-language-choice]').selectOption(locale);
-    await expect(page.locator('.preferences-heading')).toHaveAttribute('lang',locale);
+    await expect(page.locator('.help-view')).toHaveAttribute('lang',locale);
     await page.evaluate(route=>location.hash=route,route);
     await expect(page.locator('[data-calculator]')).toBeVisible();
     await expect(output).toHaveText(item.data.mode==='bases'?messages.mathErrorDigitBase.replace('{digit}','6').replace('{base}','6'):messages.mathErrorZero);

@@ -25,7 +25,7 @@ test('evidence controls and retained record labels follow each language through 
    const messages=JSON.parse(await readFile(new URL('../../src/web/locales/'+locale+'/materialEditors.json',import.meta.url),'utf8'));
    await page.evaluate(()=>location.hash='#/preferences/help');
    await page.locator('[data-language-choice]').selectOption(locale);
-   try{await expect(page.locator('.preferences-heading')).toHaveAttribute('lang',locale);}catch(error){throw new Error(errors.join('\n')+'\n'+error.message);}
+   try{await expect(page.locator('.help-view')).toHaveAttribute('lang',locale);}catch(error){throw new Error(errors.join('\n')+'\n'+error.message);}
    const resource=async namespace=>JSON.parse(await readFile(new URL('../../src/web/locales/'+locale+'/'+namespace+'.json',import.meta.url),'utf8'));
    await expect(page.locator('html')).toHaveAttribute('lang',locale);
    await expect(page.locator('.skip-link')).toHaveText((await resource('startup')).skip);

@@ -27,7 +27,7 @@ test('website editor labels and accessibility names follow the selected language
    const messages=JSON.parse(await readFile(new URL('../../src/web/locales/'+locale+'/websiteFiles.json',import.meta.url),'utf8'));
    const text=key=>{expect(messages[key],locale+' '+key).toEqual(expect.any(String));return messages[key];};
    await page.evaluate(()=>location.hash='#/preferences/help');await page.locator('[data-language-choice]').selectOption(locale);
-   await expect(page.locator('.preferences-heading')).toHaveAttribute('lang',locale);
+   await expect(page.locator('.help-view')).toHaveAttribute('lang',locale);
    await page.evaluate(hash=>location.hash=hash,'#/websites/'+id+'/editor');await expect(paragraph).toBeVisible();
    await expect(page.locator('html')).toHaveAttribute('lang',locale);
    // Bar buttons show a short word; their names keep the full label.

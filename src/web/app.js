@@ -779,7 +779,7 @@ function renderPage(){
  case 'preferences':content=languageControls.view()+renderGeneralPreferences();break;
  case 'interface':content='<section class="panel interface-controls"><h2>'+esc(ux('appAppearance'))+'</h2>'+textControls.controls()+'<details data-disclosure="app-layout"><summary>'+esc(t('interface','layout'))+'</summary>'+textControls.headerControls()+'<button class="button" data-action="interface-layout">'+esc(t('interface','layout'))+'</button></details></section>';break;
  case 'user-profile':content=userProfile.view();break;
- case 'help':content=languageControls.view()+help.view();break;
+ case 'help':content=help.view(languageControls.view());break;
  case 'dashboard-settings':content=dashboard.preferences();break;
  case 'templates':content=dashboard.templates();break;
  // The workspace font library: fonts for PDFs and the app, kept with the workspace.

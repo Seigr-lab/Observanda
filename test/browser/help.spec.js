@@ -30,7 +30,8 @@ test('Help searches the bundled manual, follows stable anchors, changes language
  page.on('request',r=>{if(r.url().endsWith('/api/workspace/read/page')||r.url().endsWith('/api/notebook'))reads.push(r.url());});
  try{
   await page.goto(f.app.url);await page.evaluate(()=>location.hash='#/preferences/help');
-  await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible();
+  // Help is its own page with its own title, not a section of Preferences.
+  await expect(page.getByRole('heading',{name:'Help',exact:true,level:1})).toBeVisible();await expect(page.locator('.preferences-heading')).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Observanda on GitHub',exact:true})).toHaveAttribute('href','https://github.com/Seigr-lab/Observanda');
   await page.getByRole('searchbox',{name:'Search documentation'}).fill('nondecimal');
   await expect(page.locator('.help-results li')).toHaveCount(1);await expect(page.locator('.help-results')).toContainText('nondecimal');
@@ -38,9 +39,9 @@ test('Help searches the bundled manual, follows stable anchors, changes language
   await expect(page).toHaveURL(/preferences\/help\/evidence\/analysis$/);await expect(page.locator('#help-evidence-analysis')).toBeFocused();
   await page.getByRole('link',{name:'Read the entire guide',exact:true}).click();await expect(page.locator('.help-article')).toHaveCount(guide.topics.length);expect(await page.locator('.help-article>h2').evaluateAll(items=>items.map(el=>el.id))).toEqual(guide.topics.map(topic=>'help-'+topic.id));
   await page.locator('[data-language-choice]').selectOption('ca');
-  await expect(page.getByRole('heading',{name:'Preferències',exact:true})).toBeVisible();await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(caGuide.topics.find(topic=>topic.id==='getting-started').title);
+  await expect(page.getByRole('heading',{name:'Ajuda',exact:true,level:1})).toBeVisible();await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(caGuide.topics.find(topic=>topic.id==='getting-started').title);
   await page.locator('[data-language-choice]').selectOption('nn');await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(nnGuide.topics.find(topic=>topic.id==='getting-started').title);
-  await page.reload();await expect(page.locator('[data-language-choice]')).toHaveValue('nn');await expect(page.getByRole('heading',{name:'Innstillingar',exact:true})).toBeVisible();
+  await page.reload();await expect(page.locator('[data-language-choice]')).toHaveValue('nn');await expect(page.getByRole('heading',{name:'Hjelp',exact:true,level:1})).toBeVisible();
   await page.locator('[data-language-choice]').selectOption('nb');await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(nbGuide.topics.find(topic=>topic.id==='getting-started').title);
   await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   expect(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1)).toBe(true);
@@ -69,36 +70,37 @@ test('language and documentation failures can be retried without accepting a bro
 });
 
 
-test('Preferences exposes Help and language changes preserve unsaved workspace details and live navigation',async({page})=>{
+test('Help is its own page beside Preferences and language changes preserve unsaved workspace details and live navigation',async({page})=>{
  const f=await fixture();try{
   await page.goto(f.app.url);
   await page.locator('#main-navigation [data-action="preferences"]').click();
-  await expect(page.locator('.preferences-tabs [data-action="help"]')).toBeVisible();
+  await expect(page.locator('.preferences-tabs [data-action="help"]')).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Observanda on GitHub',exact:true})).toHaveAttribute('href','https://github.com/Seigr-lab/Observanda');
   const name=page.getByLabel('Workspace name',{exact:true});await name.fill('Unfinished private workspace name');
   await page.locator('[data-language-choice]').selectOption('es');await expect(page.locator('#leave-dialog')).toBeVisible();
   await page.locator('#leave-dialog').getByRole('button',{name:'Stay here',exact:true}).click();
   await expect(name).toHaveValue('Unfinished private workspace name');await expect(page.locator('[data-language-choice]')).toHaveValue('en');
   await page.locator('[data-action="workspace-discard"]').click();
-  await page.locator('.preferences-tabs [data-action="help"]').click();await expect(page.getByRole('searchbox',{name:'Search documentation'})).toBeVisible();
+  await page.locator('#main-navigation [data-action="help"]').click();await expect(page.getByRole('searchbox',{name:'Search documentation'})).toBeVisible();
   await page.evaluate(()=>{window.savedTree=document.querySelector('.workspace-tree');window.savedProject=document.querySelector('.tree-project');if(window.savedProject)window.savedProject.open=true;});
   await page.locator('[data-language-choice]').selectOption('ca');
   await expect(page.locator('#main-navigation [data-action="preferences"]')).toHaveText('Preferències');
   expect(await page.evaluate(()=>savedTree===document.querySelector('.workspace-tree')&&(!savedProject||savedProject.isConnected&&savedProject.open))).toBe(true);
   await page.setViewportSize({width:800,height:600});
-  await page.locator('#preferences-section').selectOption('preferences');await expect(page.getByLabel(caWorkspace.name,{exact:true})).toHaveValue(f.book.title);
-  await page.locator('#preferences-section').selectOption('help');await expect(page.getByRole('heading',{name:'Ajuda',exact:true})).toBeVisible();
+  await page.locator('#main-navigation [data-action="preferences"]').click();await expect(page.getByLabel(caWorkspace.name,{exact:true})).toHaveValue(f.book.title);
+  await expect(page.locator('#preferences-section option[value="help"]')).toHaveCount(0);
+  await page.evaluate(()=>location.hash='#/preferences/help');await expect(page.getByRole('heading',{name:'Ajuda',exact:true,level:1})).toBeVisible();
  }finally{await f.close();}
 });
 test('a missing saved language falls back to English without breaking application startup',async({page})=>{
  const f=await fixture();try{
   await page.goto(f.app.url);await page.evaluate(()=>location.hash='#/preferences/help');
-  await page.locator('[data-language-choice]').selectOption('nn');await expect(page.locator('.preferences-heading')).toContainText('Innstillingar');
+  await page.locator('[data-language-choice]').selectOption('nn');await expect(page.locator('.help-view h1')).toHaveText('Hjelp');
   await page.context().route('**/locales/nn/navigation.json',route=>route.fulfill({status:503,body:'Unavailable'}));await page.reload();
   await expect(page.locator('.language-preference [role=alert]')).toContainText('English is being used');
   await expect(page.getByRole('searchbox',{name:'Search documentation'})).toBeVisible();
   await page.context().unroute('**/locales/nn/navigation.json');await page.locator('[data-language-choice]').selectOption('nn');
-  await expect(page.locator('.preferences-heading')).toContainText('Innstillingar');
+  await expect(page.locator('.help-view h1')).toHaveText('Hjelp');
  }finally{await f.close();}
 });
 
