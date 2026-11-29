@@ -178,7 +178,9 @@ export class ProjectApplication{
  }
  async lock(client,projectId){if(!researchId(projectId))throw new AppError('INVALID');const session=this.session(client);const stopped=this.jobs.forget(session,projectId),caches=this.forget(session,projectId);session.set(projectId,{locked:true});await stopped;await caches;await Promise.all([...this.active].filter(([,owner])=>owner.projectId===projectId).map(([pending])=>pending));return {projectId,locked:true};}
  async run(client,selected,data,options={}){
-  try{return await withDatabaseRequest(options.signal,()=>{
+  // A read stops its database work when its window goes away. A write uses the signal only while it waits for the
+  // writer; once admitted it finishes, as workspace writes do, so a reload never interrupts a save half-way.
+  try{return await withDatabaseRequest(selected.write?undefined:options.signal,()=>{
    const execute=()=>this.execute(client,selected,data,options);
    // Book and website reads repeatedly recheck native parent membership.
    // Reuse request connections, never authorization results or transactions.
