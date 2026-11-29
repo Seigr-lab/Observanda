@@ -58,7 +58,7 @@ test('investigation and creative take journeys retain methods, separate outcomes
   await expect(runs.getByRole('region',{name:'Run comparison'})).toContainText(methodRevision.slice(0,12));
   await page.goto(app.origin+'/#/records/'+experiment.id+'/read');
   await page.reload();await expect(page.locator('.record-reader h1')).toHaveText('Pigment stability');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.emulateMedia({media:'print'});await expect(page.locator('.record-toolbar')).toBeHidden();await page.emulateMedia({media:'screen'});

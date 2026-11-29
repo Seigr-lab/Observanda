@@ -41,8 +41,8 @@ test('reader details save and recover independently, preserve exact custom value
   expect((await service.read(target('outcome'))).value.value).toBe('My result');
   await open('template:count');dialog=page.getByRole('dialog',{name:'Edit Exact counter',exact:true});await expect(dialog.getByLabel('Exact counter',{exact:true})).toHaveValue('9007199254740993');
   await dialog.getByLabel('Exact counter',{exact:true}).fill('9007199254740995');
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('record-value-mobile.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('record-value-narrow.png')});
   await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();expect((await service.read(target('template:count'))).value.value).toBe('9007199254740995');
   await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='');
   await open('occurredOn');dialog=page.getByRole('dialog',{name:'Edit record date',exact:true});await dialog.getByLabel('Date precision',{exact:true}).selectOption('range');

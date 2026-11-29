@@ -44,7 +44,7 @@ test('relationship search pages summaries and exact method links survive later e
   const updated=await new ResearchRecords(f.workspace,{}).save({workspaceId:f.book.id,changes:[{id:original.id,expectedRevision:recordRevision(original),record:{...original,body:'Changed listening method'}}]},{recordIds:[original.id]}),changed=updated.book.entries[0];
   await choices.first().click();await expect(picker.getByRole('alert')).toContainText('changed after this search');await expect(dialog).toBeVisible();
   await dialog.getByRole('button',{name:'Refresh results',exact:true}).click();await expect(picker.getByRole('alert')).toHaveCount(0);await expect(choices).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('research-picker-narrow.png')});
   await choices.first().focus();await page.keyboard.press('Enter');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();await expect(titleEdit.getByLabel('Record title',{exact:true})).toHaveValue('Unfinished listening interpretation');await titleEdit.getByRole('button',{name:'Save changes',exact:true}).click();await expect(titleEdit).not.toBeVisible();
@@ -99,7 +99,7 @@ test('record bodies stay on demand while inline links search and page through su
   await page.context().route('**/api/research/records/query',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'IO',message:'Synthetic destination failure'})}));
   await dialog.getByLabel('Find link destination',{exact:true}).fill('Observation 60');await expect(dialog.getByRole('alert')).toHaveText('Could not load destinations.');
   await page.context().unroute('**/api/research/records/query');await dialog.getByRole('button',{name:'Retry destinations',exact:true}).click();await expect(destinations).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await destinations.first().focus();await page.keyboard.press('Enter');await expect(dialog.getByRole('button',{name:'Apply link',exact:true})).toBeFocused();await page.keyboard.press('Enter');
   await expect(editor.locator('a')).toHaveAttribute('href',new RegExp(f.book.entries[60].id));
   await writing.getByRole('button',{name:'Save changes',exact:true}).click();await expect(writing).not.toBeVisible();

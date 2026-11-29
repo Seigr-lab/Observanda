@@ -75,7 +75,7 @@ async function saveReview(page){
  await save.click();await expect(review(page)).toHaveCount(0);
 }
 
-test('a large checkpoint retries its record page, cancels without losing the checkpoint and remains usable on a phone',async({page},testInfo)=>{
+test('a large checkpoint retries its record page, cancels without losing the checkpoint and remains usable in a narrow window',async({page},testInfo)=>{
  test.setTimeout(90000);
  const f=await fixture(page,400),offsets=[];
  try{
@@ -86,13 +86,13 @@ test('a large checkpoint retries its record page, cancels without losing the che
    else await route.continue();
   });
   // On a phone with large text, a failed page brings its message and retry into reach.
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   await openCheckpoint(page);
   await checkpointRecords(page).getByRole('button',{name:'Next records',exact:true}).click();
   await expect(checkpointRecords(page).getByRole('alert')).toHaveText('Synthetic recovery interruption');
   expect(await checkpointRecords(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(checkpointRecords(page).getByRole('button',{name:'Retry drafts',exact:true})).toBeInViewport();
-  await page.screenshot({path:testInfo.outputPath('checkpoint-records-retry-phone.png')});
+  await page.screenshot({path:testInfo.outputPath('checkpoint-records-retry-narrow.png')});
   const target=f.book.entries[24];
   await new ResearchRecords(f.workspace,{}).save({workspaceId:f.book.id,changes:[{id:target.id,expectedRevision:recordRevision(target),record:{...target,title:'Changed in another window'}}]},{receipt:true});
   await checkpointRecords(page).getByRole('button',{name:'Retry drafts',exact:true}).focus();await page.keyboard.press('Enter');

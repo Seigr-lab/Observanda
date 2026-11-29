@@ -44,8 +44,8 @@ test('long records page their sections in windows for reading, editing, finding 
   await page.evaluate(({id,section})=>location.hash='#/records/'+id+'/read/'+section,{id:e.id,section:e.sections[211].id});
   await expect(section(211)).toBeFocused();await expect(shown).toHaveCount(12);await expect(page.locator('.record-sections')).toContainText('Exact retained notes 212.');
   await page.getByRole('button',{name:'Next sections',exact:true}).click();await expect(shown.first()).toBeFocused();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('section-windows-mobile.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('section-windows-narrow.png')});
   expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

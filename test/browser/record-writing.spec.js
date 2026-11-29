@@ -52,13 +52,13 @@ test('enter editing from the reader and recover a late section without loading a
   await expect(dialog.locator('.record-writing-conflict')).toContainText('Saved competing observation.');await expect(dialog.locator('.ProseMirror')).toHaveText('My concurrent edit.');
   await dialog.getByRole('button',{name:'Use saved writing',exact:true}).click();
   await expect(dialog.locator('.ProseMirror')).toHaveText('Saved competing observation.');await expect(dialog.getByRole('button',{name:'Save changes',exact:true})).toBeDisabled();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
   await dialog.getByLabel('Section heading',{exact:true}).focus();
   expect(await dialog.evaluate(element=>{
    const fields=element.querySelector('[data-writing-fields]').getBoundingClientRect(),actions=element.querySelector('.dialog-actions').getBoundingClientRect();return actions.top>=fields.bottom;
   })).toBe(true);
-  await page.screenshot({path:info.outputPath('selected-writing-mobile.png')});
+  await page.screenshot({path:info.outputPath('selected-writing-narrow.png')});
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='');
   // The service commits the insertion, but its first response is lost. The

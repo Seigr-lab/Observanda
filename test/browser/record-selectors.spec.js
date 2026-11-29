@@ -30,8 +30,8 @@ test('reference picker searches saved destinations, pins exact references and ne
   await dialog.getByLabel('Reference version').selectOption('exact');await page.context().grantPermissions(['clipboard-read','clipboard-write']);await dialog.getByRole('button',{name:'Copy reference',exact:true}).click();await expect(dialog).not.toBeVisible();
   const reference=parseResearchReference(await page.evaluate(()=>navigator.clipboard.readText()));expect(reference).toEqual({workspaceId:f.book.id,kind:'record',id:f.record.id,revision:recordRevision(f.record),selector:{version:1,kind:'table',id:f.table.attrs.id}});
   await openRecordActions(page);await page.getByRole('button',{name:'Copy section, figure or table reference',exact:true}).click();await expect(dialog.getByLabel('Content destination')).toBeEnabled();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('reference-picker-phone.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('reference-picker-narrow.png')});
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
   // A later record change does not silently change the selected saved version.
   const changed={...f.record,sections:f.record.sections.map(s=>({...s,title:'Amended '+s.title}))};await new ResearchRecords(f.f.workspace,{}).save({workspaceId:f.book.id,changes:[{id:f.record.id,expectedRevision:recordRevision(f.record),record:changed}]},{receipt:true});

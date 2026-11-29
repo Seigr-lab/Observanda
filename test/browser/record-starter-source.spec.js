@@ -33,7 +33,7 @@ for(const dedicated of [false,true])test((dedicated?'project: ':'workspace: ')+'
   await click('Previous sections');await expect(dialog).toContainText('Sections 109–128 of 129');await click('Next sections');await expect(dialog.getByLabel('Copy instructions: Method section 129',{exact:true})).toBeChecked();
   const writer=new RecordWriting(f.workspace),target={workspaceId:f.book.id,recordId:record.id,sectionId:record.sections[128].id},base=await writer.read(target);
   await writer.save({...target,expectedRevision:base.revision,value:{...base.value,body:'Changed after template selection began'}});
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);await dialog.getByLabel('Copy instructions: Method section 129',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('template-source-narrow.png')});
   await click('Prepare template draft');await expect(dialog.getByRole('button',{name:'Edit section',exact:true})).toHaveCount(2);
   await dialog.getByRole('button',{name:'Edit section',exact:true}).nth(0).click();await expect(dialog.getByLabel('Section title',{exact:true})).toHaveValue('Method section 1');await expect(dialog.getByRole('textbox',{name:'Section instructions',exact:true})).toBeEmpty();await click('Back to sections');

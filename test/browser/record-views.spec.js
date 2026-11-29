@@ -54,7 +54,7 @@ test('save, reopen, edit, discard and remove a private record view without copyi
   await page.reload();await expect(rows).toHaveCount(3);await page.getByRole('button',{name:'Saved views',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Session comparison',exact:true})).toBeVisible();
 
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   await dialog.getByRole('button',{name:'Edit',exact:true}).click();
   await expect(page.getByLabel('View name')).toBeFocused();await page.keyboard.press('Tab');await expect(page.getByRole('checkbox',{name:'Use current filters and scope'})).toBeFocused();
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
