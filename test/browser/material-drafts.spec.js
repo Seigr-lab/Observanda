@@ -2,23 +2,21 @@ import os from 'node:os';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {test,expect} from '@playwright/test';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('unfinished selections survive lost replies and reload, and completion attaches each pinned source once',async({page})=>{
  test.setTimeout(120000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-draft-ui-'));
- const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,sampleNotebook());
- const owner=(await ws.read()).book.entries[0].id,materials=new ResearchMaterials(ws);
+ const f=await labBookWorkspace(directory),ws=f.book.storage;
+ const owner=f.records[0].id,materials=new ResearchMaterials(ws);
  await ws.withLock(async()=>{for(let i=0;i<70;i++)await materials.commit({kind:'collection',recordId:owner,title:'Take '+String(i).padStart(2,'0'),content:{inputs:[]}});});
- const app=await startServer({root:ws.root,deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,owner);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,owner]);
   await openEvidence(page);
   const dialog=page.locator('#dialog');
   await dialog.getByText('Analysis, collections & verification',{exact:true}).click();
@@ -40,7 +38,7 @@ test('unfinished selections survive lost replies and reload, and completion atta
   await picker.getByRole('button',{name:'More selected sources',exact:true}).focus();await page.keyboard.press('Enter');
   expect((await picker.locator('[data-value]').inputValue()).length).toBeLessThan(1500);
   let lostBatch=false;
-  await page.context().route('**/api/research/materials/draft-append',async route=>{
+  await page.context().route('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/draft-append',async route=>{
    if(!lostBatch){lostBatch=true;await route.fetch();await route.abort('failed');}else await route.continue();
   });
   await dialog.getByRole('button',{name:'Save collection',exact:true}).click();
@@ -73,7 +71,7 @@ test('unfinished selections survive lost replies and reload, and completion atta
   }
   await page.screenshot({path:test.info().outputPath('unfinished-collection-narrow.png')});
   let lostFinish=false;
-  await page.context().route('**/api/research/materials/draft-finish',async route=>{
+  await page.context().route('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/draft-finish',async route=>{
    if(!lostFinish){lostFinish=true;await route.fetch();await route.abort('failed');}else await route.continue();
   });
   await dialog.getByRole('button',{name:'Complete collection',exact:true}).click();
@@ -90,19 +88,19 @@ test('unfinished selections survive lost replies and reload, and completion atta
   await dialog.getByRole('button',{name:'Next inputs',exact:true}).click();
   await expect(dialog.locator('#material-input-references')).toContainText('21–40');
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('external analysis saves exact input and output pages and preserves its tool and procedure',async({page})=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-external-analysis-ui-'));
- const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,sampleNotebook());
- const owner=(await ws.read()).book.entries[0].id,materials=new ResearchMaterials(ws);
+ const f=await labBookWorkspace(directory),ws=f.book.storage;
+ const owner=f.records[0].id,materials=new ResearchMaterials(ws);
  const input=await materials.collection({recordId:owner,title:'Session evidence',inputs:[]});
  const session=await materials.startImport({recordId:owner,name:'spectrum.json',size:2});
  await materials.appendImport(session.id,0,[Buffer.from('{}')]);const output=await materials.finishImport(session.id);
- const app=await startServer({root:ws.root,deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,owner);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,owner]);
   await openEvidence(page);const dialog=page.locator('#dialog');
   await dialog.getByText('Analysis, collections & verification',{exact:true}).click();
   await dialog.getByRole('button',{name:'Record external analysis',exact:true}).click();
@@ -112,12 +110,12 @@ test('external analysis saves exact input and output pages and preserves its too
   await dialog.getByLabel('Tool version or source revision',{exact:true}).fill('commit abc123');
   await dialog.getByLabel('Parameters and procedure',{exact:true}).fill('Window 4096; each take kept separate.');
   await dialog.locator('#material-picker-outputs').getByRole('checkbox',{name:/spectrum.json/}).check();
-  await page.context().route('**/api/research/materials/draft-append',async route=>{
+  await page.context().route('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/draft-append',async route=>{
    if(route.request().postDataJSON().slot==='outputs'){await route.fetch();await route.abort('failed');}else await route.continue();
   });
   await dialog.getByLabel('Unrecorded identities and why they are unavailable').fill('Manual procedure; no executable tool source.');await dialog.getByLabel('Uncertainty convention / unknown uncertainty').fill('Not quantified.');await dialog.getByLabel('Sources, scope and limitations').fill('Fixture observations only.');await dialog.getByRole('button',{name:'Save analysis',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Unfinished analysis',exact:true})).toBeVisible();
-  await expect(dialog.locator('#material-draft-status')).toContainText('Failed to fetch');
+  await expect(dialog.locator('#material-draft-status')).toContainText("Observanda's service did not answer.");
   await dialog.getByText('Analysis method',{exact:true}).click();
   await expect(dialog).toContainText('commit abc123');
   await expect(dialog).toContainText('Window 4096; each take kept separate.');
@@ -131,5 +129,5 @@ test('external analysis saves exact input and output pages and preserves its too
   const result=(await materials.list({recordId:owner,kind:'analysis'})).items[0];
   const refs=async slot=>(await materials.referencePage(result,{slot})).items.map(({kind,id,revision})=>({kind,id,revision}));
   expect(await refs('inputs')).toEqual([input]);expect(await refs('outputs')).toEqual([output]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
