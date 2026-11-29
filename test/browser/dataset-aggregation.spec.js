@@ -2,19 +2,17 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {defaultColumn} from '../../src/web/dataset-schema.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('retain grouped medians, inspect all readings, recalculate and subtract from four bands through the app',async({page},testInfo)=>{
- test.setTimeout(180000);page.setDefaultTimeout(15000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-aggregate-ui-')),f=await encryptedFixture(directory,sampleNotebook()),book=(await f.workspace.read()).book,record=book.entries[0],m=new ResearchMaterials(f.workspace);
+ test.setTimeout(180000);page.setDefaultTimeout(15000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-aggregate-ui-')),f=await labBookWorkspace(directory),record=f.records[0],m=new ResearchMaterials(f.book.storage);
  async function dataset(title,text,names){const bytes=Buffer.from(text),upload=await m.startImport({recordId:record.id,name:title+'.csv',size:bytes.length});await m.appendImport(upload.id,0,[bytes]);return m.dataset({recordId:record.id,title,artifact:await m.finishImport(upload.id),columns:names.map((label,i)=>({...defaultColumn({label}),representation:i?'integer':'text',unit:i?'s':''}))});}
  const input=await dataset('Reference readings','State,Reading\n'+Array.from({length:40},(_,i)=>'A,'+i).join('\n'),['State','Reading']);await dataset('Calibration bands','State,A,B,C,D\nA,30,40,50,60',['State','A','B','C','D']);
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog');
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog');
  const graphAction=(action,attributes='')=>dialog.locator('[data-action="material-calculation-graph-'+action+'"]'+attributes),graphField=name=>dialog.locator('[data-graph-field="'+name+'"]');
  async function graphSaved(){await expect(dialog.locator('[data-graph-edit]')).toHaveCount(0);await expect(dialog.locator('[data-calculation-graph]')).toBeVisible();}
  async function graphTab(collection){await graphAction('tab','[data-collection="'+collection+'"]').click();if(collection==='nodes')await expect(graphAction('add','[data-kind="column"]')).toBeVisible();else await expect(dialog.getByRole('button',{name:collection==='bindings'?'Add matched input':'Add output',exact:true})).toBeVisible();}
@@ -25,7 +23,7 @@ test('retain grouped medians, inspect all readings, recalculate and subtract fro
  async function choose(region,title){await region.locator('[data-ref-choose]').click();const select=region.locator('[data-choices] select');await expect(select.locator('option').filter({hasText:title})).toHaveCount(1);await select.selectOption({label:(await select.locator('option').allTextContents()).find(v=>v.startsWith(title))});await region.getByRole('button',{name:'Use selected revision',exact:true}).click();await expect(region.locator('[data-ref-choose]')).toBeEnabled();await expect(region.locator('[data-use]')).toHaveCount(0);}
  async function openDataset(title){await dialog.locator('.material-list li').filter({has:page.locator('strong').filter({hasText:new RegExp('^'+title+'$')})}).getByRole('button',{name:'Inspect',exact:true}).click();}
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);await openEvidence(page);await openDataset('Reference readings');await dialog.getByRole('button',{name:'Aggregate into dataset',exact:true}).click();
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);await openEvidence(page);await openDataset('Reference readings');await dialog.getByRole('button',{name:'Aggregate into dataset',exact:true}).click();
   await dialog.getByLabel('Grouped dataset title').fill('State medians');await dialog.locator('[data-group-key="0"]').check();await dialog.getByRole('button',{name:'Add aggregated value'}).click();const value=dialog.locator('[data-aggregate-value="0"]');await value.getByLabel('Input column',{exact:true}).selectOption('1');await value.getByLabel('Output column name').fill('Reference median');await dialog.getByLabel('Method and grouping notes').fill('All forty reference readings per state.');
   const previewStarted=Date.now(),previewResponse=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/materials/dataset-preview')&&response.request().method()==='POST'&&response.ok(),{timeout:60000});await dialog.getByRole('button',{name:'Preview grouped values'}).click();await previewResponse;await expect(dialog.getByRole('button',{name:'Preview grouped values'})).toBeEnabled();testInfo.annotations.push({type:'grouped-median-preview-ms',description:String(Date.now()-previewStarted)});await expect(dialog.locator('[data-aggregation-preview]')).toContainText('39/2');
   await page.setViewportSize({width:800,height:800});await expect(dialog.getByRole('button',{name:'Aggregate and retain dataset'})).toBeVisible();await page.screenshot({path:testInfo.outputPath('grouped-median.png'),fullPage:false});await page.setViewportSize({width:1280,height:900});
@@ -43,6 +41,6 @@ test('retain grouped medians, inspect all readings, recalculate and subtract fro
   for(let i=0;i<4;i++){await graphTab('nodes');await graphAction('add','[data-kind="scalar"]').click();await graphField('operation').selectOption('subtract');await graphField('unit').fill('s');await graphPick('left',i+1);await graphPick('right',5);await graphAction('apply').click();await graphSaved();}
   for(let i=0;i<4;i++)await graphOutput('Band '+(i+1)+' difference',i+6);
   await dialog.getByRole('button',{name:'Preview outputs',exact:true}).click();for(const expected of ['10/1','20/1','30/1','40/1'])await expect(dialog.locator('[data-graph-preview]')).toContainText(expected);await dialog.getByRole('button',{name:'Retain dataset',exact:true}).click();for(const expected of ['10/1','20/1','30/1','40/1'])await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText(expected,{timeout:30000});
-  await dialog.getByRole('button',{name:'Create reproducible figure'}).click();for(let i=1;i<=4;i++)await dialog.getByLabel('Band '+i+' difference · rational',{exact:true}).check();await dialog.getByRole('button',{name:'Calculate & retain figure'}).click();await expect(dialog.locator('svg')).toBeVisible();expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+  await dialog.getByRole('button',{name:'Create reproducible figure'}).click();for(let i=1;i<=4;i++)await dialog.getByLabel('Band '+i+' difference · Exact rational (numerator/denominator)',{exact:true}).check();await dialog.getByRole('button',{name:'Calculate & retain figure'}).click();await expect(dialog.locator('svg')).toBeVisible();expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
