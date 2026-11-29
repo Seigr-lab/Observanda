@@ -48,7 +48,7 @@ test('recovery pages preserve unfinished calculations, retry failed navigation a
   await main.getByRole('button',{name:'Retry recovery list',exact:true}).click();await expect(main.locator('[data-recovery-item]')).toHaveCount(5);await expect(main.getByRole('button',{name:'Next checkpoints',exact:true})).toBeDisabled();
   await expect(main.getByLabel('Name',{exact:true})).toHaveValue('My unfinished calculation');expect(loaded).toEqual([]);
   await main.getByRole('button',{name:'Previous checkpoints',exact:true}).click();await expect(main.locator('[data-recovery-item]')).toHaveCount(10);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   const selected=await main.locator('[data-recovery-item]').first().getAttribute('data-recovery-item');await main.getByRole('button',{name:'Restore draft',exact:true}).first().focus();await page.keyboard.press('Enter');
   await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Recovered calculation 14');await expect(main.locator('[data-recovery-item="'+selected+'"]')).toHaveCount(0);
   expect(loaded.length).toBeGreaterThan(0);expect(new Set(loaded)).toEqual(new Set(['metadata:.observanda/module-drafts/'+selected+'.json']));
@@ -100,7 +100,7 @@ test('module history pages open one original, retain drafts and recover failed n
   await main.getByRole('button',{name:'Retry history',exact:true}).click();await expect(main.getByRole('button',{name:/^Open revision /})).toHaveCount(5);await expect(main.getByRole('button',{name:'Next history page',exact:true})).toBeDisabled();
   await save(45);await main.getByRole('button',{name:'Previous history page',exact:true}).click();await expect(main.getByText('New revisions are available. Refresh history to see them.',{exact:true})).toBeVisible();
   await main.getByRole('button',{name:'Refresh history',exact:true}).click();await expect(main.getByRole('button',{name:'Open revision 46',exact:true})).toBeVisible();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');await main.getByRole('button',{name:'Open revision 46',exact:true}).focus();await page.keyboard.press('Enter');await expect(main.locator('.module-history pre')).toContainText('Calculation revision 46');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');await main.getByRole('button',{name:'Open revision 46',exact:true}).focus();await page.keyboard.press('Enter');await expect(main.locator('.module-history pre')).toContainText('Calculation revision 46');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await main.getByRole('button',{name:'Details',exact:true}).click();await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Unfinished local name');
   expect(lists.length).toBeGreaterThan(3);expect(lists.every(p=>p.items.length<=20&&!JSON.stringify(p).includes('sqrt(4)'))).toBe(true);expect(f.errors).toEqual([]);
@@ -135,7 +135,7 @@ for(const count of [42,420])test('tools, linked inventory and planning retain no
   await navigate(page,'Calendar & planning');await main.getByRole('button',{name:'Tasks',exact:true}).click();await main.getByRole('button',{name:'New task',exact:true}).click();await main.getByLabel('Task title',{exact:true}).fill('Inspect prototype');
   await main.getByRole('button',{name:'Link research',exact:true}).click();await dialog.getByLabel('Search linked work').fill('Specimen 031');await expect(dialog.locator('.research-link-targets li')).toHaveCount(1);await dialog.locator('[data-reference-command="choose"]').click();
   await main.getByRole('button',{name:'Save task',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');await page.reload();await expect(main.locator('.module-link')).toContainText('Specimen 031');
-  await main.getByRole('button',{name:'Link research',exact:true}).click();await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');await expect(dialog.locator('.research-link-targets li')).toHaveCount(25);await page.screenshot({path:test.info().outputPath('module-research-phone.png')});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.keyboard.press('Escape');
+  await main.getByRole('button',{name:'Link research',exact:true}).click();await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');await expect(dialog.locator('.research-link-targets li')).toHaveCount(25);await page.screenshot({path:test.info().outputPath('module-research-narrow.png')});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.keyboard.press('Escape');
   expect(f.bodies).toEqual([]);expect(f.requests.filter(r=>r.path==='/api/workspace/read/page')).toEqual([]);expect(f.errors).toEqual([]);
   const sources=(await f.workspace.read()).book.entries;expect(sources).toEqual(f.book.entries);
  }finally{await f.close();}

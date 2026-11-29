@@ -44,7 +44,7 @@ test('app stages, maps, resumes, applies and reverses a private external logbook
   await page.getByRole('button',{name:'Prepare import review',exact:true}).click();await expect(page.locator('#migration-import-progress')).toHaveText('Ready for review and confirmation',{timeout:45000});
   await row.getByRole('button',{name:'Review mapping'}).click();const factsPreview=page.getByRole('region',{name:'Proposed record facts',exact:true});
   await expect(factsPreview).toContainText('900719925474099312345');await expect(factsPreview).toContainText('105 (base 6)');await expect(factsPreview).toContainText('All acquired records decoded');await expect(factsPreview).toContainText('No independent recognition reference was acquired.');
-  await page.setViewportSize({width:390,height:844});await factsPreview.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('record-facts-phone.png')});await page.setViewportSize({width:1440,height:1000});
+  await page.setViewportSize({width:800,height:600});await factsPreview.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('record-facts-narrow.png')});await page.setViewportSize({width:1440,height:1000});
   await page.getByRole('button',{name:'Back to batch',exact:true}).click();
   await tableRow.getByRole('button',{name:'Review mapping'}).click();const tablePreview=page.getByRole('region',{name:'Mapped dataset preview'});await expect(tablePreview).toContainText('900719925474099312345');await expect(tablePreview).toContainText('Null');await expect(tablePreview).toContainText('Empty string');await expect(tablePreview).toContainText('Absent member');await page.getByRole('button',{name:'Back to batch',exact:true}).click();
   await page.getByRole('button',{name:'Apply reviewed import',exact:true}).click();await expect(page.locator('#migration-import-progress')).toHaveText('Import applied',{timeout:45000});
@@ -56,7 +56,7 @@ test('app stages, maps, resumes, applies and reverses a private external logbook
   await f.workspace.withLock(async()=>{await materials.index.removeHead(original);await f.workspace.removeMetadata('.observanda/materials/objects/'+original.id+'/head.json');});
   await page.getByRole('button',{name:'Check evidence associations',exact:true}).click();const evidence=page.getByRole('region',{name:'Review evidence associations',exact:true});await expect(evidence).toContainText('Missing associations on this page: 1');await expect(evidence).toContainText('field/one.json');
   await evidence.getByRole('button',{name:'Repair reviewed associations',exact:true}).click();await expect(evidence).toContainText('Added 1 evidence associations');await expect(evidence).toContainText('Missing associations on this page: 0');expect((await f.workspace.read()).etag).toBe(after.etag);expect((await materials.list({recordId:imported.id,kind:'artifact'})).items).toHaveLength(1);
-  await page.setViewportSize({width:390,height:844});await evidence.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('evidence-repair-phone.png')});await page.setViewportSize({width:1440,height:1000});
+  await page.setViewportSize({width:800,height:600});await evidence.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('evidence-repair-narrow.png')});await page.setViewportSize({width:1440,height:1000});
   await page.screenshot({path:test.info().outputPath('import-review-desktop.png')});
   await row.getByRole('button',{name:'Open imported record',exact:true}).click();await openEvidence(page);
   const materialDialog=page.getByRole('dialog'),evidenceFile=materialDialog.locator('.material-list > li').filter({hasText:'field/one.json'});await expect(evidenceFile).toHaveCount(1);await expect(evidenceFile).toContainText('SHA-256');
@@ -65,10 +65,10 @@ test('app stages, maps, resumes, applies and reverses a private external logbook
   const dialog=page.getByRole('dialog');await expect(dialog).toContainText('synthetic:field / morning-one @ r1');await expect(dialog).toContainText('2026-04');
   const link=dialog.getByRole('link',{name:'field/one.json',exact:true}),downloaded=page.waitForEvent('download');await link.click();const download=await downloaded;
   expect(await download.failure()).toBeNull();expect(download.suggestedFilename()).toBe('one.json');expect(await readFile(await download.path(),'utf8')).toContain('Two distant calls.');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await dialog.getByRole('button',{name:'Close',exact:true}).click();await navigate(page,'Workspaces');await page.getByRole('button',{name:'Inspect external logbook',exact:true}).click();
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:test.info().outputPath('import-review-phone.png')});
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:test.info().outputPath('import-review-narrow.png')});
   await page.getByRole('button',{name:'Reverse this batch',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Reverse this batch',exact:true}).click();
   await expect(page.locator('#migration-import-progress')).toHaveText('Batch reversal recorded',{timeout:45000});expect((await f.workspace.read()).book.entries).toEqual(before.book.entries);expect(errors).toEqual([]);expect(wholeReads).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

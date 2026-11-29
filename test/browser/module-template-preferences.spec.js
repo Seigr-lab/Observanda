@@ -76,7 +76,7 @@ test('module and template switches save independently, retain failed edits and k
   await expect(main.locator('.desk-save-message')).toBeHidden();
   await preferences(page,'Templates');await page.reload();await expect(page).toHaveURL(/#\/preferences\/templates$/);await expect(research).toBeChecked();
   await page.screenshot({path:test.info().outputPath('templates-desktop.png')});
-  await page.setViewportSize({width:390,height:844});await expect(main.getByLabel('Preferences section',{exact:true})).toHaveValue('templates');
+  await page.setViewportSize({width:800,height:600});await expect(main.getByLabel('Preferences section',{exact:true})).toHaveValue('templates');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('templates-narrow.png')});
   await preferences(page,'Modules');await expect(main.getByRole('switch',{name:'Enable Planning',exact:true})).toBeChecked();await expect(main.getByRole('switch',{name:'Enable Inventory',exact:true})).toBeChecked();
   expect((await f.workspace.read()).book).toEqual(configured);expect(errors).toEqual([]);

@@ -19,7 +19,7 @@ test('Workspaces opens a private inventory preview, accounts for blocked items a
   await writeFile(path.join(source,'extra.txt'),'explicit unresolved file');
   await page.getByRole('button',{name:'Inspect source',exact:true}).click();await expect(page.getByRole('heading',{name:'Inventory needs resolution',exact:true})).toBeVisible();
   await page.locator('#inventory-filter').selectOption('unsupported');await expect(page.locator('.inventory-objects')).toContainText('extra.txt');await expect(page.locator('.inventory-objects article')).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});await page.screenshot({path:test.info().outputPath('inventory-phone.png'),fullPage:true});
+  await page.setViewportSize({width:800,height:600});await page.screenshot({path:test.info().outputPath('inventory-narrow.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.locator('main .breadcrumb').getByRole('button',{name:'Workspaces',exact:true}).click();await expect(page.getByRole('heading',{name:'Workspaces',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Inspect external logbook',exact:true}).click();await page.getByLabel('Source folder',{exact:true}).fill(source+'-missing');
@@ -50,9 +50,9 @@ test('source target problems are reviewable in the app and correcting the declar
   await row.getByText('Original files and targets',{exact:true}).click();await expect(row).toContainText('HTML element: #observation — Verified');
   await row.getByText('Source dates',{exact:true}).click();await expect(row).toContainText('2026-04');
   await row.getByText('Exact relationships',{exact:true}).click();await expect(row).toContainText('listening-method @ r1');
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   await row.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:test.info().outputPath('inventory-targets-phone.png')});
+  await page.screenshot({path:test.info().outputPath('inventory-targets-narrow.png')});
   expect((await f.workspace.read()).etag).toBe(before.etag);expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
 });

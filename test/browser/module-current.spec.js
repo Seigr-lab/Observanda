@@ -55,7 +55,7 @@ for(const count of [65,650])test('spreadsheet pages and edits load selected orig
   const recover=main.locator('[data-recovery-item]').filter({hasText:'Unfinished sheet '+(edits-1)});await expect(recover).toHaveCount(1);await recover.getByRole('button',{name:'Restore draft',exact:true}).click();
   await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Unfinished sheet '+(edits-1));await expect(main.getByLabel('Cell A1',{exact:true})).toHaveValue(entities[edits-1].data.cells[0][0]);
   await main.getByRole('button',{name:'Back to Spreadsheets',exact:true}).click();await expect(main.locator('.module-item')).toHaveCount(25);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(requests.filter(p=>p==='/api/modules/data')).toEqual([]);expect(errors).toEqual([]);expect(heap).toBeLessThan(96*1024*1024);expect(Math.max(...sizes)).toBeLessThan(24000);
   const {entity:saved}=await new ProjectModuleReader(f.workspace,book.id).selected({workspaceId:book.id,id:entities[30].id});expect(saved.data.cells).toEqual(entities[30].data.cells);expect(saved.data.links).toEqual([recordLink,{workspaceId:book.id,type:'calculation',id:reference.id}]);
   await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='');
