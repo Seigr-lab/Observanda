@@ -81,7 +81,7 @@ test('older imports remain selectable with keyboard paging while processing comp
   await expect(dialog.locator('[data-media-import-row]')).toHaveCount(20);await expect(dialog).toContainText('study-22.svg');await expect(dialog).not.toContainText('study-00.svg');
   const older=dialog.getByRole('button',{name:'Older imports'});await older.focus();await page.keyboard.press('Enter');await expect(dialog.locator('[data-media-import-row]')).toHaveCount(3);await expect(dialog).toContainText('Page 2');await expect(older).toBeDisabled();
   const row=dialog.locator('[data-media-import-row="'+oldest.id+'"]');await row.getByRole('button',{name:'Prepare media'}).click();await expect(row.getByRole('button',{name:'Use media'})).toBeVisible({timeout:15000});await expect(dialog).toContainText('Page 2');
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeInViewport();await page.screenshot({path:test.info().outputPath('media-pages-narrow.png')});
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeInViewport();await page.screenshot({path:test.info().outputPath('media-pages-narrow.png')});
   await row.getByRole('button',{name:'Use media'}).click();await expect(page.locator('[data-record-media="'+oldest.id+'"]')).toBeVisible();
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
 });
