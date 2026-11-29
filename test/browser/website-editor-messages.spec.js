@@ -53,3 +53,19 @@ test('the editor keeps its messages in one place beside Save: saved state, recov
   expect(errors).toEqual([]);
  }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
+
+test('the editor opens in a workspace with no websites yet and offers to create one',async({page})=>{
+ test.setTimeout(90000);page.setDefaultTimeout(15000);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-editor-empty-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime);let fixture,app;
+ try{
+  fixture=await encryptedFixture(directory,createNotebook('No websites'));
+  app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // The recovery copy's status has a place beside Save only once a website is open.
+  await page.goto(app.origin+'/?view=website#'+app.launchToken);
+  await expect(page.getByText('There are no websites in this workspace.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'New website',exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Retry',exact:true})).toHaveCount(0);
+  expect(errors).toEqual([]);
+ }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+});
