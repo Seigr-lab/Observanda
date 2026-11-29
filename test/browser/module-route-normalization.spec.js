@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {seedModuleCurrent} from '../module-current-fixture.js';
@@ -14,7 +14,7 @@ import {preferences} from './preferences-helper.js';
 
 test('old unscoped module deep links replace history for cold and reused editors',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-route-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),id=randomUUID(),now=new Date().toISOString(),errors=[];let app;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-route-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),id=randomUUID(),now=new Date().toISOString(),errors=[];let app;
  try{
   const settings=defaultDashboard();settings.enabledModules=['planning'];settings.views[0].panels=[];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
   await seedModuleCurrent(f.workspace,book.id,[{id,type:'task',revision:1,createdAt:now,updatedAt:now,data:{projectId:null,title:'Direct linked task',description:'',status:'todo',priority:'normal',dueOn:null,assignees:[],checklist:[],dependencies:[],links:[]}}]);

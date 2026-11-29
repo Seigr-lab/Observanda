@@ -3,7 +3,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
@@ -12,7 +12,7 @@ import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security
 import {navigate,preferences} from './preferences-helper.js';
 
 async function fixture(){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-navigation-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-navigation-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  const settings=defaultDashboard();settings.enabledModules=['planning','scientific-calculator'];settings.views[0].panels=[];
  await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});

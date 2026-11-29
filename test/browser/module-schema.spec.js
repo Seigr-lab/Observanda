@@ -5,7 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -16,7 +16,7 @@ import {ModuleReader} from '../../src/modules/reader.js';
 
 for(const nearLimit of [false,true])test((nearLimit?'Boundary':'Large')+' resource schema has bounded fields and choices, recovers edits and keeps hidden values',async({page})=>{
  test.setTimeout(180000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-schema-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),data=largeCategory({nearLimit}),id=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-schema-ui-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),data=largeCategory({nearLimit}),id=randomUUID();
  data.fields[24].required=true;
  const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['resources'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  const modules=workspaceModules(f.workspace);await modules.execute({workspaceId:book.id,commandId:randomUUID(),action:'category.save',payload:{id,expectedRevision:null,data}},{compact:true});

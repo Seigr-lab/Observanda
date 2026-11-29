@@ -9,7 +9,7 @@ import {AppError} from '../../src/errors.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
 import {installPdfRenderer} from '../../src/pdf-render-service.js';
 import {pdfLayoutPreset} from '../../src/web/pdf-layout-model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {encryptedFixture} from './encrypted-fixture.js';
@@ -17,7 +17,7 @@ import {navigate} from './preferences-helper.js';
 
 test('the author can resolve an Arabic font validation error and download exact Arabic under both checked output profiles',async({page})=>{
  test.skip(!await pdfArchivalAvailable(),'The pinned offline validator is required.');test.setTimeout(180000);page.setDefaultTimeout(25000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-arabic-choice-')),fixture=await encryptedFixture(directory,sampleNotebook());
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-arabic-choice-')),fixture=await encryptedFixture(directory,createNotebook('A closer look'));
  const env={...process.env,OBSERVANDA_PDF_TEST_PROFILE:path.join(directory,'renderer')};delete env.ELECTRON_RUN_AS_NODE;
  const desktop=await electron.launch({args:[path.resolve('test/fixtures/pdf-renderer-app.cjs')],env}),receipts=[];
  const renderer=installPdfRenderer(async input=>{
