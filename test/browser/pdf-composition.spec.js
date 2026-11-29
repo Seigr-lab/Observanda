@@ -5,7 +5,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -43,7 +43,7 @@ function compareProof(proof,edition){
 
 test('positioned PDF pages retain numeric, keyboard and drag geometry, preserve reading order and report stale or overflowing content',async({page,browser})=>{
  test.setTimeout(150000);page.setDefaultTimeout(15000);await page.setViewportSize({width:1440,height:1100});
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-composition-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),rendered=[],errors=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-composition-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),rendered=[],errors=[];
  const removeRenderer=installPdfRenderer(async input=>{const view=await browser.newPage();try{
   await view.route('**/*',route=>route.abort());await view.setContent(input.html);await view.evaluate(()=>document.fonts.ready);const preflight=await view.evaluate(measurePdfPreflight),observed=await view.evaluate(()=>({keys:[...document.querySelectorAll('[data-pdf-composition-key]')].map(node=>node.dataset.pdfCompositionKey),text:document.querySelector('.pdf-composition-page')?.textContent??'',hidden:[...document.querySelectorAll('[data-pdf-composition-key]')].some(node=>['hidden','clip'].includes(getComputedStyle(node).overflow)),images:[...document.images].map(image=>({alt:image.alt,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height}))})),bytes=await view.pdf({preferCSSPageSize:true,printBackground:true});rendered.push({...observed,preflight,pages:pages(bytes)});return {bytes,preflight,sha256:createHash('sha256').update(bytes).digest('hex'),renderer:{engine:'chromium',electron:'test',chromium:browser.version(),recipeVersion:1}};
  }finally{await view.close();}});

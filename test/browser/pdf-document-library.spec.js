@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -15,7 +15,7 @@ import {navigate} from './preferences-helper.js';
 test('finds and distinguishes same-name documents among hundreds, pins, duplicates, edits and restores from the visible library',async({page})=>{
  test.setTimeout(360000);page.setDefaultTimeout(20000);
  const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-library-'));
- const fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'Watershed workspace'}),workspaceId=(await fixture.workspace.outline()).metadata.id;
+ const fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'Watershed workspace'}),workspaceId=(await fixture.workspace.outline()).metadata.id;
  const documents=new PdfDocuments(fixture.workspace,workspaceId),targetId=randomUUID(),errors=[];
  const app=await startServer({root:fixture.workspace.root,port:0,headless:true,deviceStore:fixture.deviceStore});
  page.on('pageerror',error=>errors.push(error.message));
