@@ -2,16 +2,14 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {newRecordOpened,openRecordWriting} from './record-editing-helper.js';
 
 test('Find anything reaches settings, records and tools by name from the keyboard or the title bar',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);await page.setViewportSize({width:1440,height:900});
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-find-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'});
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-find-')),f=await labBookWorkspace(directory,{workspaceTitle:'workspace'});
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
  try{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(app.url);await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible({timeout:60000});
@@ -32,7 +30,7 @@ test('Find anything reaches settings, records and tools by name from the keyboar
   await page.keyboard.press('Enter');await expect(page.getByRole('heading',{level:1,name:'Watching a seed unfold',exact:true})).toBeVisible();  // A tool that is turned off is found too, and opens Tools at that tool without turning it on.
   await page.keyboard.press('Control+k');await field.fill('calculator');
   const calculator=options.filter({hasText:'Scientific calculator'});await expect(calculator).toContainText('Enable it in Tools');
-  await calculator.click();await expect(page).toHaveURL(/#\/tools$/);  await expect(page.locator('[data-tool-card]:not([hidden])')).toHaveCount(1);await expect(page.locator('[data-tool-card]:not([hidden]) h2')).toHaveText('Scientific calculator');
+  await calculator.click();await expect(page).toHaveURL(/#(\/owners\/[a-f0-9-]{36}\/books\/[a-f0-9-]{36})?\/tools$/);  await expect(page.locator('[data-tool-card]:not([hidden])')).toHaveCount(1);await expect(page.locator('[data-tool-card]:not([hidden]) h2')).toHaveText('Scientific calculator');
   // Nothing matching says so; Escape closes and returns to the button that opened it.
   await button.click();await field.fill('no such place zq');await expect(dialog.getByRole('status')).toHaveText('Nothing matches “no such place zq”.');
   await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(button).toBeFocused();
@@ -43,5 +41,5 @@ test('Find anything reaches settings, records and tools by name from the keyboar
   await newRecordOpened(page);const text=(await openRecordWriting(page)).locator('.ProseMirror');await text.click();
   await page.keyboard.press('Control+k');await expect(page.locator('dialog.rich-link-panel[open]')).toBeVisible();await expect(dialog).toBeHidden();
     expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
 });
