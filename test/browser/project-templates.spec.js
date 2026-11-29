@@ -118,7 +118,8 @@ test('new lab books select all enabled templates from one dropdown and keep inde
  const f=await fixture(),main=page.locator('main'),dialog=page.locator('#dialog');
  const picker=()=>dialog.getByLabel('Lab-book template',{exact:true}),save=async()=>{await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});};
  // A saved lab book opens itself; new lab books are created from its project's page.
- const open=async()=>{const back=main.getByRole('navigation',{name:'Location',exact:true}).getByRole('button',{name:'Research studio',exact:true});if(await back.isVisible())await back.click();await main.getByRole('button',{name:'New lab book',exact:true}).click();};
+ // From a lab book's page, go back to its project first; wait until either page has drawn before choosing.
+ const open=async()=>{const back=main.getByRole('navigation',{name:'Location',exact:true}).getByRole('button',{name:'Research studio',exact:true}),create=main.getByRole('button',{name:'New lab book',exact:true});await back.or(create).first().waitFor();if(await back.isVisible())await back.click();await create.click();};
  // Projects and their templates are created through the app, each project with its own store.
  const projectCount=async()=>(await f.registry.read()).value.projects.length;
  const projectBy=async title=>{for(let index=0;index<await projectCount();index++){const book=(await f.readProject(index)).book;if(book.projects[0].title===title)return book.projects[0];}throw Error('Missing project '+title);};
