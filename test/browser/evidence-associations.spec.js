@@ -37,7 +37,7 @@ test('attach a stored disk image to another run from the reader and download fro
    const downloading=page.waitForEvent('download');await dialog.getByRole('link',{name:'Download '+name,exact:true}).click();const download=await downloading;expect(download.suggestedFilename()).toBe(name);expect(await readFile(await download.path())).toEqual(bytes);
   }
   const materials=new ResearchMaterials(f.workspace);expect(await readdir(await materials.directory('originals'))).toHaveLength(1);
-  await page.setViewportSize({width:390,height:844});await expect(dialog.locator('.material-list')).toBeVisible();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('shared-original-phone.png')});
+  await page.setViewportSize({width:800,height:600});await expect(dialog.locator('.material-list')).toBeVisible();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('shared-original-narrow.png')});
   expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
@@ -66,8 +66,8 @@ test('select files across pages and resume attachment after a lost committed rep
   await picker.getByRole('checkbox').first().check();await expect(picker.locator('[data-selection]')).toContainText('41 selected');
   const selected=JSON.parse(await picker.locator('[data-value]').inputValue());
   const expected=(await materials.choices.page({recordId:second.id,kind:'artifact',selection:selected.selection,limit:64})).items;
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
-  expect(await picker.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);await dialog.screenshot({path:info.outputPath('batch-selection-phone.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+  expect(await picker.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);await dialog.screenshot({path:info.outputPath('batch-selection-narrow.png')});
   let lost=false;
   await page.context().route('**/api/research/materials/association-step',async route=>{if(!lost){lost=true;await route.fetch();await route.abort('failed');}else await route.continue();});
   await dialog.getByRole('button',{name:'Attach selected files',exact:true}).click();

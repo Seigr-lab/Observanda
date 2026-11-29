@@ -102,7 +102,7 @@ test('file sets resume after lost upload replies and reload, then attach togethe
   await dialog.getByRole('button',{name:'Verify and attach file set'}).click();
   await expect(dialog.getByRole('heading',{name:'File set attached',exact:true})).toBeVisible({timeout:30000});
   const attached=await materials.intakes.page({id:batches.items[0].id});expect(attached.batch.state).toBe('completed');expect(attached.items.every(f=>f.sha256&&f.completed)).toBe(true);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   await dialog.getByText('SHA-256',{exact:true}).first().click();
   const bounds=await dialog.evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth,bodyScroll:el.querySelector('form').scrollWidth,bodyWidth:el.querySelector('form').clientWidth,footer:el.querySelector('.dialog-actions').getBoundingClientRect().bottom}));
   expect(bounds.scroll).toBeLessThanOrEqual(bounds.width+2);expect(bounds.bodyScroll).toBeLessThanOrEqual(bounds.bodyWidth+2);expect(bounds.footer).toBeLessThan(845);

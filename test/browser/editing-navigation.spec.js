@@ -118,7 +118,8 @@ test('menu placement, size, visibility and ordering are previewable, discardable
   await page.reload();await expect(page.locator('html')).toHaveAttribute('data-navigation','top');await expect(page.locator('#workspace-navigation > [data-nav-section]')).toHaveCount(3);expect(await page.locator('#workspace-navigation > [data-nav-section]').evaluateAll(els=>els.map(el=>el.dataset.navSection))).toEqual(['website','projects','workspace']);
   await page.screenshot({path:test.info().outputPath('menu-top.png'),fullPage:true});
   await openAppLayout(page);await layout.getByLabel('Hide the menu until I need it').check();await layout.getByRole('button',{name:'Save app settings',exact:true}).click();await expect(layout.locator('[data-interface-status]')).not.toContainText(/Saving|Unsaved/);await layout.getByRole('button',{name:'Done',exact:true}).click();await expect(page.locator('.sidebar')).toBeHidden();await page.getByRole('button',{name:'Menu',exact:true}).click();await expect(page.locator('.sidebar')).toBeVisible();
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.getByRole('button',{name:'Menu',exact:true}).click();await expect(page.getByRole('button',{name:'Projects',exact:true})).toBeVisible();expect(errors).toEqual([]);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);// In the narrowest desktop window the navigation stays in view; no menu has to be opened.
+  await expect(page.getByRole('button',{name:'Projects',exact:true})).toBeVisible();expect(errors).toEqual([]);
 });
 
 
