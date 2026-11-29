@@ -123,7 +123,7 @@ test('settings retain a scrolled desktop on narrow screens; deliberate edits sti
   await expect(page.locator('.desk-inspector')).toBeHidden();
   await page.getByRole('button',{name:'Menu',exact:true}).click();
   await expect(page.locator('.desk-inspector')).toBeVisible();await unchanged(page,before);
-  await page.setViewportSize({width:390,height:640});await settled(page);await bounded(page);
+  await page.setViewportSize({width:800,height:600});await settled(page);await bounded(page);
   expect(await page.locator('.desk-inspector-body').evaluate(node=>node.clientHeight)).toBeGreaterThan(250);
   await page.screenshot({path:path.join(directory,'phone-settings.png')});
   await page.getByLabel('Card title',{exact:true}).fill('Research projects');

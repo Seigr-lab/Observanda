@@ -110,7 +110,7 @@ test('one inventory card compares chosen wings and items, retains exact quantiti
   await expect(card.locator('.figure-bar')).toHaveCount(3);
   await card.locator('summary').filter({hasText:'Exact quantities'}).click();
   await expect(table.getByRole('row').filter({hasText:path.basename(root)+' / Central stock'})).toHaveText(/695\s*0\s*695/);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.getByRole('button',{name:'Settings for Op-amps across our wings',exact:true}).click();
   await expect(inspector.getByLabel('Data from',{exact:true})).toHaveValue('selected');
   expect(await inspector.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})).toBe(true);

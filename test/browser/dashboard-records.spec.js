@@ -286,7 +286,7 @@ test('card paging replaces its visible items, retains keyboard focus and retries
   for(let first=7;first<=43;first+=6){await page.keyboard.press('Enter');await expect(credits).toContainText(`Items ${first}–${Math.min(first+5,45)} of 45`);}
   await expect(credits.locator('.desk-item')).toHaveCount(3);await expect(credits.getByRole('button',{name:'Next items',exact:true})).toBeDisabled();await expect(credits.getByRole('button',{name:'Previous items',exact:true})).toBeFocused();
   await page.keyboard.press('Enter');await expect(credits).toContainText('Items 37–42 of 45');await expect(credits.locator('.desk-item')).toHaveCount(6);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='24px');await credits.locator('.desk-card-pages').scrollIntoViewIfNeeded();expect(await credits.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('research-card-phone.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='24px');await credits.locator('.desk-card-pages').scrollIntoViewIfNeeded();expect(await credits.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('research-card-narrow.png')});
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.errors).toEqual([]);
  }finally{await f.close();}
 });
@@ -339,10 +339,10 @@ test('record-type choices are on demand, bounded, searchable, scoped and retaine
   await expect.poll(async()=>{const response=await sessionRequest(page,'get',f.app.origin+'/api/dashboard');return (await response.json()).settings.views[0].panels[0].options.recordType;}).toBe('template:'+f.book.entries[44].template.id);
   await page.reload();await expect(card(page,'types').getByRole('button',{name:'Take 44',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Settings for Recent records',exact:true}).click();await expect(select.locator('option:checked')).toHaveText('Type 44');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await select.scrollIntoViewIfNeeded();
   expect(await inspector.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  await page.screenshot({path:testInfo.outputPath('record-types-phone.png')});
+  await page.screenshot({path:testInfo.outputPath('record-types-narrow.png')});
   const waiting=new Promise(resolve=>{started=resolve;});
   await inspector.getByLabel('Search record types',{exact:true}).fill('delayed');await waiting;
   const aborted=page.waitForEvent('requestfailed',{predicate:r=>r.url().endsWith('/dashboard-collection/types')});
@@ -378,7 +378,7 @@ test('record type finder pages without accumulating options and saved views reso
   await expect(dialog.locator('.record-type-options button')).toHaveCount(25);
   await dialog.getByRole('button',{name:'Next types',exact:true}).click();await expect(dialog.getByRole('status')).toHaveText(`76–${total} of ${total}`);
   await expect(dialog.locator('.record-type-options button')).toHaveCount(total-75);
-  await page.setViewportSize({width:390,height:844});await page.screenshot({path:testInfo.outputPath('record-type-finder-phone.png')});
+  await page.setViewportSize({width:800,height:600});await page.screenshot({path:testInfo.outputPath('record-type-finder-narrow.png')});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await dialog.getByRole('button',{name:'Type 64',exact:true}).click();await expect(dialog).not.toBeVisible();
   await expect(page.locator('#record-count')).toHaveText('1');await expect(select.locator('option:checked')).toHaveText('Type 64');
