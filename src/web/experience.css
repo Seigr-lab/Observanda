@@ -45,7 +45,7 @@ summary{cursor:pointer;min-height:44px;padding-block:.6rem;overflow-wrap:anywher
 .record-list-bar .record-type-control>.filter-select{width:0;flex:1 1 10rem;min-width:min(100%,10rem)}
 .record-list-bar .record-type-control>.button{flex:0 1 auto}
 .record-list-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ui-space-2)}
-.record-list-options :is(.record-reading-modes,.find-tools){margin-block:var(--ui-space-2)}
+.record-list-options .record-reading-modes{margin-block:var(--ui-space-2)}
 .record-search-scope{font-size:.85rem;margin-block:var(--ui-space-2)}
 .record-sort-options{margin-block:var(--ui-space-3)}
 .record-sort-options>.field{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2);margin:0}
