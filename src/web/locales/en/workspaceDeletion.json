@@ -2,7 +2,7 @@
   "delete": "Delete workspace",
   "title": "Permanently delete workspace",
   "scope": "This permanently removes this folder, its records, history, drafts, original evidence, website designs, local settings and workspace access grants. It does not use the Recycle Bin.",
-  "database-workspace": "The workspace's dedicated PostgreSQL database will also be removed.",
+  "database-workspace": "The workspace's own database will also be removed.",
   "database-catalogue": "Only this workspace's catalogue will be removed from the shared database. Other workspaces will remain.",
   "database-files": "All files belonging to this workspace will be removed.",
   "retained": "Separate copies and backups, downloaded exports and already published websites remain. Your Observanda identity and GitHub account remain available to your other workspaces.",

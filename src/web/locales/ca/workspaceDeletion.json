@@ -2,7 +2,7 @@
   "delete": "Elimina l'espai de treball",
   "title": "Elimina permanentment l'espai de treball",
   "scope": "Això elimina permanentment aquesta carpeta, els seus registres, l'historial, els esborranys, les evidències originals, els dissenys del lloc web, la configuració local i les autoritzacions d'accés a l'espai de treball. No utilitza la paperera.",
-  "database-workspace": "També s'eliminarà la base de dades PostgreSQL dedicada de l'espai de treball.",
+  "database-workspace": "També s'eliminarà la base de dades pròpia de l'espai de treball.",
   "database-catalogue": "Només s'eliminarà el catàleg d'aquest espai de treball de la base de dades compartida. Els altres espais de treball es mantindran.",
   "database-files": "S'eliminaran tots els fitxers d'aquest espai de treball.",
   "retained": "Es mantenen les còpies i còpies de seguretat separades, les exportacions descarregades i els llocs web ja publicats. La teva identitat d'Observanda i el compte de GitHub continuen disponibles per als altres espais de treball.",

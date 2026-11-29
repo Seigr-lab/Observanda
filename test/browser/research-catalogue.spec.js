@@ -182,7 +182,7 @@ test('encrypted PostgreSQL copies are verified, opened and edited independently 
   await expect(page.locator('.workspace-name')).toHaveText(path.basename(root));
   // Opening adopts the folder name as the workspace name, so the baseline is the opened original.
   const before=await original.read();
-  await workspaceCommands(page);await expect(page.locator('main')).toContainText('PostgreSQL is connected.');
+  await workspaceCommands(page);await expect(page.locator('main')).toContainText('The workspace database is ready.');
   await page.getByRole('button',{name:'Copy workspace to another folder',exact:true}).click();
   await page.getByLabel('Workspace folder',{exact:true}).fill(destination);
   await expect(page.getByRole('dialog')).toContainText('The original stays in its current folder');

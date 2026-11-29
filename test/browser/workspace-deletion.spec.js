@@ -30,7 +30,7 @@ test('deleting from Workspaces confirms the name, clears local bindings, and lea
   const dialog=page.locator('#dialog');await page.locator('.workspace-management article').filter({hasText:f.workspace.root}).getByRole('button',{name:'Delete workspace',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Permanently delete workspace'})).toBeVisible();
   await expect(dialog.getByText(f.workspace.root,{exact:true})).toBeVisible();
-  await expect(dialog.getByText("The workspace's dedicated PostgreSQL database will also be removed.",{exact:true})).toBeVisible();
+  await expect(dialog.getByText("The workspace's own database will also be removed.",{exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('workspace-delete-dialog.png')});
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await access(f.workspace.root);
   await page.locator('.workspace-management article').filter({hasText:f.workspace.root}).getByRole('button',{name:'Delete workspace',exact:true}).click();

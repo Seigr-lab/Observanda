@@ -2,7 +2,7 @@
   "delete": "Eliminar el espacio de trabajo",
   "title": "Eliminar permanentemente el espacio de trabajo",
   "scope": "Esta acción elimina permanentemente esta carpeta, sus registros, historial, borradores, evidencias originales, diseños de sitios web, configuración local y permisos de acceso al espacio de trabajo. No utiliza la papelera de reciclaje.",
-  "database-workspace": "También se eliminará la base de datos PostgreSQL dedicada del espacio de trabajo.",
+  "database-workspace": "También se eliminará la base de datos propia del espacio de trabajo.",
   "database-catalogue": "Solo se eliminará el catálogo de este espacio de trabajo de la base de datos compartida. Los demás espacios de trabajo permanecerán.",
   "database-files": "Se eliminarán todos los archivos pertenecientes a este espacio de trabajo.",
   "retained": "Las copias y copias de seguridad independientes, las exportaciones descargadas y los sitios web ya publicados permanecen. Tu identidad de Observanda y tu cuenta de GitHub siguen disponibles para los demás espacios de trabajo.",

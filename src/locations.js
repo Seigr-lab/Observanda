@@ -97,7 +97,7 @@ export async function createFolder(parent,name){
 }
 export function storageMap(root,preferencesFile){
   return {root,preferencesFile:preferencesFile??null,locations:[
-    ['Encrypted workspace descriptor',WORKSPACE_FILE],['PostgreSQL catalogue binding',CATALOGUE_FILE],['Portable encrypted research archive',CATALOGUE_ARCHIVE],['Original media and prepared copies','.observanda/media'],['Encrypted access grants','.observanda/access.json']
+    ['Encrypted workspace descriptor',WORKSPACE_FILE],['Workspace database link',CATALOGUE_FILE],['Portable encrypted research archive',CATALOGUE_ARCHIVE],['Original media and prepared copies','.observanda/media'],['Encrypted access grants','.observanda/access.json']
   ].map(([label,relative])=>({label,path:path.join(root,relative)}))};
 }
 export async function initializeLocation(input,book,access,suppliedVault,{dashboard,populate}={}){

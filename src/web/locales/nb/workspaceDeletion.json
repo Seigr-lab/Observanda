@@ -2,7 +2,7 @@
   "delete": "Slett arbeidsområde",
   "title": "Slett arbeidsområdet permanent",
   "scope": "Dette fjerner denne mappen, oppføringene, historikken, utkastene, originaldokumentasjonen, nettstedsutformingene, de lokale innstillingene og tilgangstillatelsene for arbeidsområdet permanent. Papirkurven brukes ikke.",
-  "database-workspace": "Arbeidsområdets dedikerte PostgreSQL-database blir også fjernet.",
+  "database-workspace": "Arbeidsområdets egen database blir også fjernet.",
   "database-catalogue": "Bare katalogen for dette arbeidsområdet fjernes fra den delte databasen. Andre arbeidsområder beholdes.",
   "database-files": "Alle filer som tilhører dette arbeidsområdet, blir fjernet.",
   "retained": "Separate kopier og sikkerhetskopier, nedlastede eksporter og allerede publiserte nettsteder beholdes. Observanda-identiteten og GitHub-kontoen din forblir tilgjengelige for de andre arbeidsområdene.",
