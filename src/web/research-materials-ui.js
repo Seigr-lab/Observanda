@@ -465,7 +465,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
  async function datasetView(){
   if(!document.querySelector('[data-dataset-table-tools]'))frame(mt("loadingDataset"),'<p role="status">'+esc(mt("openingRows"))+'</p>');
   table.open(selectedRef,opened);
-  const generation=jobView,result=await table.load(selectedRef);guard();const c=opened.content;
+  const generation=++jobView,result=await table.load(selectedRef);guard();const c=opened.content;
   if(!result)return;
   if(generation!==jobView||!document.getElementById('dialog')?.open)return;
   const data={...result,columns:result.columns.map(item=>item.definition),columnCount:result.width};
@@ -485,8 +485,12 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
  }
  const missingRow=m=>`<div class="material-missing"><div class="material-fields">${field(esc(mt("missingValue")),`<input data-missing="value" name="missing-${crypto.randomUUID()}" value="${esc(m.value)}">`)}${field(esc(mt("meaning")),`<input data-missing="meaning" name="meaning-${crypto.randomUUID()}" value="${esc(m.meaning)}">`)}</div>${button(esc(mt("removeMissing")),'missing-remove')}</div>`;
  const exclusionRow=(row=1,reason='')=>`<div class="material-exclusion"><div class="material-fields">${field(esc(mt("acquisitionRow")),`<input data-exclusion="row" name="row-${crypto.randomUUID()}" type="number" min="1" max="${schemaRows.length}" value="${esc(row)}">`)}${field(esc(mt("exclusionReason")),`<input data-exclusion="reason" name="reason-${crypto.randomUUID()}" value="${esc(reason)}">`)}</div>${button(esc(mt("keepObservation")),'exclusion-remove')}</div>`;
+ // Opening the schema editor or another table page is a new view from the moment it is asked
+ // for: a view still loading from an earlier click must not draw over it.
  async function openSchema(restored=null){
-  const generation=jobView,data=await call('rows',{ref:selectedRef,page:restored?.rowPage??page,columnOffset});guard();if(generation!==jobView)return;
+  // The table's own settings already hold a column page that was asked for but has not drawn yet.
+  columnOffset=table.current?.settings.columnOffset??columnOffset;
+  const generation=++jobView,data=await call('rows',{ref:selectedRef,page:restored?.rowPage??page,columnOffset});guard();if(generation!==jobView)return;
   schemaRows=data.rows;schemaOffset=restored?.offset??columnOffset;schemaDraft=new Map(restored?.columns);
   const exclusions=schemaRows.flatMap((r,i)=>r.excluded?[{row:String(i+1),reason:r.excluded}]:[]);
   schemaExclusions=restored?.exclusions??exclusions;schemaInitialExclusions=JSON.stringify(exclusions);datasetIntent=restored?.intent??null;await schemaForm();
