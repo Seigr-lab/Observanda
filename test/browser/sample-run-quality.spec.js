@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {Laboratory} from '../../src/laboratory.js';
 import {SampleAnalysisReader} from '../../src/sample-analysis-reader.js';
 import {workspaceModules} from '../../src/modules/index.js';
@@ -16,7 +16,7 @@ import {startServer} from '../../src/server.js';
 const policy=(overrides={})=>({reserve:'warn',use:'warn',run:'warn',...overrides});
 test('an analysis run records the lots and equipment it used with their readiness at run start',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-run-quality-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-run-quality-ui-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book);
  const modules=workspaceModules(f.workspace),cmd=(action,payload)=>modules.execute({workspaceId:book.id,commandId:randomUUID(),action,payload});
  const create=async(name,kind,quality)=>{const id=randomUUID();await cmd('resource.create',{id,data:{projectId:null,placementId:null,name,code:'',kind,description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'',unit:kind==='material'?'mL':'',capacity:1,status:'available',links:[],...(quality?{quality}:{})},openingStock:{quantity:kind==='material'?'100':'0',projectId:null}});return id;};
  const instrument=await create('UV-Vis spectrophotometer','equipment',{version:1,kind:'equipment',certificate:null,coverage:null,holdReason:'',policy:policy()});

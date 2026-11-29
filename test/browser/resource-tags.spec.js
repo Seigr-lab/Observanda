@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {clearVault} from '../../src/encryption.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -11,7 +11,7 @@ import {testServer} from '../device-fixture.js';
 
 test('resource tag authoring, exact all/any filters, editing and narrow-screen focus work in the app',async({page})=>{
  test.setTimeout(60000);
- const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-tags-ui-')),f=await encryptedFixture(dir,sampleNotebook()),preferencesFile=path.join(dir,'preferences.json'),settings=defaultDashboard();settings.enabledModules=['resources'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
+ const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-tags-ui-')),f=await encryptedFixture(dir,createNotebook('A closer look')),preferencesFile=path.join(dir,'preferences.json'),settings=defaultDashboard();settings.enabledModules=['resources'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,preferencesFile,port:0,headless:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));const main=page.locator('main');
  try{
   await page.goto(app.url);await page.evaluate(()=>location.hash='#/modules/resources/resource');

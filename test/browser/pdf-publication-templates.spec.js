@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {installPdfRenderer} from '../../src/pdf-render-service.js';
@@ -17,7 +17,7 @@ import {navigate} from './preferences-helper.js';
 test('a laboratory author previews a scientific template, publishes a custom edition and reviews its effect on a saved report',async({page,browser})=>{
  test.setTimeout(180000);page.setDefaultTimeout(20000);
  const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-template-ui-'));
- const fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'Survey lab'});
+ const fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'Survey lab'});
  const renderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();
   try{

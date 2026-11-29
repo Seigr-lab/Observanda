@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {PDFDocument} from '@cantoo/pdf-lib';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -14,7 +14,7 @@ import {measurePdfPreflight} from '../../src/pdf-preflight.js';
 import {navigate} from './preferences-helper.js';
 import {makePdfPrinterProfile} from '../fixtures/pdf-icc.js';
 test('printer condition imports exact retained bytes without filenames and survives reload, edits, removal and undo',async({page,browser})=>{
- test.setTimeout(120000);page.setDefaultTimeout(15000);const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-condition-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),errors=[],requests=[],compiled=[];
+ test.setTimeout(120000);page.setDefaultTimeout(15000);const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-condition-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),errors=[],requests=[],compiled=[];
  // This checks the editor's exact compiled input with ordinary Chromium output.
  // The separate desktop qualification exercises final ICC colour processing.
  const removeRenderer=installPdfRenderer(async(input)=>{compiled.push({printCondition:structuredClone(input.printCondition),iccProfile:input.iccProfile});const view=await browser.newPage();try{await view.route('**/*',route=>route.abort());await view.emulateMedia({media:'print'});await view.setContent(input.html);const preflight=await view.evaluate(measurePdfPreflight),bytes=await view.pdf({preferCSSPageSize:true,printBackground:true,tagged:true,outline:true});return {bytes,preflight,sha256:createHash('sha256').update(bytes).digest('hex'),renderer:{engine:'chromium',electron:'test',chromium:browser.version(),recipeVersion:1}};}finally{await view.close();}},{capabilities:async()=>({archival:true})}),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.url().endsWith('/api/pdf/print-profile-import'))requests.push(request.postDataJSON());});

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {clearVault} from '../../src/encryption.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -13,7 +13,7 @@ import {testServer} from '../device-fixture.js';
 const blockedMessage='The selected lot or equipment is blocked by its readiness rule.';
 test('readiness rules on a lot and on equipment block consumption and work bookings where they apply',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-quality-ui-')),book=sampleNotebook(),f=await encryptedFixture(dir,book),preferencesFile=path.join(dir,'preferences.json');
+ const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-quality-ui-')),book=createNotebook('A closer look'),f=await encryptedFixture(dir,book),preferencesFile=path.join(dir,'preferences.json');
  const settings=defaultDashboard();settings.enabledModules=['resources','planning'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,preferencesFile,port:0,headless:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const main=page.locator('main'),dialog=page.locator('#dialog'),alert=main.locator('.module-error');
