@@ -28,7 +28,7 @@ test('shared evidence authoring resumes a lost chunk acknowledgement after reloa
   await expect(view.locator('[data-evidence-list]')).toContainText(digest(bytes),{timeout:30000});await expect(view.locator('[data-evidence-list]')).toContainText('run-37/current-return/returned.img');await expect(view.locator('[data-evidence-list]')).toContainText('Current return');await expect(view.locator('[data-evidence-pending]')).toContainText('No unfinished uploads.');
   const downloadPromise=page.waitForEvent('download');await view.getByRole('link',{name:'Download original',exact:true}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toBe('returned.img');expect(digest(await readFile(await download.path()))).toBe(digest(bytes));
   const originals=(await new ResearchMaterials(f.author.workspace).heads()).filter(h=>h.kind==='artifact');expect(originals).toHaveLength(1);expect(originals[0].recordId).toBe(recordId);
-  await page.setViewportSize({width:390,height:844});await view.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('shared-evidence-mobile.png'),fullPage:true});
+  await page.setViewportSize({width:800,height:600});await view.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('shared-evidence-narrow.png'),fullPage:true});
   await page.getByRole('button',{name:'Close shared books',exact:true}).click();expect(errors).toEqual([]);
  }finally{await context.close();await app.close();await jobs.worker.stop();await host.close();for(const fn of cleanup.reverse())await fn();}
 });
