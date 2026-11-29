@@ -26,11 +26,14 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   const created=await encryptedFixture(directory,createNotebook('Website workspace')),workspace=created.workspace,host=memoryHost(),passwords=[];vault=created.vault;
   const ftp={open:async(c,options)=>{passwords.push([c.host,c.security,options.password]);return host.transport.open(c,options);}};
   const hostCredentials=new HostCredentials({file:path.join(directory,'computer-preferences.json.host-credentials.json'),deviceStore:{available:()=>false}});
+  // The analysis check of the first review answers only once the test lets it (see below).
+  let answer;const held=new Promise(resolve=>{answer=resolve;});let analysisHeld=true;
   const request=async(route,data={})=>{
+   if(route==='/api/website-analysis/check'){if(analysisHeld){analysisHeld=false;await held;}return {items:[],total:0,records:0};}
    if(route.startsWith('/api/server-logins/'))return serverLoginRequest(route.slice('/api/server-logins/'.length),data,{workspace,hostCredentials,ftp});
-   let answer;
-   await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{answer=value;},publisherOptions:{ftp,hostCredentials}});
-   return answer;
+   let reply;
+   await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{reply=value;},publisherOptions:{ftp,hostCredentials}});
+   return reply;
   };
   // Preferences → Integrations: one server login, its password on this computer.
   let logins=await request('/api/server-logins/save',{login:{name:'Shared hosting',protocol:'ftp',host:'shared.example',port:21,user:'account',security:'explicit'},etag:'new'});
@@ -51,7 +54,10 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   const review=page.locator('[data-website-files-review]');
   await expect(review).toContainText('Shared hosting · account@shared.example:/public_html/atlas');
   await expect(review.getByRole('button',{name:'Publish website'})).toBeDisabled();
-  await review.getByRole('checkbox').check();await review.getByRole('button',{name:'Publish website'}).click();
+  // The analysis check answers only after the person has ticked the review; its redraw keeps the tick.
+  await review.getByRole('checkbox').check();answer();
+  await expect(review.locator('[data-website-analysis-review]')).toContainText('This website has no placed research to check.');
+  await expect(review.getByRole('checkbox')).toBeChecked();await review.getByRole('button',{name:'Publish website'}).click();
   const transfer=page.locator('[data-website-files-transfer]');
   await expect(transfer).toContainText('Remote publication confirmed');await expect(transfer).not.toContainText('SSH');
   expect(passwords).toEqual([['shared.example','explicit','host secret']]);

@@ -78,6 +78,8 @@ const DOCK_CLOSE={menu:'menu-cancel',regions:'regions-close',exchange:'exchange-
 export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=()=>{},onSite=()=>{},onSession=()=>{},state=null,field:formField=null,access=operation=>operation(),address=hash=>history.replaceState(history.state,'',hash)}){
  let session=null,sites=[],opened=null,html='',css='',mode='visual',dirty=false,busy=false,error='',stale=false,generation=0,controller=null;
  let destination=null,destinationDirty=false,plan=null,form=null,timer=null,checkBusy=false;
+ // The reviewed plan the person confirmed; any new plan needs its own confirmation, and a redraw keeps it.
+ let confirmedPlan=null;
  let remoteEdition='website';
  // The left sidebar's open sections and both side panels' collapsed state, as each viewer last left them.
  const layout=websiteEditorLayout();let shownTool=null;
@@ -399,7 +401,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(back)back.disabled=!!busy;
   for(const node of document.querySelectorAll('[data-website-file-requires-clean]'))node.disabled=stale;
   const transfer=document.querySelector('[data-action="website-files-publish"]');
-  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||!document.querySelector('[data-website-files-confirm]')?.checked||!analysis.ready();
+  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!analysis.ready();
   const folderWrite=document.querySelector('[data-action="website-files-folder-apply"]');
   if(folderWrite)folderWrite.disabled=!folder.canApply();
   const saveButton=document.querySelector('[data-action="website-files-save"]');
@@ -1093,7 +1095,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const archive='<details class="website-files-replacement"><summary>'+esc(t('publication','replacementOptions'))+'</summary><p>'+esc(t('publication','replacementGuidance'))+'</p><label for="website-replacement-archive">'+esc(t('publication','replacementArchiveLabel'))+'</label><input id="website-replacement-archive" data-replacement-archive maxlength="100" placeholder="before-observanda" value="'+esc(review.replacement?.archiveBranch??'')+'"><p>'+esc(t('publication','replacementArchiveGuidance'))+'</p></details>';
   const archived=review.replacement?.archiveBranch?'<p data-replacement-archived>'+esc(t('publication','replacementArchive',{branch:review.replacement.archiveBranch,commit:review.head}))+'</p>':'';
   const confirm=destinationConflictCount(review)?'<p role="alert">'+esc(tr('conflicts'))+'</p>'+archive+button('replacement','replacement-plan')
-   :publishReview.view()+'<label><input type="checkbox" data-website-files-confirm>'+esc(tr('confirm'))+'</label>'+button('publish','publish','data-website-file-requires-clean disabled');
+   :publishReview.view()+'<label><input type="checkbox" data-website-files-confirm'+(confirmedPlan===plan?' checked':'')+'>'+esc(tr('confirm'))+'</label>'+button('publish','publish','data-website-file-requires-clean disabled');
   const withdrawal=remoteEdition==='withdrawal'?'<p role="note" data-release-withdrawal>'+esc(tr('releaseWithdrawRemoteIntro'))+'</p>':'';
   return '<section data-website-files-review><h3>'+esc(tr(remoteEdition==='withdrawal'?'releaseWithdrawReview':'review'))+'</h3>'+withdrawal+'<p>'+esc(address)+'</p>'+archived+lists.join('')+confirm+'</section>';
  }
@@ -1120,7 +1122,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   try{
    if(operation==='publish'||operation==='publish-retry'||operation==='publish-pages'){
     const retry=operation!=='publish';
-    if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||!document.querySelector('[data-website-files-confirm]')?.checked||!analysis.ready()))throw Error(tr('confirm'));
+    if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||confirmedPlan!==plan||!analysis.ready()))throw Error(tr('confirm'));
     const result=await remoteRequest('publish',{...data,destinationReview:retry?transfer.id:(plan.plan??plan).id,destinationReviewed:true,...(operation==='publish-pages'?{retryPages:true}:{})},{signal});
     if(!active())return;
     destination={...destination,receipt:result.receipt,transfer:result.transfer};
@@ -1411,7 +1413,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    checkpoint();if(element.dataset.sourceInput==='html')html=editedSourceText(html,element.value);else css=editedSourceText(css,element.value);
    sourcePane.queue();changed();return true;
   }
-  if(element.matches('[data-website-files-confirm]')){paintStatus();return true;}
+  if(element.matches('[data-website-files-confirm]')){confirmedPlan=element.checked?plan:null;paintStatus();return true;}
   if(analysis.input(element))return true;
   if(recordUpdates.input(element))return true;
   if(form?.type==='new'&&element.closest('[data-website-files-form]')){
