@@ -40,7 +40,8 @@ export function evidenceUploadUI({route=value=>value,call,frame,esc,field,button
    }});
    live();progress(uploadText('queueing'));const result=await call('finish',{id:session.id},{signal});live();await watchJob(result.job);
   }catch(error){
-   progress(error.name==='AbortError'?uploadText('paused'):error.message??uploadText('interrupted'));
+   // A request that got no answer says so in Observanda's words, as every other request does.
+   progress(error.name==='AbortError'?uploadText('paused'):error instanceof TypeError?t('errors','SERVICE_UNREACHABLE'):error.message??uploadText('interrupted'));
    if(error.name!=='AbortError')throw error;
   }finally{busy=false;controller=null;if(start.isConnected)start.disabled=false;if(pause.isConnected)pause.disabled=true;}
  }
