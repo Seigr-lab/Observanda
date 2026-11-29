@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -18,7 +18,7 @@ import {navigate} from './preferences-helper.js';
 const option='Print QR codes and readable URLs after each section';
 test('printed link codes opt in, retain exact revisions and export readable URLs with external links disabled',async({page,browser})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-link-codes-ui-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[],rendered=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-link-codes-ui-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),errors=[],rendered=[];
  const removeRenderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();
   try{
@@ -31,9 +31,9 @@ test('printed link codes opt in, retain exact revisions and export readable URLs
  try{
   const id=randomUUID(),url='https://example.org/research/42',section={id:randomUUID(),title:'Methods',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Observed results',marks:[{type:'link',attrs:{href:url,title:'',target:'_self',nofollow:false}}]}]}]},layout:null,start:null},header={version:1,id,name:'Printed research links',language:'en',direction:'ltr',layout:pdfLayoutPreset(),structure:{...pdfStructureDefaults(),externalLinks:false}};
   const initial=await documents.change({id,commandId:randomUUID(),expectedRevision:null,operation:{type:'create',header,section}}),oldRevision=initial.revision;
-  await page.goto(app.url);await navigate(page,'PDF editor');const ui=page.locator('[data-pdf-editor]');await ui.getByRole('button',{name:header.name,exact:true}).click();await ui.getByText('Contents and references',{exact:true}).click();const checkbox=ui.getByLabel(option,{exact:true});await expect(checkbox).not.toBeChecked();await expect(ui.getByLabel('Enable external links',{exact:true})).not.toBeChecked();
+  await page.goto(app.url);await navigate(page,'PDF editor');const ui=page.locator('[data-pdf-editor]');await ui.getByRole('button',{name:header.name,exact:true}).click();{const output=ui.getByText('Output and production settings',{exact:true});if(!await output.evaluate(node=>node.closest('details').open))await output.click();}await ui.getByText('Contents and references',{exact:true}).click();const checkbox=ui.getByLabel(option,{exact:true});await expect(checkbox).not.toBeChecked();await expect(ui.getByLabel('Enable external links',{exact:true})).not.toBeChecked();
   await checkbox.check();await expect(ui.locator('[data-pdf-status]')).toHaveText('Saved');const enabled=await documents.read('open',{id});expect(enabled.header.structure.printQrCodes).toBe(true);expect(enabled.header.structure.externalLinks).toBe(false);expect(enabled.header.structure.printUrls).toBe(false);expect((await documents.read('open',{id,revision:oldRevision})).header).toEqual(header);
-  await page.reload();await expect(ui.getByLabel('Section title',{exact:true})).toHaveValue(section.title);await ui.getByText('Contents and references',{exact:true}).click();await expect(checkbox).toBeChecked();await expect(ui.getByLabel('Enable external links',{exact:true})).not.toBeChecked();
+  await page.reload();await expect(ui.getByLabel('Section title',{exact:true})).toHaveValue(section.title);{const output=ui.getByText('Output and production settings',{exact:true});if(!await output.evaluate(node=>node.closest('details').open))await output.click();}await ui.getByText('Contents and references',{exact:true}).click();await expect(checkbox).toBeChecked();await expect(ui.getByLabel('Enable external links',{exact:true})).not.toBeChecked();
   const downloaded=page.waitForEvent('download',{timeout:45000});await ui.getByRole('button',{name:'Download PDF',exact:true}).click();const download=await downloaded,bytes=await readFile(await download.path()),task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false});
   try{
    const document=await task.promise,text=[],external=[];expect(document.numPages).toBeGreaterThan(0);

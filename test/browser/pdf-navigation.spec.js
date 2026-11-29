@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -26,7 +26,7 @@ async function painted(canvases,count){
 
 test('PDF outline navigation and movement retain history while bounded thumbnails follow the current rendered edition',async({page,browser})=>{
  test.setTimeout(150000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-navigation-ui-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[],rendered=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-navigation-ui-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),errors=[],rendered=[];
  const releaseWorker=deferred(),workerFinished=deferred();let holdWorker=false,workerHeld=false;
  const removeRenderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();try{
