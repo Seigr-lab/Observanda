@@ -23,18 +23,21 @@ test('inspect native bytes, declare exact fractions and clock metadata, retain p
   await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
   await openEvidence(page);await dialog.locator('.material-list li').filter({hasText:'Decoded observations'}).getByRole('button',{name:'Inspect',exact:true}).click();
   await dialog.getByRole('button',{name:'Edit schema & exclusions'}).click();
-  const counter=dialog.locator('[data-material-column="0"]');await counter.getByLabel('Representation',{exact:true}).selectOption('integer');
+  const counter=dialog.locator('[data-material-column="0"]');await counter.locator('[data-schema="representation"]').selectOption('integer');
   await counter.locator('summary').filter({hasText:'Time metadata'}).click();await counter.getByLabel('Time meaning',{exact:true}).selectOption('counter');
   await counter.getByLabel('Counter width (bits)').fill('8');await counter.getByLabel('Counter frequency (Hz, exact decimal)').fill('1000');await counter.getByLabel('Counter wrap',{exact:true}).selectOption('modulo');await counter.getByLabel('Counter reset',{exact:true}).selectOption('observed');await counter.getByLabel('Reset / wrap boundary or epoch').fill('Reset after row 2');
-  await dialog.locator('.material-schema-column > summary').filter({hasText:'Value'}).click();const value=dialog.locator('[data-material-column="1"]');await value.getByLabel('Representation',{exact:true}).selectOption('radix-fraction');await value.getByLabel('Base (for explicit base)').fill('6');
+  await dialog.locator('.material-schema-column > summary').filter({hasText:'Value'}).click();const value=dialog.locator('[data-material-column="1"]');await value.locator('[data-schema="representation"]').selectOption('radix-fraction');await value.locator('[data-schema="radix"]').fill('6');
   await dialog.getByRole('button',{name:'Save dataset revision'}).click();await expect(dialog.getByRole('button',{name:'Inspect value: Value · 1',exact:true})).toBeVisible();
   await dialog.getByRole('button',{name:'Inspect value: Value · 1',exact:true}).click();await expect(dialog).toContainText('23 / 2');await expect(dialog).toContainText('Surrounding observations');
   await dialog.getByRole('button',{name:'Inspect native record',exact:true}).click();
   const sliceEvent=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download displayed byte slice'}).click();expect(await readFile(await (await sliceEvent).path())).toEqual(original.subarray(14,20));
   const event=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download original',exact:true}).click();expect(await readFile(await (await event).path())).toEqual(original);
   await dialog.getByRole('button',{name:'Back to source',exact:true}).click();await expect(dialog).toContainText('23 / 2');await dialog.getByRole('button',{name:'Inspect native record',exact:true}).click();
-  await dialog.getByRole('button',{name:'Retain measurement or diagnostic'}).click();await dialog.getByLabel('Title',{exact:true}).fill('Native diagnostic');
-  await dialog.getByLabel('Exact source value').fill('15.3');await dialog.getByLabel('Value availability').selectOption('value');await dialog.getByLabel('Representation',{exact:true}).selectOption('radix-fraction');await dialog.getByLabel('Base (for explicit base)').fill('6');
+  // Retain what the native record view shows: wait for that view before retaining.
+  await expect(dialog.getByRole('button',{name:'Download displayed byte slice'})).toBeVisible();await dialog.getByRole('button',{name:'Retain measurement or diagnostic'}).click();await dialog.getByLabel('Title',{exact:true}).fill('Native diagnostic');
+  // The measurement's own value fields; nested values in the form repeat these labels.
+  const own=key=>dialog.locator('[data-measurement="'+key+'"]');
+  await own('spelling').fill('15.3');await own('presence').selectOption('value');await own('representation').selectOption('radix-fraction');await own('radix').fill('6');
   await dialog.getByLabel('Declared completion').selectOption('partial');await dialog.getByLabel('Interpretation / limitations').fill('Acquired bytes; recognition remains unresolved.');
   await dialog.locator('summary').filter({hasText:'Quantity provenance'}).click();await dialog.getByLabel('Quantity origin',{exact:true}).selectOption('derived');await dialog.getByLabel('Unit',{exact:true}).fill('V');
   const conversion=dialog.locator('[data-provenance-reference="conversion"]');await conversion.getByRole('button',{name:'Choose retained revision'}).click();await conversion.getByLabel('Conversion reference',{exact:true}).selectOption('artifact:'+native.id+':'+native.revision);await conversion.getByRole('button',{name:'Use selected revision'}).click();
