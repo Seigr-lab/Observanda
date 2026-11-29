@@ -2,10 +2,8 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {preferences} from './preferences-helper.js';
 import {OperationActivity} from '../../src/operation-activity.js';
 import {OperationalDiagnostics} from '../../src/operational-diagnostics.js';
@@ -14,11 +12,11 @@ import {openRecordWriting} from './record-editing-helper.js';
 import {websiteLibraryState} from './website-preparation-helper.js';
 
 test('local diagnostics require an unlocked session and are reviewed before a private-safe download',async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-diagnostic-ui-')),book=sampleNotebook();book.title='private-record-sentinel';
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-diagnostic-ui-'));
  const diagnostics=new OperationalDiagnostics({directory:path.join(directory,'diagnostics')});
  const snapshot=diagnostics.snapshot.bind(diagnostics);let logReads=0;
  diagnostics.snapshot=()=>{logReads++;return snapshot();};
- const fixture=await encryptedFixture(directory,book),app=await startServer({root:fixture.workspace.root,port:0,headless:true,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),diagnostics});
+ const fixture=await labBookWorkspace(directory,{workspaceTitle:'private-record-sentinel'}),app=await startServer({root:fixture.root,port:0,headless:true,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),diagnostics});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  try{
   expect((await fetch(app.origin+'/api/diagnostics')).status).toBe(401);
@@ -40,12 +38,12 @@ test('local diagnostics require an unlocked session and are reviewed before a pr
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   const locked=await page.evaluate(async()=>{const context=window.observandaWorkspaceContext;const status=await(await fetch('/api/storage')).json();return (await fetch('/api/access/lock',{method:'POST',headers:{'Content-Type':'application/json','X-Observanda-Workspace':context??status.contextId},body:'{}'})).status;});expect(locked).toBe(200);
   expect(await page.evaluate(async()=>(await fetch('/api/diagnostics')).status)).toBe(401);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await fixture.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('health review returns a waiting writer to its owner and keeps an uncertain save distinct from a cancellation',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-health-actions-')),book=sampleNotebook(),fixture=await encryptedFixture(directory,book);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-health-actions-')),fixture=await labBookWorkspace(directory);
  const diagnostics=new OperationalDiagnostics(),original=OperationActivity.prototype.list;
  let app,seed=false,replayed=false;
  OperationActivity.prototype.list=function(scope){
@@ -60,7 +58,7 @@ test('health review returns a waiting writer to its owner and keeps an uncertain
   return original.call(this,scope);
  };
  try{
-  app=await startServer({root:fixture.workspace.root,port:0,headless:true,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),diagnostics});
+  app=await startServer({root:fixture.root,port:0,headless:true,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),diagnostics});
   await page.goto(app.url);await expect(page.locator('.workspace-name')).toBeVisible();
   await preferences(page,'General');
   // Signing in starts the workspace's own website preparation, a separate activity.
@@ -91,10 +89,10 @@ test('health review returns a waiting writer to its owner and keeps an uncertain
   const close=page.getByRole('button',{name:'Close activity',exact:true});await expect(close).toBeVisible();
   await expect(page.locator('[data-operation] [data-status]').filter({hasText:'Outcome unconfirmed'}).first()).toBeVisible();
   await close.click();
-  await page.evaluate(id=>location.hash='#/records/'+id,book.entries[0].id);
+  await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[fixture.project.id,fixture.book.id,fixture.records[0].id]);
   const writing=await openRecordWriting(page);await writing.locator('.ProseMirror').fill('Observation captured while diagnostics were unavailable.');
   await writing.getByRole('button',{name:'Save changes',exact:true}).click();await expect(writing).not.toBeVisible();
   await page.reload();const reopened=await openRecordWriting(page);
   await expect(reopened.locator('.ProseMirror')).toHaveText('Observation captured while diagnostics were unavailable.');
- }finally{OperationActivity.prototype.list=original;await app?.close();await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
+ }finally{OperationActivity.prototype.list=original;await app?.close();await fixture.close();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
 });

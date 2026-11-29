@@ -2,25 +2,22 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {startServer} from '../../src/server.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('inspect native bytes, declare exact fractions and clock metadata, retain provenance and reopen after reload',async({page},testInfo)=>{
- test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-measurement-ui-')),book=upgradeNotebook(sampleNotebook()),record=book.entries[0];
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,book),materials=new ResearchMaterials(workspace);
+ test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-measurement-ui-')),f=await labBookWorkspace(directory),record=f.records[0];
+ const materials=new ResearchMaterials(f.book.storage);
  const upload=async(name,bytes)=>{const s=await materials.startImport({recordId:record.id,name,size:bytes.length});await materials.appendImport(s.id,0,[bytes]);return materials.finishImport(s.id);};
  const original=Buffer.from('native bytes: 000001 000010 000011'),native=await upload('capture.bin',original),csv=await upload('decoded.csv',Buffer.from('Counter,Value,Offset,Length\n255,15.3,14,6\n0,0.1,21,6\n1,0,28,6'));
  // Keep native ranges valid; the last row intentionally has its own full extent.
  const data=await materials.dataset({recordId:record.id,title:'Decoded observations',artifact:csv,nativeMapping:{artifact:native,offsetColumn:2,lengthColumn:3,pointerColumn:null,idColumn:null}});
- const app=await startServer({root:workspace.root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),requests=[],errors=[];
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),requests=[],errors=[];
  page.on('request',r=>requests.push(new URL(r.url()).pathname));page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await openEvidence(page);await dialog.locator('.material-list li').filter({hasText:'Decoded observations'}).getByRole('button',{name:'Inspect',exact:true}).click();
   await dialog.getByRole('button',{name:'Edit schema & exclusions'}).click();
   const counter=dialog.locator('[data-material-column="0"]');await counter.locator('[data-schema="representation"]').selectOption('integer');
@@ -49,5 +46,5 @@ test('inspect native bytes, declare exact fractions and clock metadata, retain p
   await dialog.getByRole('button',{name:'Inspect source',exact:true}).first().focus();await page.keyboard.press('Enter');await expect(dialog.getByRole('button',{name:'Download displayed byte slice'})).toBeVisible();
   const current=await materials.current(data.id),doc=await materials.read(current),columns=await materials.datasetColumns(doc);expect(columns[0].time.clock.width).toBe(8);expect(columns[0].time.clock.reset).toBe('observed');expect(columns[1].radix).toBe(6);expect((await materials.datasetPage(current)).rows[1].cells[0]).toBe('0');
   expect(requests.filter(p=>p==='/api/workspace/read/page'||p==='/api/notebook')).toEqual([]);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
