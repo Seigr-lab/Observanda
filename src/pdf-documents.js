@@ -32,14 +32,23 @@ export class PdfDocuments{
    if(operation==='list'||operation==='archive'||operation==='verify')return documents[operation](operation==='verify'?options:data);
    if(operation==='section'){const saved=await documents.section(data.id,data.sectionId,data),proof=new Map(),result=await projectPdfSection(store,this.publicationFiles,data.id,saved.section,{...options,proof});await checkPdfSources(this.publicationFiles,[...proof.values()]);return {...saved,section:result.section};}
    if(operation==='sections'||operation==='outline'){
-    const result=operation==='outline'?await documents.outline(data.id,{...data,query:''},options):await documents.sections(data.id,data),items=[],proof=new Map();
     const needle=operation==='outline'?(data.query??'').normalize('NFKC').trim().toLowerCase():'';if(needle.length>240)throw new AppError('INVALID');
-    for(const item of result.items){const saved=await documents.section(data.id,item.id,{revision:result.revision}),resolved=await projectPdfSection(store,this.publicationFiles,data.id,saved.section,{...options,proof});
-     if(!needle||resolved.section.title.normalize('NFKC').toLowerCase().includes(needle)){
-      const usesPublication=Boolean(saved.section.research||saved.section.images?.length);
-      items.push({...item,title:resolved.section.title,...(usesPublication?{hasPublicationContent:true}:{})});
+    // Titles are matched after projection, so a search keeps reading further sections until it has a page of
+    // matches, runs out of sections or reaches the store's scan bound; otherwise sections past the first page could
+    // only be found by paging through ranges without matches.
+    const limit=data.limit??20,items=[],proof=new Map();let result,offset=data.offset??0,scanned=0;
+    do{
+     result=operation==='outline'?await documents.outline(data.id,{...data,query:'',offset},options):await documents.sections(data.id,data);
+     for(const item of result.items){if(items.length>=limit)break;scanned++;const saved=await documents.section(data.id,item.id,{revision:result.revision}),resolved=await projectPdfSection(store,this.publicationFiles,data.id,saved.section,{...options,proof});
+      if(!needle||resolved.section.title.normalize('NFKC').toLowerCase().includes(needle)){
+       const usesPublication=Boolean(saved.section.research||saved.section.images?.length);
+       items.push({...item,title:resolved.section.title,...(usesPublication?{hasPublicationContent:true}:{})});
+      }
      }
-    }await checkPdfSources(this.publicationFiles,[...proof.values()]);return {...result,...(operation==='outline'?{query:needle}:{}),items};
+     offset=(data.offset??0)+scanned;
+    }while(operation==='outline'&&needle&&items.length<limit&&scanned<100&&offset<result.total);
+    await checkPdfSources(this.publicationFiles,[...proof.values()]);
+    return operation==='outline'?{...result,query:needle,offset:data.offset??0,scanned,items,next:offset<result.total?offset:null}:{...result,items};
    }
    const result=await documents[operation](data.id,data,options);
    if((operation==='open'||operation==='openArchived')&&result.starter){
