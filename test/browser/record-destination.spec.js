@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {createNotebook} from '../../src/model.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -24,7 +24,7 @@ test('record creation selects and unlocks its dedicated owner without creating d
  test.setTimeout(180000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-destination-ui-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[],saves=[];let app;
  try{
-  const root=createNotebook('workspace',''),f=await encryptedFixture(directory,root);keys.push(f.vault);const metadata=createNotebook('Observation Project','');metadata.projects=[{...sampleNotebook().projects[0],title:metadata.title}];const id=metadata.projects[0].id;
+  const root=createNotebook('workspace',''),f=await encryptedFixture(directory,root);keys.push(f.vault);const metadata=projectContent('Observation Project');const id=metadata.projects[0].id;
   const access=await createWorkspaceAccess('','Project password',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const project=await initializeProjectLocation(path.join(f.workspace.root,metadata.title),id,metadata,access,vault),registry=new ProjectRegistry(f.workspace,root.id);await registry.attach(project,{expected:'new'});
   const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(id,entry)}).create({id:randomUUID(),username:'',password:'Book password',book:{id:randomUUID(),projectId:id,title:'Field Observations',configuration:{profiles:[],sections:[]}}}),key=await verifyAccess(await readAccess(created.book.root),'','Book password',{deviceStore:f.deviceStore});keys.push(key);

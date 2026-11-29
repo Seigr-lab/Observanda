@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,rename} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
@@ -19,7 +19,7 @@ test('import a protected project tree in its section and resume after navigation
  test.setTimeout(360000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-open-ui-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider),vaults=[];let app,release;
  const original=ProjectImports.prototype.run;
  try{
-  const metadata=createNotebook('Workspace',''),f=await encryptedFixture(path.join(directory,'workspace'),metadata);vaults.push(f.vault);const registry=new ProjectRegistry(f.workspace,metadata.id),research=sampleNotebook(),project=research.projects[0];research.title=project.title='Portable field research';
+  const metadata=createNotebook('Workspace',''),f=await encryptedFixture(path.join(directory,'workspace'),metadata);vaults.push(f.vault);const registry=new ProjectRegistry(f.workspace,metadata.id),research=projectContent('Portable field research'),project=research.projects[0];
   const grant=await createWorkspaceAccess('','Root password',f.deviceStore),vault=takeCreatedVault(grant);vaults.push(vault);
   // The imported folder is a project of another open workspace: every project lives in one.
   const sourceHome=await encryptedFixture(path.join(directory,'source'),createNotebook('Source workspace',''));vaults.push(sourceHome.vault);await sourceHome.workspace.outline();
