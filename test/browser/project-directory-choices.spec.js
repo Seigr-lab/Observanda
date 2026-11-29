@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
@@ -20,7 +20,7 @@ test('a new project has no parent choice; saved-template choices find unloaded p
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-choices-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),vaults=[];let app;
  try{
   const book=createNotebook('Workspace',''),f=await encryptedFixture(path.join(directory,'workspace'),book);vaults.push(f.vault);const registry=new ProjectRegistry(f.workspace,book.id);
-  const research=sampleNotebook(),project=research.projects[0];research.title=project.title='Zoology';project.labBookTemplate={name:'Zoology starter',configuration:emptyConfiguration()};
+  const research=projectContent('Zoology'),project=research.projects[0];project.labBookTemplate={name:'Zoology starter',configuration:emptyConfiguration()};
   const access=await createWorkspaceAccess('','Template password',f.deviceStore),vault=takeCreatedVault(access);vaults.push(vault);const storage=await initializeProjectLocation(path.join(f.workspace.root,'Zoology'),project.id,research,access,vault);await registry.attach(storage,{expected:(await registry.read()).revision});
   await registry.change((await registry.read()).revision,value=>{value.projects.unshift(...Array.from({length:61},(_,i)=>({projectId:randomUUID(),parentId:null,root:path.join(f.workspace.root,'unavailable-'+i),namespaceId:randomUUID(),vaultId:randomUUID(),summary:{title:'Archive '+i,description:'',kind:'Project',templateName:'Archive template '+i}})));return value;});
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();await page.locator('#workspace-navigation [data-action=projects]').click();
