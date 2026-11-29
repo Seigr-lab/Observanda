@@ -3,7 +3,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {WorkspaceFonts} from '../../src/workspace-fonts.js';
@@ -15,7 +15,7 @@ import {embedPdfFonts} from '../../src/pdf-font-assets.js';
 import {navigate} from './preferences-helper.js';
 
 test('custom-font layouts remain reusable after the source font is removed and preserve numbered contents',async({page})=>{
- test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pdf-layout-font-')),f=await encryptedFixture(directory,sampleNotebook()),font=await new WorkspaceFonts(f.workspace).import(await readFile(new URL('../../src/fonts/atkinson.ttf',import.meta.url)),{embed:true}),workspaceId=(await f.workspace.outline()).metadata.id,documents=new PdfDocuments(f.workspace,workspaceId),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pdf-layout-font-')),f=await encryptedFixture(directory,createNotebook('A closer look')),font=await new WorkspaceFonts(f.workspace).import(await readFile(new URL('../../src/fonts/atkinson.ttf',import.meta.url)),{embed:true}),workspaceId=(await f.workspace.outline()).metadata.id,documents=new PdfDocuments(f.workspace,workspaceId),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(app.url);await navigate(page,'PDF editor');const ui=page.locator('[data-pdf-editor]');await ui.locator('[data-command="new"]').click();await expect(page).toHaveURL(/#\/modules\/pdf-editor\/[a-f0-9-]{36}$/);const first=new URL(page.url()).hash.split('/').at(-1);
   // Layout, saved layouts and structure live in the collapsed output and production settings.
