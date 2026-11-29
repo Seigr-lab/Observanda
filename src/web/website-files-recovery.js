@@ -104,10 +104,12 @@ export function websiteFilesRecovery({request,documentState,upload,restore,tr,es
    }catch(reason){
     if(!ok(job))return;
     // A refusal says why, so the author knows what stands in the way; a lost reply says only that it is unconfirmed.
-    error=reason.code&&reason.message?tr('recoveryFailedBecause',{reason:reason.message}):tr('recoveryFailed');
+    // A reply that never arrived (SERVICE_UNREACHABLE) is lost, not refused: the copy may have been kept.
+    const refused=Boolean(reason.code)&&reason.code!=='SERVICE_UNREACHABLE';
+    error=refused&&reason.message?tr('recoveryFailedBecause',{reason:reason.message}):tr('recoveryFailed');
     // An explicit service refusal has no ambiguous receipt. Retry the latest
     // edit when the user changes it. A lost transport response reuses its ID.
-    if(reason.code)retry=null;
+    if(refused)retry=null;
    }finally{
     if(ok(job)){flight=null;paint();if(serial>(confirmed?task.serial:attemptSerial))schedule();}
    }

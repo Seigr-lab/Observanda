@@ -44,12 +44,20 @@ test('the editor keeps its messages in one place beside Save: saved state, recov
   await expect(recovery).toContainText('The recovery copy could not be written.',{timeout:20000});await expect(recovery.getByRole('button',{name:'Retry recovery copy',exact:true})).toBeVisible();
   await page.unroute('**/api/website-files/recovery/save');await recovery.getByRole('button',{name:'Retry recovery copy',exact:true}).click();
   await expect(recovery).toHaveText(/Recovery copy saved at/,{timeout:20000});
+  // A recovery copy whose reply was lost is unconfirmed, not refused: the retry sends the same copy again.
+  const sent=[];page.on('request',request=>{if(request.url().endsWith('/api/website-files/recovery/save'))sent.push(request.postDataJSON()?.operationId);});
+  await page.route('**/api/website-files/recovery/save',route=>route.abort('connectionfailed'),{times:1});
+  await canvas.getByText(/First observation/).click();await page.keyboard.press('End');await page.keyboard.type(' and fourth');
+  await expect(recovery).toContainText('Recovery copy has not been confirmed.',{timeout:20000});await expect(recovery).not.toContainText("service did not answer");
+  await recovery.getByRole('button',{name:'Retry recovery copy',exact:true}).click();
+  await expect(recovery).toHaveText(/Recovery copy saved at/,{timeout:20000});
+  expect(sent.length).toBeGreaterThanOrEqual(2);expect(sent.at(-1)).toBe(sent[0]);
   // A request the service never answers is said in plain words, not the browser's own.
   await page.route('**/api/website-files/save',route=>route.abort('connectionfailed'),{times:1});
   await page.getByRole('button',{name:'Save website',exact:true}).click();
   await expect(slot.locator('[data-website-files-status]')).toContainText("Observanda's service did not answer.");await expect(page.getByText('Failed to fetch')).toHaveCount(0);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(slot.locator('[data-website-files-status]')).toHaveText('Website saved.');
-  expect((await store.open(id)).html).toContain('First observation and second and third');
+  expect((await store.open(id)).html).toContain('First observation and second and third and fourth');
   expect(errors).toEqual([]);
  }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
