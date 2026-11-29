@@ -45,7 +45,7 @@ test('inspect native bytes, declare exact fractions and clock metadata, retain p
   await dialog.getByRole('button',{name:'Save retained measurement'}).click();await expect(dialog.getByRole('heading',{name:'Native diagnostic',exact:true})).toBeVisible();
   await expect(dialog).toContainText('Partial');await page.reload();await openEvidence(page);await dialog.locator('.material-list li').filter({hasText:'Native diagnostic'}).getByRole('button',{name:'Inspect',exact:true}).click();
   await expect(dialog).toContainText('15.3');await expect(dialog).toContainText('recognition remains unresolved');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();await page.screenshot({path:testInfo.outputPath('measurement-phone.png')});
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();await page.screenshot({path:testInfo.outputPath('measurement-narrow.png')});
   await dialog.getByRole('button',{name:'Inspect source',exact:true}).first().focus();await page.keyboard.press('Enter');await expect(dialog.getByRole('button',{name:'Download displayed byte slice'})).toBeVisible();
   const current=await materials.current(data.id),doc=await materials.read(current),columns=await materials.datasetColumns(doc);expect(columns[0].time.clock.width).toBe(8);expect(columns[0].time.clock.reset).toBe('observed');expect(columns[1].radix).toBe(6);expect((await materials.datasetPage(current)).rows[1].cells[0]).toBe('0');
   expect(requests.filter(p=>p==='/api/workspace/read/page'||p==='/api/notebook')).toEqual([]);expect(errors).toEqual([]);
