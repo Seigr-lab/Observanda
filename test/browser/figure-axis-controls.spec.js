@@ -5,35 +5,32 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {createFigure} from '../../src/web/figure-model.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {RetainedFigureDocuments} from '../../src/retained-figure-document.js';
 
 test('author reversed axes and native-base labels, preserve them in reader and publication',async({page},info)=>{
  test.setTimeout(120000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-axes-ui-')),book=upgradeNotebook(sampleNotebook()),record=book.entries[0],plot=createFigure();
- plot.kind='scatter';plot.x.label='Timing (s)';plot.y.label='State';plot.series[0].points=[{x:1,y:10,error:null},{x:5,y:50,error:null},{x:9,y:90,error:null}];record.figures=[plot];
- const f=await encryptedFixture(directory,book),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-axes-ui-')),plot=createFigure();
+ plot.kind='scatter';plot.x.label='Timing (s)';plot.y.label='State';plot.series[0].points=[{x:1,y:10,error:null},{x:5,y:50,error:null},{x:9,y:90,error:null}];
+ const f=await labBookWorkspace(directory,{records:id=>sampleRecords(id).map((r,i)=>i?r:{...r,figures:[plot]})}),record=f.records[0],app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const dialog=page.getByRole('dialog',{name:/^(Add|Edit) figure$/});
  const edit=async()=>{const enter=page.getByRole('button',{name:'Edit record',exact:true});await expect(enter.or(page.getByRole('button',{name:'Read record',exact:true}))).toBeVisible();if(await enter.isVisible())await enter.click();await (await revealInEditor(page,page.getByRole('button',{name:'Edit figure '+plot.title,exact:true}),'Evidence and results')).click();await expect(dialog.locator('[data-fe-value]')).toHaveValue(plot.title);};
  const area=async value=>{await dialog.locator('[data-fe-part]').selectOption(value);await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');};
  const set=async(property,value)=>{await expect(dialog.locator('[data-fe-property]')).toBeEnabled();await figureProperty(dialog,property);const input=dialog.locator('[data-fe-value]');await expect(input).toBeEnabled();if(typeof value==='boolean')await input.setChecked(value);else if(await input.evaluate(node=>node.tagName==='SELECT'))await input.selectOption(value);else await input.fill(value);await dialog.locator('[data-fe="apply"]').click();await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+record.id+'/read');await edit();await set('x.reversed',true);await set('y.reversed',true);
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+record.id+'/read');await edit();await set('x.reversed',true);await set('y.reversed',true);
   await area('ticks');for(const [value,label]of [['1','Before transition'],['1.00001','After transition'],['9','Final acquisition']]){await dialog.locator('[data-fe="add"]').click();await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');await set('axis','x');await set('value',value);await set('label',label);}
   await area('figure');await set('style.numberFormat','radix');await set('style.radix','6');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:30000});await page.reload();await edit();
   await figureProperty(dialog,'x.reversed');await expect(dialog.locator('[data-fe-value]')).toBeChecked();await figureProperty(dialog,'y.reversed');await expect(dialog.locator('[data-fe-value]')).toBeChecked();await figureProperty(dialog,'style.numberFormat');await expect(dialog.locator('[data-fe-value]')).toHaveValue('radix');await figureProperty(dialog,'style.radix');await expect(dialog.locator('[data-fe-value]')).toHaveValue('6');
   await discardFigureEdit(dialog);await page.getByRole('button',{name:'Read record',exact:true}).click();await page.locator('#record-figure-'+plot.id).getByRole('button',{name:'Open retained figure',exact:true}).click();
   const reading=page.getByRole('dialog',{name:'Retained figure',exact:true});await expect(reading.locator('.figure-custom-tick')).toHaveCount(3);await expect(reading.locator('.figure-generated-tick-label').first()).toContainText('6#');await reading.locator('svg').screenshot({path:info.outputPath('axes-reader.png')});
-  const saved=(await f.workspace.read()).book.entries.find(r=>r.id===record.id),retained=await new RetainedFigureDocuments(f.workspace).open(saved.figures[0]);let json='';for await(const chunk of retained.json())json+=chunk;const exact=JSON.parse(json);expect(exact.x.ticks[1].value).toBe(1.00001);expect(exact.x.reversed).toBe(true);expect(exact.y.reversed).toBe(true);expect(exact.style.radix).toBe(6);expect(exact.style.numberFormat).toBe('radix');expect(exact.series[0].points).toEqual(plot.series[0].points);
+  const saved=(await f.book.storage.read()).book.entries.find(r=>r.id===record.id),retained=await new RetainedFigureDocuments(f.book.storage).open(saved.figures[0]);let json='';for await(const chunk of retained.json())json+=chunk;const exact=JSON.parse(json);expect(exact.x.ticks[1].value).toBe(1.00001);expect(exact.x.reversed).toBe(true);expect(exact.y.reversed).toBe(true);expect(exact.style.radix).toBe(6);expect(exact.style.numberFormat).toBe('radix');expect(exact.series[0].points).toEqual(plot.series[0].points);
   // Shared, the record's website copy carries the figure with its authored axes.
-  const current=await f.workspace.read(),entry=current.book.entries.find(r=>r.id===record.id);entry.share=true;
-  await saveForWebsites(f.workspace,entry,()=>f.workspace.save(current.book,current.etag));
-  const svg=(await websiteRecordCopy(f.workspace,(await f.workspace.read()).book.entries.find(r=>r.id===record.id))).text;expect(svg).toContain('After transition');expect(svg).toContain('Final acquisition');expect(svg).toContain('6#10');expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+  const current=await f.book.storage.read(),entry=current.book.entries.find(r=>r.id===record.id);entry.share=true;
+  await saveForWebsites(f.book.storage,entry,()=>f.book.storage.save(current.book,current.etag));
+  const svg=(await websiteRecordCopy(f.book.storage,(await f.book.storage.read()).book.entries.find(r=>r.id===record.id))).text;expect(svg).toContain('After transition');expect(svg).toContain('Final acquisition');expect(svg).toContain('6#10');expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
