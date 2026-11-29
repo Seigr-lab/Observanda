@@ -40,9 +40,9 @@ test('formatted research links and multiple series survive save, duplication and
   await writing.getByRole('button',{name:writingMessages.save,exact:true}).click();await expect(writing).not.toBeVisible();
   expect((await saved()).body.content[0].content[0].marks.map(m=>m.type)).toEqual(expect.arrayContaining(['strong','link']));
   await openEvidence();
-  // The reader moves its figure window to the new copy (src/web/record-figure-actions.js reveal);
-  // a fresh reading starts at the first figure and shows both.
-  await duplicates.first().click();await expect(duplicates).toHaveCount(1);await expect(duplicates).not.toHaveAttribute('data-figure',figure.id);
+  // The reader shows the new copy on its page together with the figures before it, so both are listed and the
+  // copy comes last; a fresh reading also starts at the first figure and shows both.
+  await duplicates.first().click();await expect(duplicates).toHaveCount(2);await expect(duplicates.first()).toHaveAttribute('data-figure',figure.id);await expect(duplicates.last()).not.toHaveAttribute('data-figure',figure.id);
   await expect.poll(async()=>(await saved()).figures.length).toBe(2);
   const original=(await saved()).figures.find(item=>item.id===figure.id);
   expect(original.series).toHaveLength(2);expect(original.series[1].points[1].error).toBe(.5);expect(original.series[1].points[2].y).toBe(16);
