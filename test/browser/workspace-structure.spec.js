@@ -13,7 +13,7 @@ import {ProjectStorage} from '../../src/project-storage.js';
 import {LabBookRegistry} from '../../src/lab-book-registry.js';
 import {LabBookStorage} from '../../src/lab-book-storage.js';
 import {readAccess,verifyAccess} from '../../src/access.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {navigate,preferences} from './preferences-helper.js';
 import {revealInEditor} from './record-editor-helper.js';
@@ -23,8 +23,7 @@ import {researchReference} from '../../src/web/research-reference.js';
 test('people define their structure and every lab uses the same notebook and record tools',async({page})=>{
  test.setTimeout(900000);page.setDefaultTimeout(12000);
  const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-unified-structure-'));
- const book=sampleNotebook();
- book.title='Structure';book.description='';book.projects=[];book.notebooks=[];book.entries=[];
+ const book=createNotebook('Structure');
  // Projects and lab books are created in an encrypted workspace, each with its own store.
  const owner=new WorkspaceDatabases({directory:path.join(dir,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
  const f=await encryptedFixture(dir,book),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(dir,'preferences.json')});

@@ -10,7 +10,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {navigate,preferences} from './preferences-helper.js';
@@ -20,8 +20,7 @@ import {laboratoryProfiles} from '../../src/web/laboratory/catalog.js';
 test.beforeEach(async({page})=>page.setDefaultTimeout(15000));
 
 async function fixture(configure=()=>{},password=''){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-types-ui-')),book=sampleNotebook();
- book.title='workspace';book.projects=[];book.notebooks=[];book.entries=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-types-ui-')),book=createNotebook('workspace');
  configure(book);
  const owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
  const f=await encryptedFixture(directory,book),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});

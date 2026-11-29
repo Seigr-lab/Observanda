@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
@@ -20,8 +20,7 @@ import {newRecordOpened,setNewRecordTitle,saveNewRecord} from './record-editing-
 
 test('workspace projects and lab books remain usable with every optional type disabled',async({page})=>{
  test.setTimeout(600000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-hierarchy-ui-')),book=sampleNotebook();
- book.title='Creative collective';book.projects=[];book.notebooks=[];book.entries=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-hierarchy-ui-')),book=createNotebook('Creative collective');
  // Projects and lab books are created in an encrypted workspace, each with its own store.
  const owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
  const f=await encryptedFixture(directory,book),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});

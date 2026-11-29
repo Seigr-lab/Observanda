@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {ConfigurationDocuments} from '../../src/configuration-documents.js';
 import {starterTemplate} from '../../src/web/project-templates.js';
 import {encryptedFixture} from './encrypted-fixture.js';
@@ -19,7 +19,7 @@ import {randomUUID} from 'node:crypto';
 
 test('retained template choices recover without losing typed names, focus or saved definitions',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-retained-template-')),book=sampleNotebook(),projectId=randomUUID(),errors=[],keys=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-retained-template-')),book=createNotebook('A closer look'),projectId=randomUUID(),errors=[],keys=[];
  const databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases);
  let f,app,project,release=()=>{};
  try{
