@@ -94,8 +94,13 @@ export function measurementUI({call,frame,esc,field,guard,owner,inspect,notify,d
   const kinds=()=>{if(!root.isConnected)return;let ref;try{ref=picker.values()[0];}catch{choose.disabled=true;return;}choose.disabled=false;const values=ref.kind==='dataset'?['cell']:ref.kind==='artifact'?['whole','bytes','json-pointer','native-record']:['whole'];choose.innerHTML=values.map(v=>`<option value="${v}">${esc(m(v))}</option>`).join('');update();};
   root.addEventListener('change',event=>{if(event.target.id==='measurement-source')kinds();});await picker.ready;if(root.isConnected)kinds();
  }
- async function action(act,control){
+ // Each click on a measurement control takes its turn when it is made. A click that first waits for
+ // its source to be unlocked must not replace a view that a later click has already opened.
+ let clicks=0;
+ const click=()=>++clicks;
+ async function action(act,control,order=click()){
   if(!act.startsWith('measurement-'))return false;
+  if(order!==clicks)return true;
   const key=act.slice(12);guard();
   if(readOnly()&&!['copy-value','inspect','from-artifact','back-source','previous','next','lineage','components','topology','alignment','alignment-review','download','download-slice'].includes(key))return true;
   if(saving)return true;
@@ -133,5 +138,5 @@ export function measurementUI({call,frame,esc,field,guard,owner,inspect,notify,d
   return true;
  }
  function wireView(element,reference){for(const button of element.querySelectorAll('[data-action="material-measurement-alignment-review"]'))button.dataset.source=JSON.stringify({ref:reference,selector:{kind:'whole'}});return wireScalarFields(element,{call,reference:()=>({ref:reference}),guard,esc});}
- return {action,view,wireView,sourceButton,clean,isBusy:()=>saving};
+ return {action,click,view,wireView,sourceButton,clean,isBusy:()=>saving};
 }

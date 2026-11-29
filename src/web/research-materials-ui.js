@@ -622,7 +622,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(act==='plot-back'){await inspect(selectedRef);return true;}
   if(act==='retained-figure'){await openRetainedFigure(control);return true;}
   if(act==='figure-source'){await openReference(JSON.parse(control.dataset.ref));return true;}
-  if(act.startsWith('measurement-')){if(act==='measurement-inspect')await authorizeSource(JSON.parse(control.dataset.source).ref);if(act==='measurement-from-artifact')await authorizeSource(JSON.parse(control.dataset.ref));return measurements.action(act,control);}
+  if(act.startsWith('measurement-')){const order=measurements.click();if(act==='measurement-inspect')await authorizeSource(JSON.parse(control.dataset.source).ref);if(act==='measurement-from-artifact')await authorizeSource(JSON.parse(control.dataset.ref));return measurements.action(act,control,order);}
   if(act.startsWith('comparison-'))return comparisons.action(act,control);
   if(act.startsWith('coordinate-frame-column-'))return schemaDispose?.action?schemaDispose.action(act,control):true;
   if(act.startsWith('coordinate-frames-'))return coordinateFrames.action(act,control);
