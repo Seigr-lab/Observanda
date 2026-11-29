@@ -61,6 +61,8 @@ test('a real module draft stays editable while its checkpoint waits and a discar
   await dialog.getByRole('button',{name:'Discard changes',exact:true}).click();await expect(dialog.getByRole('button',{name:'Stay here',exact:true})).toBeEnabled();
   await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();
   await navigate(page,'Preferences');await expect(page.locator('.preferences-heading')).toBeVisible();
+  // Escape closes only the narrow-window drawer; it never folds away the docked sidebar.
+  await expect(page.locator('html')).toHaveAttribute('data-context-navigation','open');await page.locator('#main-navigation [data-action="preferences"]').focus();await page.keyboard.press('Escape');await expect(page.locator('html')).toHaveAttribute('data-context-navigation','open');
   release();await expect(page.locator('#leave-dialog')).not.toBeVisible();await expect.poll(()=>page.evaluate(()=>location.hash)).toContain('/preferences');
   expect(errors).toEqual([]);
  }finally{release();await page.unrouteAll({behavior:'ignoreErrors'});await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
