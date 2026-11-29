@@ -1,6 +1,7 @@
 import {PDF_IMAGE_MAX_BYTES,PDF_IMAGE_MAX_PIXELS} from './pdf-image-model.js';
 import {publicationText} from './publication-messages.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
+import {galleryLookOptions,galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookCSS} from './website-gallery-look.js';
 import {imageResourceURLs,displayWidths} from './website-image-candidates.js';
 import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,imageFrameCSS,previewImageFrame,showOriginalImage} from './website-image-frame.js';
 
@@ -81,7 +82,7 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   const target=node?.closest(selector)??node?.querySelector(selector);index=Math.max(0,galleryList(doc).indexOf(target));offset=0;
  }
  function layoutCSS(){
-  const css=getCSS(),next=css+(css.includes(galleryGridCSS)?'':galleryGridCSS)+(css.includes(imageFrameCSS)?'':imageFrameCSS);
+  const css=getCSS(),next=css+(css.includes(galleryGridCSS)?'':galleryGridCSS)+(css.includes(imageFrameCSS)?'':imageFrameCSS)+(css.includes(galleryLookCSS)?'':galleryLookCSS);
   if(next!==css)setCSS(next);
  }
  function create({single=false,place=null}={}){
@@ -122,9 +123,17 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   }).join('');
   const columns=/gallery-columns-([1-4])/.exec(node?.className??'')?.[1]??'3';
   return '<section class="panel website-gallery-editor"'+(createTarget?'':' data-website-page-gallery')+'><h2>'+esc(t('gallery'))+'</h2><div class="website-files-toolbar">'+(choices?'<label>'+esc(t('gallery'))+' <select data-gallery-choose>'+choices+'</select></label>':'')+(!createTarget||createTarget()?button('newGallery','new'):'')+'</div>'+
-   (node?'<label>'+esc(t('columns'))+' <select data-gallery-columns>'+[1,2,3,4].map(n=>'<option '+(n===Number(columns)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>':'')+
+   (node?'<label>'+esc(t('columns'))+' <select data-gallery-columns>'+[1,2,3,4].map(n=>'<option '+(n===Number(columns)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+lookControls(node):'')+
    '<label class="website-gallery-drop">'+esc(t('addImages'))+' <input type="file" data-gallery-files multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>'+
    '<ol class="website-gallery-items">'+rows+'</ol>'+button('prevPage','prev',offset?'':'disabled')+button('nextPage','next',offset+pageSize<items.length?'':'disabled')+'</section>';
+ }
+ // The gallery's look, without code: a ready-made style, then each part of it.
+ function lookControls(node){
+  const look=readGalleryLook(node.className),preset=galleryPresetOf(look);
+  const option=(value,label,on)=>'<option value="'+value+'"'+(on?' selected':'')+'>'+esc(label)+'</option>';
+  const styles='<label>'+esc(t('galleryStyle'))+' <select aria-label="'+esc(t('galleryStyle'))+'" data-gallery-look="preset">'+(preset?'':option('',t('galleryStyleCustom'),true))+Object.keys(galleryPresets).map(key=>option(key,t('galleryPreset_'+key),key===preset)).join('')+'</select></label>';
+  const parts=Object.entries(galleryLookOptions).map(([part,values])=>'<label>'+esc(t('galleryLook_'+part))+' <select aria-label="'+esc(t('galleryLook_'+part))+'" data-gallery-look="'+part+'">'+values.map(value=>option(value,t('galleryLook_'+part+'_'+value),look[part]===value)).join('')+'</select></label>').join('');
+  return '<div class="website-gallery-look">'+styles+'<details><summary>'+esc(t('galleryLookAdjust'))+'</summary>'+parts+'</details></div>';
  }
  function bind(host=document.querySelector('[data-website-page-gallery]')){
   if(!host)return;
@@ -149,6 +158,13 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
    checkpoint(false);applyImageFrame(image,frame);previewImageFrame(row.querySelector('img'),frame);layoutCSS();update(doc);return true;
   }
   if(el.matches('[data-gallery-choose]')){index=Number(el.value);offset=0;render();return true;}
+  if(el.matches('[data-gallery-look]')){
+   const node=grid(),part=el.dataset.galleryLook;if(!node||!el.value)return true;
+   const look=part==='preset'?galleryPresets[el.value]:{...readGalleryLook(node.className),[part]:el.value};if(!look)return true;
+   const open=el.closest('details')?.open;checkpoint();applyGalleryLook(node,look);layoutCSS();update(doc);render();
+   if(open)document.querySelector('.website-gallery-look details')?.setAttribute('open','');
+   document.querySelector('[data-gallery-look="'+part+'"]')?.focus();return true;
+  }
   if(el.matches('[data-gallery-columns]')){
    const node=grid();checkpoint();node.classList.remove(...Array.from(node.classList).filter(c=>/^gallery-columns-\d+$/.test(c)));node.classList.add('gallery-columns-'+Number(el.value));layoutCSS();update(doc);return true;
   }

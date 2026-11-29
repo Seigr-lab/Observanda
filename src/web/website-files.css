@@ -169,6 +169,14 @@
 .website-author-dialog form,.website-author-dialog label,.website-gallery-items label,.website-file-pages label { display:grid; gap:.35rem; margin-block:.5rem }
 .website-author-dialog li { margin-block:.3rem }
 .website-gallery-drop { display:block; border:2px dashed var(--border,var(--ui-accent)); padding:1rem; margin:.8rem 0 }
+/* A gallery's look: its style first, then each part of it under one disclosure. */
+.website-gallery-look { display:grid; gap:var(--ui-space-2); margin-block:var(--ui-space-3) }
+.website-gallery-look label { display:grid; gap:var(--ui-space-1) }
+.website-gallery-look select { width:100%; min-width:0; box-sizing:border-box }
+.website-gallery-look details { display:grid; gap:var(--ui-space-2) }
+.website-gallery-look details[open] { padding-block-end:var(--ui-space-2) }
+.website-gallery-look summary { cursor:pointer; font-weight:600 }
+.website-gallery-look details>label { margin-block-start:var(--ui-space-2) }
 .website-gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr)); list-style:none; gap:1rem; padding:0 }
 .website-gallery-items li { padding:.75rem; border:1px solid var(--border,var(--ui-border)); min-width:0 }
 .website-gallery-items img { height:8rem; max-width:100%; object-fit:contain }
