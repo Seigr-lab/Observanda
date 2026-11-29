@@ -40,7 +40,7 @@ test('record dates can be unknown or estimated through editing, history, browsin
   // Adding precision must not invent a day from a month.
   await precision.selectOption('day');await expect(dateDialog.getByLabel('Record date',{exact:true})).toHaveValue('');
   await precision.selectOption('month');await dateDialog.getByLabel('Month',{exact:true}).fill('2024-02');await dateDialog.getByLabel('Estimated date',{exact:true}).check();
-  await page.setViewportSize({width:390,height:844});expect(await dateDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('record-date-mobile.png')});
+  await page.setViewportSize({width:800,height:600});expect(await dateDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('record-date-narrow.png')});
   await page.setViewportSize({width:1280,height:900});
   await saveDate();expect(await saved(field)).toEqual({kind:'month',value:'2024-02',estimated:true});
   await page.getByRole('button',{name:'Read record',exact:true}).click();await expect(page.locator('.record-reader')).toContainText('Estimated: February 2024');

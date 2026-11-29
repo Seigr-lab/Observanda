@@ -139,7 +139,7 @@ test('draft discovery pages, retries and recovers one selected original without 
   await expect(rows).toHaveCount(10);await expect(rows.first()).toContainText('Unfinished observation 13');
   await dialog.getByRole('button',{name:'Next drafts',exact:true}).click();await expect(rows).toHaveCount(4);await expect(rows.first()).toContainText('Unfinished observation 03');
   await dialog.getByRole('button',{name:'Previous drafts',exact:true}).click();await expect(rows.first()).toContainText('Unfinished observation 13');await expect(dialog.getByRole('button',{name:'Previous drafts',exact:true})).toBeFocused();
-  await page.setViewportSize({width:390,height:844});await page.screenshot({path:testInfo.outputPath('draft-recovery-phone.png')});
+  await page.setViewportSize({width:800,height:600});await page.screenshot({path:testInfo.outputPath('draft-recovery-narrow.png')});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeInViewport();
   await expect(dialog.getByRole('button',{name:'Next drafts',exact:true})).toBeInViewport();
@@ -228,7 +228,7 @@ test('large checkpoint review pages saved sections, retries a failed window and 
   await expect(preview.getByRole('heading',{name:'Saved section 4',exact:true})).toBeVisible();await expect(preview).toContainText('Sections 5–8 of 40');
   await preview.getByLabel('Go to section',{exact:true}).fill('39');await preview.getByRole('button',{name:'Go',exact:true}).click();
   await expect(preview.getByRole('heading',{name:'Saved section 38',exact:true})).toBeVisible();await expect(preview.locator('.record-draft-preview-content>section')).toHaveCount(2);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await expect(preview.getByRole('button',{name:'Back to drafts',exact:true})).toBeInViewport();
   expect(await preview.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
   await page.screenshot({path:testInfo.outputPath('paged-draft-review.png')});

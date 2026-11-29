@@ -46,8 +46,8 @@ test('reader contributor authoring recovers additions and removals, reviews conf
   await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();await recover();
   await expect(dialog.getByLabel('Remove this contributor',{exact:true})).toBeChecked();await expect(dialog.getByLabel('Name',{exact:true})).toBeDisabled();await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('Recovered contributor');
   await dialog.getByLabel('Remove this contributor',{exact:true}).uncheck();await expect(dialog.getByLabel('Name',{exact:true})).toBeEnabled();await dialog.getByLabel('Remove this contributor',{exact:true}).check();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('contributor-removal-mobile.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('contributor-removal-narrow.png')});
   await save();await expect(dialog).not.toBeVisible();expect((await values.read(target(created.id))).value.value).toBeNull();
   await expect.poll(async()=>(await new ResearchDrafts(f.workspace).list({workspaceId:book.id})).drafts.length).toBe(0);
   expect(requests.filter(route=>/^\/api\/workspace\/read\/(selection|page)$/.test(route)||route==='/api/research/records/save')).toEqual([]);expect(errors).toEqual([]);

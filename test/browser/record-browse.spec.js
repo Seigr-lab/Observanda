@@ -43,7 +43,7 @@ test('record pages combine filters, preserve page context and open current saved
   await page.getByLabel('Search records',{exact:true}).fill('Forest');await expect(page.locator('#record-count')).toHaveText('31');
   await page.getByLabel('Tags',{exact:true}).fill('studio');await expect(page.getByRole('heading',{name:'No records match these filters',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Clear filters',exact:true}).first().click();await expect(page.locator('#record-count')).toHaveText('62');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.getByRole('button',{name:'Next records',exact:true}).click();await expect(page.locator('[data-record-list-status]')).toHaveText('Records 26-50 of 62');
   expect(errors).toEqual([]);

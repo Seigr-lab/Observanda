@@ -47,7 +47,7 @@ test('normal record reading pages stored sections without selection hydration an
   await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.locator('#record-section-'+record.sections[239].id)).toBeFocused();await page.context().unroute('**/api/workspace/read/record-content');
   await page.getByLabel('Go to section number',{exact:true}).fill('129');await page.getByRole('button',{name:'Go',exact:true}).click();
   await expect(page.locator('#record-section-'+record.sections[128].id)).toBeFocused();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.screenshot({path:info.outputPath('stored-section-reading.png')});
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));

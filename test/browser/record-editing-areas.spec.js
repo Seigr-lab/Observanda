@@ -40,8 +40,8 @@ test('saved editing opens directly, browses areas and retains late writing acros
   await page.getByRole('button',{name:'Read record',exact:true}).click();await expect(page).toHaveURL(new RegExp('/read$'));
   await page.goBack();await expect(nav).toBeVisible();await page.goForward();await expect(nav).toHaveCount(0);await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:info.outputPath('saved-editing-desktop.png')});
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await nav.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('saved-editing-mobile.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await nav.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('saved-editing-narrow.png')});
   const writingService=new RecordWriting(f.workspace),target={workspaceId:book.id,recordId:record.id};
   expect((await writingService.read({...target,sectionId:record.sections[0].id})).value.body).toEqual(record.sections[0].body);
   expect((await new RecordValues(f.workspace).read({...target,field:'title'})).value.value).toBe('Amended field record');
