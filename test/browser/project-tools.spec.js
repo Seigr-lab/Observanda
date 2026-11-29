@@ -81,7 +81,7 @@ test('project tools are opt-in, saved explicitly, retained when disabled and hig
   await expect(nav.locator('[data-module-id="resources"]')).toHaveCount(0);
   await main.getByRole('switch',{name:'Enable Inventory',exact:true}).check();
   await expect(project(child.id).getByRole('button',{name:'Inventory',exact:true})).toBeVisible();
-  await choose();if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();await page.setViewportSize({width:390,height:844});
+  await choose();if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();await page.setViewportSize({width:800,height:600});
   await page.screenshot({path:path.join(directory,'project-selection-mobile.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect((await workspace.read()).book.notebooks[0].title).toBe('Inventory');

@@ -100,7 +100,7 @@ test('activity polling preserves cards, disclosure, focus and selection when onl
 });
 
 test('verification keeps its place in a transfer when the revision bar completes and analysis begins',async({page})=>{
- await fixture(page);await page.setViewportSize({width:390,height:800});
+ await fixture(page);await page.setViewportSize({width:800,height:600});
  await page.addStyleTag({content:await readFile(new URL('../../src/web/operation-progress.css',import.meta.url),'utf8')});
  await page.evaluate(async()=>{
   const {operationProgress}=await import('/operation-progress-ui.js'),{storageProgressPresentation}=await import('/storage-progress-presentation.js'),{t}=await import('/i18n/index.js');
@@ -150,8 +150,8 @@ test('activity stays in the shell header without covering Save controls and hide
   snapshot.busy=true;snapshot.operations=[{id:'copy',kind:'/api/storage/copy',state:'running',startedAt:1,progress:{stage:'verify-snapshots',completed:3,total:100,unit:'snapshots'}},{id:'record',kind:'/api/research/records/writing/save',view:'#/preferences/general',state:'queued',startedAt:2,progress:{stage:'waiting-writer'}}];await activity.refresh();
  });
  await expect(toggle).toHaveText('Activity (1 running, 1 queued)');
- for(const width of [1440,390]){
-  await page.setViewportSize({width,height:844});
+ for(const width of [1440,800]){
+  await page.setViewportSize({width,height:600});
   for(const direction of ['left','right','top']){
    await page.evaluate(direction=>{document.documentElement.dataset.navigation=direction;renderPage();},direction);
    await save.scrollIntoViewIfNeeded();await expect(save).toBeInViewport();

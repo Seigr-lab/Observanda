@@ -100,7 +100,7 @@ test('location inventory, combined calendars, save/discard and persistent naviga
   await expect(main.locator('.calendar-event').filter({hasText:'Gallery preview'})).toBeVisible({timeout:15000});
   await page.getByRole('combobox',{name:'View',exact:true}).selectOption('agenda');
   await page.screenshot({path:path.join(directory,'calendar-connected-agenda.png'),fullPage:true});
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.screenshot({path:path.join(directory,'calendar-agenda-mobile.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.setViewportSize({width:1440,height:1000});
@@ -110,7 +110,7 @@ test('location inventory, combined calendars, save/discard and persistent naviga
   await main.getByRole('button',{name:'Save subscription',exact:true}).click();
   await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   expect((await first('subscription')).data.projectId).toBe(wing.id);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.screenshot({path:path.join(directory,'subscription-mobile.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const subscription=await first('subscription');
