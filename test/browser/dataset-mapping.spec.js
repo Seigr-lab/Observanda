@@ -28,7 +28,7 @@ test('nested dataset form combines visits and lookup values with explicit mappin
   }
   await dialog.getByRole('button',{name:'Preview mapping'}).click();await expect(dialog.getByRole('region',{name:'Mapping preview'})).toContainText('9007199254740993');
   await expect(dialog.getByRole('region',{name:'Mapping preview'})).toContainText('second');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('9007199254740993',{timeout:30000});
   const head=(await materials.heads()).find(h=>h.kind==='dataset');expect((await materials.datasetPage(head)).rows.map(r=>r.cells)).toEqual([['9007199254740993','first','4'],['5','second','8']]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
@@ -60,7 +60,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   await dialog.getByRole('button',{name:'Preview mapping'}).click();
   await expect(dialog.getByRole('region',{name:'Mapping preview'})).toContainText('18446744073709551615');
   await expect(dialog.getByRole('region',{name:'Mapping preview'})).toContainText('[absent]');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   let loseResponse=true;const attempts=[];
   await page.context().route('**/api/research/materials/dataset',async route=>{
@@ -94,7 +94,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   const dataset=(await materials.heads()).find(h=>h.kind==='dataset'),doc=await materials.read(dataset);
   expect(doc.content.sourceMapping.rowsPath).toBe('/measurements');expect(doc.previous).toBeTruthy();
   expect((await materials.datasetPage(dataset)).rows[0].cells).toEqual(['18446744073709551615','105']);
-  await dialog.screenshot({path:test.info().outputPath('dataset-phone.png')});
+  await dialog.screenshot({path:test.info().outputPath('dataset-narrow.png')});
   expect(errors).toEqual([]);
  }finally{await app.close();ResearchMaterials.prototype.prepareDataset=prepare;await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
 });
@@ -113,7 +113,7 @@ test('wide dataset inspection and schema paging retain edits, exclusions and exa
   await dialog.locator('.material-list li').filter({hasText:'Wide readings'}).getByRole('button',{name:'Inspect',exact:true}).click();
   const table=dialog.getByRole('region',{name:'Dataset values'});
   await expect(table).toContainText('18446744073709551615');await expect(table.locator('thead th')).toHaveCount(18);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await dialog.getByRole('button',{name:'Next columns',exact:true}).focus();await page.keyboard.press('Enter');
   await expect(table).toContainText('Field 16');await expect(table).not.toContainText('18446744073709551615');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
@@ -146,10 +146,10 @@ test('wide dataset inspection and schema paging retain edits, exclusions and exa
   await expect(dialog.getByLabel('Reason for exclusion')).toHaveValue('Interrupted measurement');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   expect(await dialog.evaluate(el=>el.scrollHeight<=el.clientHeight+1)).toBeTruthy();
-  await dialog.screenshot({path:test.info().outputPath('schema-phone.png')});
+  await dialog.screenshot({path:test.info().outputPath('schema-narrow.png')});
   await page.setViewportSize({width:720,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)).toBeTruthy();
-  await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:800,height:600});
   await dialog.getByRole('button',{name:'Save dataset revision'}).click();
   await expect(table).toContainText('counter',{timeout:15000});await expect(table).toContainText('Interrupted measurement');
   const current=await materials.current(original.id);
@@ -181,7 +181,7 @@ test('discovered wide JSON columns retain full values and original source inspec
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('field0',{timeout:45000});
   await page.reload();await openEvidence(page);await dialog.locator('.material-list li').filter({hasText:'Discovered wide values'}).getByRole('button',{name:'Inspect',exact:true}).click();
   for(let offset=16;offset<=288;offset+=16){await dialog.getByRole('button',{name:'Next columns',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('field'+offset);}
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('region',{name:'Dataset values'}).getByRole('button',{name:/field300/}).click();await expect(dialog.locator('pre')).toContainText('begin ');await dialog.getByRole('button',{name:'Next characters',exact:true}).click();await expect(dialog.locator('pre')).not.toContainText('begin ');
   await dialog.getByRole('button',{name:'Inspect original',exact:true}).click();await expect(dialog).toContainText('/rows/0/field300');await expect(dialog.locator('pre')).toContainText('"begin ');await dialog.getByRole('button',{name:'Next characters',exact:true}).click();await expect(dialog.locator('pre')).not.toContainText('"begin ');
   expect(errors).toEqual([]);

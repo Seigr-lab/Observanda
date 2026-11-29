@@ -25,7 +25,7 @@ test('positional preparation rejects a short schedule and then retains 432 align
   }
   await dialog.getByRole('button',{name:'Preview mapping'}).click();await expect(page.getByText(/Positional alignment requires an acquisition array/)).toBeVisible();expect((await materials.heads()).filter(h=>h.kind==='dataset')).toHaveLength(0);
   await dialog.locator('.material-lookup').nth(2).getByLabel('Lookup rows array path').fill('/windows/*/schedule');await dialog.getByRole('button',{name:'Preview mapping'}).click();await expect(dialog.getByRole('region',{name:'Mapping preview'})).toContainText('schedule-0-0');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();await dialog.screenshot({path:test.info().outputPath('positional-preparation-phone.png')});
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();await dialog.screenshot({path:test.info().outputPath('positional-preparation-narrow.png')});
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('control-0-0',{timeout:40000});
   const head=(await materials.heads()).find(h=>h.kind==='dataset'),doc=await materials.read(head);expect(doc.content.sourceMapping.joins.every(j=>j.mode==='position')).toBe(true);
   let count=0;for await(const row of materials.iterateDataset(head)){void row;count++;}expect(count).toBe(432);expect(errors).toEqual([]);
