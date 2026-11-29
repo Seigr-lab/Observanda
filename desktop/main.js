@@ -95,7 +95,7 @@ else{
   isolated.setPermissionRequestHandler((contents,permission,callback)=>callback(permission==='clipboard-sanitized-write'&&contents===main?.webContents&&localUrl(contents.getURL(),origin)));
   isolated.setPermissionCheckHandler((contents,permission)=>permission==='clipboard-sanitized-write'&&contents===main?.webContents&&localUrl(contents.getURL(),origin));
   isolated.on('will-download',(_event,item)=>{const url=item.getURL();if(!localUrl(url,origin)&&!url.startsWith('blob:'+origin+'/'))item.cancel();});
-  main=new BrowserWindow({title:'Observanda',show:false,width:1320,height:900,minWidth:390,minHeight:480,backgroundColor:'#f5f6fa',icon:windowIcon(here,nativeTheme.shouldUseDarkColors),webPreferences:{...windowPreferences,session:isolated}});
+  main=new BrowserWindow({title:'Observanda',show:false,width:1320,height:900,minWidth:800,minHeight:600,backgroundColor:'#f5f6fa',icon:windowIcon(here,nativeTheme.shouldUseDarkColors),webPreferences:{...windowPreferences,session:isolated}});
   // Let the window manager fit the current display before showing the window.
   main.once('ready-to-show',()=>{if(main&&!testLaunch){main.maximize();main.show();}});
   guardWindow(main);main.on('closed',()=>{main=null;for(const win of BrowserWindow.getAllWindows())win.close();if(!BrowserWindow.getAllWindows().length)void stopService();});
