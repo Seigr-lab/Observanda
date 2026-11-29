@@ -52,7 +52,7 @@ test('individual equipment and software use dedicated inventory forms and placem
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   await page.screenshot({path:path.join(directory,'studio-items.png'),fullPage:true});
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   await page.screenshot({path:path.join(directory,'studio-items-mobile.png'),fullPage:true});

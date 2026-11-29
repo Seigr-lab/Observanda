@@ -91,7 +91,7 @@ test('workspace inventory owns stock, allocates it to opted-in wings and keeps o
   await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('25');
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

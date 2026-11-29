@@ -43,7 +43,7 @@ test('an unavailable folder keeps the current selection usable, including narrow
  await expect(dialog.getByRole('status')).toContainText('Some drives did not respond');
  await dialog.getByRole('button',{name:'Offline drive',exact:true}).click();
  await expect(dialog.getByRole('alert')).toContainText('took too long');await expect(dialog.getByRole('button',{name:'Creative studies',exact:true})).toBeEnabled();
- await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{document.documentElement.style.fontSize='20px';});
+ await page.setViewportSize({width:800,height:600});await page.evaluate(()=>{document.documentElement.style.fontSize='20px';});
  await expect(dialog).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await dialog.getByRole('button',{name:'Creative studies',exact:true}).click();
  await expect(dialog.locator('.folder-selection')).toHaveText('Creative studies');

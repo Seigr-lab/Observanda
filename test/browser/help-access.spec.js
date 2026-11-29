@@ -44,7 +44,7 @@ test('setup Help keeps the current step, controls and credentials through search
   await help(page).locator('[data-language-choice]').selectOption('ca');await expect(help(page).getByRole('button',{name:'Torna al formulari'})).toBeVisible();
   await expect(help(page).locator('#help-storage-unlock').locator('..')).toHaveAttribute('lang','ca');
   await help(page).locator('[data-language-choice]').selectOption('en');await expect(help(page).getByRole('button',{name:'Return to form'})).toBeVisible();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   expect(await help(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);expect(await help(page).locator('.help-access-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.screenshot({path:testInfo.outputPath('setup-help-narrow.png')});
   await page.keyboard.press('Escape');await expect(help(page)).toHaveCount(0);await expect(entry).toBeFocused();

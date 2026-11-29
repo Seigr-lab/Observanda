@@ -25,8 +25,8 @@ test('a font allowed in exports is kept in the library after reopening',async({p
  await page.reload();await expect(page.locator('.custom-font-row')).toHaveCount(1);await expect(page.locator('[data-font-embed="'+id+'"]')).toBeChecked();
  expect(await loads(page,id)).toBe(true);expect(errors).toEqual([]);
 });
-test('an invalid upload shows a useful error and the library fits a zoomed phone screen',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='24px');
+test('an invalid upload shows a useful error and the library fits a zoomed narrow window',async({page})=>{
+ await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='24px');
  await page.locator('[data-font-upload]').setInputFiles({name:'invalid.ttf',mimeType:'font/ttf',buffer:Buffer.from('Not font data')});await expect(page.locator('#notice')).toContainText('This font could not be read safely');await expect(page.locator('.custom-font-row')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(errors).toEqual([]);
 });

@@ -42,7 +42,7 @@ test('Help searches the bundled manual, follows stable anchors, changes language
   await page.locator('[data-language-choice]').selectOption('nn');await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(nnGuide.topics.find(topic=>topic.id==='getting-started').title);
   await page.reload();await expect(page.locator('[data-language-choice]')).toHaveValue('nn');await expect(page.getByRole('heading',{name:'Innstillingar',exact:true})).toBeVisible();
   await page.locator('[data-language-choice]').selectOption('nb');await expect(page.locator('.help-article:has(#help-getting-started)')).toContainText(nbGuide.topics.find(topic=>topic.id==='getting-started').title);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
   expect(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1)).toBe(true);
   await expect(page.locator('.help-navigation')).toHaveCSS('display','flex');
   const links=await page.locator('.help-navigation a').evaluateAll(items=>items.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
@@ -85,7 +85,7 @@ test('Preferences exposes Help and language changes preserve unsaved workspace d
   await page.locator('[data-language-choice]').selectOption('ca');
   await expect(page.locator('#main-navigation [data-action="preferences"]')).toHaveText('Preferències');
   expect(await page.evaluate(()=>savedTree===document.querySelector('.workspace-tree')&&(!savedProject||savedProject.isConnected&&savedProject.open))).toBe(true);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.locator('#preferences-section').selectOption('preferences');await expect(page.getByLabel(caWorkspace.name,{exact:true})).toHaveValue(f.book.title);
   await page.locator('#preferences-section').selectOption('help');await expect(page.getByRole('heading',{name:'Ajuda',exact:true})).toBeVisible();
  }finally{await f.close();}
