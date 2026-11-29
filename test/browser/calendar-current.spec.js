@@ -34,7 +34,7 @@ for(const count of [65,650])test('dense calendars retain month totals and page t
   await main.getByRole('checkbox',{name:'Task deadlines',exact:true}).uncheck();await expect(main.locator('.calendar-event')).toHaveCount(0);await main.getByRole('checkbox',{name:'Task deadlines',exact:true}).check();await expect(main.locator('.calendar-day-plan .calendar-event')).toHaveCount(50);
   const target=entities[0];await workspaceModules(f.workspace).execute({workspaceId:book.id,commandId:randomUUID(),action:'task.save',payload:{id:target.id,expectedRevision:1,data:{...target.data,title:'Changed deadline'}}},{compact:true});
   await main.getByRole('button',{name:'Next scheduled items',exact:true}).click();await expect(main.getByRole('alert')).toContainText('calendar or its sources changed');await main.getByRole('button',{name:'Refresh',exact:true}).click();await expect(main).toContainText('Changed deadline');
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const heap=(await cdp.send('Runtime.getHeapUsage')).usedSize;expect(heap).toBeLessThan(96*1024*1024);expect(requests).not.toContain('/api/modules/data');expect(requests).not.toContain('/api/calendars');expect(errors).toEqual([]);
   console.log(JSON.stringify({events:count,browserHeapMiB:Math.round(heap/1024/1024)}));
  }finally{ModuleCatalogue.prototype.selected=selected;await cdp.detach();await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}

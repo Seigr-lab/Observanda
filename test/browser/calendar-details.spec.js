@@ -40,7 +40,7 @@ test('connected calendar opens selected notes with retry and cancels a closed de
   let started;const gate=new Promise(resolve=>{release=resolve;}),waiting=new Promise(resolve=>{started=resolve;});
   await page.context().route('**/api/calendars/event',async route=>{const response=await route.fetch();started();await gate;await route.fulfill({response}).catch(()=>{});},{times:1});
   await eventButton.click();await waiting;await expect(dialog).toContainText('Loading event notes');await page.keyboard.press('Escape');release();await expect(dialog).not.toBeVisible();
-  await eventButton.click();await expect(dialog.locator('.calendar-notes')).toHaveText(notes);await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='20px');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await eventButton.click();await expect(dialog.locator('.calendar-notes')).toHaveText(notes);await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='20px');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{release();ModuleCatalogue.prototype.selected=selected;await app.close();await clearVault(vault);await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
 });

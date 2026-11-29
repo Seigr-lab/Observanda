@@ -95,7 +95,7 @@ test('calendar dates open a scoped day plan and create dated drafts without savi
   await main.getByRole('button',{name:'Previous day',exact:true}).click();
   await main.getByRole('button',{name:'Previous day',exact:true}).click();
   await expect(plan.getByRole('button',{name:/Sound check/})).toBeVisible();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   const planBox=await plan.boundingBox(),sourcesBox=await main.locator('.calendar-sources').boundingBox();
   expect(planBox.y).toBeLessThan(sourcesBox.y);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

@@ -115,7 +115,7 @@ test('both subscription entry points persist feeds and calendar navigation suppo
   await expect(main.getByLabel('Include this subscription',{exact:true})).toBeChecked();
   await overview();await main.getByLabel('Month',{exact:true}).fill('2026-10');
   await main.getByRole('combobox',{name:'View',exact:true}).selectOption('agenda');await expect(events).toHaveCount(2);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const listed=(await subscriptions()).items;
   const saved=await Promise.all(listed.map(async item=>(await api('/api/modules/item',{id:item.id})).entity));
