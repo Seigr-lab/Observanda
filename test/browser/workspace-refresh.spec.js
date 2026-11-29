@@ -4,9 +4,7 @@ import {openRecordDetail} from './record-editing-helper.js';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {Workspace} from '../../src/storage.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
@@ -27,11 +25,11 @@ import {readAccess,verifyAccess} from '../../src/access.js';
 // outside the browser with the same commands the app runs.
 async function fixture(page){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-refresh-'));
- const runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[];let app;
- const cleanup=async()=>{try{await app?.close();}finally{await runtime.close();detach();await Promise.all(keys.map(clearVault));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
+ const runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[];let app,base;
+ const cleanup=async()=>{try{await app?.close();}finally{await runtime.close();detach();await base?.close();await Promise.all(keys.map(clearVault));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
  try{
-  const f=await encryptedFixture(directory,upgradeNotebook(sampleNotebook()));keys.push(f.vault);
-  const writer=new Workspace(f.workspace.root,f.vault),initial=await writer.read(),registry=new ProjectRegistry(writer,initial.book.id),projectId=randomUUID(),projectTitle='Field Project';
+  const f=base=await labBookWorkspace(directory,{database:false});
+  const writer=new Workspace(f.root,f.vault),initial=await writer.read(),registry=new ProjectRegistry(writer,initial.book.id),projectId=randomUUID(),projectTitle='Field Project';
   const {project:entry}=await new ProjectCreation(registry,f.deviceStore).create({id:randomUUID(),username:'',password:'',project:{id:projectId,title:projectTitle,description:'',parentId:null,share:false,logoId:null}});
   const projectKey=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:f.deviceStore});keys.push(projectKey);
   const project=new ProjectStorage(entry.root,projectId,projectKey);
@@ -44,11 +42,11 @@ async function fixture(page){
     const created=await new LabBookCreation(project,f.deviceStore,{publish:value=>new LabBookDirectory(registry).register(projectId,value)}).create({id:randomUUID(),username:'',password:'',book:notebook});
     const key=await verifyAccess(await readAccess(created.book.root),'','',{deviceStore:f.deviceStore});keys.push(key);
     const storage=new LabBookStorage(created.book.root,notebook.id,key),metadata=(await storage.outline()).metadata;
-    const record={...structuredClone(sampleNotebook().entries[0]),id:randomUUID(),notebookId:notebook.id,title:'External article',sections:[],attachments:[],figures:[],relations:[],share:false};
+    const record={...structuredClone(f.records[0]),id:randomUUID(),notebookId:notebook.id,title:'External article',sections:[],attachments:[],figures:[],relations:[],share:false};
     await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});return {notebook,record};},
    // An edit made elsewhere to the open project's own store (its description) changes what the project page shows.
    async touchProject(){const current=await project.read();const book=structuredClone(current.book);book.projects[0].description='Updated in another window';await project.save(book,current.etag);},
-   async rename(record,title){const current=(await writer.read()).book.entries.find(r=>r.id===record.id);await new ResearchRecords(writer,{}).save({workspaceId:initial.book.id,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title}}]});},
+   async rename(record,title){const current=(await f.book.storage.read()).book.entries.find(r=>r.id===record.id);await new ResearchRecords(f.book.storage,{}).save({workspaceId:f.book.workspaceId,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title}}]});},
    async close(){await cleanup();expect(errors).toEqual([]);}
   };
  }catch(error){await cleanup().catch(()=>{});throw error;}
@@ -91,27 +89,27 @@ test('logo refresh stays on the project and retries a failed revision check',asy
 });
 
 test('external changes do not replace a draft and ordinary saving still detects a conflict',async({page})=>{
- test.setTimeout(90000);const f=await fixture(page),record=f.initial.book.entries[0];
+ test.setTimeout(90000);const f=await fixture(page),record=f.records[0];
  try{
-  await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   const dialog=await openRecordDetail(page);await dialog.getByLabel('Record title',{exact:true}).fill('My unsaved title');
   await f.rename(record,'External saved title');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(page.locator('[data-workspace-refresh-status]')).toContainText('New saved changes');
   await expect(dialog.getByLabel('Record title',{exact:true})).toHaveValue('My unsaved title');
   await dialog.getByRole('button',{name:'Save changes',exact:true}).click();
   await expect(dialog.locator('.record-writing-conflict')).toContainText('External saved title');
-  expect((await f.writer.read()).book.entries.find(r=>r.id===record.id).title).toBe('External saved title');
+  expect((await f.book.storage.read()).book.entries.find(r=>r.id===record.id).title).toBe('External saved title');
  }finally{await f.close();}
 });
 
 test('typing during a refresh keeps the draft; later clean record refresh loads the saved revision',async({page})=>{
- test.setTimeout(90000);const f=await fixture(page),record=f.initial.book.entries[0];let release;
+ test.setTimeout(90000);const f=await fixture(page),record=f.records[0];let release;
  const gate=new Promise(resolve=>{release=resolve;});
  try{
-  await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await expect(page.locator('.record-editing h1')).toHaveText(record.title);
   let held=false;
-  await page.context().route('**/api/workspace/read/start',async route=>{const response=await route.fetch();held=true;await gate;await route.fulfill({response}).catch(()=>{});});
+  await page.context().route('**/workspace/read/start',async route=>{const response=await route.fetch();held=true;await gate;await route.fulfill({response}).catch(()=>{});});
   await f.rename(record,'Saved while open');const refresh=logo(page).click();
   await expect.poll(()=>held).toBe(true);
   const dialog=await openRecordDetail(page);await dialog.getByLabel('Record title',{exact:true}).fill('Typing during refresh');release();await refresh;
