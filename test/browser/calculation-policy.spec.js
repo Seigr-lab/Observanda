@@ -2,13 +2,13 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {navigate,preferences} from './preferences-helper.js';
 test('calculator and spreadsheet retain their explicit precision, budgets and recoverable policy edits',async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-policy-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-policy-ui-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book);
  const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const main=page.locator('main'),input=name=>main.getByLabel(name,{exact:true}),button=name=>main.getByRole('button',{name,exact:true}),saved=()=>expect(main.locator('[data-module-status]')).toHaveText('Saved');
  const policy=()=>main.locator('[data-calculation-policy-panel]'),openPolicy=async()=>{if(!await input('Working significant digits').isVisible())await policy().locator('summary').click();};

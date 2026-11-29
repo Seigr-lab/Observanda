@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../../src/access.js';
 import {initializeLocation} from '../../src/locations.js';
 import {Workspace} from '../../src/storage.js';
@@ -17,7 +17,7 @@ import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 test('connected calendar opens selected notes with retry and cancels a closed detail request',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-details-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),other=sampleNotebook();other.id=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-details-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),other=createNotebook('A closer look');other.id=randomUUID();
  const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access),root=path.join(directory,'connected');await initializeLocation(root,other,access,vault);
  const source=new Workspace(root,vault),calendar=randomUUID(),event=randomUUID(),connection=randomUUID(),notes='Private selected event notes. '.repeat(2500);
  const save=(ws,type,id,data)=>workspaceModules(ws).execute({workspaceId:ws===source?other.id:book.id,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision:null,data}},{compact:true});

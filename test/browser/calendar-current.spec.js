@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {ModuleCatalogue} from '../../src/modules/catalogue.js';
@@ -16,7 +16,7 @@ import {seedModuleCurrent} from '../module-current-fixture.js';
 import {localDate} from '../../src/web/modules/calendar-model.js';
 for(const count of [65,650])test('dense calendars retain month totals and page through day plans at '+count+' events',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-browser-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString(),day=localDate(new Date());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-browser-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString(),day=localDate(new Date());
  const entities=Array.from({length:count},(_,i)=>({id:randomUUID(),type:'task',revision:1,createdAt:now,updatedAt:now,data:{title:'Deadline '+String(i).padStart(3,'0'),description:'Private original. '.repeat(3500),status:'todo',priority:'normal',dueOn:day,assignees:[],checklist:[],dependencies:[],links:[]}}));
  await seedModuleCurrent(f.workspace,book.id,entities);
  const settings=defaultDashboard();settings.enabledModules=['planning'];const card=createPanel('calendar-agenda','schedule-growth');card.moduleId='planning';card.count=5;settings.views[0].panels=[card];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
@@ -42,7 +42,7 @@ for(const count of [65,650])test('dense calendars retain month totals and page t
 
 for(const count of [65,650])test('calendar source pages search and filter '+count+' calendars without hiding schedule labels',async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-source-browser-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString(),day=localDate(new Date());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-source-browser-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString(),day=localDate(new Date());
  const entity=(type,data)=>({id:randomUUID(),type,revision:1,createdAt:now,updatedAt:now,data});
  const calendars=Array.from({length:count},(_,i)=>entity('calendar',{name:'Calendar '+String(i).padStart(3,'0'),color:'#3958ba',projectId:null,archived:false}));
  const last=calendars.at(-1),event=entity('event',{title:'Far calendar event',calendarId:last.id,startsAt:day,endsAt:localDate(new Date(Date.now()+86400000)),allDay:true,timeZone:'UTC',location:'',notes:'Private original',status:'confirmed'});

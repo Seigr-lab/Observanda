@@ -5,8 +5,7 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {sourceAssets} from './built-assets-helper.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {upgradeNotebook,createNotebook} from '../../src/model.js';
 import {testServer} from '../device-fixture.js';
 import {clearVault} from '../../src/encryption.js';
 import {defaultStructuredCalculationPolicy} from '../../src/web/tools/calculation-policy.js';
@@ -17,7 +16,7 @@ import {seedModuleCurrent} from '../module-current-fixture.js';
 test('cached calculator errors and exact results follow language changes without new calculations or data edits',async({page})=>{
  test.setTimeout(120000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calculator-localization-'));
- const book=upgradeNotebook({...sampleNotebook(),title:'workspace'}),f=await encryptedFixture(directory,book),at=new Date().toISOString();
+ const book=upgradeNotebook({...createNotebook('A closer look'),title:'workspace'}),f=await encryptedFixture(directory,book),at=new Date().toISOString();
  const calculation=mode=>({id:randomUUID(),type:'calculation',revision:1,createdAt:at,updatedAt:at,data:{name:'Authored '+mode,links:[],engine:4,policy:defaultStructuredCalculationPolicy(),mode,angle:'rad',expression:'1/0\n0.1+0.2',digits:'6',fromBase:6,toBase:10}});
  const items=[calculation('expression'),calculation('bases')];
  await seedModuleCurrent(f.workspace,book.id,items);

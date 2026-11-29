@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {CalendarSources} from '../../src/calendar/service.js';
@@ -20,7 +20,7 @@ const feed=(uid,title)=>[
 test('both subscription entry points persist feeds and calendar navigation supports refresh, failure and recovery',async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-subscriptions-'));
- const book=sampleNotebook();book.title='workspace';
+ const book=createNotebook('A closer look');book.title='workspace';
  const f=await encryptedFixture(directory,book),settings=defaultDashboard();
  settings.enabledModules=['planning'];settings.views[0].panels=[];
  await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
