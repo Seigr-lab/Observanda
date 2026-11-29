@@ -358,7 +358,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const field=(key,value,extra='')=>'<label>'+esc(tr(key))+'<input data-website-file-field="'+key+'" value="'+esc(value)+'" '+extra+'></label>';
  function flushCanvas(){
   clearTimeout(canvasTimer);canvasTimer=null;if(!pendingCanvas)return;
-  const document=pendingCanvas;pendingCanvas=null;html=websiteCanvasValue(document,html,()=>notify(tr('sourceNormalized')));changed();
+  const document=pendingCanvas;pendingCanvas=null;html=websiteCanvasValue(document,html,()=>sourceNote());changed();
  }
  function canvasInput(document){pendingCanvas=document;dirty=true;recovery.edited();plan=null;onDirty(true);paintStatus();clearTimeout(canvasTimer);canvasTimer=setTimeout(flushCanvas,180);}
  function changed(){dirty=html!==opened?.html||css!==opened?.css;if(dirty)recovery.edited();plan=null;onDirty(dirty||destinationDirty);paintStatus();sourcePane.sync();for(const op of ['undo','redo']){const node=document.querySelector('[data-action="website-files-'+op+'"]');if(node)node.disabled=!(op==='undo'?undo:redo).length;}}
@@ -378,6 +378,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   host.setAttribute('role',notice.error?'alert':'status');host.classList.toggle('website-files-error',notice.error);
   if(notice.error){const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='text-button';dismiss.dataset.action='website-files-notice-dismiss';dismiss.textContent=tr('noticeDismiss');host.append(' ',dismiss);}
  }
+ // That the HTML was tidied matters only to someone reading or writing the page's code.
+ function sourceNote(){if(sourcePane.active||mode==='html'||mode==='css')notify(tr('sourceNormalized'));}
  function paintStatus(){
   paintNotice();
   const resume=document.querySelector('[data-website-files-reopen]');
@@ -539,7 +541,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  function historyEntry(){return {html,css,sourceStamp:opened?.sourceStamp,selection:canvasSelection(document.getElementById('website-files-canvas')?.contentDocument)};}
  function checkpoint(force=false){const now=Date.now();if(force||now-lastCheckpoint>350||!undo.length){flushCanvas();undo.push(historyEntry());historyBytes+=html.length+css.length;while(undo.length>50||historyBytes>8*1024*1024&&undo.length>1){const oldest=undo.shift();historyBytes-=oldest.html.length+oldest.css.length;}lastCheckpoint=now;}redo=[];gallery.trimHistory(html,undo.toReversed());}
- const authoredHTML=doc=>serializeWebsiteHTML(doc,html,()=>notify(tr('sourceNormalized')));
+ const authoredHTML=doc=>serializeWebsiteHTML(doc,html,()=>sourceNote());
  function documentChange(operation){flushCanvas();checkpoint(true);const document=websiteHTML(html);operation(document);html=authoredHTML(document);changed();render();}
  function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"][href]')].some(link=>new URL(link.getAttribute('href'),baseURL()).href===url)){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
  function downloadDialog(place=null){

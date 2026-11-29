@@ -581,8 +581,9 @@
 @media (max-height:820px) { .website-sidebar-icon { width:2.125rem; height:2.125rem } .website-sidebar-strip { gap:0 } .website-sidebar-toggle { min-height:2.25rem; padding-block:.25rem } }
 
 /* The properties panel: its collapse button sits at its top edge; collapsed, only that button shows. */
-.website-inspector-head { position:sticky; top:0; z-index:2; display:flex; justify-content:flex-end; height:0; margin-inline-end:-.375rem }
-.website-inspector-head>.website-panel-toggle { margin-block-start:-.375rem; background:var(--ui-surface) }
+/* The inspector's head keeps its own row with a background, so content scrolling under it never hides behind its button. */
+.website-inspector-head { position:sticky; top:-.8rem; z-index:2; display:flex; justify-content:flex-end; margin:-.8rem -.375rem 0 0; padding-block:.8rem var(--ui-space-1); background:var(--ui-surface) }
+.website-inspector-head>.website-panel-toggle { background:var(--ui-surface) }
 .website-files-inspection>.website-inspector-body>[data-website-visual-inspector]>form>h3:first-child { padding-inline-end:2.25rem }
 .website-files-inspection[data-collapsed] { display:flex; flex-direction:column; align-items:center; padding:.375rem 0; overflow:hidden }
 .website-files-inspection[data-collapsed]>.website-inspector-head { position:static; height:auto; margin:0 }
