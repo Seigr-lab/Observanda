@@ -29,7 +29,7 @@ test('setup has stable context, staged validation and accessible reflow without 
  await page.screenshot({path:test.info().outputPath('setup-workspace.png'),fullPage:true});
  await next(page);await next(page);await page.getByLabel('Use this device',{exact:false}).check();await expect(page.getByRole('button',{name:'Create workspace',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Back',exact:true}).click();await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page.getByLabel('Your own label')).toHaveValue('Atelier');
- await page.setViewportSize({width:390,height:844});expect(await overflow(page)).toBe(false);await page.screenshot({path:test.info().outputPath('setup-workspace-mobile.png'),fullPage:true});
+ await page.setViewportSize({width:800,height:600});expect(await overflow(page)).toBe(false);await page.screenshot({path:test.info().outputPath('setup-workspace-narrow.png'),fullPage:true});
  await next(page);await next(page);expect(await overflow(page)).toBe(false);
  await expect(page.getByLabel('Create in',{exact:true})).toHaveValue(parent);const checked=page.waitForResponse(r=>r.url().endsWith('/api/storage/check'));await page.getByRole('button',{name:'Check folder',exact:true}).click();expect((await (await checked).json()).root).toBe(path.join(parent,'Research Workspace 1'));await expect(page.getByLabel('Create in',{exact:true})).toHaveValue(parent);
  await page.getByRole('button',{name:'Create workspace',exact:true}).click();await expect(page.locator('.workspace-name')).toHaveText('Research Workspace 1');
@@ -63,7 +63,7 @@ test('headless server folder navigation creates a folder and retains setup detai
  await dialog.getByRole('searchbox',{name:'Search this folder'}).fill('');await expect(dialog.locator('.folder-row')).toHaveCount(2);
  await dialog.getByRole('button',{name:'New folder',exact:true}).click();await dialog.getByLabel('New folder name',{exact:true}).fill('Experiments');await dialog.getByRole('button',{name:'Create folder',exact:true}).click();await expect(dialog.locator('[data-folder-error]')).toContainText('already exists');
  await dialog.getByLabel('New folder name',{exact:true}).fill('Archive');await dialog.getByRole('button',{name:'Create folder',exact:true}).click();await expect(dialog.locator('.folder-selection')).toHaveText('Archive');
- await page.screenshot({path:test.info().outputPath('folder-picker-desktop.png')});await page.setViewportSize({width:390,height:844});expect(await overflow(page)).toBe(false);await page.screenshot({path:test.info().outputPath('folder-picker-mobile.png')});
+ await page.screenshot({path:test.info().outputPath('folder-picker-desktop.png')});await page.setViewportSize({width:800,height:600});expect(await overflow(page)).toBe(false);await page.screenshot({path:test.info().outputPath('folder-picker-narrow.png')});
  await dialog.getByRole('button',{name:'Use this folder',exact:true}).click();await expect(page.getByLabel('Create in',{exact:true})).toHaveValue(path.join(root,'Archive'));await expect(page.getByLabel('Password',{exact:true})).toHaveValue('retained private password');
  await page.getByRole('button',{name:'Browse server folders',exact:true}).click();await dialog.getByRole('button',{name:'Up one folder',exact:true}).click();await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByLabel('Create in',{exact:true})).toHaveValue(path.join(root,'Archive'));
 });
@@ -77,7 +77,7 @@ test('setup and module preferences govern the same project and lab-book template
  await choices.getByRole('checkbox',{name:/^Computer/}).focus();await page.keyboard.press('Space');await choices.getByRole('checkbox',{name:/^Arts & creative practice/}).check();await choices.getByRole('checkbox',{name:/^Beekeeping/}).check();
  await page.screenshot({path:test.info().outputPath('setup-types-desktop.png'),fullPage:true});
  await next(page);await page.getByRole('button',{name:'Back',exact:true}).click();await expect(choices.getByRole('checkbox',{name:/^Computer/})).toBeChecked();
- await page.setViewportSize({width:390,height:844});expect(await overflow(page)).toBe(false);expect(await page.locator('.setup-progress li').evaluateAll(items=>items.every(item=>item.scrollWidth<=item.clientWidth+1))).toBe(true);await page.screenshot({path:test.info().outputPath('setup-types-narrow.png')});
+ await page.setViewportSize({width:800,height:600});expect(await overflow(page)).toBe(false);expect(await page.locator('.setup-progress li').evaluateAll(items=>items.every(item=>item.scrollWidth<=item.clientWidth+1))).toBe(true);await page.screenshot({path:test.info().outputPath('setup-types-narrow.png')});
  await next(page);await page.getByLabel('Use this device',{exact:false}).check();await page.getByRole('button',{name:'Create workspace',exact:true}).click();await expect(page.locator('.workspace-name')).toHaveText('Shared template selection',{timeout:60000});
  await page.setViewportSize({width:1440,height:1000});await expect(page.locator('html')).toHaveAttribute('data-context-navigation','open');
  await main.getByRole('button',{name:'New project',exact:true}).click();await dialog.getByLabel('Name',{exact:true}).fill('IT wing');

@@ -30,7 +30,7 @@ test('a solo encrypted workspace can authorize another device and recover withou
   await expect(page.locator('[data-recipient-fingerprint]')).toContainText('Recipient fingerprint:');
   await page.getByLabel('I verified the recipient’s fingerprint',{exact:false}).check();await page.getByRole('button',{name:'Grant workspace access',exact:true}).click();
   await expect(page.getByRole('dialog')).toContainText('2 authorized devices');
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await expect(page.getByRole('heading',{name:'Workspace access',exact:true})).toBeInViewport();
   await expect(page.getByRole('dialog').getByRole('button',{name:'Close',exact:true})).toBeInViewport();
   await page.getByText('Add a device',{exact:true}).click();

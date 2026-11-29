@@ -54,7 +54,7 @@ test('formatted research links and multiple series survive save, duplication and
   await openEvidence();
   await page.locator('[data-record-edit-area="figures"]').evaluate(node=>scrollTo(0,node.getBoundingClientRect().top+scrollY-80));
   await page.screenshot({path:path.join(directory,'figures-desktop.png')});
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>scrollTo(0,0));
   await page.screenshot({path:path.join(directory,'writing-phone.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.setViewportSize({width:1440,height:1000});

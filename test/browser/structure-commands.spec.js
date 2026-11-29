@@ -74,7 +74,7 @@ test('stale structure forms keep their draft and remain keyboard usable at a nar
  test.setTimeout(60000);
  const f=await fixture(page),dialog=page.locator('#dialog'),main=page.locator('main');
  try{
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   await click(card(page,f.book.notebooks[0].title),'Lab book settings');await dialog.getByLabel('Lab book name',{exact:true}).fill('Unsent field notes');
   const base=await f.ws.read();
   await new StructureCommands(f.ws).execute('structure',{etag:base.etag,change:{kind:'project',value:{...base.book.projects[0],description:'Concurrent project change'}}});

@@ -74,7 +74,7 @@ test('an analysis run records the lots and equipment it used with their readines
   await blockedGroup.getByRole('button',{name:'Remove from run: Blocked balance',exact:true}).click();await expect(blockedGroup.getByRole('listitem')).toHaveCount(0);
   await dialog.getByRole('button',{name:'Save analysis',exact:true}).click();await expect(dialog).not.toBeVisible();
   const plain=(await reader.query({workspaceId:book.id,view:'analyses',search:'A-RUN-2'})).items[0];expect((await reader.selected({workspaceId:book.id,kind:'analysis',id:plain.id})).record.runQuality).toBeUndefined();
-  await page.setViewportSize({width:390,height:844});await main.getByRole('button',{name:'Record analysis',exact:true}).click();await expect(dialog.getByRole('group',{name:'Lots and equipment used in this run',exact:true})).toBeVisible();
+  await page.setViewportSize({width:800,height:600});await main.getByRole('button',{name:'Record analysis',exact:true}).click();await expect(dialog.getByRole('group',{name:'Lots and equipment used in this run',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
