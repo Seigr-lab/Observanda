@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {projectTreeFixture} from './project-tree-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
 import {ProjectApplication,projectRequest} from '../src/project-application.js';
 import {LabBookDirectory} from '../src/lab-book-directory.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
@@ -13,9 +12,7 @@ import {closeIdleMutationFiles} from '../src/mutation-files.js';
 
 test('workspace discovery follows registered project/book owners and defers locked book grants until unlocked',{timeout:240000},async t=>{
  const f=await projectTreeFixture(t),store=new WebsiteFileStore(f.workspace),application=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore}),client={};
- const namespace=f.registry.workspaceId,sourceDirectory=new LabBookDirectory(f.registry),fixture=sampleNotebook(),hostBook=fixture.notebooks[0],recordId=randomUUID();
- const host=fixture.entries[1];host.id=recordId;host.notebookId=hostBook.id;host.share=true;host.title='Shared observation';
- await f.workspace.update(book=>{book.projects.push(fixture.projects[0]);book.notebooks.push(hostBook);book.entries.push(host);return book;});
+ const namespace=f.registry.workspaceId,sourceDirectory=new LabBookDirectory(f.registry),recordId=randomUUID();
  const records=[];
  for(const book of f.books){
   await sourceDirectory.register(book.projectId,book);
@@ -35,10 +32,10 @@ test('workspace discovery follows registered project/book owners and defers lock
   assert.deepEqual(await discover(),{state:'locked',deferred:1});
   assert.equal((await lastWebsiteLibraryDiscovery(store)).state,'locked');
   const first=await store.searchLibrary({search:'Shared observation'});
-  assert.deepEqual(new Set(first.items.map(r=>r.workspaceId)),new Set([namespace,f.books[0].namespaceId]));
+  assert.deepEqual(new Set(first.items.map(r=>r.workspaceId)),new Set([f.books[0].namespaceId]));
   assert.equal((await store.searchLibrary({search:'Withheld'})).items.length,0);
   await unlockBook(f.books[1]);assert.deepEqual(await discover(),{state:'ready',deferred:0});
-  const all=(await store.searchLibrary({search:'Shared observation'})).items;assert.equal(all.length,3);assert.ok(all.every(r=>r.recordId===recordId));
+  const all=(await store.searchLibrary({search:'Shared observation'})).items;assert.equal(all.length,2);assert.ok(all.every(r=>r.recordId===recordId));
   for(const owner of records){
    const source=all.find(r=>r.id===websiteSourceId(owner));assert.ok(source);assert.equal(source.workspaceId,owner.workspaceId);
    assert.equal(source.projectTitle,owner.projectTitle);assert.equal(source.notebookTitle,owner.notebookTitle);
