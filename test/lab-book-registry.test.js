@@ -13,18 +13,18 @@ import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {ownerWorkspace} from './owner-workspace-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {projectContent,labBookContent} from './lab-book-fixture.js';
 
 test('book registration is independent of project writes and remains relative after parent relocation',async t=>{
  const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-book-directory-')),vaults=[],owner=new WorkspaceDatabases({directory:path.join(parent,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
  t.after(async()=>{await owner.close();detach();for(const vault of vaults)await clearVault(vault);assert.equal(path.dirname(path.resolve(parent)),path.resolve(os.tmpdir()));assert.ok(path.basename(parent).startsWith('observanda-book-directory-'));await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  async function accessFor(){const access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(parent,randomUUID()+'.device')})),vault=takeCreatedVault(access);vaults.push(vault);return {access,vault};}
- const projectBook=sampleNotebook();projectBook.title='Field Project 1';projectBook.projects[0].title='Field Project 1';projectBook.notebooks=[];projectBook.entries=[];
+ const projectBook=projectContent('Field Project 1');
  // Every owner lives in an open workspace and uses its single cluster.
  const ownerHome=await ownerWorkspace(parent,{name:'Research Workspace 1'});vaults.push(ownerHome.vault);
  const projectRoot=path.join(ownerHome.root,'Field Project 1');const credentials=await accessFor(),project=await initializeProjectLocation(projectRoot,projectBook.projects[0].id,projectBook,credentials.access,credentials.vault),registry=new LabBookRegistry(project);
  async function makeBook(title,root=path.join(projectRoot,title)){
-  const book=sampleNotebook();book.title=title;book.projects=[{...projectBook.projects[0]}];book.notebooks[0].projectId=project.projectId;book.notebooks[0].title=title;
+  const book=labBookContent(title,{project:projectBook.projects[0]});
   const {access,vault}=await accessFor();await mkdir(path.join(root,'.observanda'),{recursive:true});await writeFile(path.join(root,'.observanda/access.json'),JSON.stringify(access));const storage=new LabBookStorage(root,book.notebooks[0].id,vault);await storage.initializeResearch(book);return storage;
  }
  const first=await makeBook('Field Book 1'),second=await makeBook('Field Book 2'),initial=await registry.read();

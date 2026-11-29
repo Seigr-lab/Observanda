@@ -14,7 +14,7 @@ import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {createWorkspaceAccess,takeCreatedVault,readAccess,verifyAccess} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {projectContent} from './lab-book-fixture.js';
 import {ownerWorkspace} from './owner-workspace-fixture.js';
 import {catalogueBinding} from '../src/postgres-activation.js';
 
@@ -22,7 +22,7 @@ async function fixture(t){
  const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-book-creation-')),vaults=[],owner=new WorkspaceDatabases({directory:path.join(parent,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
  t.after(async()=>{await owner.close();detach();for(const vault of vaults)await clearVault(vault);assert.equal(path.dirname(path.resolve(parent)),path.resolve(os.tmpdir()));assert.ok(path.basename(parent).startsWith('observanda-book-creation-'));await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const device=new TestDeviceStore({file:path.join(parent,'device.key')}),access=await createWorkspaceAccess('','',device),vault=takeCreatedVault(access);vaults.push(vault);
- const book=sampleNotebook();book.title='Field Project 1';book.projects[0].title=book.title;book.notebooks=[];book.entries=[];
+ const book=projectContent('Field Project 1');
  // The project lives in an open workspace and uses its single cluster.
  const ownerHome=await ownerWorkspace(parent,{name:'Research Workspace 1'});vaults.push(ownerHome.vault);
  const root=path.join(ownerHome.root,book.title);const project=await initializeProjectLocation(root,book.projects[0].id,book,access,vault),creation=new LabBookCreation(project,device);

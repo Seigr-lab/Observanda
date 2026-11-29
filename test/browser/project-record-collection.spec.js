@@ -8,8 +8,8 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {sampleRecords} from '../lab-book-fixture.js';
+import {sampleRecords,projectContent} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -23,11 +23,11 @@ import {clearVault} from '../../src/encryption.js';
 test('project overview and record list open records in their dedicated book',async({page})=>{
  test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-collection-ui-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[];let app;
  try{
-  const root=sampleNotebook(),f=await encryptedFixture(directory,root);keys.push(f.vault);const book=sampleNotebook(),id=book.projects[0].id;book.title=book.projects[0].title='Observation Project';const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
+  const root=createNotebook('A closer look'),f=await encryptedFixture(directory,root);keys.push(f.vault);const book=projectContent('Observation Project'),id=book.projects[0].id;const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const project=await initializeProjectLocation(path.join(f.workspace.root,book.title),id,book,access,vault),registry=new ProjectRegistry(f.workspace,root.id);await registry.attach(project,{expected:'new'});
   const section={id:randomUUID(),profileId:null,key:'field-template',label:'Field template',description:'',fields:[],enabled:true};
   const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(id,entry)}).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:id,title:'Field Observations',configuration:{profiles:[],sections:[section]}}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
-  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:'Independent book observation',template:templateFrom(section)};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});
+  const storage=new LabBookStorage(created.book.root,created.book.labBookId,key),metadata=(await storage.outline()).metadata,record={...sampleRecords()[0],id:randomUUID(),notebookId:storage.labBookId,title:'Independent book observation',template:templateFrom(section)};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[record,...sampleRecords(storage.labBookId)].map(value=>({id:value.id,expectedRevision:null,record:value}))});
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();
   const projectUrl=app.origin+'/#/owners/'+id+'/projects/'+id;await page.goto(projectUrl);const recent=page.locator('#project-recent-records');await expect(recent.getByRole('button',{name:'Unlock to load records'})).toBeVisible();await expect(page.locator('#dialog')).not.toBeVisible();await recent.getByRole('button',{name:'Unlock to load records'}).click();const unlock=page.locator('#project-unlock-form');await expect(unlock).toBeVisible();await unlock.getByLabel('Lab book password',{exact:true}).fill('Independent book password');await unlock.getByRole('button',{name:'Unlock',exact:true}).click();await expect(unlock).not.toBeVisible();
   await expect(recent.getByRole('link',{name:record.title,exact:true})).toBeVisible();await recent.getByRole('link',{name:record.title,exact:true}).click();await expect(page).toHaveURL(new RegExp('/owners/'+id+'/books/'+storage.labBookId+'/'));await expect(page.getByRole('heading',{name:record.title,exact:true})).toBeVisible();

@@ -32,6 +32,18 @@ export function sampleRecords(notebookId,{author='A curious observer',at=new Dat
  ].map(upgradeRecord);
 }
 
+// The content a project store starts with: its own details and no lab books, which live
+// in their own stores.
+export function projectContent(title,{id=randomUUID(),share=true,description=''}={}){
+ const book=createNotebook(title);book.projects=[{id,title,description,share,logoId:null}];return book;
+}
+
+// The content of one lab book store: the lab book itself, the project it belongs to, and
+// its records (the sample records unless given).
+export function labBookContent(title,{project=projectContent('Patterns in the everyday').projects[0],id=randomUUID(),records=sampleRecords}={}){
+ const book=createNotebook(title);book.projects=[{...project}];book.notebooks=[{id,projectId:project.id,title}];book.entries=records(id);return book;
+}
+
 // Creates the workspace in `directory/workspace` with one project and one lab book holding
 // `records(notebookId)` (the sample records unless given). `database:false` leaves the
 // database provider to the caller. Call `close()` when done: it stops the provider and
