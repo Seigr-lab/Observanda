@@ -34,7 +34,7 @@ export async function queueDatasetExchange(materials,service,command,id,{sourceA
    if(previous&&!retry)return jobSummary(previous);
    // This closure belongs to the initiating client. A different claimant
    // cannot substitute its own unlocked project credentials.
-   rollback=service.comparisonAccess.bind(command.ref.workspaceId,id,command,(workspace,options)=>openDatasetExchangeAuthority(materials.workspace===workspace?materials:new ResearchMaterials(workspace),command,{...options,sourceAccess,check}));
+   rollback=service.comparisonAccess.bind(command.ref.workspaceId,id,command,(workspace,options)=>openDatasetExchangeAuthority(materials.workspace===workspace?materials:new ResearchMaterials(workspace),command,{...options,sourceAccess,check:options.check??check}));
    const job=retry?await service.queue.controlLocked(id,'retry'):await service.queue.enqueueLocked({id,type:'dataset.exchange',scope:command.recordId,input:{command}});
    if(!retry){
     const feed=new MetadataFeed(materials.workspace,'.observanda/dataset-jobs/'+command.recordId);
@@ -63,7 +63,8 @@ export function datasetExchangeJob(materials,queue,access){
    if(!access)throw new AppError('ACCESS_LOCKED');
    const open=access.take(command.ref.workspaceId,job);
    return workspace.withCatalogueConnections(async()=>{
-    const grants=await open(workspace,{signal}),context={grants,prepared:null};
+    // A project or lab book worker checks its own retained access; the starting request's key is gone by now.
+    const grants=await open(workspace,{signal,...(typeof queue().check==='function'?{check:()=>queue().check()}:{})}),context={grants,prepared:null};
     attempts.set(attempt,context);
     await removeEarlierExchangeAttempts(workspace,job.id,attempt,()=>queue().held(job.id,attempt));
     context.prepared=await prepareExchangeFiles(materials,grants.doc,command,{job:job.id,attempt,progress,...grants});
