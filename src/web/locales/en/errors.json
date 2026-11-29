@@ -465,5 +465,6 @@
   "VIEW_BUSY": "Another picture is being taken. Try again when it is finished.",
   "VIEW_TIMEOUT": "The page did not finish drawing in time, so no picture was taken. Try again.",
   "VIEW_PAGE": "This PDF has no page with that number.",
-  "VIEW_FAILED": "The page could not be drawn, so no picture was taken. Try again."
+  "VIEW_FAILED": "The page could not be drawn, so no picture was taken. Try again.",
+  "SERVICE_UNREACHABLE": "Observanda's service did not answer. Your work in this window is kept; try again in a moment. If this keeps happening, restart Observanda."
 }

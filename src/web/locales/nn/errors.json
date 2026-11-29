@@ -465,5 +465,6 @@
   "VIEW_BUSY": "Eit anna bilete vert laga no. Prøv igjen når det er ferdig.",
   "VIEW_TIMEOUT": "Sida vart ikkje ferdig teikna i tide, så det vart ikkje laga noko bilete. Prøv igjen.",
   "VIEW_PAGE": "Denne PDF-en har inga side med det nummeret.",
-  "VIEW_FAILED": "Sida kunne ikkje teiknast, så det vart ikkje laga noko bilete. Prøv igjen."
+  "VIEW_FAILED": "Sida kunne ikkje teiknast, så det vart ikkje laga noko bilete. Prøv igjen.",
+  "SERVICE_UNREACHABLE": "Observanda-tenesta svara ikkje. Arbeidet i dette vindauget er teke vare på; prøv igjen om ei lita stund. Viss det held fram, start Observanda på nytt."
 }

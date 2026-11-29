@@ -465,5 +465,6 @@
   "VIEW_BUSY": "S'està fent una altra imatge. Torna-ho a provar quan hagi acabat.",
   "VIEW_TIMEOUT": "La pàgina no s'ha acabat de dibuixar a temps i no s'ha fet cap imatge. Torna-ho a provar.",
   "VIEW_PAGE": "Aquest PDF no té cap pàgina amb aquest número.",
-  "VIEW_FAILED": "No s'ha pogut dibuixar la pàgina i no s'ha fet cap imatge. Torna-ho a provar."
+  "VIEW_FAILED": "No s'ha pogut dibuixar la pàgina i no s'ha fet cap imatge. Torna-ho a provar.",
+  "SERVICE_UNREACHABLE": "El servei d'Observanda no ha respost. La feina d'aquesta finestra es conserva; torna-ho a provar d'aquí a un moment. Si continua passant, reinicia Observanda."
 }

@@ -44,6 +44,10 @@ test('the editor keeps its messages in one place beside Save: saved state, recov
   await expect(recovery).toContainText('The recovery copy could not be written.',{timeout:20000});await expect(recovery.getByRole('button',{name:'Retry recovery copy',exact:true})).toBeVisible();
   await page.unroute('**/api/website-files/recovery/save');await recovery.getByRole('button',{name:'Retry recovery copy',exact:true}).click();
   await expect(recovery).toHaveText(/Recovery copy saved at/,{timeout:20000});
+  // A request the service never answers is said in plain words, not the browser's own.
+  await page.route('**/api/website-files/save',route=>route.abort('connectionfailed'),{times:1});
+  await page.getByRole('button',{name:'Save website',exact:true}).click();
+  await expect(slot.locator('[data-website-files-status]')).toContainText("Observanda's service did not answer.");await expect(page.getByText('Failed to fetch')).toHaveCount(0);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(slot.locator('[data-website-files-status]')).toHaveText('Website saved.');
   expect((await store.open(id)).html).toContain('First observation and second and third');
   expect(errors).toEqual([]);

@@ -465,5 +465,6 @@
   "VIEW_BUSY": "Se está haciendo otra imagen. Vuelve a intentarlo cuando haya terminado.",
   "VIEW_TIMEOUT": "La página no terminó de dibujarse a tiempo y no se hizo ninguna imagen. Vuelve a intentarlo.",
   "VIEW_PAGE": "Este PDF no tiene ninguna página con ese número.",
-  "VIEW_FAILED": "No se pudo dibujar la página y no se hizo ninguna imagen. Vuelve a intentarlo."
+  "VIEW_FAILED": "No se pudo dibujar la página y no se hizo ninguna imagen. Vuelve a intentarlo.",
+  "SERVICE_UNREACHABLE": "El servicio de Observanda no ha respondido. Tu trabajo en esta ventana se conserva; vuelve a intentarlo en un momento. Si sigue pasando, reinicia Observanda."
 }
