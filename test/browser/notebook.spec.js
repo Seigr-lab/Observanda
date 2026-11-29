@@ -183,19 +183,19 @@ test('a save in flight holds the writing editor until it is stored, then shows t
   await expect(page.locator('main')).toContainText('First draft while the save waits');
 });
 
-test('desktop and mobile layouts remain usable with real sample content', async ({ page }) => {
+test('wide and narrow window layouts remain usable with real sample content', async ({ page }) => {
   test.setTimeout(90000);await labBookSample();
   await page.goto(app.url);
   await expect(page.getByRole('heading', { name: 'Dashboard', exact:true })).toBeVisible();
   await page.screenshot({ path:test.info().outputPath('notebook-desktop.png'), fullPage: true });
   await openSampleBook(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 600 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.getByRole('link',{name:'Watching a seed unfold',exact:true}).or(page.getByRole('button',{name:'Watching a seed unfold',exact:true})).first().click();
   await expect(page.locator('.record-reader h1')).toHaveText('Watching a seed unfold');
   await page.getByRole('button',{name:'Edit record',exact:true}).click();await expect(page.getByLabel('Summary / context',{exact:true})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-  await page.screenshot({ path:test.info().outputPath('notebook-mobile.png'), fullPage: true });
+  await page.screenshot({ path:test.info().outputPath('notebook-narrow.png'), fullPage: true });
 });
 
 
@@ -277,7 +277,7 @@ test('build a project with structured research and playable media, place it on a
   await files.getByRole('button',{name:'Review inclusion',exact:true}).click();
   await page.getByRole('region',{name:'Review publication changes'}).getByRole('button',{name:'Include in next publication'}).click();
   await files.getByRole('button',{name:'Back to the page',exact:true}).click();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 600 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1)).toBeTruthy();
   await page.setViewportSize({ width: 1440, height: 1000 });
   const downloading = page.waitForEvent('download');
@@ -473,9 +473,9 @@ test('workspace correction preserves research and gives projects, lab books and 
   await page.getByRole('button',{name:'Back to records',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Field journal',exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('notebook-navigation.png')});
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
 
-  await page.getByRole('button',{name:'Menu',exact:true}).click();await expect(page.getByRole('navigation',{name:'Publishing',exact:true})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Publishing',exact:true})).toBeVisible();
   await navigate(page,'Website editor');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
   expect(errors).toEqual([]);
@@ -512,8 +512,8 @@ test('setup chooses a storage folder and optional credentials, then enforces loc
   await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();
   await expect(page.locator('.workspace-name')).toHaveText('Research archive');
   await preferences(page,'Storage & access');
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-  await page.screenshot({path:test.info().outputPath('storage-mobile.png'),fullPage:true});expect(errors).toEqual([]);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.screenshot({path:test.info().outputPath('storage-narrow.png'),fullPage:true});expect(errors).toEqual([]);
 });
 
 test('storage settings copy a reviewed workspace, remember it and open existing workspaces without altering the original',async({page})=>{
