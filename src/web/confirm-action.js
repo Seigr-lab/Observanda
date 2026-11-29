@@ -3,6 +3,8 @@
 import {t} from './i18n/index.js';
 
 const ACTIONS=new Set(['remove','delete','discard','replace','save','restore','detach','release']);
+// Only an action that removes or overwrites something looks dangerous; keeping work looks like any main action.
+const SAFE=new Set(['save','restore','release']);
 
 export function confirmAction(question,{action}){
  if(!ACTIONS.has(action))throw new TypeError('Unknown confirmation action');
@@ -14,7 +16,7 @@ export function confirmAction(question,{action}){
   heading.id=id;heading.textContent=question;actions.className='dialog-actions';
   // Plain buttons close the dialog themselves: the application handles every form submission.
   const button=(label,value,className)=>{const element=document.createElement('button');element.type='button';element.className=className;element.textContent=label;element.addEventListener('click',()=>dialog.close(value));return element;};
-  const cancel=button(t('confirmations','cancel'),'cancel','button'),accept=button(t('confirmations',action),'accept','button danger');
+  const cancel=button(t('confirmations','cancel'),'cancel','button'),accept=button(t('confirmations',action),'accept',SAFE.has(action)?'button primary':'button danger');
   actions.append(cancel,accept);dialog.append(heading,actions);
   dialog.addEventListener('close',()=>{
    const accepted=dialog.returnValue==='accept';dialog.remove();
