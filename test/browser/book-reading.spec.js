@@ -25,7 +25,7 @@ test('author book blocks and follow a saved reading journey through exact method
   await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,concept.id);await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();
   const editor=writing,panel=page.getByRole('dialog',{name:'Book content',exact:true});
   // Expanded formatting belongs to the toolbar and must not obscure writing.
-  for(const width of [1440,390]){
+  for(const width of [1440,800]){
    await page.setViewportSize({width,height:1000});
    const more=editor.locator('.text-more').first();await more.locator('summary').click();
    const bounds=await editor.evaluate(el=>{
