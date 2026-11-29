@@ -29,6 +29,15 @@ test('media rendering dispatches fixed tags even if a caller bypasses response v
  const html=recordRevisionField('attachments',record,esc);assert.doesNotMatch(html,/<iframe|<script|<object/);assert.match(html,/<audio /);assert.match(html,/<video /);
 });
 
+test('a shared original downloads under its own plain file name, never as anything but an attachment',()=>{
+ const named=disposition=>liveFileHeaders({'content-type':'application/octet-stream','content-disposition':disposition})['Content-Disposition'];
+ assert.equal(named("attachment; filename*=UTF-8''returned.img"),"attachment; filename=\"returned.img\"; filename*=UTF-8''returned.img");
+ assert.equal(named("attachment; filename*=UTF-8''"+encodeURIComponent('Målinger 2026.csv')),"attachment; filename=\"M_linger 2026.csv\"; filename*=UTF-8''"+encodeURIComponent('Målinger 2026.csv'));
+ assert.equal(named('inline; filename="../../secret/run.html"'),"attachment; filename=\"run.html\"; filename*=UTF-8''run.html");
+  for(const bad of [undefined,'attachment; filename="a\\"b;c.txt"','attachment','attachment; filename=".."','attachment; filename*=UTF-8\'\'%E0%A4%A','x'.repeat(3000)])assert.equal(named(bad),'attachment; filename="shared-file"');
+ assert.equal(liveFileHeaders({},{format:'csv'})['Content-Disposition'],'attachment; filename="shared-file.csv"');
+});
+
 test('peer bytes cannot choose active application-origin response types or dispositions',()=>{
  for(const type of ['text/html','text/javascript','application/javascript','image/svg+xml','application/pdf','image/png; charset=utf-8',undefined]){
   const peer={'content-type':type,'content-disposition':'inline; filename="attack.html"'};
