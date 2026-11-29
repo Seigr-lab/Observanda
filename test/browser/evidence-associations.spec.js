@@ -19,7 +19,7 @@ test('attach a stored disk image to another run from the reader and download fro
  const f=await encryptedFixture(directory,book),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog');
  const bytes=Buffer.alloc(16*1024*1024+79,0xa7);bytes.write('Synthetic disk image');const name='prepared-image.img',hash=createHash('sha256').update(bytes).digest('hex');
- const open=async id=>{await page.evaluate(value=>location.hash='#/records/'+value+'/read',id);await openEvidence(page);};
+ const open=async id=>{await page.evaluate(value=>location.hash='#/records/'+value,id);await openEvidence(page);};
  try{
   await page.goto(app.url);await open(first.id);
   await dialog.getByRole('button',{name:'Import original file',exact:true}).click();await dialog.getByLabel('Original file',{exact:true}).setInputFiles({name,mimeType:'application/octet-stream',buffer:bytes});
@@ -54,7 +54,7 @@ test('select files across pages and resume attachment after a lost committed rep
  const app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog'),picker=dialog.locator('#material-picker-reuse');
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',second.id);
+  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,second.id);
   await openEvidence(page);await dialog.getByRole('button',{name:'Attach existing originals',exact:true}).click();
   await expect(dialog.getByRole('button',{name:'Attach selected files',exact:true})).toBeDisabled();
   await expect(picker.getByRole('checkbox')).toHaveCount(20);
