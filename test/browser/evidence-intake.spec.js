@@ -128,7 +128,7 @@ test('single originals resume after a lost chunk reply, reject a changed prefix,
    else await route.continue();
   });
   await dialog.getByRole('button',{name:'Import original',exact:true}).click();
-  await expect(dialog.locator('#material-progress')).toContainText('fetch');
+  await expect(dialog.locator('#material-progress')).toContainText("Observanda's service did not answer.");
   const pending=(await materials.overview(owner)).imports[0];expect(pending.receivedChunks).toBe(8);expect(pending.receivedBytes).toBe(8*1024*1024);expect(sizes[0]).toBeLessThan(8192);
   const changed=Buffer.from(buffer);changed[0]^=1;
   await dialog.getByLabel('Original file',{exact:true}).setInputFiles({...file,buffer:changed});
