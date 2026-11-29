@@ -30,17 +30,14 @@
 @media(max-width:600px){.material-list li{align-items:flex-start;flex-direction:column}.material-workbench .dialog-actions{flex-wrap:wrap}}
 
 dialog:has(> .material-workbench) { position:fixed; inset:1rem; margin:auto; max-width:calc(100vw - 2rem); max-height:calc(100dvh - 2rem); padding:1rem; overflow:hidden; }
-.material-workbench { display:flex; flex-direction:column; max-height:calc(100dvh - 4rem - 2px); }
-.material-workbench > form { min-height:0; overflow:auto; scrollbar-gutter:stable; padding-inline-end:.35rem; }
+/* The reading area scrolls on its own and keeps a usable height. When the
+   window is too short for it beside the heading and actions (a short window
+   or large text), the whole workbench scrolls instead of squeezing it. */
+.material-workbench { display:flex; flex-direction:column; max-height:calc(100dvh - 4rem - 2px); overflow:auto; }
+.material-workbench > form { min-height:min(20rem,60dvh); overflow:auto; scrollbar-gutter:stable; padding-inline-end:.35rem; }
 .material-workbench > h2,.material-workbench > .dialog-actions { flex:none; }
 .material-workbench > h2 { margin-top:0; }
 .material-workbench > .dialog-actions .button { white-space:normal; }
-/* Keep actions visible on narrow screens; only short viewports need the
-   reading area and actions to share one scroll surface. */
-@media(max-height:500px){
- .material-workbench { overflow:auto; }
- .material-workbench > form { flex:none; overflow:visible; }
-}
 .material-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
 .material-more { margin:.8rem 0; }
 .material-more > summary { cursor:pointer; padding:.4rem 0; }
