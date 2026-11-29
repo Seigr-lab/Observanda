@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {ProjectRegistry} from '../src/project-registry.js';
 import {ProjectCreation} from '../src/project-creation.js';
 import {ProjectStorage} from '../src/project-storage.js';
@@ -27,15 +27,18 @@ async function template(workspace,projectId,value){return workspace.withLock(()=
 }));}
 
 test('configured project and lab-book creation pin immutable schemas, recover attachment and consume only the exact draft',{timeout:180000},async t=>{
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configured-creation-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),fixture=await encryptedFixture(path.join(directory,'workspace'),sampleNotebook()),vaults=[fixture.vault],root=fixture.workspace;
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configured-creation-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),fixture=await encryptedFixture(path.join(directory,'workspace'),createNotebook('A closer look')),vaults=[fixture.vault],root=fixture.workspace;
  t.after(async()=>{await databases.close();detach();await Promise.all(vaults.map(clearVault));assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configured-creation-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
- const metadata=(await root.outline()).metadata,sourceProject=metadata.projects[0].id,sectionId=randomUUID(),owner=await template(root,sourceProject,schema(sectionId,'Pinned source'));
- const pin=(await new ConfigurationCommands(root).open(owner)).configurationPin,registry=new ProjectRegistry(root,metadata.id),command={id:randomUUID(),project:{id:randomUUID(),title:'Configured project',description:'',parentId:null,share:false,logoId:null},username:'',password:'',configurationSource:pin};
+ // The configured source is a saved observation type set of another project, kept in that project's own store.
+ const metadata=(await root.outline()).metadata,registry=new ProjectRegistry(root,metadata.id),sourceProject=randomUUID(),sectionId=randomUUID();
+ const {project:sourceEntry}=await new ProjectCreation(registry,fixture.deviceStore).create({id:randomUUID(),username:'',password:'',project:{id:sourceProject,title:'Source project',description:'',parentId:null,share:false,logoId:null}}),sourceVault=await verifyAccess(await readAccess(sourceEntry.root),'','',{deviceStore:fixture.deviceStore});vaults.push(sourceVault);
+ const sourceStore=new ProjectStorage(sourceEntry.root,sourceProject,sourceVault),owner=await template(sourceStore,sourceProject,schema(sectionId,'Pinned source'));
+ const pin=(await new ConfigurationCommands(sourceStore).open(owner)).configurationPin,command={id:randomUUID(),project:{id:randomUUID(),title:'Configured project',description:'',parentId:null,share:false,logoId:null},username:'',password:'',configurationSource:pin};
  let sourceCalls=0;const creation=new ProjectCreation(registry,fixture.deviceStore,{withConfigurationSource:async(source,operation)=>{
-  assert.deepEqual(source,pin);sourceCalls++;if(sourceCalls===2)await template(root,sourceProject,schema(sectionId,'Later source'));return operation(root);
+  assert.deepEqual(source,pin);sourceCalls++;if(sourceCalls===2)await template(sourceStore,sourceProject,schema(sectionId,'Later source'));return operation(sourceStore);
  }}),attach=registry.attach.bind(registry);let interrupted=false;
  registry.attach=async(...args)=>{if(!interrupted){interrupted=true;throw Error('Pause before project attachment');}return attach(...args);};
- await assert.rejects(creation.create(command),/Pause before project attachment/);assert.equal(sourceCalls,2);assert.equal((await registry.read()).value.projects.length,0);
+ await assert.rejects(creation.create(command),/Pause before project attachment/);assert.equal(sourceCalls,2);assert.equal((await registry.read()).value.projects.length,1);
  const saved=await creation.read(command.id);validateNotebook(saved.intent.book);assert.equal(saved.intent.book.projects[0].labBookTemplate,undefined);assert.deepEqual(saved.intent.configuration.sourcePin,pin);assert.ok(Buffer.byteLength(serialize(saved.intent.configuration))<4096);
  const projectRoot=path.join(root.root,command.project.title),projectVault=await verifyAccess(await readAccess(projectRoot),'','',{deviceStore:fixture.deviceStore});vaults.push(projectVault);const project=new ProjectStorage(projectRoot,command.project.id,projectVault);
  const original=await project.catalogue(async store=>{const snapshot=await store.snapshot(),configuration=snapshot.metadata.projects[0].labBookTemplate.configuration,reader=await new ConfigurationDocuments(store).verify(configuration.owner,configuration),page=await reader.window({collection:'sections'});assert.equal(page.rows[0].value.label,'Pinned source');assert.notEqual(page.rows[0].key,sectionId);return configuration;});

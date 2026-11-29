@@ -5,7 +5,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
+import {projectContent} from './lab-book-fixture.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
@@ -27,8 +28,8 @@ import {attachAsEarlierVersion} from './fixtures/earlier-nested-project.js';
 test('lab books using a type are listed across project and lab book stores in pages without record bodies',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-type-books-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[];let application;const original=ResearchCatalogue.prototype.record;
  try{
-  const root=sampleNotebook(),f=await encryptedFixture(directory,root);keys.push(f.vault);const registry=new ProjectRegistry(f.workspace,root.id);
-  const create=async name=>{const book=sampleNotebook();book.title=book.projects[0].title=name;const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const storage=await initializeProjectLocation(path.join(f.workspace.root,name),book.projects[0].id,book,access,vault);await attachAsEarlierVersion(registry,storage,{expected:(await registry.read()).revision,parentId:null});return {book,storage};};
+  const root=createNotebook('A closer look'),f=await encryptedFixture(directory,root);keys.push(f.vault);const registry=new ProjectRegistry(f.workspace,root.id);
+  const create=async name=>{const book=projectContent(name);const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const storage=await initializeProjectLocation(path.join(f.workspace.root,name),book.projects[0].id,book,access,vault);await attachAsEarlierVersion(registry,storage,{expected:(await registry.read()).revision,parentId:null});return {book,storage};};
   const apiary=await create('Apiary project'),other=await create('Other project');
   const book=async(project,title,configuration)=>{
    const created=await new LabBookCreation(project.storage,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(project.storage.projectId,entry)}).create({id:randomUUID(),username:'',password:'Book password',book:{id:randomUUID(),projectId:project.storage.projectId,title,configuration}});

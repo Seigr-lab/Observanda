@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {ProjectRegistry} from '../src/project-registry.js';
 import {ProjectCreation} from '../src/project-creation.js';
 import {ProjectStorage} from '../src/project-storage.js';
@@ -38,7 +38,7 @@ async function checkpoint(storage,owner,sectionId,label){
 async function choice(storage,owner,pin,sectionId){return (await new ConfigurationCommands(storage).window({...owner,configurationPin:pin,collection:'choices',sectionId,fieldKey:'condition',offset:1,limit:1})).rows[0].value;}
 
 test('combined configuration Save and physical owner rename recover a lost reply with exact request replay',{timeout:180000},async t=>{
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-rename-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),f=await encryptedFixture(directory,sampleNotebook()),vaults=[f.vault];let app;
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-rename-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),f=await encryptedFixture(directory,createNotebook('A closer look')),vaults=[f.vault];let app;
  const bookRun=LabBookRenames.prototype.run,projectRun=ProjectRenames.prototype.run;
  t.after(async()=>{LabBookRenames.prototype.run=bookRun;ProjectRenames.prototype.run=projectRun;await app?.close();await databases.close();detach();await Promise.all(vaults.map(clearVault));assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-rename-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const registry=new ProjectRegistry(f.workspace,(await f.workspace.outline()).metadata.id),projectId=randomUUID(),projectSection=randomUUID(),bookSection=randomUUID();
@@ -71,7 +71,7 @@ test('combined configuration Save and physical owner rename recover a lost reply
 });
 
 test('pin-only settings preserve saved schemas and pending drafts through header Save and physical rename',{timeout:180000},async t=>{
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-pin-settings-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),f=await encryptedFixture(directory,sampleNotebook()),vaults=[f.vault];let app;
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-pin-settings-')),databases=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(databases),f=await encryptedFixture(directory,createNotebook('A closer look')),vaults=[f.vault];let app;
  t.after(async()=>{await app?.close();await databases.close();detach();await Promise.all(vaults.map(clearVault));assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-pin-settings-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const registry=new ProjectRegistry(f.workspace,(await f.workspace.outline()).metadata.id),projectId=randomUUID(),projectSection=randomUUID(),bookSection=randomUUID();
  const created=await new ProjectCreation(registry,f.deviceStore).create({id:randomUUID(),username:'',password:'',project:{id:projectId,title:'Pinned Project',parentId:null,description:'',share:false,logoId:null,labBookTemplate:{name:'Original template',configuration:schema(projectSection)}}}),projectKey=await verifyAccess(await readAccess(created.project.root),'','',{deviceStore:f.deviceStore});vaults.push(projectKey);let project=new ProjectStorage(created.project.root,projectId,projectKey);
