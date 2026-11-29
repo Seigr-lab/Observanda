@@ -11,8 +11,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {sampleRecords} from './lab-book-fixture.js';
+import {createNotebook} from '../src/model.js';
+import {sampleRecords,projectContent} from './lab-book-fixture.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../src/project-storage.js';
@@ -30,8 +30,12 @@ import {attachAsEarlierVersion} from './fixtures/earlier-nested-project.js';
 test('project collection reads nested owners, authenticates each book and keeps pinned pages across writes',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-collection-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[];let application;const originalRecord=ResearchCatalogue.prototype.record;
  try{
-  const root=sampleNotebook(),f=await encryptedFixture(directory,root);keys.push(f.vault);const registry=new ProjectRegistry(f.workspace,root.id);
-  const create=async(name,parent=null)=>{const book=sampleNotebook();book.title=book.projects[0].title=name;const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const storage=await initializeProjectLocation(path.join(parent?.root??f.workspace.root,name),book.projects[0].id,book,access,vault);await attachAsEarlierVersion(registry,storage,{expected:(await registry.read()).revision,parentId:parent?.projectId??null});return {book,storage};};
+  const root=createNotebook('A closer look'),f=await encryptedFixture(directory,root);keys.push(f.vault);const registry=new ProjectRegistry(f.workspace,root.id);
+  // Each project keeps three records in a lab book of its own.
+  const create=async(name,parent=null)=>{const book=projectContent(name);const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const storage=await initializeProjectLocation(path.join(parent?.root??f.workspace.root,name),book.projects[0].id,book,access,vault);await attachAsEarlierVersion(registry,storage,{expected:(await registry.read()).revision,parentId:parent?.projectId??null});
+   const journalId=randomUUID(),journal=await new LabBookCreation(storage,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(storage.projectId,entry)}).create({id:randomUUID(),username:'',password:'',book:{id:journalId,projectId:storage.projectId,title:name+' journal'}}),journalKey=await verifyAccess(await readAccess(journal.book.root),'','',{deviceStore:f.deviceStore});keys.push(journalKey);
+   const journalStorage=new LabBookStorage(journal.book.root,journalId,journalKey),entries=sampleRecords(journalId);await new ResearchRecords(journalStorage,new MediaStore(journalStorage)).save({workspaceId:journal.book.namespaceId,changes:entries.map(value=>({id:value.id,expectedRevision:null,record:value}))});
+   return {book,storage,journal:journal.book};};
   // The nested project is one an earlier version placed inside another project.
   const project=await create('Research Project'),child=await create('Nested Project',project.storage),sibling=await create('Other Project');
   const section={id:randomUUID(),profileId:null,key:'field-template',label:'Field template',description:'',fields:[],enabled:true};
@@ -43,8 +47,8 @@ test('project collection reads nested owners, authenticates each book and keeps 
   await application.run(client,projectRequest('/api/projects/'+project.storage.projectId+'/lab-books/'+storage.labBookId+'/access/unlock','POST'),{password:'Independent book password'});
   const first=await read();assert.equal(first.total,7);assert.equal(first.records.some(r=>r.title==='Dedicated observation'&&r.owner.labBookId===storage.labBookId&&r.owner.notebookTitle==='Observations Book'),true);
   const additional={...record,id:randomUUID(),sections:record.sections.map(section=>({...section,id:randomUUID()})),title:'Additional observation'};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[{id:additional.id,expectedRevision:null,record:additional}]});
-  const records=[...first.records];let page=first;while(page.nextCursor){page=await read({...command,cursor:page.nextCursor});records.push(...page.records);}assert.equal(records.length,7);assert.deepEqual(new Set(records.map(r=>r.owner.workspaceId)),new Set([project.book.id,child.book.id,metadata.id]));
-  assert.equal(records.some(r=>r.owner.workspaceId===sibling.book.id),false);
+  const records=[...first.records];let page=first;while(page.nextCursor){page=await read({...command,cursor:page.nextCursor});records.push(...page.records);}assert.equal(records.length,7);assert.deepEqual(new Set(records.map(r=>r.owner.workspaceId)),new Set([project.journal.namespaceId,child.journal.namespaceId,metadata.id]));
+  assert.equal(records.some(r=>r.owner.workspaceId===sibling.journal.namespaceId),false);
   const cardCommand={workspaceId:root.id,etag:await f.workspace.catalogue(store=>store.head()),provider:'records',config:defaultPanelConfig(),options:{scopeMode:'selected',projectIds:[project.storage.projectId],includeWorkspace:false,includeDescendants:true},limit:3,key:null,cursor:null};
   const cards=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/records','POST'),data??cardCommand);
   const measured=async(label,operation,max=3)=>{
@@ -65,19 +69,19 @@ test('project collection reads nested owners, authenticates each book and keeps 
   ResearchCatalogue.prototype.record=()=>{throw Error('Collection read loaded an original record body');};
   const structural=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/structure','POST'),{...cardCommand,...data});
   const projectCards=await measured('project card',()=>structural({provider:'projects'}));assert.equal(projectCards.total,2);assert.ok(projectCards.items.find(item=>item.data.id===project.storage.projectId).data.notebooks.some(book=>book.id===storage.labBookId));
-  const bookCards=await structural({provider:'notebooks',limit:100});assert.equal(bookCards.total,project.book.notebooks.length+child.book.notebooks.length+1);assert.equal(bookCards.items.find(item=>item.owner.labBookId===storage.labBookId).data.count,2);
-  const workspaceCard=await structural({provider:'workspace',options:{}});assert.equal(workspaceCard.items[0].data.entries,14);
+  const bookCards=await structural({provider:'notebooks',limit:100});assert.equal(bookCards.total,3,'The two lab books of the project and the one of its nested project');assert.equal(bookCards.items.find(item=>item.owner.labBookId===storage.labBookId).data.count,2);
+  const workspaceCard=await structural({provider:'workspace',options:{}});assert.equal(workspaceCard.items[0].data.entries,11);
   const choices=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/choices','POST'),{workspaceId:root.id,etag:cardCommand.etag,config:cardCommand.config,options:cardCommand.options,kind:'projects',search:'',limit:2,cursor:null,...data});
   const projectChoices=await choices({});assert.ok(projectChoices.total>2);assert.ok((await choices({cursor:projectChoices.nextCursor})).offset===2);
   const bookChoices=await choices({kind:'notebooks',search:'Observations',limit:25,options:{...cardCommand.options,notebookMode:'selected',notebookIds:[storage.labBookId]}});assert.equal(bookChoices.total,1);assert.equal(bookChoices.selected[0].value,storage.labBookId);
   const structureDiscovery=await application.run(client,projectRequest('/api/projects/dashboard-collection/discovery','POST'),{...discoverCommand,provider:'notebooks',search:'Observations Book'});assert.equal(structureDiscovery.total,1);assert.equal(structureDiscovery.items[0].key,metadata.id+'/'+storage.labBookId);
   const recent=await read({...command,mode:'recent',query:viewQuery({project:project.storage.projectId}),limit:10});assert.equal(recent.total,8);assert.equal(recent.records.some(r=>r.owner.labBookId===storage.labBookId),true);
-  const all=await application.run(client,projectRequest('/api/projects/record-collection/query','POST'),{...command,workspaceId:root.id,query:viewQuery({}),limit:100});assert.equal(all.total,14);
+  const all=await application.run(client,projectRequest('/api/projects/record-collection/query','POST'),{...command,workspaceId:root.id,query:viewQuery({}),limit:100});assert.equal(all.total,11);
   const typeCommand={workspaceId:project.book.id,etag:await project.storage.catalogue(store=>store.head()),projectId:project.storage.projectId,notebookId:null,selected:'template:'+record.template.id,search:'Field',limit:25,cursor:null};const types=await application.run(client,projectRequest(route.replace(/query$/,'types'),'POST'),typeCommand);assert.equal(types.total,1);assert.equal(types.items[0].label,'Field template');assert.equal(types.selected.value,typeCommand.selected);
 
   const timelineCommand={workspaceId:root.id,query:timelineQuery(timelineDefaults()),cursor:null,limit:4};
   const timeline=data=>application.run(client,projectRequest('/api/projects/timeline-collection/query','POST'),{...timelineCommand,...data});
-  const firstTimeline=await timeline({});validateTimelinePage(firstTimeline,{...timelineCommand,collection:true});assert.equal(firstTimeline.total,14);
+  const firstTimeline=await timeline({});validateTimelinePage(firstTimeline,{...timelineCommand,collection:true});assert.equal(firstTimeline.total,11);
   const nextTimeline=await timeline({cursor:firstTimeline.nextCursor});assert.deepEqual((await timeline({cursor:nextTimeline.previousCursor})).records,firstTimeline.records);
   const selectedTimeline=await timeline({query:{...timelineCommand.query,projects:[project.book.id+'/'+project.storage.projectId],books:[metadata.id+'/'+storage.labBookId]},limit:100});assert.equal(selectedTimeline.total,8);assert.equal(selectedTimeline.missingSources,0);
   const selectedBook=await timeline({query:{...timelineCommand.query,books:[metadata.id+'/'+storage.labBookId]}});assert.equal(selectedBook.total,2);assert.ok(selectedBook.records.every(record=>record.owner.workspaceId===metadata.id));
