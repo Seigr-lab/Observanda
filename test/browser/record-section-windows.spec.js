@@ -3,26 +3,22 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
 import {ResearchDrafts} from '../../src/research-drafts.js';
 import {RecordContent} from '../../src/record-content.js';
 import {RecordWriting} from '../../src/record-writing.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 
 test('long records page their sections in windows for reading, editing, finding and anchored links',async({page},info)=>{
- test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-section-windows-')),book=upgradeNotebook(sampleNotebook()),e=book.entries[0];
- e.sections=Array.from({length:257},(_,i)=>({id:randomUUID(),title:'Observation '+(i+1),body:'Exact retained notes '+(i+1)+'. '+('Detail from this acquisition. '.repeat(10))}));
- const f=await encryptedFixture(directory,book),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];page.on('pageerror',error=>errors.push(error.message));
- const content=new RecordContent(f.workspace),target={workspaceId:book.id,recordId:e.id},writing=new RecordWriting(f.workspace);
+ test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-section-windows-')),f=await labBookWorkspace(directory,{records:id=>{const list=sampleRecords(id);list[0].sections=Array.from({length:257},(_,i)=>({id:randomUUID(),title:'Observation '+(i+1),body:'Exact retained notes '+(i+1)+'. '+('Detail from this acquisition. '.repeat(10))}));return list;}}),e=f.records[0];
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const content=new RecordContent(f.book.storage),target={workspaceId:f.book.workspaceId,recordId:e.id},writing=new RecordWriting(f.book.storage);
  const shown=page.locator('.record-sections>section[id]'),range=page.locator('.record-section-navigation [role=status]'),section=i=>page.locator('#record-section-'+e.sections[i].id);
  const go=async n=>{await page.getByLabel('Go to section number',{exact:true}).fill(String(n));await page.getByRole('button',{name:'Go',exact:true}).click();await expect(section(n-1)).toBeVisible();};
  const write=async(i,text)=>{await section(i).getByRole('button',{name:'Edit section',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Edit writing section',exact:true});await dialog.locator('.ProseMirror').fill(text);await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await expect(section(i)).toContainText(text);};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+e.id+'/read');
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+e.id+'/read');
   // Reading shows one window of twelve sections with its position.
   await expect(shown).toHaveCount(12);await expect(range).toHaveText('Sections 1–12 of 257');await expect(page.getByRole('button',{name:'Previous sections',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Next sections',exact:true}).click();await expect(range).toHaveText('Sections 13–24 of 257');await expect(section(12)).toBeVisible();
@@ -41,23 +37,23 @@ test('long records page their sections in windows for reading, editing, finding 
   expect(JSON.stringify((await writing.read({...target,sectionId:e.sections[0].id})).value.body)).toContain('Revised first observation');
   expect(JSON.stringify((await writing.read({...target,sectionId:e.sections[130].id})).value.body)).toContain('Revised late observation');
   // An anchored link opens the window that holds its section, and paging moves focus with the window.
-  await page.evaluate(({id,section})=>location.hash='#/records/'+id+'/read/'+section,{id:e.id,section:e.sections[211].id});
+  await page.evaluate(({prefix,id,section})=>location.hash=prefix+id+'/read/'+section,{prefix:'#/owners/'+f.project.id+'/books/'+f.book.id+'/records/',id:e.id,section:e.sections[211].id});
   await expect(section(211)).toBeFocused();await expect(shown).toHaveCount(12);await expect(page.locator('.record-sections')).toContainText('Exact retained notes 212.');
   await page.getByRole('button',{name:'Next sections',exact:true}).click();await expect(shown.first()).toBeFocused();
   await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('section-windows-narrow.png')});
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 
 test('draft review names section changes, keeps choices when closed and saves the recovered record',async({page})=>{
- test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-conflict-windows-')),book=upgradeNotebook(sampleNotebook()),base=book.entries[0];base.sections=Array.from({length:45},(_,i)=>({id:randomUUID(),title:'Section '+(i+1),body:'Original '+(i+1)}));
- const f=await encryptedFixture(directory,book),mine=structuredClone(base),remote=structuredClone(base);
+ test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-conflict-windows-')),f=await labBookWorkspace(directory,{records:id=>{const list=sampleRecords(id);list[0].sections=Array.from({length:45},(_,i)=>({id:randomUUID(),title:'Section '+(i+1),body:'Original '+(i+1)}));return list;}}),base=(await f.book.storage.read()).book.entries.find(entry=>entry.id===f.records[0].id),mine=structuredClone(base),remote=structuredClone(base);
  for(let i=0;i<17;i++){mine.sections[i].body='My observation '+(i+1);remote.sections[i].body='Other observation '+(i+1);}
- const drafts=new ResearchDrafts(f.workspace),id=randomUUID();await drafts.write({id,workspaceId:book.id,expectedRevision:null,changes:[{base,record:mine,expectedRevision:recordRevision(base)}]});await new ResearchRecords(f.workspace,{}).save({workspaceId:book.id,changes:[{id:base.id,expectedRevision:recordRevision(base),record:remote}]});
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ const drafts=new ResearchDrafts(f.book.storage),id=randomUUID();await drafts.write({id,workspaceId:f.book.workspaceId,expectedRevision:null,changes:[{base,record:mine,expectedRevision:recordRevision(base)}]});await new ResearchRecords(f.book.storage,{}).save({workspaceId:f.book.workspaceId,changes:[{id:base.id,expectedRevision:recordRevision(base),record:remote}]});
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
   try{
-  await page.goto(app.url);
+  // Drafts retained in a lab book are reviewed on that lab book's page.
+  await page.goto(app.url);await page.evaluate(({project,book})=>location.hash='#/owners/'+project+'/books/'+book+'/notebooks/'+book,{project:f.project.id,book:f.book.id});
   const dialog=page.locator('dialog.record-draft-review'),status=dialog.getByText(/overlapping changes reviewed$/),position=dialog.getByText(/^Change \d+ of 17$/);
   const open=async()=>{const listing=page.getByRole('dialog',{name:'Recoverable record drafts',exact:true});if(!await listing.isVisible())await page.getByRole('button',{name:'Review drafts',exact:true}).click();await listing.getByRole('button',{name:'Review draft',exact:true}).click();await page.getByRole('button',{name:'Recover this draft',exact:true}).click();await expect(status).toBeVisible();};
   const keep=async version=>{await dialog.locator('.record-conflict-versions section',{hasText:version}).getByRole('button',{name:'Keep this version',exact:true}).click();};
@@ -72,9 +68,9 @@ test('draft review names section changes, keeps choices when closed and saves th
   await expect(dialog.getByRole('button',{name:'Save recovered record',exact:true})).toBeDisabled();await expect(position).toHaveText('Change 1 of 17');await dialog.getByRole('button',{name:'Next change',exact:true}).click();await expect(position).toHaveText('Change 2 of 17');
   for(let i=2;i<17;i++){await dialog.getByRole('button',{name:'Next change',exact:true}).click();await expect(position).toHaveText('Change '+(i+1)+' of 17');await keep('Your draft');await expect(status).toHaveText((i+1)+' of 17 overlapping changes reviewed');}
   await dialog.getByRole('button',{name:'Save recovered record',exact:true}).click();await expect(dialog).not.toBeVisible();
-  const writing=new RecordWriting(f.workspace),body=async i=>JSON.stringify((await writing.read({workspaceId:book.id,recordId:base.id,sectionId:base.sections[i].id})).value.body);
+  const writing=new RecordWriting(f.book.storage),body=async i=>JSON.stringify((await writing.read({workspaceId:f.book.workspaceId,recordId:base.id,sectionId:base.sections[i].id})).value.body);
   expect(await body(0)).toContain('My observation 1');expect(await body(1)).toContain('Other observation 2');
   for(let i=2;i<17;i++)expect(await body(i)).toContain('My observation '+(i+1));expect(await body(17)).toContain('Original 18');
-  await expect.poll(async()=>(await drafts.list({workspaceId:book.id})).drafts.length).toBe(0);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+  await expect.poll(async()=>(await drafts.list({workspaceId:f.book.workspaceId})).drafts.length).toBe(0);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
