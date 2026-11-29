@@ -3,7 +3,7 @@ import {mkdtemp,mkdir,rm,rename,readFile,writeFile,access} from 'node:fs/promise
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {readPreferences,rememberLocation} from '../../src/preferences.js';
@@ -16,7 +16,7 @@ import {WorkspaceProjectCopy} from '../../src/workspace-project-copy.js';
 
 test('portable copy can be prepared and retried from the app without consuming the archive or switching workspace',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-portable-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),preferencesFile=path.join(directory,'preferences.json'),destination=path.join(directory,'portable');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-portable-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),preferencesFile=path.join(directory,'preferences.json'),destination=path.join(directory,'portable');
  await rememberLocation(preferencesFile,f.workspace.root);
  const accessInfo=await workspaceAccess(f.workspace.root,f.vault,{deviceStore:f.deviceStore}),kit=await updateWorkspaceAccess(f.workspace.root,f.vault,{action:'recovery',etag:accessInfo.etag,confirmed:true},{deviceStore:f.deviceStore});
  const app=await startServer({root:f.workspace.root,port:0,headless:true,preferencesFile,deviceStore:f.deviceStore}),before=await f.workspace.read();
@@ -70,7 +70,7 @@ test('first launch restores a detached backup with the separately retained recov
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-clean-restore-'));
  let app,donor;
  try{
-  donor=await encryptedFixture(directory,sampleNotebook());
+  donor=await encryptedFixture(directory,createNotebook('A closer look'));
   const {etag}=await workspaceAccess(donor.workspace.root,donor.vault,{deviceStore:donor.deviceStore});
   const {recovery}=await updateWorkspaceAccess(donor.workspace.root,donor.vault,{action:'recovery',etag,confirmed:true},{deviceStore:donor.deviceStore});
   const saved=path.join(directory,'Portable copy'),moved=path.join(directory,'Field drive'),destination=path.join(directory,'Recovered study');
@@ -113,7 +113,7 @@ test('first launch restores a detached backup with the separately retained recov
 
 test('the launcher reconnects a moved folder and persists its new location',async({page})=>{
  test.setTimeout(60000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-reconnect-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),preferencesFile=path.join(directory,'preferences.json'),destination=path.join(directory,'Moved research');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-reconnect-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),preferencesFile=path.join(directory,'preferences.json'),destination=path.join(directory,'Moved research');
  await rememberLocation(preferencesFile,f.workspace.root);let app=await startServer({root:f.workspace.root,port:0,headless:true,preferencesFile,deviceStore:f.deviceStore});
  try{
   await page.goto(app.url);await expect(page.locator('.workspace-name')).toHaveText(path.basename(f.workspace.root));await app.close();await rename(f.workspace.root,destination);
@@ -128,7 +128,7 @@ test('the launcher reconnects a moved folder and persists its new location',asyn
 
 test('a folder without its database offers recovery guidance instead of a broken loading screen',async({page})=>{
  test.setTimeout(60000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-missing-database-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-missing-database-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'});
  const backup=await copyWorkspace(await copyPlan(f.workspace.root,path.join(directory,'backup'),{vault:f.vault}),{vault:f.vault});
  const db=await openCatalogue(f.workspace.root);try{await db.run('DROP SCHEMA "'+db.schema+'" CASCADE');}finally{await db.close();}
  const app=await startServer({root:f.workspace.root,port:0,expectedExisting:true,headless:true,deviceStore:f.deviceStore});

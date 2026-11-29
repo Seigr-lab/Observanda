@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {clearVault} from '../../src/encryption.js';
@@ -10,7 +10,7 @@ import {builtAssets} from './built-assets-helper.js';
 
 test('translated discovery and shared controls reflow across presets and enlarged text',async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-presentation-')),fixture=await encryptedFixture(directory,sampleNotebook()),errors=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-presentation-')),fixture=await encryptedFixture(directory,createNotebook('A closer look')),errors=[];
  const app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json'),browserAssets:await builtAssets(directory)});
  page.on('pageerror',error=>errors.push(error.message));
  try{

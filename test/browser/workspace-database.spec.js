@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
@@ -18,7 +18,7 @@ test('workspace owns its database, locks it and moves the whole workspace in the
  test.setTimeout(180000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-database-ui-')),destination=path.join(directory,'complete move');
  const owner=new WorkspaceDatabases({directory:path.join(directory,'application'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}});
- const detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,sampleNotebook()),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
+ const detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,createNotebook('A closer look')),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  try{
   await page.goto(app.url);await workspaceCommands(page);
@@ -48,7 +48,7 @@ test('restarting after interrupted move offers the verified destination and fini
  test.setTimeout(150000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-move-restart-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'application'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);let f,app;
  try{
-  f=await encryptedFixture(directory,sampleNotebook());const destination=path.join(directory,'destination');
+  f=await encryptedFixture(directory,createNotebook('A closer look'));const destination=path.join(directory,'destination');
   await expect(moveWorkspaceTo(f.workspace.root,destination,{vault:f.vault,activate:()=>{throw Error('Interrupted before activation');}})).rejects.toThrow('Interrupted before activation');
   app=await startServer({root:f.workspace.root,port:0,expectedExisting:true,headless:true,deviceStore:f.deviceStore});
   await page.goto(app.url);await expect(page.getByRole('heading',{name:'Choose a workspace',exact:true})).toBeVisible();

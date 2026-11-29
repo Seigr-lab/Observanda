@@ -3,7 +3,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {rememberLocation} from '../../src/preferences.js';
 import {clearVault} from '../../src/encryption.js';
@@ -11,7 +11,7 @@ import {navigate,preferences} from './preferences-helper.js';
 
 test('workspace management is a routed page with back, reload and setup access while research is busy',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-workspaces-page-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),prefs=path.join(directory,'preferences.json');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-workspaces-page-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),prefs=path.join(directory,'preferences.json');
  await rememberLocation(prefs,f.workspace.root);
  const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:prefs}),errors=[],writes=[];
  let release,holding;

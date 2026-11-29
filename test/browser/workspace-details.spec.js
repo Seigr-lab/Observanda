@@ -6,12 +6,12 @@ import os from 'node:os';
 import {startServer} from '../../src/server.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {preferences} from './preferences-helper.js';
 let app,root,errors,fixture;
 test.beforeEach(async({page})=>{
  root=await mkdtemp(path.join(os.tmpdir(),'observanda-branding-settings-'));
- fixture=await encryptedFixture(root,sampleNotebook());
+ fixture=await encryptedFixture(root,createNotebook('A closer look'));
  app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(root,'preferences.json')});
  errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);
 });
