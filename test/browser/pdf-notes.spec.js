@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -18,7 +18,7 @@ import {navigate} from './preferences-helper.js';
 
 test('authored section notes and endnotes survive navigation, reload and retained PDF export with numbered return links',async({page,browser})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-notes-ui-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[],rendered=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-notes-ui-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),errors=[],rendered=[];
  const removeRenderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();try{
    await view.route('**/*',route=>route.abort());await view.setContent(input.html);await view.evaluate(()=>document.fonts.ready);if(input.footnoteFlow)await view.evaluate(pdfFootnoteFlowScript(input.footnoteFlow));
