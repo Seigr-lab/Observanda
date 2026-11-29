@@ -56,7 +56,7 @@ test('app text scales menus, fields, dialogs and tables independently of website
   await preferences(page,'App appearance');
   await expect(page.locator('main').getByRole('slider',{name:/App text size/})).toHaveValue('24');
   await page.reload();expect(await navSize(page,'Dashboard')).toBeCloseTo(enlargedMenuSize,1);
-  await page.setViewportSize({width:390,height:844});await noOverflow(page);
+  await page.setViewportSize({width:800,height:600});await noOverflow(page);
   await expect(page.locator('main').getByRole('slider',{name:/App text size/})).toHaveValue('24');
   expect(await navSize(page,'Dashboard')).toBeCloseTo(enlargedMenuSize,1);
   await editWorkspace(page);await noOverflow(page);

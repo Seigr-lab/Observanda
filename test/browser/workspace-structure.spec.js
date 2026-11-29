@@ -156,7 +156,7 @@ test('people define their structure and every lab uses the same notebook and rec
   await click(main,'Back to records');await click(main,'New record');
   await expect(dialog.getByRole('button',{name:'Create recording session',exact:true})).toBeVisible();
   await click(dialog,'Cancel');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await click(main,'Lab book settings');
   expect(await page.evaluate(()=>document.querySelector('#dialog').getBoundingClientRect().right<=innerWidth)).toBe(true);

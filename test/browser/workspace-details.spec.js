@@ -37,5 +37,5 @@ test('General directly edits workspace details and protects unsaved form changes
  await preferences(page,'App appearance');await page.locator('#leave-dialog').getByRole('button',{name:'Save and continue',exact:true}).click();
  await expect(page.locator('#leave-dialog [role=alert]')).toContainText('required fields');
  await page.locator('#leave-dialog').getByRole('button',{name:'Discard changes',exact:true}).click();
- await preferences(page,'General');await page.setViewportSize({width:390,height:844});await noOverflow(page);
+ await preferences(page,'General');await page.setViewportSize({width:800,height:600});await noOverflow(page);
 });

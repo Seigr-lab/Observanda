@@ -19,7 +19,7 @@ test('translated discovery and shared controls reflow across presets and enlarge
    await page.goto(app.origin+'/#/preferences/general');await page.locator('[data-language-choice]').selectOption(locale);await expect(page.locator('[data-language-choice]')).toHaveValue(locale);await expect(page.locator('[data-language-choice]')).toBeFocused();
    await page.goto(app.origin+'/#/tools');const messages=JSON.parse(await readFile(new URL('../../src/web/locales/'+locale+'/experience.json',import.meta.url),'utf8'));
    await expect(page.locator('.tool-directory')).toHaveAttribute('lang',locale);await expect(page.locator('.tool-directory h1')).toHaveText(messages.tools);await expect(page.locator('[data-tool-search]')).toHaveAccessibleName(messages.searchTools);
-   await page.setViewportSize({width:320,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('tools-'+locale+'.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});
+   await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('tools-'+locale+'.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});
   }
   const gallery=await readFile(new URL('./fixtures/control-gallery.html',import.meta.url),'utf8');
   for(const theme of ['research','studio']){

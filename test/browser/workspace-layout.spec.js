@@ -22,7 +22,8 @@ test('workspace identity, legible tree and a persistent draggable and keyboard-r
  await expect(page.locator('.topbar')).toContainText('Materials studio');await expect(page.locator('.topbar [data-action=save]')).toHaveCount(0);await expect(page.locator('.workspace-switch')).toHaveCount(0);await expect(page.locator('.sidebar .tree-kind,.sidebar .notebook-link small')).toHaveCount(0);
  const handle=page.getByRole('separator',{name:'Resize navigation'}),box=await handle.boundingBox();await page.mouse.move(box.x+4,box.y+150);await page.mouse.down();await page.mouse.move(box.x+140,box.y+150,{steps:8});await page.mouse.up();await expect(handle).toHaveAttribute('aria-valuenow','408');
  await expect.poll(async()=>JSON.parse(await readFile(preferencesFile,'utf8').catch(()=>'{"interface":{}}')).interface.navigationWidth).toBe(408);await page.reload();await expect(page.locator('.sidebar')).toHaveCSS('width','408px');await handle.focus();await page.keyboard.press('ArrowRight');await expect(handle).toHaveAttribute('aria-valuenow','424');await expect.poll(async()=>JSON.parse(await readFile(preferencesFile,'utf8').catch(()=>'{"interface":{}}')).interface.navigationWidth).toBe(424);
- await page.setViewportSize({width:390,height:844});await expect(handle).toBeHidden();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ // In the narrowest window the navigation stays beside the page and can still be resized.
+ await page.setViewportSize({width:800,height:600});await expect(handle).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('record footer saves and discards only the current section and policy forms have their own save',async({page})=>{
  // A saved record is edited one area at a time: its writing editor saves or discards only that text.

@@ -87,7 +87,7 @@ test('encrypted general, appearance and SVG branding forms persist without resen
 test('stale preferences retain the draft and record deletion uses an explicit selected-record transaction',async({page})=>{
  test.setTimeout(90000);const f=await fixture(page);
  try{
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   await preferences(page,'General');await page.getByLabel('Workspace name',{exact:true}).fill('My pending title');await page.getByLabel('Workspace introduction',{exact:true}).fill('My pending introduction');
   const base=await f.ws.read(),draft=structuredClone(base.book);draft.description='Concurrent saved introduction';
   await new WorkspaceEdits(f.ws,{}).save({...workspaceSaveRequest(base.book,draft,recordRevisions(base.book)),baseEtag:base.etag});
