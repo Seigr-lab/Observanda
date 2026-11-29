@@ -10,7 +10,7 @@ import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {RecordWriting} from '../../src/record-writing.js';
 import {operationStage} from '../../src/operation-progress.js';
 import {AppError} from '../../src/errors.js';
-import {preferences} from './preferences-helper.js';
+import {preferences,workspaceCommands} from './preferences-helper.js';
 import {websiteLibraryState} from './website-preparation-helper.js';
 
 for(const kind of ['copy','record','failed-record'])test(`${kind} activity remains available after navigation and reload while the writer is busy`,async({page})=>{
@@ -72,7 +72,8 @@ for(const kind of ['copy','record','failed-record'])test(`${kind} activity remai
    expect(activity.map(entry=>entry.kind)).toEqual(['/api/storage/copy']);
    await page.getByRole('button',{name:'Back',exact:true}).click();await expect(files).toHaveCount(0);
   }
-  await preferences(page,kind==='copy'?'Storage & access':'General');
+  // A workspace copy shows its progress on the Workspaces page; a record save on the page it started from.
+  if(kind==='copy')await workspaceCommands(page);else await preferences(page,'General');
   const panel=page.locator('#app-activity-panel'),owned=page.locator('#main [data-owned-activity]');
   await expect(panel).toBeHidden();await expect(owned.locator('[data-status]')).toHaveText('Running');
   await expect(owned.locator('.operation-progress')).toBeVisible();await expect(owned).not.toContainText('Stored objects');
