@@ -201,7 +201,9 @@ export function pdfCompositionUI({esc,getDocument,getSection,changed,draw,reques
    const section=getSection(),step=(section.composition.snap&&section.composition.gridMm||1)*(event.shiftKey?10:1),area=pdfCompositionArea(layout());
    if(area)changeBox(item,applyEdits(section.composition,movement(item,area)?.(direction[0]*step,direction[1]*step)));
   },options);
-  root.addEventListener('toggle',refresh,{...options,capture:true});root.ownerDocument.addEventListener('visibilitychange',refresh,options);
+  root.addEventListener('toggle',refresh,{...options,capture:true});
+  // Opening a group that contains the composition (such as the section options) shows its canvas too.
+  root.ownerDocument.addEventListener('toggle',event=>{if(event.target!==root&&event.target.contains?.(root))refresh();},{...options,capture:true});root.ownerDocument.addEventListener('visibilitychange',refresh,options);
   refresh();
  }
  function suspend(value){
