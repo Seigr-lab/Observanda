@@ -2,10 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
@@ -13,11 +10,11 @@ import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security
 test('evidence controls and retained record labels follow each language through the current editing layout',async({page})=>{
  test.setTimeout(90000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-localized-editors-'));
- const f=await encryptedFixture(directory,upgradeNotebook({...sampleNotebook(),title:'workspace'}));
+ const f=await labBookWorkspace(directory);
  const settings=defaultDashboard();settings.enabledModules=['publishing','resources','planning'];
  await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
- const original=(await f.workspace.read()).book,record=original.entries[0],errors=[];
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ const original=(await f.book.storage.read()).book,record=f.records[0],errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
   await page.goto(app.url);
@@ -33,7 +30,7 @@ test('evidence controls and retained record labels follow each language through 
    await expect(page.locator('[data-module-nav="resources"] [data-module-id="resources"]')).toHaveText((await resource('moduleEditors')).inventory);
    await expect(page.locator('[data-module-nav="planning"] [data-module-id="planning"]')).toHaveText((await resource('dashboardEditors')).calendarPlanning);
    await expect(page.locator('[data-module-nav="publishing"] [data-action="website"]')).toHaveText((await resource('websiteSites')).editor);
-   await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+   await page.evaluate(({id,project,book})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,{id:record.id,project:f.project.id,book:f.book.id});
    await expect(page.getByRole('heading',{name:record.title,exact:true})).toBeVisible();
    const group=page.locator('[data-disclosure="record-evidence"]');
    if(await group.count()&&!await group.evaluate(element=>element.open))await group.locator(':scope > summary').click();
@@ -48,6 +45,6 @@ test('evidence controls and retained record labels follow each language through 
    await expect(dialog.locator('#material-form')).toBeVisible();
    await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();
   }
-  expect(errors).toEqual([]);expect((await f.workspace.read()).book).toEqual(original);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+  expect(errors).toEqual([]);expect((await f.book.storage.read()).book).toEqual(original);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
