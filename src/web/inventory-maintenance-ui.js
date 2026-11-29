@@ -1,6 +1,7 @@
 import {localizedText,onLanguageChange} from './i18n/index.js';
 import {updateText,updateProperty,updateAttribute} from './progress-dom.js';
 import {language as appLanguage} from './i18n/index.js';
+import {enabledModule} from './feature-modules.js';
 const text=localizedText('activity'),active=job=>['queued','running'].includes(job?.state);
 
 // Each mounted owner reads only its own current maintenance job. Leaving the
@@ -15,7 +16,8 @@ export function inventoryMaintenanceUI({state,api,esc,owner,actions,access=opera
   if(current?.key!==key){stop();current=value?{...value,key,context,job:null,loaded:false,pending:false,error:'',node:null}:null;}return current;
  }
  const button=(operation,label)=>'<button type="button" class="button" data-action="'+actions+'-'+operation+'">'+esc(text(label))+'</button>';
- function view(){return selected()?'<section class="panel" data-inventory-maintenance="'+actions+'"><h2 data-title></h2><p data-help></p><p data-status role="status" aria-live="polite"></p><progress data-progress hidden></progress><p data-error role="alert" hidden></p><div class="inline-actions">'+button('start','inventoryStart')+button('cancel','inventoryCancel')+button('retry','inventoryRetry')+button('status','inventoryRefresh')+'</div></section>':'';}
+ // The check belongs to Inventory: with that module off there is no stock to check.
+ function view(){return selected()&&enabledModule(state.dashboardSettings,'resources')?'<section class="panel" data-inventory-maintenance="'+actions+'"><h2 data-title></h2><p data-help></p><p data-status role="status" aria-live="polite"></p><progress data-progress hidden></progress><p data-error role="alert" hidden></p><div class="inline-actions">'+button('start','inventoryStart')+button('cancel','inventoryCancel')+button('retry','inventoryRetry')+button('status','inventoryRefresh')+'</div></section>':'';}
  function paint(entry){
   const node=host(entry);if(!node)return;const job=entry.job,running=active(job),progress=job?.progress;
   updateText(node.querySelector('[data-title]'),text('inventoryTitle'));updateText(node.querySelector('[data-help]'),text('inventoryHelp'));
