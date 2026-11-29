@@ -5,7 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -15,7 +15,7 @@ import {ModuleReader} from '../../src/modules/reader.js';
 
 test('maximum Unicode sheet saves and recovers through the actual app after a lost checkpoint reply',async({page})=>{
  test.setTimeout(120000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-largest-sheet-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),data=largestSheet(),id=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-largest-sheet-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),data=largestSheet(),id=randomUUID();
  const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['spreadsheet'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  const app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[],checkpointBodies=[],checkpointReplies=[];
  const cdp=await page.context().newCDPSession(page);let heap=0;const measure=async()=>{heap=Math.max(heap,(await cdp.send('Runtime.getHeapUsage')).usedSize);};

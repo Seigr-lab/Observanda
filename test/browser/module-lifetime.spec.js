@@ -3,7 +3,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -11,7 +11,7 @@ import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security
 import {navigate,preferences} from './preferences-helper.js';
 
 test('a slow calculator open leaves the current preferences page and its input intact',async({page})=>{
- test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-lifetime-')),f=await encryptedFixture(directory,sampleNotebook()),errors=[];let app,release,held=false;
+ test.setTimeout(120000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-lifetime-')),f=await encryptedFixture(directory,createNotebook('A closer look')),errors=[];let app,release,held=false;
  const gate=new Promise(resolve=>release=resolve);
  try{
   const settings=defaultDashboard();settings.enabledModules=['scientific-calculator'];settings.views[0].panels=[];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
@@ -27,6 +27,6 @@ test('a slow calculator open leaves the current preferences page and its input i
   await page.evaluate(()=>new Promise(requestAnimationFrame));
   await expect(page.locator('.preferences-heading')).toBeVisible();await expect(page.getByLabel('Workspace name',{exact:true})).toHaveValue('Retained preference input');expect(await page.evaluate(()=>window.lifetimeDocument)).toBe('unchanged');
   await page.getByLabel('Workspace name',{exact:true}).fill(originalName);
-  await navigate(page,'Scientific calculator');await expect(page.locator('[data-module-items-status]')).toContainText('No matching');await page.getByRole('button',{name:'New calculation',exact:true}).click();await expect(page.getByLabel('Name',{exact:true})).toBeEditable();expect(errors).toEqual([]);
+  await navigate(page,'Scientific calculator');await expect(page.locator('[data-module-items-status]')).toContainText('No items yet');await page.getByRole('button',{name:'New calculation',exact:true}).click();await expect(page.getByLabel('Name',{exact:true})).toBeEditable();expect(errors).toEqual([]);
  }finally{release();if(!page.isClosed())await page.unrouteAll({behavior:'ignoreErrors'});await page.close();await app?.close();await clearVault(f.vault);if(path.dirname(directory)!==path.resolve(os.tmpdir())||!path.basename(directory).startsWith('observanda-module-lifetime-'))throw Error('Unexpected fixture root');await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

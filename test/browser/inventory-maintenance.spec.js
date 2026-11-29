@@ -4,7 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {InventoryReconciliation} from '../../src/modules/inventory-reconciliation.js';
@@ -13,7 +13,7 @@ import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 
 test('inventory maintenance can be cancelled and retried after navigation without polling hidden storage',async({page})=>{
- test.setTimeout(120000);const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-maintenance-ui-')),f=await encryptedFixture(directory,sampleNotebook()),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),prepare=InventoryReconciliation.prototype.prepare;
+ test.setTimeout(120000);const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-maintenance-ui-')),f=await encryptedFixture(directory,createNotebook('A closer look')),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),prepare=InventoryReconciliation.prototype.prepare;
  let paused=false,statusReads=0;const errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.url().endsWith('/maintenance/inventory/status'))statusReads++;});
  InventoryReconciliation.prototype.prepare=async function(options){if(!paused){paused=true;await wait(60000,null,{signal:options.signal});}return prepare.call(this,options);};
  try{
@@ -32,7 +32,7 @@ test('inventory maintenance can be cancelled and retried after navigation withou
 });
 
 test('inventory maintenance discards an older owner response and cancels its status read',async({page})=>{
- test.setTimeout(90000);const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-maintenance-owner-ui-')),f=await encryptedFixture(directory,sampleNotebook()),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
+ test.setTimeout(90000);const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-maintenance-owner-ui-')),f=await encryptedFixture(directory,createNotebook('A closer look')),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
  try{
   await page.goto(app.url);await page.locator('#main').waitFor();
   const result=await page.evaluate(async()=>{

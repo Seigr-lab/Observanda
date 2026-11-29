@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {ModuleCatalogue} from '../../src/modules/catalogue.js';
@@ -16,7 +16,7 @@ for(const count of [65,650])test('inventory cards and selected-item choices stay
  // Seeding hundreds of large items is fixture setup and gets its own allowance; every
  // step in the app keeps the ten-second limit below.
  test.setTimeout(90000+count*300);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-inventory-cards-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-inventory-cards-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString();
  const entity=(type,data)=>({id:randomUUID(),type,revision:1,createdAt:now,updatedAt:now,data});
  const resources=Array.from({length:count},(_,i)=>entity('resource',{projectId:null,placementId:null,name:'Item '+String(i).padStart(3,'0'),code:'',kind:'material',description:'Private part notes. '.repeat(3000),categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Bench',unit:'pieces',capacity:1,status:'available',links:[]}));
  const movements=resources.map(r=>entity('movement',{resourceId:r.id,projectId:null,delta:'100.000000000000000001',unit:'pieces',reason:'Opening stock',links:[],reservationId:null}));
