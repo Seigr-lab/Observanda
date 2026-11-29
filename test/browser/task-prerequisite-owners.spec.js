@@ -6,7 +6,8 @@ import os from 'node:os';
 import {randomUUID as id} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -24,8 +25,8 @@ const task=(title,status='todo')=>({projectId:null,title,status,description:'',p
 async function fixture(page){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-task-owners-ui-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:id(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[],requests=[];let app;
  try{
-  const model=sampleNotebook(),f=await encryptedFixture(directory,model);keys.push(f.vault);const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['planning'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
-  const projectModel=sampleNotebook();projectModel.title=projectModel.projects[0].title='Task project';projectModel.projects[0].tools=['planning'];const projectId=projectModel.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,projectModel.title),projectId,projectModel,access,vault),registry=new ProjectRegistry(f.workspace,model.id);await registry.attach(project,{expected:'new'});const projectCommands=new ProjectModuleCommands(project,projectModel.id);await projectCommands.initialize();
+  const model=createNotebook('A closer look'),f=await encryptedFixture(directory,model);keys.push(f.vault);const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['planning'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
+  const projectModel=projectContent('Task project');projectModel.projects[0].tools=['planning'];const projectId=projectModel.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,projectModel.title),projectId,projectModel,access,vault),registry=new ProjectRegistry(f.workspace,model.id);await registry.attach(project,{expected:'new'});const projectCommands=new ProjectModuleCommands(project,projectModel.id);await projectCommands.initialize();
   const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(projectId,entry)}).create({id:id(),username:'',password:'task-source-password',book:{id:id(),projectId,title:'Task source'}}),key=await verifyAccess(await readAccess(created.book.root),'','task-source-password',{deviceStore:f.deviceStore});keys.push(key);const book=new LabBookStorage(created.book.root,created.book.labBookId,key),sourceCommands=new ProjectModuleCommands(book,created.book.namespaceId);await sourceCommands.initialize();const prerequisiteId=id();
   await projectCommands.execute({workspaceId:projectModel.id,commandId:id(),action:'task.save',payload:{id:prerequisiteId,expectedRevision:null,data:task('Local preparation','done')}});await sourceCommands.execute({workspaceId:created.book.namespaceId,commandId:id(),action:'task.save',payload:{id:prerequisiteId,expectedRevision:null,data:task('Foreign preparation')}});
   const sourceReader=new ProjectModuleReader(book,created.book.namespaceId),reader=new ProjectModuleReader(project,projectModel.id),source=async()=>(await sourceReader.selected({workspaceId:created.book.namespaceId,id:prerequisiteId})).entity;

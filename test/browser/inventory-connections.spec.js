@@ -6,7 +6,8 @@ import os from 'node:os';
 import {randomUUID as id} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -27,8 +28,8 @@ const resource=name=>({projectId:null,placementId:null,name,code:'',kind:'materi
 async function fixture(page){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-inventory-connections-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:id(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[],requests=[];let app;
  try{
-  const model=sampleNotebook(),f=await encryptedFixture(directory,model);keys.push(f.vault);const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['resources','planning'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
-  const projectModel=sampleNotebook();projectModel.title=projectModel.projects[0].title='Connections project';projectModel.projects[0].tools=['resources','planning'];const projectId=projectModel.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,projectModel.title),projectId,projectModel,access,vault),registry=new ProjectRegistry(f.workspace,model.id);await registry.attach(project,{expected:'new'});await new ProjectModuleCommands(project,projectModel.id).initialize();
+  const model=createNotebook('A closer look'),f=await encryptedFixture(directory,model);keys.push(f.vault);const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['resources','planning'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
+  const projectModel=projectContent('Connections project');projectModel.projects[0].tools=['resources','planning'];const projectId=projectModel.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);const project=await initializeProjectLocation(path.join(f.workspace.root,projectModel.title),projectId,projectModel,access,vault),registry=new ProjectRegistry(f.workspace,model.id);await registry.attach(project,{expected:'new'});await new ProjectModuleCommands(project,projectModel.id).initialize();
   const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(projectId,entry)}).create({id:id(),username:'',password:'connections-test-password',book:{id:id(),projectId,title:'Connections book'}}),key=await verifyAccess(await readAccess(created.book.root),'','connections-test-password',{deviceStore:f.deviceStore});keys.push(key);const book=new LabBookStorage(created.book.root,created.book.labBookId,key);await new ProjectModuleCommands(book,created.book.namespaceId).initialize();
   const resourceId=id(),taskId=id(),now=new Date().toISOString(),entity=(entityId,type,data)=>({id:entityId,type,revision:1,createdAt:now,updatedAt:now,data}),reference={workspaceId:model.id,type:'resource',id:resourceId};
   const stock=(name,quantity)=>[entity(resourceId,'resource',resource(name)),entity(id(),'movement',{resourceId,projectId:null,delta:quantity,unit:'pieces',reason:'Opening stock',links:[],reservationId:null})];
