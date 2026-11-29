@@ -8,30 +8,31 @@ export const galleryLookOptions={
  gap:['none','small','medium','large'],
  corners:['square','rounded','round'],
  hover:['none','zoom','lift','colour'],
- captions:['below','overlay','hover']
+ captions:['below','overlay','hover'],
+ size:['small','medium','large']
 };
-const defaults={layout:'grid',shape:'original',gap:'medium',corners:'square',hover:'none',captions:'below'};
+const defaults={layout:'grid',shape:'original',gap:'medium',corners:'square',hover:'none',captions:'below',size:'medium'};
 export const defaultGalleryLook=()=>({...defaults});
 // Ready-made styles: each sets every choice, so one pick gives a whole, coherent look.
 export const galleryPresets={
  classic:{...defaults},
- masonry:{layout:'masonry',shape:'original',gap:'small',corners:'rounded',hover:'zoom',captions:'hover'},
- featured:{layout:'featured',shape:'square',gap:'small',corners:'rounded',hover:'zoom',captions:'overlay'},
- strip:{layout:'strip',shape:'landscape',gap:'small',corners:'rounded',hover:'none',captions:'below'},
- cards:{layout:'grid',shape:'landscape',gap:'large',corners:'round',hover:'lift',captions:'below'}
+ masonry:{layout:'masonry',shape:'original',gap:'small',corners:'rounded',hover:'zoom',captions:'hover',size:'medium'},
+ featured:{layout:'featured',shape:'square',gap:'small',corners:'rounded',hover:'zoom',captions:'overlay',size:'medium'},
+ strip:{layout:'strip',shape:'landscape',gap:'small',corners:'rounded',hover:'none',captions:'below',size:'medium'},
+ cards:{layout:'grid',shape:'landscape',gap:'large',corners:'round',hover:'lift',captions:'below',size:'medium'}
 };
 const keys=Object.keys(galleryLookOptions);
 export function readGalleryLook(classes=''){
  const look=defaultGalleryLook();
  for(const token of classes.split(/\s+/)){
-  const match=/^gallery-(layout|shape|gap|corners|hover|captions)-([a-z]+)$/.exec(token);
+  const match=/^gallery-(layout|shape|gap|corners|hover|captions|size)-([a-z]+)$/.exec(token);
   if(match&&galleryLookOptions[match[1]].includes(match[2]))look[match[1]]=match[2];
  }
  return look;
 }
 export function galleryPresetOf(look){return Object.entries(galleryPresets).find(([,preset])=>keys.every(key=>preset[key]===look[key]))?.[0]??null;}
 export function applyGalleryLook(node,look){
- for(const token of [...node.classList])if(/^gallery-(layout|shape|gap|corners|hover|captions)-/.test(token))node.classList.remove(token);
+ for(const token of [...node.classList])if(/^gallery-(layout|shape|gap|corners|hover|captions|size)-/.test(token))node.classList.remove(token);
  // The classic look needs no classes, so galleries made before these choices are unchanged.
  for(const key of keys)if(look[key]!==defaults[key])node.classList.add('gallery-'+key+'-'+look[key]);
 }
@@ -43,6 +44,9 @@ const ownFrame=':not(.wi-ratio-square,.wi-ratio-landscape,.wi-ratio-portrait,.wi
 export const galleryLookCSS='\n'+[
  g+'{--gallery-gap:1rem;gap:var(--gallery-gap)}',
  g+'.gallery-columns-1{--gallery-columns:1}'+g+'.gallery-columns-2{--gallery-columns:2}'+g+'.gallery-columns-3{--gallery-columns:3}'+g+'.gallery-columns-4{--gallery-columns:4}',
+ // Picture size: the smallest width of a picture when as many columns as fit are shown, in a film strip and in masonry.
+ g+'{--gallery-min:15rem}'+g+'.gallery-size-small{--gallery-min:10rem}'+g+'.gallery-size-large{--gallery-min:22rem}',
+ g+'.gallery-columns-auto{grid-template-columns:repeat(auto-fill,minmax(min(var(--gallery-min),100%),1fr))}'+g+'.gallery-layout-masonry.gallery-columns-auto{columns:var(--gallery-min)}'+g+'.gallery-layout-strip.gallery-columns-auto{grid-auto-columns:var(--gallery-min)}',
  g+'.gallery-gap-none{--gallery-gap:0}'+g+'.gallery-gap-small{--gallery-gap:.5rem}'+g+'.gallery-gap-large{--gallery-gap:2rem}',
  g+'>figure{position:relative}'+g+'>figure>a{display:block;overflow:hidden}'+g+' img{display:block}',
  g+'{--gallery-radius:0}'+g+'.gallery-corners-rounded{--gallery-radius:var(--corner-radius,.5rem)}'+g+'.gallery-corners-round{--gallery-radius:1.25rem}'+g+'>figure,'+g+'>figure>a,'+g+' img{border-radius:var(--gallery-radius)}',
@@ -65,3 +69,19 @@ export const galleryLookCSS='\n'+[
  // Small screens: fewer columns; the featured picture spans the row; the strip keeps scrolling.
  '@media(max-width:600px){'+g+'.gallery-layout-masonry{columns:2}'+g+'.gallery-layout-featured>figure:first-child{grid-column:auto;grid-row:auto}'+g+'.gallery-layout-strip{grid-template-columns:none;grid-auto-columns:80%}}'
 ].join('')+'\n';
+
+// The gallery's columns: a number, or "auto" for as many as the picture size allows.
+export const galleryColumnChoices=['1','2','3','4','auto'];
+export const readGalleryColumns=classes=>/(?:^|\s)gallery-columns-([1-4]|auto)(?:\s|$)/.exec(classes)?.[1]??'3';
+export function applyGalleryColumns(node,value){
+ if(!galleryColumnChoices.includes(value))return;
+ node.classList.remove(...[...node.classList].filter(token=>/^gallery-columns-/.test(token)));node.classList.add('gallery-columns-'+value);
+}
+// Every choice of a gallery's look with its label, for any control that offers them.
+export function galleryLookFields(t){
+ return {
+  preset:{label:t('galleryStyle'),custom:t('galleryStyleCustom'),options:Object.keys(galleryPresets).map(key=>[key,t('galleryPreset_'+key)])},
+  parts:Object.entries(galleryLookOptions).map(([part,values])=>({part,label:t('galleryLook_'+part),options:values.map(value=>[value,t('galleryLook_'+part+'_'+value)])})),
+  columns:{label:t('columns'),options:galleryColumnChoices.map(value=>[value,value==='auto'?t('galleryColumnsAuto'):value])}
+ };
+}

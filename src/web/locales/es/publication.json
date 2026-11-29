@@ -122,5 +122,7 @@
   "replacementArchiveGuidance": "Introduce un nombre de rama no utilizado para conservar los archivos actuales antes de sustituirlos. Utiliza letras, números, guiones o guiones bajos. Déjalo vacío para conservar el historial de Git sin crear otra rama. Los flujos del repositorio también pueden ejecutarse para la nueva rama.",
   "replacementReview": "Revisar la sustitución completa",
   "withdrawnTitle": "Sitio web retirado",
-  "withdrawnText": "Este sitio web ya no se publica aquí. Las copias realizadas en otros lugares antes de su retirada no se ven afectadas."
+  "withdrawnText": "Este sitio web ya no se publica aquí. Las copias realizadas en otros lugares antes de su retirada no se ven afectadas.",
+  "galleryPlay": "Reproducir la presentación",
+  "galleryPause": "Pausar la presentación"
 }

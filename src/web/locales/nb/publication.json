@@ -122,5 +122,7 @@
   "replacementArchiveGuidance": "Skriv inn et ubrukt grennavn for å beholde de gjeldende filene før erstatning. Bruk bokstaver, tall, bindestreker eller understreker. La stå tomt for å beholde Git-historikken uten å opprette en ny gren. Repositoriearbeidsflyter kan også kjøre for den nye grenen.",
   "replacementReview": "Gjennomgå full erstatning",
   "withdrawnTitle": "Nettstedet er trukket tilbake",
-  "withdrawnText": "Dette nettstedet publiseres ikke lenger her. Kopier som ble laget andre steder før tilbaketrekkingen, påvirkes ikke."
+  "withdrawnText": "Dette nettstedet publiseres ikke lenger her. Kopier som ble laget andre steder før tilbaketrekkingen, påvirkes ikke.",
+  "galleryPlay": "Spill av lysbildefremvisningen",
+  "galleryPause": "Sett lysbildefremvisningen på pause"
 }

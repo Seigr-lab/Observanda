@@ -122,5 +122,7 @@
   "replacementArchiveGuidance": "Introdueix un nom de branca no utilitzat per conservar els fitxers actuals abans de la substitució. Utilitza lletres, nombres, guionets o guions baixos. Deixa-ho buit per conservar l'historial Git sense crear una altra branca. Els fluxos de treball del repositori també poden executar-se per a la branca nova.",
   "replacementReview": "Revisa la substitució completa",
   "withdrawnTitle": "Lloc web retirat",
-  "withdrawnText": "Aquest lloc web ja no es publica aquí. Les còpies fetes en altres llocs abans de la retirada no es veuen afectades."
+  "withdrawnText": "Aquest lloc web ja no es publica aquí. Les còpies fetes en altres llocs abans de la retirada no es veuen afectades.",
+  "galleryPlay": "Reprodueix la presentació",
+  "galleryPause": "Atura la presentació"
 }

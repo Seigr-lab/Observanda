@@ -7,6 +7,7 @@ import {pinStyleText,websiteTextRuns} from './website-text-style.js';
 import {websiteScientificReferences} from './website-files-science.js';
 import {uiTheme} from './ui-theme-values.js';
 import {websiteContentFields} from './website-files-content-fields.js';
+import {websiteGallerySettings} from './website-gallery-settings.js';
 
 const chrome = '[data-observanda-editor]';
 const source = '[data-observanda-source]';
@@ -191,8 +192,9 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   const styleActions=make('div');styleActions.className='website-visual-actions';styleActions.append(apply,reset);
   const rich=websiteRichText({document,host,t,listen,make,beforeChange,change,safeRange:range=>safeRange(range,body)});
   const tableHost=make('div');
-  const table=websiteTableTools({document,inspector:tableHost,translate:t,beforeChange,changed:change,
-   addCSS:rule=>{if(!getCSS().includes(rule))persistStyle(getCSS()+'\n'+rule,savedStyle.textContent+'\n'+rule);}});
+  // A rule a tool needs goes into the site's stylesheet once, and into the page shown here.
+  const addCSS=rule=>{if(!getCSS().includes(rule))persistStyle(getCSS()+'\n'+rule,savedStyle.textContent+'\n'+rule);};
+  const table=websiteTableTools({document,inspector:tableHost,translate:t,beforeChange,changed:change,addCSS});
   // The selected part's properties in three tabs: what it says, how it looks, where it sits.
   const tabList=make('div');tabList.className='inspector-tabs';tabList.setAttribute('role','tablist');tabList.setAttribute('aria-label',t('inspectorTabs'));
   const panels={content:make('div'),style:make('div'),layout:make('div')};
@@ -209,6 +211,8 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   }
   // The section's texts as fields; the one in use is outlined in the page.
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
+  // A gallery's own settings come first in the Content tab, above its texts.
+  const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS});
   panels.style.append(labelled(t('sectionScope'),scope),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
   // Text formatting and table tools stay above the tabs: they follow the cursor in text and tables.
   form.append(title,prompt,rich.toolbar,tableHost,tabList,panels.content,panels.style,panels.layout);showTab(inspectorTab);
@@ -285,7 +289,7 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
     selected=node;hover=null;
     if(!same){
       range=null;pointed=null;scope.value='section';observer.disconnect();observer.observe(node);
-      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);
+      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);gallerySettings.select(node);
     }
     if(scroll)node.scrollIntoView({block:'nearest',inline:'nearest'});schedule();
   }

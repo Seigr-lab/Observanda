@@ -1,7 +1,7 @@
 import {PDF_IMAGE_MAX_BYTES,PDF_IMAGE_MAX_PIXELS} from './pdf-image-model.js';
 import {publicationText} from './publication-messages.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
-import {galleryLookOptions,galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookCSS} from './website-gallery-look.js';
+import {galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookCSS,galleryLookFields,readGalleryColumns,applyGalleryColumns} from './website-gallery-look.js';
 import {imageResourceURLs,displayWidths} from './website-image-candidates.js';
 import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,imageFrameCSS,previewImageFrame,showOriginalImage} from './website-image-frame.js';
 
@@ -82,7 +82,7 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   const target=node?.closest(selector)??node?.querySelector(selector);index=Math.max(0,galleryList(doc).indexOf(target));offset=0;
  }
  function layoutCSS(){
-  const css=getCSS(),next=css+(css.includes(galleryGridCSS)?'':galleryGridCSS)+(css.includes(imageFrameCSS)?'':imageFrameCSS)+(css.includes(galleryLookCSS)?'':galleryLookCSS);
+  const css=getCSS(),has=rules=>css.includes(rules.trim()),next=css+(has(galleryGridCSS)?'':galleryGridCSS)+(has(imageFrameCSS)?'':imageFrameCSS)+(has(galleryLookCSS)?'':galleryLookCSS);
   if(next!==css)setCSS(next);
  }
  function create({single=false,place=null}={}){
@@ -121,18 +121,18 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
    const linkName=decorative&&link?'<label>'+esc(t('websiteReviewLinkName'))+'<input data-gallery-field="linkName" '+id+' value="'+esc(link.getAttribute('aria-label')??'')+'"></label>':'';
    return '<li '+id+' draggable="true"><img loading="lazy" alt="" src="'+esc(thumb)+'">'+purpose+(decorative?linkName:'<label>'+esc(t('altText'))+'<input data-gallery-field="alt" '+id+' value="'+esc(image.alt)+'"></label>')+'<label>'+esc(t('caption'))+'<input data-gallery-field="caption" '+id+' value="'+esc(figure.querySelector('figcaption')?.textContent??'')+'"></label>'+imageFrameControls(readImageFrame(image.className),t,esc)+button('frameOpenOriginal','original',id)+'<div>'+button('up','up',id+(i?'':' disabled'))+button('down','down',id+(i===items.length-1?' disabled':''))+button('remove','remove',id)+'</div></li>';
   }).join('');
-  const columns=/gallery-columns-([1-4])/.exec(node?.className??'')?.[1]??'3';
+  const columns=readGalleryColumns(node?.className??'');
   return '<section class="panel website-gallery-editor"'+(createTarget?'':' data-website-page-gallery')+'><h2>'+esc(t('gallery'))+'</h2><div class="website-files-toolbar">'+(choices?'<label>'+esc(t('gallery'))+' <select data-gallery-choose>'+choices+'</select></label>':'')+(!createTarget||createTarget()?button('newGallery','new'):'')+'</div>'+
-   (node?'<label>'+esc(t('columns'))+' <select data-gallery-columns>'+[1,2,3,4].map(n=>'<option '+(n===Number(columns)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+lookControls(node):'')+
+   (node?'<label>'+esc(t('columns'))+' <select data-gallery-columns>'+galleryLookFields(t).columns.options.map(([value,label])=>'<option value="'+value+'"'+(value===columns?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+lookControls(node):'')+
    '<label class="website-gallery-drop">'+esc(t('addImages'))+' <input type="file" data-gallery-files multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>'+
    '<ol class="website-gallery-items">'+rows+'</ol>'+button('prevPage','prev',offset?'':'disabled')+button('nextPage','next',offset+pageSize<items.length?'':'disabled')+'</section>';
  }
  // The gallery's look, without code: a ready-made style, then each part of it.
  function lookControls(node){
-  const look=readGalleryLook(node.className),preset=galleryPresetOf(look);
-  const option=(value,label,on)=>'<option value="'+value+'"'+(on?' selected':'')+'>'+esc(label)+'</option>';
-  const styles='<label>'+esc(t('galleryStyle'))+' <select aria-label="'+esc(t('galleryStyle'))+'" data-gallery-look="preset">'+(preset?'':option('',t('galleryStyleCustom'),true))+Object.keys(galleryPresets).map(key=>option(key,t('galleryPreset_'+key),key===preset)).join('')+'</select></label>';
-  const parts=Object.entries(galleryLookOptions).map(([part,values])=>'<label>'+esc(t('galleryLook_'+part))+' <select aria-label="'+esc(t('galleryLook_'+part))+'" data-gallery-look="'+part+'">'+values.map(value=>option(value,t('galleryLook_'+part+'_'+value),look[part]===value)).join('')+'</select></label>').join('');
+  const look=readGalleryLook(node.className),preset=galleryPresetOf(look),fields=galleryLookFields(t);
+  const option=(value,label,on)=>'<option value="'+esc(value)+'"'+(on?' selected':'')+'>'+esc(label)+'</option>';
+  const styles='<label>'+esc(fields.preset.label)+' <select aria-label="'+esc(fields.preset.label)+'" data-gallery-look="preset">'+(preset?'':option('',fields.preset.custom,true))+fields.preset.options.map(([key,label])=>option(key,label,key===preset)).join('')+'</select></label>';
+  const parts=fields.parts.map(({part,label,options})=>'<label>'+esc(label)+' <select aria-label="'+esc(label)+'" data-gallery-look="'+part+'">'+options.map(([value,text])=>option(value,text,look[part]===value)).join('')+'</select></label>').join('');
   return '<div class="website-gallery-look">'+styles+'<details><summary>'+esc(t('galleryLookAdjust'))+'</summary>'+parts+'</details></div>';
  }
  function bind(host=document.querySelector('[data-website-page-gallery]')){
@@ -166,7 +166,7 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
    document.querySelector('[data-gallery-look="'+part+'"]')?.focus();return true;
   }
   if(el.matches('[data-gallery-columns]')){
-   const node=grid();checkpoint();node.classList.remove(...Array.from(node.classList).filter(c=>/^gallery-columns-\d+$/.test(c)));node.classList.add('gallery-columns-'+Number(el.value));layoutCSS();update(doc);return true;
+   const node=grid();checkpoint();applyGalleryColumns(node,el.value);layoutCSS();update(doc);return true;
   }
   const field=el.dataset.galleryField;if(!field)return false;
   const item=current()[Number(el.dataset.imageIndex)];if(!item)return true;

@@ -122,5 +122,7 @@
   "replacementArchiveGuidance": "Skriv inn eit ubrukt greinnamn for å behalde dei gjeldande filene før erstatning. Bruk bokstavar, tal, bindestrekar eller understrekar. Lat stå tomt for å behalde Git-historikken utan å opprette ei ny grein. Repositoriearbeidsflytar kan òg køyre for den nye greina.",
   "replacementReview": "Gå gjennom full erstatning",
   "withdrawnTitle": "Nettstaden er trekt tilbake",
-  "withdrawnText": "Denne nettstaden blir ikkje lenger publisert her. Kopiar som vart laga andre stader før tilbaketrekkinga, blir ikkje påverka."
+  "withdrawnText": "Denne nettstaden blir ikkje lenger publisert her. Kopiar som vart laga andre stader før tilbaketrekkinga, blir ikkje påverka.",
+  "galleryPlay": "Spel av lysbiletframsyninga",
+  "galleryPause": "Set lysbiletframsyninga på pause"
 }

@@ -35,7 +35,7 @@ test('a gallery takes a modern look from a ready-made style and adjustments, wit
   // A gallery made before these choices keeps the classic grid and shows it as its style.
   await expect(style).toHaveValue('classic');
   // The canvas redraws the page after each change; a picture is shown once it has loaded again.
-  const shot=async name=>{await gallery.scrollIntoViewIfNeeded();await expect.poll(()=>gallery.evaluate(node=>[...node.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0))).toBe(true);await page.waitForTimeout(800);await page.screenshot({path:test.info().outputPath(name+'.png')});};
+  const shot=async name=>{await gallery.scrollIntoViewIfNeeded();await expect.poll(()=>gallery.evaluate(node=>[...node.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0)),{timeout:15000}).toBe(true);await page.waitForTimeout(800);await page.screenshot({path:test.info().outputPath(name+'.png')});};
   const look=()=>gallery.evaluate(node=>{const view=node.ownerDocument.defaultView,box=view.getComputedStyle(node),first=node.querySelector('figure'),image=node.querySelector('img'),caption=node.querySelector('figcaption');
    return {display:box.display,columns:box.columnCount,flow:box.gridAutoFlow,overflow:box.overflowX,span:view.getComputedStyle(first).gridColumnStart,ratio:view.getComputedStyle(image).aspectRatio,radius:view.getComputedStyle(image).borderTopLeftRadius,caption:view.getComputedStyle(caption).position,scrolls:node.scrollWidth>node.clientWidth+1};});
   // Masonry: pictures keep their shape and stack in three columns.
@@ -55,7 +55,7 @@ test('a gallery takes a modern look from a ready-made style and adjustments, wit
   await style.selectOption({label:'Soft cards'});
   await expect.poll(async()=>(await look()).radius).toBe('20px');
   await tool.getByText('Adjust the look',{exact:true}).click();
-  await tool.getByLabel('When a visitor points at a picture',{exact:true}).selectOption({label:'Black and white turns to colour'});
+  await tool.getByLabel('When a visitor points at a picture',{exact:true}).selectOption({label:'Grey turns to colour'});
   await expect(style).toHaveValue('');await expect(style.locator('option:checked')).toHaveText('Your own style');
   await expect(tool.locator('.website-gallery-look details')).toHaveAttribute('open','');
   await expect.poll(()=>gallery.locator('img').first().evaluate(img=>img.ownerDocument.defaultView.getComputedStyle(img).filter)).toBe('grayscale(1)');

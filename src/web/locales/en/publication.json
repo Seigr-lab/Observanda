@@ -122,5 +122,7 @@
   "replacementArchiveGuidance": "Enter an unused branch name to keep the current files before replacement. Use letters, numbers, hyphens or underscores. Leave empty to retain Git history without creating another branch. Repository workflows may also run for the new branch.",
   "replacementReview": "Review full replacement",
   "withdrawnTitle": "Website withdrawn",
-  "withdrawnText": "This website is no longer published here. Copies made elsewhere before its withdrawal are not affected."
+  "withdrawnText": "This website is no longer published here. Copies made elsewhere before its withdrawal are not affected.",
+  "galleryPlay": "Play slideshow",
+  "galleryPause": "Pause slideshow"
 }

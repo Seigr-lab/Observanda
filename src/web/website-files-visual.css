@@ -45,3 +45,13 @@
 .website-content-field label { display:grid;gap:.25rem;font-weight:600; }
 .website-content-field textarea { inline-size:100%;box-sizing:border-box;resize:vertical;font:inherit;font-weight:400;min-block-size:0;block-size:auto;field-sizing:content; }
 .website-content-field .website-content-preview { display:block;margin:.25rem 0 .4rem;color:var(--ui-muted);overflow-wrap:anywhere; }
+/* An image gallery's own settings at the top of the Content tab. */
+.website-gallery-settings { display:grid; gap:var(--ui-space-3); margin-block-end:var(--ui-space-4); padding-block-end:var(--ui-space-3); border-block-end:1px solid var(--ui-border) }
+.website-gallery-settings h3 { margin:0 }
+.website-gallery-settings label { display:grid; gap:var(--ui-space-1); font-weight:600 }
+.website-gallery-settings label small { font-weight:400; color:var(--ui-muted) }
+.website-gallery-settings select { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
+.website-gallery-settings details { display:grid; gap:var(--ui-space-3) }
+.website-gallery-settings details>label { margin-block-start:var(--ui-space-3) }
+.website-gallery-settings summary { cursor:pointer; font-weight:600 }
+.website-gallery-settings>.button { justify-self:start }

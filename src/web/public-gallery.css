@@ -1,4 +1,6 @@
 .site-gallery a[data-gallery-image]{display:block;cursor:zoom-in}
+.site-gallery[data-gallery-click=picture] a[data-gallery-image]{cursor:pointer}
+.site-gallery a[data-gallery-image]:not([href]){cursor:default}
 .site-gallery a[data-gallery-image]:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .public-gallery-viewer{box-sizing:border-box;width:min(1400px,96vw);max-width:96vw;max-height:96dvh;padding:1rem;border:1px solid var(--page-border);border-radius:var(--corner-radius);background:var(--page-surface);color:var(--page-text);overflow:auto}
 .public-gallery-viewer::backdrop{background:#000b}
