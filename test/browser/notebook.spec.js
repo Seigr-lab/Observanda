@@ -24,11 +24,13 @@ import path from 'node:path';
 import {testServer as startServer} from '../device-fixture.js';
 import { Workspace } from '../../src/storage.js';
 import { sampleNotebook } from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {newRecordOpened,setNewRecordTitle,openRecordWriting,openRecordDetail,saveRecordValue,saveNewRecord} from './record-editing-helper.js';
 import {revealInEditor} from './record-editor-helper.js';
 import {figureDialog,figureArea,addFigureItem,setFigureProperty} from './figure-authoring-controls.js';
 
-let app, root, parent, deviceStore, databaseOwner, detachDatabase, workspaceVault;
+let app, root, parent, deviceStore, databaseOwner, detachDatabase, workspaceVault, sample;
 const serverOptions=()=>({root,port:0,headless:true,deviceStore,preferencesFile:path.join(parent,'preferences.json')});
 async function independentDatabases(){
   await app.close();
@@ -36,11 +38,19 @@ async function independentDatabases(){
   detachDatabase=installDatabaseProvider(databaseOwner);
   app=await startServer(serverOptions());
 }
-async function encryptedSample(book=sampleNotebook()){
+async function encryptedSample(book=createNotebook('A closer look')){
   await app.close();
   const access=await createWorkspaceAccess('','',deviceStore);workspaceVault=takeCreatedVault(access);
   await initializeLocation(root,book,access,workspaceVault);app=await startServer(serverOptions());
 }
+// A workspace as the app creates it, with one project and one lab book holding the sample records.
+async function labBookSample(){
+  if(!databaseOwner)await independentDatabases();
+  await app.close();sample=await labBookWorkspace(parent,{database:false});root=sample.root;workspaceVault=sample.vault;
+  app=await startServer(serverOptions());return {...sample,};
+}
+// Opens the sample lab book from the dashboard's Projects card, as a person does.
+async function openSampleBook(page){await navigate(page,'Dashboard');await page.locator('main').getByRole('button',{name:'Field journal',exact:true}).click();await expect(page.locator('main h1')).toHaveText('Field journal');}
 async function createdWorkspace(name){root=path.join(parent,name);workspaceVault=await verifyAccess(await readAccess(root),'','',{deviceStore});}
 // A new record is written on the record page: its summary, sections and values each in their own dialog.
 async function writeSummary(page,text){const dialog=await openRecordWriting(page);await dialog.locator('.ProseMirror').fill(text);await saveRecordValue(dialog);}
@@ -51,7 +61,7 @@ async function writeSection(page,title,text){
 async function shareOnWebsites(page){await page.locator('.record-editing [data-record-publication] [data-value-field="share"]').click();const dialog=page.locator('dialog.record-writing[open]');await dialog.locator('[data-record-value]').selectOption('true');await saveRecordValue(dialog);}
 test.beforeEach(async () => { parent=await mkdtemp(path.join(os.tmpdir(),'observanda-browser-'));root=path.join(parent,'A closer look');deviceStore=new DeviceStore({file:path.join(parent,'device.key')});app=await startServer(serverOptions()); });
 test.afterEach(async () => {
-  try{await app.close();}finally{try{await databaseOwner?.close();}finally{detachDatabase?.();databaseOwner=detachDatabase=null;await clearVault(workspaceVault);workspaceVault=null;}}
+  try{await app.close();}finally{try{await databaseOwner?.close();}finally{detachDatabase?.();databaseOwner=detachDatabase=null;try{await sample?.close();}finally{sample=null;await clearVault(workspaceVault);workspaceVault=null;}}}
   expect(path.dirname(parent)).toBe(path.resolve(os.tmpdir()));expect(path.basename(parent)).toMatch(/^observanda-browser-/);
   await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});
 });
@@ -135,7 +145,7 @@ test('create, edit, persist, customize, review, and download an independent note
 
 test('private-path detection blocks website export and names no private path', async ({ page }) => {
   test.setTimeout(90000);
-  await encryptedSample(sampleNotebook());
+  await encryptedSample();
   await page.goto(app.url);
   await navigate(page,'Website editor');
   const files=page.locator('[data-website-files-app]');
@@ -151,9 +161,9 @@ test('private-path detection blocks website export and names no private path', a
 });
 
 test('a save in flight holds the writing editor until it is stored, then shows the saved text', async ({ page }) => {
-  await encryptedSample(sampleNotebook());
+  test.setTimeout(90000);await labBookSample();
   await page.goto(app.url);
-  await navigate(page,'All records');
+  await openSampleBook(page);
   const open=()=>page.locator('.records-table').getByRole('link',{name:'Watching a seed unfold',exact:true}).or(page.locator('.records-table').getByRole('button',{name:'Watching a seed unfold',exact:true})).first().click();
   await open();await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();
@@ -169,18 +179,17 @@ test('a save in flight holds the writing editor until it is stored, then shows t
   release();
   await expect(dialog).not.toBeVisible({timeout:30000});
   await expect(page.locator('main')).toContainText('First draft while the save waits');
-  await page.reload();await navigate(page,'All records');await open();
+  await page.reload();await openSampleBook(page);await open();
   await expect(page.locator('main')).toContainText('First draft while the save waits');
 });
 
 test('desktop and mobile layouts remain usable with real sample content', async ({ page }) => {
-  await encryptedSample(sampleNotebook());
+  test.setTimeout(90000);await labBookSample();
   await page.goto(app.url);
   await expect(page.getByRole('heading', { name: 'Dashboard', exact:true })).toBeVisible();
   await page.screenshot({ path:test.info().outputPath('notebook-desktop.png'), fullPage: true });
+  await openSampleBook(page);
   await page.setViewportSize({ width: 390, height: 844 });
-
-  await navigate(page,'All records');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.getByRole('link',{name:'Watching a seed unfold',exact:true}).or(page.getByRole('button',{name:'Watching a seed unfold',exact:true})).first().click();
   await expect(page.locator('.record-reader h1')).toHaveText('Watching a seed unfold');
@@ -191,13 +200,13 @@ test('desktop and mobile layouts remain usable with real sample content', async 
 
 
 test('a new entry defaults to the author local calendar date', async ({ browser }) => {
-  const sample=sampleNotebook();await encryptedSample(sample);
+  test.setTimeout(90000);await labBookSample();
   const context = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
   try {
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date('2026-09-26T01:00:00Z'));
     await page.goto(app.url);
-    await page.goto(new URL('#/notebooks/'+sample.notebooks[0].id,app.url).href);
+    await openSampleBook(page);
     await page.getByRole('button', { name: 'New record', exact: true }).click();
     await page.getByRole('button', { name: 'Create observation', exact: true }).click();
     await newRecordOpened(page);const date=await openRecordDetail(page,'occurredOn');
@@ -281,7 +290,7 @@ test('build a project with structured research and playable media, place it on a
   expect(zip.toString()).not.toContain('PRIVATE_MEDIA_SOURCE'); expect(zip.toString()).not.toContain(root);
   await navigate(page,'Dashboard');
   const workspace=new Workspace(root,workspaceVault),saved=await workspace.read(),registered=(await new ProjectRegistry(workspace,saved.book.id).read()).value.projects;
-  expect(saved.book.projects.length+registered.length).toBe(2);
+  expect(saved.book.projects).toHaveLength(0);expect(registered).toHaveLength(1);
   const owned=registered.find(project=>project.summary.title==='Acoustic studies'),projectKey=await verifyAccess(await readAccess(owned.root),'','',{deviceStore});
   try{
     const project=new ProjectStorage(owned.root,owned.projectId,projectKey),books=new LabBookRegistry(project),room=(await books.list()).items.find(book=>book.directory==='Room acoustics');
@@ -294,7 +303,7 @@ test('build a project with structured research and playable media, place it on a
 
 
 test('laboratory sample-to-review workflow prints a revision and requires amendment before correction', async ({ page, context }) => {
-  await encryptedSample(sampleNotebook());
+  await encryptedSample();
   await page.goto(app.url);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await navigate(page,'Preferences');await preferences(page,'Modules');
@@ -371,7 +380,8 @@ test('website logos set in page settings reach a Logos block, published from the
   await logos.getByLabel('Image description (alt text)',{exact:true}).fill('Website emblem');
   await files.getByRole('button',{name:'Save page settings',exact:true}).click();
   const store=new WebsiteFileStore(new Workspace(root,workspaceVault));
-  await expect.poll(async()=>{const exported=await store.export(id),html=(await contentBuffer(exported.files.get('index.html'))).toString('utf8'),logo=/data-observanda-logos="home"[^>]*><img src="(pictures\/[a-f0-9-]{36}\.png)" alt="Website emblem"><\/div>/.exec(html);return Boolean(logo&&exported.files.has(logo[1])&&!html.includes('<template'));},{timeout:30000}).toBe(true);
+  // The settings save may still be writing: an export that meets a changing site is refused and tried again.
+  await expect.poll(async()=>{let exported;try{exported=await store.export(id);}catch(error){if(error.code==='CONFLICT')return false;throw error;}const html=(await contentBuffer(exported.files.get('index.html'))).toString('utf8'),logo=/data-observanda-logos="home"[^>]*><img src="(pictures\/[a-f0-9-]{36}\.png)" alt="Website emblem"><\/div>/.exec(html);return Boolean(logo&&exported.files.has(logo[1])&&!html.includes('<template'));},{timeout:30000}).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -507,7 +517,7 @@ test('setup chooses a storage folder and optional credentials, then enforces loc
 });
 
 test('storage settings copy a reviewed workspace, remember it and open existing workspaces without altering the original',async({page})=>{
-  await encryptedSample(sampleNotebook());const before=await new Workspace(root,workspaceVault).read();
+  await encryptedSample();const before=await new Workspace(root,workspaceVault).read();
   const destination=path.join(parent,'relocated'),preferencesFile=path.join(parent,'copy-preferences.json');
   await app.close();app=await startServer({root,port:0,preferencesFile,headless:true,deviceStore});await page.goto(app.url);
   await workspaceCommands(page);
@@ -532,7 +542,7 @@ test('storage settings copy a reviewed workspace, remember it and open existing 
 
 test('an unavailable remembered folder offers recovery instead of first-run creation',async({page})=>{
   // A real workspace exists elsewhere; the remembered folder is missing.
-  await encryptedSample(sampleNotebook());
+  await encryptedSample();
   await app.close();app=await startServer({root:path.join(parent,'missing-share'),port:0,expectedExisting:true,deviceStore});await page.goto(app.url);
   await expect(page.getByRole('heading',{name:'Choose a workspace',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Create workspace',exact:true})).toHaveCount(0);
