@@ -130,7 +130,7 @@
   "privateManifest": "Privat manifest",
   "datasetValues": "Datasettverdiar",
   "sourceMapping": "Kjeldetilordning",
-  "presenceHelp": "[null] tyder ein erklært JSON null; [absent] tyder at feltet mangla.",
+  "presenceHelp": "«JSON null» tyder at kjelda oppgav ein nullverdi; «Fråverande felt» tyder at feltet mangla.",
   "schemaHelp": "Lagring opprettar ein revisjon. Tidlegare analysar beheld dei opphavlege inndataa. Verdiar blir aldri skrivne om.",
   "missingMeanings": "Tydingar av manglande verdiar",
   "excludedObservations": "Utelatne observasjonar",

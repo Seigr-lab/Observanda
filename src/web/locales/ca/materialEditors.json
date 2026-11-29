@@ -130,7 +130,7 @@
   "privateManifest": "Manifest privat",
   "datasetValues": "Valors del conjunt de dades",
   "sourceMapping": "Assignació de l’origen",
-  "presenceHelp": "[null] indica un JSON null declarat; [absent] indica que el camp no hi era.",
+  "presenceHelp": "«null de JSON» indica que l’origen declarava un valor nul; «Camp absent» indica que el camp no hi era.",
   "schemaHelp": "En guardar es crea una revisió. Les anàlisis anteriors conserven les entrades originals. Els valors no es reescriuen mai.",
   "missingMeanings": "Significats dels valors absents",
   "excludedObservations": "Observacions excloses",

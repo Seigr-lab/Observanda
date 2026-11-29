@@ -82,7 +82,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   expect((await materials.heads()).filter(h=>h.kind==='dataset')).toEqual([]);
   hold=false;await dialog.getByRole('button',{name:'Retry dataset preparation'}).click();
   await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('18446744073709551615',{timeout:15000});
-  await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('[null]');
+  await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('JSON null');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Edit schema & exclusions'}).click();
   await dialog.locator('[data-material-column="0"]').getByLabel('Representation',{exact:true}).selectOption('integer');

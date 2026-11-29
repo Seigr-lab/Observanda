@@ -130,7 +130,7 @@
   "privateManifest": "Private manifest",
   "datasetValues": "Dataset values",
   "sourceMapping": "Source mapping",
-  "presenceHelp": "[null] means a declared JSON null; [absent] means the field was missing.",
+  "presenceHelp": "“JSON null” means the source declared a null value; “Absent field” means the field was missing.",
   "schemaHelp": "Saving creates a revision. Earlier analyses keep their original inputs. Values are never rewritten.",
   "missingMeanings": "Missing-value meanings",
   "excludedObservations": "Excluded observations",

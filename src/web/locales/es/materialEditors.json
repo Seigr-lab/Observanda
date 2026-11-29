@@ -130,7 +130,7 @@
   "privateManifest": "Manifiesto privado",
   "datasetValues": "Valores del conjunto de datos",
   "sourceMapping": "Asignación del origen",
-  "presenceHelp": "[null] indica un JSON null declarado; [absent] indica que faltaba el campo.",
+  "presenceHelp": "«null de JSON» indica que el origen declaraba un valor nulo; «Campo ausente» indica que faltaba el campo.",
   "schemaHelp": "Al guardar se crea una revisión. Los análisis anteriores conservan las entradas originales. Los valores nunca se reescriben.",
   "missingMeanings": "Significados de los valores ausentes",
   "excludedObservations": "Observaciones excluidas",

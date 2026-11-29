@@ -130,7 +130,7 @@
   "privateManifest": "Privat manifest",
   "datasetValues": "Datasettverdier",
   "sourceMapping": "Kildetilordning",
-  "presenceHelp": "[null] betyr en erklært JSON null; [absent] betyr at feltet manglet.",
+  "presenceHelp": "«JSON null» betyr at kilden oppga en nullverdi; «Fraværende felt» betyr at feltet manglet.",
   "schemaHelp": "Lagring oppretter en revisjon. Tidligere analyser beholder de opprinnelige inndataene. Verdier skrives aldri om.",
   "missingMeanings": "Betydninger av manglende verdier",
   "excludedObservations": "Utelatte observasjoner",
