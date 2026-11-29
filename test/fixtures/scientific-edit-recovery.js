@@ -76,6 +76,8 @@ export async function exerciseRecovery({page,id,mode,recordId,openRecord,interru
  if(mode==='N'){
   await page.evaluate(()=>{location.hash='#/tools';});const guard=page.locator('#leave-dialog');
   await guard.getByRole('button',{name:'Keep recovery copy and continue'}).click();await expect(dialog).toBeHidden();
+  // Continuing keeps the recovery copy first and then opens Tools; wait for it before going elsewhere.
+  await expect(page.getByRole('heading',{level:1,name:'Tools',exact:true})).toBeVisible();
  }
  if(mode==='R')await page.reload();
  if(mode==='K'){page=await interrupt();attach();}
