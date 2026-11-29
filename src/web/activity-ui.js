@@ -1,4 +1,4 @@
-import {activityOwner,activityViewMatches,activityResource,activityCommand} from './activity-owner.js';
+import {activityOwner,activityViewMatches,activityResource,activityCommand,activityBlocker} from './activity-owner.js';
 import {sessionHeaders,sessionCredential} from './session-store.js';
 import {localizedText,onLanguageChange} from './i18n/index.js';
 import {updateText,updateAttribute,updateProperty,placeAt} from './progress-dom.js';
@@ -91,7 +91,7 @@ export function activityUI({onChange=()=>{}}={}){
   updateText(node.querySelector('[data-status]'),text(activityState(entry)));
   const error=node.querySelector('[data-error]');updateText(error,entry.state==='failed'&&!entry.resolvedAt?(entry.error?.message??''):'');updateProperty(error,'hidden',!error.textContent);
   if(!detailed){const link=node.querySelector('[data-owner]'),view=owner(entry);updateProperty(link,'hidden',!view);updateText(link,text('showProgress'));updateAttribute(link,'href',view);return;}
-  const waiting=node.querySelector('[data-waiting]'),blocker=snapshot.operations.find(value=>value.state==='running'&&value.kind!=='website-preparation'&&activityResource(value.kind)===activityResource(entry.kind));
+  const waiting=node.querySelector('[data-waiting]'),blocker=activityBlocker(entry,snapshot.operations);
   updateText(waiting,activityWait(entry,blocker));updateProperty(waiting,'hidden',!waiting.textContent);
   if(entry.state==='running'){
    if(!card.progress){card.progress=operationProgress({host:node.querySelector('[data-progress]'),title:()=>title(entry.kind),stageText:s=>stageName(entry.kind,s),presentation:value=>presentation(entry.kind,value),disableControls:false,scroll:false,compact:true});card.progress.element.dataset.ownedProgress='';}

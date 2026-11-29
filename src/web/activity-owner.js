@@ -18,4 +18,7 @@ export function activityViewMatches(view,route){
 // A project writer can only explain waiting in the same owner. A workspace
 // operation or a sibling project is not the blocker for that request.
 export function activityResource(kind){const book=/^\/api\/projects\/([a-f0-9-]{36})\/lab-books\/([a-f0-9-]{36})\//.exec(kind);if(book)return 'lab-book:'+book[1]+':'+book[2];const match=/^\/api\/projects\/([a-f0-9-]{36})\//.exec(kind);return match?'project:'+match[1]:(kind.startsWith('/api/projects/create')||kind.startsWith('/api/projects/open'))?'project-registry':'workspace';}
+// A queued write waits for the running operation on its own storage, or for a workspace storage operation
+// (copy, move, encryption), which holds every project and lab book of the workspace while it runs.
+export function activityBlocker(entry,operations){const running=operations.filter(value=>value!==entry&&value.state==='running'&&value.kind!=='website-preparation'),resource=activityResource(entry.kind);return running.find(value=>activityResource(value.kind)===resource)??running.find(value=>value.kind.startsWith('/api/storage/'))??null;}
 export function activityCommand(kind){return kind.replace(/^\/api\/projects\/[a-f0-9-]{36}\/(?:lab-books\/[a-f0-9-]{36}\/)?/,'/api/');}

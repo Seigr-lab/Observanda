@@ -1,6 +1,6 @@
 import {t} from './i18n/index.js';
 import {activityState,activityTitle,activityWait} from './activity-ui.js';
-import {activityOwner,activityResource} from './activity-owner.js';
+import {activityOwner,activityBlocker} from './activity-owner.js';
 
 const states=['uncertain','queued','running','failed','completed','cancelled','recovered'];
 const priority=(a,b)=>states.indexOf(activityState(a))-states.indexOf(activityState(b))||b.updatedAt-a.updatedAt;
@@ -31,17 +31,16 @@ export async function openDiagnostics({api,esc,showDialog,activity,currentContex
  if(report)content+='<p>'+msg(pending||writers||disk?'diagnosticsWaiting':'diagnosticsNoWait',{requests:pending,writes:writers,storage:disk})+'</p>';
  content+='<h3>'+esc(t('activity','title'))+'</h3>';
  if(operations){
-  const counts=new Map(),owners=new Map(),actionable=[];
+  const counts=new Map(),actionable=[];
   for(const entry of operations){
    const state=activityState(entry);counts.set(state,(counts.get(state)??0)+1);
-   if(state==='running')owners.set(activityResource(entry.kind),entry);
    if(['uncertain','queued','failed'].includes(state)&&(actionable.length<8||priority(entry,actionable.at(-1))<0)){
     actionable.push(entry);actionable.sort(priority);if(actionable.length>8)actionable.pop();
    }
   }
   content+=operations.length?'<p>'+states.filter(state=>counts.has(state)).map(state=>label(state)+' ('+counts.get(state)+')').join(' · ')+'</p>':'<p>'+esc(t('activity','empty'))+'</p>';
   if(actionable.length)content+='<ul>'+actionable.map(entry=>{
-   const state=activityState(entry),view=activityOwner(entry.kind,entry.view),blocker=owners.get(activityResource(entry.kind));
+   const state=activityState(entry),view=activityOwner(entry.kind,entry.view),blocker=activityBlocker(entry,operations);
    let detail=esc(activityWait(entry,blocker));
    if(state==='uncertain')detail=msg('diagnosticsInspect');
    return '<li><strong>'+esc(activityTitle(entry.kind,view))+'</strong> · '+label(state)+(detail?' — '+detail:'')+
