@@ -4,11 +4,9 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {ScientificEditDrafts} from '../src/scientific-edit-drafts.js';
-import {clearVault} from '../src/encryption.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
 import {projectTreeFixture} from './project-tree-fixture.js';
 import {executeMaterialRequest} from '../src/material-requests.js';
@@ -58,8 +56,9 @@ async function schemaCommand(materials,recordId,signal){
 
 test('scientific checkpoints fence owners, earlier writes and discarded drafts without retaining an original',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-scientific-draft-'));
- const book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),drafts=new ScientificEditDrafts(materials);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{force:true,recursive:true});});
+ // The drafts belong to records of a lab book, in the lab book's own store.
+ const lab=await labBookWorkspace(directory),f={workspace:lab.book.storage},book={id:lab.book.workspaceId,entries:lab.records},materials=new ResearchMaterials(f.workspace),drafts=new ScientificEditDrafts(materials);
+ t.after(async()=>{try{await lab.close();}finally{await rm(directory,{force:true,recursive:true,maxRetries:10,retryDelay:100});}});
  const scope={workspaceId:book.id,recordId:book.entries[0].id},id=randomUUID();
  const value={source:'intake/to-review',proposal:null},command={...scope,id,kind:'local-intake',base:null,value,expectedRevision:null};
  const page=await drafts.list(scope);assert.deepEqual(page,{items:[],next:null});
@@ -126,8 +125,9 @@ test('dedicated book recovery pages bind their actual parent, cursor, record and
 
 test('lost scientific command replies resolve the original queue admission, retained node or intake batch', {timeout:180000},async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-scientific-receipts-'));
- const book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),drafts=new ScientificEditDrafts(materials);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{force:true,recursive:true});});
+ // The drafts belong to records of a lab book, in the lab book's own store.
+ const lab=await labBookWorkspace(directory),f={workspace:lab.book.storage},book={id:lab.book.workspaceId,entries:lab.records},materials=new ResearchMaterials(f.workspace),drafts=new ScientificEditDrafts(materials);
+ t.after(async()=>{try{await lab.close();}finally{await rm(directory,{force:true,recursive:true,maxRetries:10,retryDelay:100});}});
  const recordId=book.entries[0].id,scope={workspaceId:book.id,recordId};
  const queue=new DurableJobs(f.workspace,researchJobDefinitions(f.workspace,()=>queue));
  const request=(material,data)=>executeMaterialRequest(f.workspace,{material},data,{signal:t.signal,jobs:async()=>({queue,worker:{wake(){}}})});
