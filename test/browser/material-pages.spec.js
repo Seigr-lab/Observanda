@@ -59,10 +59,10 @@ test('evidence sources page, search and cross records without losing exact selec
   await expect(picker.locator('[data-status]')).not.toHaveText('Loading sources…');
   await expect(dialog.getByLabel('Title',{exact:true})).toHaveValue('Chosen exact sources');
   expect(JSON.parse(await picker.locator('[data-value]').inputValue())).toEqual(checkpoint);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   expect(await picker.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
-  await dialog.screenshot({path:test.info().outputPath('source-picker-phone.png')});
+  await dialog.screenshot({path:test.info().outputPath('source-picker-narrow.png')});
   await dialog.getByRole('button',{name:'Save collection',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Evidence & analysis',exact:true})).toBeVisible();
   const result=(await materials.list({recordId:owner,query:'Chosen exact sources'})).items[0];

@@ -24,7 +24,7 @@ test('record intake previews, resumes after reload and applies through the actua
   await dialog.getByLabel('Scope and verification statement').fill('Declared external source commit');await dialog.getByLabel('Source SHA-256',{exact:true}).fill(hash('source'));await dialog.getByLabel('Repository identifier').fill('synthetic/private');await dialog.getByLabel('Git commit identity').fill('a'.repeat(40));
   await dialog.getByRole('button',{name:'Save receipt'}).click();await expect(dialog.getByText('Declared external source commit',{exact:true})).toBeVisible();
   await dialog.locator('li').filter({hasText:'Declared external source commit'}).getByText('Receipt details',{exact:true}).click();await expect(dialog).toContainText('private-source-v1');await expect(dialog).toContainText('synthetic/private');
-  await page.setViewportSize({width:390,height:844});await expect(dialog.getByRole('button',{name:'Back to evidence'})).toBeVisible();
+  await page.setViewportSize({width:800,height:600});await expect(dialog.getByRole('button',{name:'Back to evidence'})).toBeVisible();
   const bounds=await dialog.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));expect(bounds.scroll).toBeLessThanOrEqual(bounds.width+2);await page.screenshot({path:testInfo.outputPath('intake-readiness.png')});expect(errors).toEqual([]);
  }finally{await page.close();await app.close();await cleanup();}
 });

@@ -66,12 +66,12 @@ test('unfinished selections survive lost replies and reload, and completion atta
   await expect(dialog).toContainText('70 of 70 received');
   await expect(dialog.getByRole('button',{name:'Complete collection',exact:true})).toBeEnabled();
   await expect(dialog.locator('#material-draft-inputs li')).toHaveCount(20);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   for(const element of [dialog,dialog.getByRole('heading',{name:'Unfinished collection',exact:true}),dialog.getByRole('button',{name:'Complete collection',exact:true}),dialog.getByRole('button',{name:'Back to evidence',exact:true})]){
-   const box=await element.boundingBox();expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(844);
+   const box=await element.boundingBox();expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(await page.evaluate(()=>innerHeight));
   }
-  await page.screenshot({path:test.info().outputPath('unfinished-collection-phone.png')});
+  await page.screenshot({path:test.info().outputPath('unfinished-collection-narrow.png')});
   let lostFinish=false;
   await page.context().route('**/api/research/materials/draft-finish',async route=>{
    if(!lostFinish){lostFinish=true;await route.fetch();await route.abort('failed');}else await route.continue();

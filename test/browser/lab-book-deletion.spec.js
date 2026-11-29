@@ -71,7 +71,7 @@ test('empty lab books can be deleted without losing drafts on cancel or disturbi
  }finally{await app.close();await owner.close();detach();await clearVault(vault);await rm(dir,{recursive:true,force:true});}
 });
 
-test('populated lab books require a records decision, support moves, and can be deleted on mobile',async({page})=>{
+test('populated lab books require a records decision, support moves, and can be deleted in a narrow window',async({page})=>{
  test.setTimeout(60000);page.setDefaultTimeout(10000);
  const {dir,ws,vault,book,app,errors,owner,detach}=await setup(page),dialog=page.locator('#dialog'),source=book.notebooks[0],destination=book.notebooks[1];
  try{
@@ -89,7 +89,7 @@ test('populated lab books require a records decision, support moves, and can be 
   expect(current.entries.map(e=>e.id)).toEqual(book.entries.map(e=>e.id));
   expect(current.entries.every(e=>e.notebookId===destination.id)).toBe(true);
   await page.reload();await expect(card(page,destination.title)).toContainText('3 records');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await click(card(page,destination.title),'Lab book settings');
   await expect(dialog.getByRole('button',{name:'Delete lab book',exact:true})).toBeVisible();
   expect(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);

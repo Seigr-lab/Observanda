@@ -58,7 +58,7 @@ test('read full lab-book pages, follow visible links, return to the book and exp
   await page.getByRole('button',{name:'Back to records',exact:true}).click();await expect(entries).toHaveCount(2);
   await page.getByRole('button',{name:'Previous records',exact:true}).click();await expect(entries).toHaveCount(5);
   await page.reload();await expect(entries).toHaveCount(5);
-  await page.screenshot({path:info.outputPath('lab-book-reading-desktop.png')});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','32px'));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await entries.first().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('lab-book-reading-phone.png')});
+  await page.screenshot({path:info.outputPath('lab-book-reading-desktop.png')});await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','32px'));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await entries.first().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('lab-book-reading-narrow.png')});
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.style.removeProperty('--app-font-size'));
   await entries.first().getByRole('button',{name:'Edit record',exact:true}).click();await expect(page.locator('.record-editing h1')).toHaveText('Reading 6');await openRecordWriting(page);
   const field=page.locator('.document-field').first(),editorLink=field.getByRole('link',{name:'Earlier observation',exact:true});

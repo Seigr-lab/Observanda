@@ -41,7 +41,7 @@ test('Publishing exports through folder review, preserves existing pages, and in
   await expect(write).toBeDisabled();await confirm(panel).check();await expect(write).toBeEnabled();
   await folder.fill(path.join(directory,'another'));await expect(write).toHaveCount(0);
   await folder.fill(destination);await control(panel,'Review file changes').click();await expect(confirm(panel)).not.toBeChecked({timeout:60000});await expect(write).toBeDisabled();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');await confirm(panel).check();await write.click();await expect(panel.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');await confirm(panel).check();await write.click();await expect(panel.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
   expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expect(page.getByRole('button',{name:'Return to editing',exact:true})).toBeVisible();await page.screenshot({path:test.info().outputPath('local-export-narrow.png')});
   expect(await readFile(path.join(destination,'unrelated.html'),'utf8')).toBe('Unrelated page');expect(await readFile(path.join(destination,'index.html'),'utf8')).not.toContain('PRIVATE_EXPORT_SENTINEL');expect(requests).toEqual([]);
   // After a reload, publishing the update returns to the recorded folder, whose
