@@ -3,22 +3,19 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {templateFrom} from '../../src/web/notebook-schema.js';
 import {newRecordOpened,setNewRecordTitle,saveNewRecord,saveRecordValue} from './record-editing-helper.js';
 import {revealInEditor} from './record-editor-helper.js';
 
 test('native template number formats stay explicit through authoring, save, reading, schema changes and narrow screens',async({page})=>{
- test.setTimeout(90000);page.setDefaultTimeout(12000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-number-fields-ui-')),book=sampleNotebook(),notebook=book.notebooks[0];
+ test.setTimeout(90000);page.setDefaultTimeout(12000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-number-fields-ui-'));
  const section={id:randomUUID(),profileId:null,key:'acquisition',label:'Acquisition',description:'Retain exact readings.',enabled:true,fields:[{key:'counter',label:'Counter',type:'number',unit:'ticks',required:true,choices:[]}]};
- notebook.configuration={profiles:[],sections:[section]};book.entries[0].template={...templateFrom(section),values:{counter:'15.30'}};const legacy=structuredClone(book.entries[0]);
- const f=await encryptedFixture(directory,book),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
+ const f=await labBookWorkspace(directory,{configuration:{profiles:[],sections:[section]},records:id=>{const list=sampleRecords(id);list[0].template={...templateFrom(section),values:{counter:'15.30'}};return list;}}),legacy=(await f.book.storage.read()).book.entries.find(e=>e.id===f.records[0].id),app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));const main=page.locator('main'),dialog=page.locator('#dialog');
- const project=()=>page.evaluate(id=>location.hash='#/projects/'+id,notebook.projectId);
- const row=()=>main.locator('.project-notebook').filter({has:page.getByRole('button',{name:notebook.title,exact:true})});
+ const open=id=>page.evaluate(({project,book,id})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,{project:f.project.id,book:f.book.id,id}),project=()=>page.evaluate(id=>location.hash='#/owners/'+id+'/projects/'+id,f.project.id);
+ const row=()=>main.locator('.project-notebook').filter({has:page.getByRole('button',{name:f.book.title,exact:true})});
  const settings=async()=>{await project();await row().getByRole('button',{name:'Lab book settings',exact:true}).click();};
  try{
   await page.goto(app.url);await expect(page.locator('#main-navigation')).toBeVisible();await settings();
@@ -36,13 +33,13 @@ test('native template number formats stay explicit through authoring, save, read
   const shows=async(index,label,text)=>{const value=await field(index);await expect(value.getByLabel(label,{exact:true})).toHaveValue(text);await value.getByRole('button',{name:'Close',exact:true}).click();await expect(value).not.toBeVisible();};
   await newRecordOpened(page);await setNewRecordTitle(page,'Exact native values');await write(0,counterLabel,'-15.30');await write(1,ratioLabel,'1/3');
   await saveNewRecord(page);
-  let saved=(await f.workspace.read()).book,record=saved.entries.find(r=>r.title==='Exact native values');expect(record.template.fields[0].numeric).toEqual({version:1,representation:'radix-fraction',radix:6});expect(record.template.values.counter).toBe('-15.30');expect(saved.entries.find(r=>r.id===legacy.id).template).toEqual(legacy.template);
+  let saved=(await f.book.storage.read()).book,record=saved.entries.find(r=>r.title==='Exact native values');expect(record.template.fields[0].numeric).toEqual({version:1,representation:'radix-fraction',radix:6});expect(record.template.values.counter).toBe('-15.30');expect(saved.entries.find(r=>r.id===legacy.id).template).toEqual(legacy.template);
   await page.reload();await expect(main.locator('.record-editing h1')).toHaveText('Exact native values');await shows(0,counterLabel,'-15.30');await shows(1,ratioLabel,'1/3');await main.getByRole('button',{name:'Read record',exact:true}).click();await expect(main.locator('.record-revision')).toContainText('Base 6 fractional numeral');await expect(main.locator('.record-revision')).toContainText('-15.30');
   await settings();await dialog.getByLabel('Numeral base',{exact:true}).fill('8');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible();
   // The record keeps the numeral base it was saved with: a value that is not base 6 is refused, a base 6 one is saved.
-  await page.evaluate(id=>location.hash='#/records/'+id,record.id);const counter=await field(0);await expect(counter.getByLabel(counterLabel,{exact:true})).toHaveValue('-15.30');await counter.getByLabel(counterLabel,{exact:true}).fill('6');await counter.getByRole('button',{name:'Save changes',exact:true}).click();await expect(counter.locator('[data-writing-error]')).not.toBeEmpty();expect((await f.workspace.read()).book.entries.find(r=>r.id===record.id).template.values.counter).toBe('-15.30');
+  await open(record.id);const counter=await field(0);await expect(counter.getByLabel(counterLabel,{exact:true})).toHaveValue('-15.30');await counter.getByLabel(counterLabel,{exact:true}).fill('6');await counter.getByRole('button',{name:'Save changes',exact:true}).click();await expect(counter.locator('[data-writing-error]')).not.toBeEmpty();expect((await f.book.storage.read()).book.entries.find(r=>r.id===record.id).template.values.counter).toBe('-15.30');
   await counter.getByLabel(counterLabel,{exact:true}).fill('+15.3');await saveRecordValue(counter);
   await page.setViewportSize({width:800,height:600});const narrow=await field(0);await narrow.getByLabel(counterLabel,{exact:true}).scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('native-number-entry-narrow.png')});await narrow.getByRole('button',{name:'Close',exact:true}).click();
-  await page.evaluate(id=>location.hash='#/records/'+id,legacy.id);await shows(0,'Counter (ticks)','15.30');expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+  await open(legacy.id);await shows(0,'Counter (ticks)','15.30');expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
