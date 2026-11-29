@@ -1803,5 +1803,7 @@
   "galleryLook_captions": "Bilettekstar",
   "galleryLook_captions_below": "Under biletet",
   "galleryLook_captions_overlay": "Over biletet",
-  "galleryLook_captions_hover": "Over biletet når ein peikar på det"
+  "galleryLook_captions_hover": "Over biletet når ein peikar på det",
+  "linkOpenTip": "Ctrl+klikk opnar den lenkja sida",
+  "linkOpenTipMac": "⌘+klikk opnar den lenkja sida"
 }

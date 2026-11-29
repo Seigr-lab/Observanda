@@ -1803,5 +1803,7 @@
   "galleryLook_captions": "Pies de imagen",
   "galleryLook_captions_below": "Debajo de la imagen",
   "galleryLook_captions_overlay": "Sobre la imagen",
-  "galleryLook_captions_hover": "Sobre la imagen al señalarla"
+  "galleryLook_captions_hover": "Sobre la imagen al señalarla",
+  "linkOpenTip": "Ctrl+clic abre la página enlazada",
+  "linkOpenTipMac": "⌘+clic abre la página enlazada"
 }

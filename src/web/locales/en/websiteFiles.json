@@ -1803,5 +1803,7 @@
   "galleryLook_captions": "Captions",
   "galleryLook_captions_below": "Below the picture",
   "galleryLook_captions_overlay": "Over the picture",
-  "galleryLook_captions_hover": "Over the picture when pointed at"
+  "galleryLook_captions_hover": "Over the picture when pointed at",
+  "linkOpenTip": "Ctrl+click opens the linked page",
+  "linkOpenTipMac": "⌘+click opens the linked page"
 }

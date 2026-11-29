@@ -1803,5 +1803,7 @@
   "galleryLook_captions": "Peus d'imatge",
   "galleryLook_captions_below": "Sota la imatge",
   "galleryLook_captions_overlay": "Damunt la imatge",
-  "galleryLook_captions_hover": "Damunt la imatge en assenyalar-la"
+  "galleryLook_captions_hover": "Damunt la imatge en assenyalar-la",
+  "linkOpenTip": "Ctrl+clic obre la pàgina enllaçada",
+  "linkOpenTipMac": "⌘+clic obre la pàgina enllaçada"
 }

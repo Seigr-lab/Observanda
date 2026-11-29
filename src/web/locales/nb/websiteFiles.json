@@ -1803,5 +1803,7 @@
   "galleryLook_captions": "Bildetekster",
   "galleryLook_captions_below": "Under bildet",
   "galleryLook_captions_overlay": "Over bildet",
-  "galleryLook_captions_hover": "Over bildet når det pekes på"
+  "galleryLook_captions_hover": "Over bildet når det pekes på",
+  "linkOpenTip": "Ctrl+klikk åpner den lenkede siden",
+  "linkOpenTipMac": "⌘+klikk åpner den lenkede siden"
 }

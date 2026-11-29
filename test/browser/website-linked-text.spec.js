@@ -28,6 +28,10 @@ test('the text inside a linked card is changed in place, and Edit section opens 
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),title=canvas.getByText('The lab',{exact:true});
   await expect(title).toBeVisible();
+  // Pointing at a link to another page shows how to open it, without getting in the way.
+  await title.hover();const tip=canvas.getByRole('tooltip');
+  await expect(tip).toHaveText('Ctrl+click opens the linked page');await page.screenshot({path:test.info().outputPath('link-tip.png')});
+  await canvas.getByRole('heading',{name:'Studio',exact:true}).hover();await expect(tip).toBeHidden();
   await title.click();await page.keyboard.press('End');await page.keyboard.type(' and studio');
   // A click on the card's label or on its empty area stays on this page too: links are not followed while editing.
   await canvas.getByText('01 / Research',{exact:true}).click();const card=canvas.locator('.index li').first(),box=await card.boundingBox();await card.click({position:{x:20,y:box.height-8}});

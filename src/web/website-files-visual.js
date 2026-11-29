@@ -112,7 +112,12 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   // The text being edited from the Content tab has its own outline, apart from the pointer's.
   const editing=document.createElement('div');editing.className='outline editing';editing.hidden=true;
   overlayStyle.textContent+='.outline.editing{border-style:dashed}';
-  actions.append(grip,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions);
+  // A small tip beside a link to another page of the site says how to open that page: a plain
+  // click edits the link's text, Ctrl+click (⌘+click on a Mac) opens the page.
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','tooltip');
+  tip.textContent=t(/Mac|iPhone|iPad/.test(win.navigator.platform)?'linkOpenTipMac':'linkOpenTip');
+  overlayStyle.textContent+='.tip{position:fixed;max-width:calc(22rem * var(--unzoom,1));padding:calc(3px * var(--unzoom,1)) calc(8px * var(--unzoom,1));border-radius:calc('+radius+' * var(--unzoom,1));background:'+ink+';color:'+surface+';font:500 calc(12px * var(--unzoom,1))/1.4 '+font+';pointer-events:none;white-space:nowrap}';
+  actions.append(grip,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
 
   // A linked label and its destination belong to the linked entry's privacy
   // grant. Keep both intact even inside a freely editable source paragraph.
@@ -123,7 +128,9 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
     link.contentEditable='false';
   }
 
-  let selected=null, hover=null, pointed=null, range=null, activePath=null, timer=0;
+  let selected=null, hover=null, pointed=null, link=null, range=null, activePath=null, timer=0;
+  // Links the editor opens with Ctrl+click: those to other pages of this site.
+  const pageLink=node=>{const anchor=node?.closest?.('a[href]'),href=anchor?.getAttribute('href')?.trim()??'';return anchor&&body.contains(anchor)&&href&&!/^(#|[a-z][a-z0-9+.-]*:)/i.test(href)?anchor:null;};
   const observer=new win.ResizeObserver(schedule);
   const fields=visualStyleFields(document,t,{pictures,stylesheetPath}), controls=new Map(), paintLabels=new Map(), touched=new Set();
   const form=make('form'); form.className='website-visual-style';
@@ -215,6 +222,8 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
     timer=0;
     const shownText=pointed?.isConnected&&pointed.getBoundingClientRect();editing.hidden=!shownText;
     if(shownText)Object.assign(editing.style,{left:shownText.left+'px',top:shownText.top+'px',width:shownText.width+'px',height:shownText.height+'px'});
+    const linked=link?.isConnected&&link.getBoundingClientRect();tip.hidden=!linked||!linked.width;
+    if(!tip.hidden){const height=tip.offsetHeight,width=tip.offsetWidth;Object.assign(tip.style,{top:(linked.bottom+4+height<=win.innerHeight?linked.bottom+4:Math.max(0,linked.top-4-height))+'px',left:Math.max(0,Math.min(win.innerWidth-width,linked.left))+'px'});}
     const node=hover??selected;
     if(!node?.isConnected){outline.hidden=actions.hidden=true;return;}
     const rect=node.getBoundingClientRect();
@@ -297,10 +306,10 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   listen(scope,'change',refresh);
   listen(body,'pointerover',event=>{
     if(frame.contains(event.target))return;
-    const node=element(event.target)?.closest(blocks);
-    if(hover!==node){hover=node;schedule();}
+    const node=element(event.target)?.closest(blocks),pointedLink=pageLink(element(event.target));
+    if(hover!==node||link!==pointedLink){hover=node;link=pointedLink;schedule();}
   });
-  listen(body,'pointerleave',()=>{hover=null;schedule();});
+  listen(body,'pointerleave',()=>{hover=null;link=null;schedule();});
   listen(document,'click',event=>{
     if(frame.contains(event.target))return;
     table.select(event.target);
