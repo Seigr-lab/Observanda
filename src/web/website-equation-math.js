@@ -47,7 +47,7 @@ function nativeSource(node){
   default:throw TypeError('Unsupported native expression');
  }
 }
-export function equationTarget(doc,at){
+export function equationTarget(doc,at,place=null){
  if(at?.closest(protectedNodes))throw TypeError('Protected selection');
  let math=at?.closest('math');
  if(!math&&at?.matches('figure,p,div')&&at.querySelector('math')){
@@ -56,6 +56,7 @@ export function equationTarget(doc,at){
  if(!math)return {source:'',label:'',apply(next,label){
   const figure=doc.createElement('figure');figure.dataset.websiteEquation='';figure.append(next);
   if(label){const caption=doc.createElement('figcaption');caption.textContent=label;figure.append(caption);}
+  if(place){place(figure);return;}
   let anchor=at;
   while(anchor&&!anchor.matches('body,main')&&!anchor.parentElement?.matches('body,main,section,article,aside,div,blockquote,li,td,th,dd,figure'))anchor=anchor.parentElement;
   if(anchor?.parentElement&&!anchor.matches('body,main')&&doc.body.contains(anchor))anchor.after(figure);

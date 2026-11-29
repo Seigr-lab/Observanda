@@ -4,8 +4,9 @@ import {equationStructures} from './website-equation-structures.js';
 
 const renderer=retryModule(()=>import('./vendor/equations.js'),'/vendor/equations.js');
 const symbols=[['π','\\pi '],['α','\\alpha '],['β','\\beta '],['θ','\\theta '],['Δ','\\Delta '],['∞','\\infty '],['±','\\pm '],['×','\\times '],['÷','\\div '],['≤','\\le '],['≥','\\ge '],['≠','\\ne '],['≈','\\approx '],['∑','\\sum '],['∫','\\int '],['∂','\\partial ']];
-export async function editWebsiteEquation({doc,at,t,apply,current=()=>true}){
- let target;try{target=equationTarget(doc,at);}catch{throw Error(t('equationProtected'));}
+// place, when given, puts a new equation where it was dropped instead of after the selection.
+export async function editWebsiteEquation({doc,at,t,apply,current=()=>true,place=null}){
+ let target;try{target=equationTarget(doc,at,place);}catch{throw Error(t('equationProtected'));}
  const {renderEquation}=await renderer(),host=document,dialog=host.createElement('dialog');
  if(!current())return;
  dialog.className='website-author-dialog website-equation-dialog';

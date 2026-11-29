@@ -9,7 +9,8 @@ function control(parent,label,node){const field=document.createElement('label');
 function action(parent,text,click){const button=document.createElement('button');button.className='button';button.type='button';button.textContent=text;button.onclick=click;parent.append(button);return button;}
 // A Logos block shows the logos Branding gives one scope. Automatic follows each
 // page: the record it presents, then its lab book and project, then the website.
-export function editLogos({doc,at,t,choices,apply}){
+// place, when given, puts a new element where it was dropped instead of after the selection.
+export function editLogos({doc,at,t,choices,apply,place=null}){
  const current=at?.closest?.('[data-observanda-logos]')??null;
  dialog(t('logosTitle'),modal=>{
   const form=document.createElement('form');modal.append(form);
@@ -22,14 +23,14 @@ export function editLogos({doc,at,t,choices,apply}){
    e.preventDefault();let node=current;
    if(!node){
     node=doc.createElement('div');node.className='site-logos';node.dataset.sectionId='ow-section-'+crypto.randomUUID();
-    const main=doc.querySelector('main:not([hidden])')??doc.body;if(at&&at!==main&&main.contains(at))at.after(node);else main.append(node);
+    const main=doc.querySelector('main:not([hidden])')??doc.body;if(place)place(node);else if(at&&at!==main&&main.contains(at))at.after(node);else main.append(node);
    }
    node.setAttribute('data-observanda-logos',scope.value);modal.close();apply(doc);
   };
  });
 }
 export const buttonCSS='\n.website-button{display:inline-flex;align-items:center;justify-content:center;padding:.65em 1.15em;border:2px solid currentColor;border-radius:.35em;text-decoration:none;font-weight:600}.website-button:hover{text-decoration:underline}.website-button:focus-visible{outline:3px solid currentColor;outline-offset:3px}\n';
-export function editActionLink({doc,at,t,path,directory,pages,apply}){
+export function editActionLink({doc,at,t,path,directory,pages,apply,place=null}){
  const scope=at&&!at.closest('[data-observanda-source],[data-observanda-link]')?at:null;
  const links=scope?[...(scope.matches('a[href]')?[scope]:scope.querySelectorAll('a[href]'))].filter(a=>!a.closest('[data-observanda-source],[data-observanda-link]')&&!a.querySelector('[data-observanda-source],[data-observanda-link]')):[];
  dialog(t('actionLink'),modal=>{
@@ -49,7 +50,7 @@ export function editActionLink({doc,at,t,path,directory,pages,apply}){
    const local=href.startsWith('#')||savedPageLink(href,new URL(path,directory),directory,pages);
    if(!value||!url||!local&&(!/^(https?:\/\/|mailto:)/i.test(href)||url.username||url.password||url.origin===directory.origin||/^(localhost|127\.|\[::1\])/.test(url.hostname)||/^\/api(?:\/|$)/i.test(url.pathname))){target.setCustomValidity(t('badLink'));target.reportValidity();return;}
    const link=links[Number(choose.value)]??doc.createElement('a');
-   if(!link.parentElement){const box=doc.createElement('p');box.append(link);if(scope&&scope.parentElement&&!scope.closest('header,nav,footer'))scope.after(box);else (doc.querySelector('main:not([hidden])')??doc.body).append(box);}
+   if(!link.parentElement){const box=doc.createElement('p');box.append(link);if(place)place(box);else if(scope&&scope.parentElement&&!scope.closest('header,nav,footer'))scope.after(box);else (doc.querySelector('main:not([hidden])')??doc.body).append(box);}
    if(link.textContent.trim()!==value)link.textContent=value;
    link.classList.add('website-button');link.setAttribute('href',href);
    if(blank.checked){link.target='_blank';link.relList.add('noopener','noreferrer');}else link.removeAttribute('target');

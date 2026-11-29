@@ -6,7 +6,8 @@ function field(parent,label,node){const wrap=make('label');wrap.append(label,nod
 
 // Inserts a link that offers a file to visitors. A new file is uploaded with
 // the edited page in one save; an existing file is linked like any edit.
-export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,notify}){
+// place, when given, puts the new download where it was dropped instead of after the selection.
+export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,notify,place=null}){
  const modal=make('dialog');modal.className='website-author-dialog website-download-dialog';
  const heading=make('h2',t('downloadBlock'));heading.id='website-dialog-'+crypto.randomUUID();modal.setAttribute('aria-labelledby',heading.id);
  const form=make('form'),status=make('p');status.setAttribute('role','status');
@@ -49,7 +50,7 @@ export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,noti
   paragraph.className='website-download';link.setAttribute('href',relative(path,name));link.setAttribute('download','');link.textContent=text;
   meta.className='website-download-meta';meta.textContent=' ('+[downloadKind(selected?selected.name:chosen),downloadSize(size)].filter(Boolean).join(', ')+')';
   paragraph.append(link,meta);
-  if(at&&at.parentElement&&!at.closest('header,nav,footer,[data-observanda-source],[data-observanda-link]'))at.after(paragraph);else (doc.querySelector('main:not([hidden])')??doc.body).append(paragraph);
+  if(place)place(paragraph);else if(at&&at.parentElement&&!at.closest('header,nav,footer,[data-observanda-source],[data-observanda-link]'))at.after(paragraph);else (doc.querySelector('main:not([hidden])')??doc.body).append(paragraph);
   if(!selected){modal.close();apply(doc);return;}
   busy=true;submit.disabled=true;status.textContent=t('downloadUploading');
   try{await upload(doc,selected);modal.close();}

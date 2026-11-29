@@ -1,4 +1,5 @@
 import {uiTheme} from './ui-theme-values.js';
+import {movableWebsiteLayer} from './website-layer-model.js';
 // The elements an author can add to a page, shown as cards with a picture and a
 // plain description, grouped by purpose and searchable. A card is clicked to add
 // the element after the selected part of the page, or dragged to the exact spot.
@@ -67,27 +68,49 @@ export function websiteElementLibrary({t,esc}){
   if(input){input.oninput=()=>{query=input.value;filter(host);};filter(host);}
   host.ondragstart=e=>{const key=e.target.closest?.('[data-block]')?.dataset.block;if(!key)return;e.dataTransfer.setData(dragType,key);e.dataTransfer.setData('text/plain',text(key));e.dataTransfer.effectAllowed='copy';};
  }
- // Dropping on the page places the element before or after the top-level part
- // under the pointer, with a line showing where it will go.
+ // Dropping on the page places the element before or after the part under the
+ // pointer, also inside a section, with a line showing where it will go. In a
+ // section's empty space beside its content, the element becomes a column beside it.
  function bindCanvas(doc,{main,place}){
   const sheet=doc.createElement('style');sheet.dataset.observandaEditor='';doc.head.append(sheet);
   // A Logos block is filled when the page is previewed or published; here it shows where.
   const marks=doc.createElement('style');marks.dataset.observandaEditor='';marks.textContent='[data-observanda-logos]:empty{display:block;min-height:3rem;border:1px dashed '+uiTheme('accent')+'}[data-observanda-logos]:empty::before{content:'+JSON.stringify(t('logosPlaceholder'))+';display:block;padding:.75rem}';doc.head.append(marks);
-  const top=e=>{const root=main(doc);let node=e.target?.nodeType===1?e.target:e.target?.parentElement;while(node&&node.parentElement!==root)node=node.parentElement;return node&&root.contains(node)?node:null;};
-  const side=(node,e)=>e.clientY<node.getBoundingClientRect().top+node.getBoundingClientRect().height/2?'before':'after';
+  const block=node=>!doc.defaultView.getComputedStyle(node).display.startsWith('inline');
+  const placeable=node=>movableWebsiteLayer(node)&&block(node);
+  const content=node=>[...node.children].filter(child=>placeable(child)&&child.getClientRects().length);
+  const above=(node,e)=>e.clientY<node.getBoundingClientRect().top+node.getBoundingClientRect().height/2?'before':'after';
+  // Where a drop goes: next to the nearest part that can hold a placement, or beside a
+  // section's content when the pointer is in the empty space to the right of it.
+  function destination(e){
+   const root=main(doc);let node=e.target?.nodeType===1?e.target:e.target?.parentElement;
+   while(node&&node!==root&&!(root.contains(node)&&placeable(node)))node=node.parentElement;
+   if(!node||node===root){
+    const parts=content(root);if(!parts.length)return null;
+    const next=parts.find(part=>e.clientY<part.getBoundingClientRect().bottom)??parts.at(-1);return {node:next,where:above(next,e)};
+   }
+   const parts=content(node);
+   if(parts.length&&(e.target===node||!node.contains(e.target))){
+    // A block's box may span the whole width; what it shows (its text, pictures) may not.
+    const right=Math.max(...parts.map(part=>{const range=doc.createRange();range.selectNodeContents(part);const shown=range.getBoundingClientRect();return shown.width?shown.right:part.getBoundingClientRect().right;}));
+    if(e.clientX>right+24&&node.getBoundingClientRect().right-right>=160)return {node,where:'beside'};
+    const next=parts.find(part=>e.clientY<part.getBoundingClientRect().bottom)??parts.at(-1);return {node:next,where:above(next,e)};
+   }
+   return {node,where:above(node,e)};
+  }
   // The line is drawn by a stylesheet only: the page document itself is never marked.
   const clear=()=>{sheet.textContent='';};
-  const selector=node=>(node.parentElement.localName==='main'?'main:not([hidden])':'body')+'>:nth-child('+([...node.parentElement.children].indexOf(node)+1)+')';
+  const selector=node=>{const steps=[];for(let at=node;at&&at!==doc.body;at=at.parentElement)steps.unshift(':nth-child('+([...at.parentElement.children].indexOf(at)+1)+')');return 'body>'+steps.join('>');};
+  const mark={before:'inset 0 3px 0',after:'inset 0 -3px 0',beside:'inset -3px 0 0'};
   doc.addEventListener('dragover',e=>{
    if(!e.dataTransfer.types.includes(dragType))return;e.preventDefault();e.dataTransfer.dropEffect='copy';clear();
-   const node=top(e);if(!node)return;
-   sheet.textContent=selector(node)+'{box-shadow:inset 0 '+(side(node,e)==='before'?'3px':'-3px')+' 0 '+uiTheme('accent')+'!important}';
+   const dest=destination(e);if(!dest)return;
+   sheet.textContent=selector(dest.node)+'{box-shadow:'+mark[dest.where]+' '+uiTheme('accent')+'!important}';
   });
   doc.addEventListener('dragleave',e=>{if(!e.relatedTarget)clear();});
   doc.addEventListener('drop',e=>{
    if(!e.dataTransfer.types.includes(dragType))return;e.preventDefault();
-   const key=e.dataTransfer.getData(dragType),node=top(e),where=node?side(node,e):'end';clear();
-   if(icons[key])place(key,node,where);
+   const key=e.dataTransfer.getData(dragType),dest=destination(e);clear();
+   if(icons[key])place(key,dest?.node??null,dest?.where??'end');
   });
  }
  return {view,labBookView,bind,bindCanvas,dragType};

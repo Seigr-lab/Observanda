@@ -56,6 +56,7 @@ import {editedSourceText} from './website-source-text.js';
 import {assignStyleText} from './website-text-style.js';
 import {defaultBreakpoints} from './website-breakpoint-model.js';
 import {layerPath,managedWebsiteContent} from './website-layer-model.js';
+import {placeWebsiteElement,columnsCSS} from './website-element-placement.js';
 
 const tr=(key,args)=>t('websiteFiles',key,args);
 
@@ -368,7 +369,8 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   const controls=document.querySelector('[data-website-file-controls]');
   if(controls){controls.disabled=!!busy;controls.setAttribute('aria-busy',String(!!busy));}
   const canvas=document.querySelector('#website-files-canvas');
-  if(canvas)canvas.inert=!!busy||stale||sourcePane.pending||docked();
+  // With a site tool open the page still scrolls; referenceOnly keeps it from changing.
+  if(canvas)canvas.inert=!!busy||stale||sourcePane.pending;
   const back=document.querySelector('[data-action="website-files-back"]');
   if(back)back.disabled=!!busy;
   for(const node of document.querySelectorAll('[data-website-file-requires-clean]'))node.disabled=stale;
@@ -518,10 +520,10 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  const authoredHTML=doc=>serializeWebsiteHTML(doc,html,()=>notify(tr('sourceNormalized')));
  function documentChange(operation){flushCanvas();checkpoint(true);const document=websiteHTML(html);operation(document);html=authoredHTML(document);changed();render();}
  function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"][href]')].some(link=>new URL(link.getAttribute('href'),baseURL()).href===url)){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
- function downloadDialog(){
+ function downloadDialog(place=null){
   const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
-  openDownloadDialog({doc,at:blockAt(doc,selected),t:tr,path:site.path,site:site.site,request,notify,
+  openDownloadDialog({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,path:site.path,site:site.site,request,notify,
    apply:value=>{if(!current()){notify(tr('changed'),true);return;}checkpoint(true);html=authoredHTML(value);changed();render();},
    upload:async(value,file)=>{
     if(!current())throw Error(tr('changed'));
@@ -531,10 +533,11 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
     await recovery.forget({saved:true});checkpoint(true);adopt(result,{savedCheckpoint:true});render();
    }});
  }
- function blockDialog(edit,style=''){
+ // place, when given, puts a new element at the spot it was dropped (see addElement).
+ function blockDialog(edit,style='',place=null){
   const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
-  return edit({doc,at:blockAt(doc,selected),t:tr,path:site.path,directory:directory(),pages:site.site.pages,current,apply:value=>{
+  return edit({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,path:site.path,directory:directory(),pages:site.site.pages,current,apply:value=>{
    if(!current()){notify(tr('changed'),true);return;}
    checkpoint(true);if(style){ensureStyle(value);if(!css.includes(style))css+=style;}html=authoredHTML(value);changed();render();
   }});
@@ -863,20 +866,24 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  // Adds an element after the selected part of the page, or at the spot it was
  // dropped. Elements made in a tool (pictures, recordings, feeds...) open that tool there.
  async function addElement(type,element,{node=null,where=null}={}){
-  if(node)selected=layerPath(node);
+  if(node)selected=layerPath(node);else if(where==='end')selected=null;
+  // A dropped element goes exactly where it was dropped: before or after a part, or as a column beside a section's content.
+  const place=node&&where?(doc,created)=>{if(placeWebsiteElement(doc,blockAt(doc,selected),created,where).columns&&!css.includes('.website-columns{')){ensureStyle(doc);css+=columnsCSS;}}:null;
+  // A picture or gallery added by a click goes after the selected part, like every other element.
+  const placeTool=place??((doc,created)=>{placeWebsiteElement(doc,blockAt(doc,selected),created,selected==null?'end':'after');});
   if(type==='feed'){await openFeed(element,true,where??'after');return;}
-  if(type==='download'){downloadDialog();return;}
-  if(type==='actionLink'){blockDialog(editActionLink,buttonCSS);return;}
-  if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}));return;}
-  if(type==='equationEdit'){await blockDialog(editWebsiteEquation);return;}
-  if(type==='gallery'){gallery.open(selected);mode='gallery';gallery.action('new',element);return;}
-  if(type==='image'){gallery.open(selected);mode='gallery';gallery.action('new-image',element);return;}
+  if(type==='download'){downloadDialog(place);return;}
+  if(type==='actionLink'){blockDialog(editActionLink,buttonCSS,place);return;}
+  if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
+  if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
+  if(type==='gallery'){gallery.open(selected);mode='gallery';gallery.action('new',element,{place:placeTool});return;}
+  if(type==='image'){gallery.open(selected);mode='gallery';gallery.action('new-image',element,{place:placeTool});return;}
   if(type==='video'){await save();await recordings.open(null);mode='media';render();return;}
-  documentChange(doc=>{if(type==='columns'&&!css.includes('.website-columns{')){ensureStyle(doc);css+='\n.website-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}\n';}
+  documentChange(doc=>{if(type==='columns'&&!css.includes('.website-columns{')){ensureStyle(doc);css+=columnsCSS;}
    // Ready-made sections bring their shared styles into the site once, like columns.
    if(sectionTemplates.includes(type)){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}}
    const created=sectionTemplates.includes(type)?createSection(doc,type,tr):createBlock(doc,type,tr),at=blockAt(doc,selected);
-   if(movable(at)&&main(doc).contains(at)){if(node&&where==='before')at.before(created);else at.after(created);}else main(doc).append(created);});
+   if(place)place(doc,created);else if(movable(at)&&main(doc).contains(at))at.after(created);else main(doc).append(created);});
  }
  // A Logos block shows this page's logos or the website's (the home page's).
  function logoChoices(){return [['auto',tr('logosAuto')],['home',tr('logosHome')]];}
@@ -937,6 +944,13 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   hierarchy.bindList(list);
  }
  function blockAt(doc,path){return websiteLayerAt(doc,path);}
+ // A page shown for reference beside a site tool can be scrolled and read, but clicks,
+ // links, forms and drops do nothing there until the tool is closed.
+ function referenceOnly(doc){
+  const stop=e=>{e.preventDefault();e.stopPropagation();};
+  for(const type of ['click','auxclick','dblclick','submit','dragstart','drop'])doc.addEventListener(type,stop,true);
+  doc.addEventListener('keydown',e=>{if(e.key==='Enter')stop(e);},true);
+ }
  function selectSourcePath(path){
   while(path){if(visual?.select(path))return;const end=path.lastIndexOf('/');if(end<0)break;path=path.slice(0,end);}
  }
@@ -977,9 +991,9 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   }
   const frame=document.getElementById('website-files-canvas'),historyFocus=pendingHistoryFocus;pendingHistoryFocus=null;if(frame){frame.onload=()=>{
    const doc=frame.contentDocument;if(!doc||!frame.isConnected||!opened)return;
-   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource);frame.inert=!!busy||stale||sourcePane.pending||docked();gallery.paint(doc);
+   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource);frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
-   if(docked())return;
+   if(docked()){referenceOnly(doc);return;}
    editWebsiteCanvas(doc);
    components.bindCanvas(doc);library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    const inspector=document.querySelector('[data-website-visual-inspector]');

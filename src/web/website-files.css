@@ -534,7 +534,9 @@
 .website-sidebar-body>.panel+.panel { margin-block-start:.75rem }
 /* The section heading already names what is inside. */
 .website-sidebar-section[data-sidebar-section=add] .element-library>h2 { display:none }
-.website-sidebar-body .element-library>h2,.website-sidebar-body .website-files-picker>h2 { margin:0 0 .25rem; font-size:.875rem }
+/* Every panel in the sidebar, a docked site tool's included, names its parts at the size of the sidebar's own section names. */
+.website-sidebar .website-sidebar-section .website-sidebar-body .panel :is(h2,h3,h4) { margin:var(--ui-space-3) 0 var(--ui-space-1); font-family:inherit; font-size:.875rem; font-weight:600; line-height:1.25 }
+.website-sidebar .website-sidebar-section .website-sidebar-body .panel>h2:first-child { margin-block-start:0 }
 .website-files-dock-head { display:flex; justify-content:flex-end; padding:0 .25rem .5rem }
 /* Collapsed: a slim strip of section pictures, each named by its tooltip and for assistive technology. */
 .website-sidebar[data-collapsed] { overflow-x:hidden }

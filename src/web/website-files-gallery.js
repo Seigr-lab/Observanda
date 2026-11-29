@@ -84,13 +84,14 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   const css=getCSS(),next=css+(css.includes(galleryGridCSS)?'':galleryGridCSS)+(css.includes(imageFrameCSS)?'':imageFrameCSS);
   if(next!==css)setCSS(next);
  }
- function create({single=false}={}){
+ function create({single=false,place=null}={}){
   const section=doc.createElement('section'),heading=doc.createElement('h2'),node=doc.createElement('div');
   // A single image is a one-column picture block without a gallery heading.
   heading.textContent=t('gallery');node.className='site-gallery gallery-columns-'+(single?1:3);if(single)section.append(node);else section.append(heading,node);
-  const target=createTarget?createTarget():doc.querySelector('main:not([hidden])')??doc.body;
-  if(!target)throw Error(t('componentSelect'));
-  target.append(section);prepareViewer(doc,node,path());index=galleryList(doc).indexOf(node);offset=0;layoutCSS();return node;
+  // In a page the new gallery goes where it was asked for (place); a component's gallery goes inside the component.
+  if(place&&!createTarget)place(doc,section);
+  else{const target=createTarget?createTarget():doc.querySelector('main:not([hidden])')??doc.body;if(!target)throw Error(t('componentSelect'));target.append(section);}
+  prepareViewer(doc,node,path());index=galleryList(doc).indexOf(node);offset=0;layoutCSS();return node;
  }
  async function add(files){
   if(!files?.length)return;
@@ -164,13 +165,13 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   if(field==='caption'){let caption=item.querySelector('figcaption');if((caption?.textContent??'')===el.value)return true;checkpoint(false);if(el.value){if(!caption){caption=doc.createElement('figcaption');item.append(caption);}caption.textContent=el.value;}else caption?.remove();}
   update(doc);return true;
  }
- function action(op,el){
+ function action(op,el,{place=null}={}){
   if(op==='original'){
    const image=current()[Number(el.dataset.imageIndex)].querySelector('img'),src=image.getAttribute('src'),name=publicName(src,path());
    showOriginalImage(el,pending.get(name)?.blob??recoveredPicture(name)??new URL(src,url(path())).href,image.alt,t,'frameUploadNote');return;
   }
-  if(op==='new'){checkpoint();create();update(doc);}
-  else if(op==='new-image'){checkpoint();create({single:true});update(doc);}
+  if(op==='new'){checkpoint();create({place});update(doc);}
+  else if(op==='new-image'){checkpoint();create({single:true,place});update(doc);}
   else if(op==='prev'||op==='next'){offset=Math.max(0,offset+(op==='prev'?-pageSize:pageSize));}
   else{const items=current(),i=Number(el.dataset.imageIndex),item=items[i];if(!item)return;checkpoint();
    if(op==='remove')item.remove();else if(op==='up')items[i-1]?.before(item);else if(op==='down')items[i+1]?.after(item);
