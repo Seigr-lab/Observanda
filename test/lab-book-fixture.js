@@ -65,7 +65,7 @@ export async function labBookWorkspace(directory,{workspaceTitle='A closer look'
   fixture.addLabBook=async(project,title,{password='',records:make=null}={})=>{
    const id=randomUUID(),created=await new LabBookCreation(project.storage,deviceStore,{publish:value=>new LabBookDirectory(registry).register(project.id,value)}).create({id:randomUUID(),username:'',password,book:{id,projectId:project.id,title}});
    const key=await verifyAccess(await readAccess(created.book.root),'',password,{deviceStore});keys.push(key);
-   const storage=new LabBookStorage(created.book.root,id,key),workspaceId=(await storage.outline()).metadata.id,saved=make?make(id):[];
+   const storage=new LabBookStorage(created.book.root,id,key),workspaceId=(await storage.outline()).metadata.id,saved=make?make(id).map(upgradeRecord):[];
    if(saved.length)await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId,changes:saved.map(record=>({id:record.id,expectedRevision:null,record}))});
    return {...created.book,id,title,projectId:project.id,key,storage,workspaceId,records:saved};
   };
