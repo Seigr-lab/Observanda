@@ -2,22 +2,20 @@ import os from 'node:os';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {test,expect} from '@playwright/test';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('evidence sources page, search and cross records without losing exact selections or draft fields',async({page})=>{
  test.setTimeout(120000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-material-picker-')),book=sampleNotebook();
- const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,book),saved=(await ws.read()).book,owner=saved.entries[0].id,other=saved.entries[1].id,materials=new ResearchMaterials(ws);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-material-picker-'));
+ const f=await labBookWorkspace(directory),ws=f.book.storage,owner=f.records[0].id,other=f.records[1].id,materials=new ResearchMaterials(ws);
  await ws.withLock(async()=>{for(let i=0;i<25;i++)await materials.commit({kind:'collection',recordId:owner,title:'Source '+String(i).padStart(2,'0'),content:{inputs:[]}});await materials.commit({kind:'collection',recordId:other,title:'Shared method inputs',content:{inputs:[]}});});
- const app=await startServer({root:ws.root,deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,owner);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,owner]);
   await openEvidence(page);
   const dialog=page.locator('#dialog');
   await expect(dialog.locator('.material-list > li')).toHaveCount(20);
@@ -30,12 +28,12 @@ test('evidence sources page, search and cross records without losing exact selec
   const picker=dialog.locator('#material-picker-inputs');
   await expect(picker.getByRole('checkbox')).toHaveCount(20);
   let lost=false;
-  await page.context().route('**/api/research/materials/selection-change',async route=>{
+  await page.context().route('**/research/materials/selection-change',async route=>{
    if(!lost){lost=true;await route.fetch();await route.abort('failed');}else await route.continue();
   });
   await picker.getByRole('checkbox').first().check();
   await expect(picker).not.toHaveAttribute('aria-busy','true');
-  await expect(picker.locator('[data-status]')).toContainText('fetch');
+  await expect(picker.locator('[data-status]')).toContainText("Observanda's service did not answer.");
   await expect(picker.getByRole('checkbox').first()).not.toBeChecked();
   await picker.getByRole('checkbox').first().check();
   await expect(picker.locator('[data-selection]')).toContainText('1 selected');
@@ -68,5 +66,5 @@ test('evidence sources page, search and cross records without losing exact selec
   const result=(await materials.list({recordId:owner,query:'Chosen exact sources'})).items[0];
   expect((await materials.referencePage(result)).items.map(({kind,id,revision})=>({kind,id,revision}))).toEqual(expected);
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
