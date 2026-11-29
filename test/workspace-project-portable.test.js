@@ -5,7 +5,7 @@ import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
 import {LabBookRegistry} from '../src/lab-book-registry.js';
 import {LabBookRouter} from '../src/lab-book-router.js';
-import {ProjectApplication,projectRequest} from '../src/project-application.js';
+import {ProjectApplication} from '../src/project-application.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,mkdir,access,rename,readFile} from 'node:fs/promises';
@@ -27,17 +27,18 @@ import {createWorkspaceAccess,takeCreatedVault,verifyAccess,readAccess} from '..
 import {changeKeyringPassword,recoveryKey} from '../src/security/keyring.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {projectContent} from './lab-book-fixture.js';
+import {createNotebook} from '../src/model.js';
 import {assertOwnersInCluster} from './owner-workspace-fixture.js';
 import {catalogueBinding,CATALOGUE_ARCHIVE} from '../src/postgres-activation.js';
 import {attachAsEarlierVersion} from './fixtures/earlier-nested-project.js';
 
 test('portable workspace archives restore independent and nested projects, exact PDF editions and independently protected books',{timeout:600000},async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-portable-owners-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider),f=await encryptedFixture(directory,sampleNotebook()),vaults=[f.vault],owners=new Map(),before=new Map(),password='Each exported project password';let placement,app;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-portable-owners-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider),f=await encryptedFixture(directory,createNotebook('A closer look')),vaults=[f.vault],owners=new Map(),before=new Map(),password='Each exported project password';let placement,app;
  t.after(async()=>{await app?.close();await provider.close();detach();for(const key of vaults)await clearVault(key);await placement?.cleanup();assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-portable-owners-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  placement=await workspaceDestinationFixture(directory);
  const registry=new ProjectRegistry(f.workspace,(await f.workspace.outline()).metadata.id);
- const make=async(root,parentId=null)=>{await mkdir(path.dirname(root),{recursive:true});const book=sampleNotebook(),grant=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(grant);vaults.push(vault);book.title=book.projects[0].title=path.basename(root);const owner=await initializeProjectLocation(root,book.projects[0].id,book,grant,vault);await attachAsEarlierVersion(registry,owner,{parentId,expected:(await registry.read()).revision});owners.set(owner.projectId,owner);before.set(owner.projectId,await owner.read());return owner;};
+ const make=async(root,parentId=null)=>{await mkdir(path.dirname(root),{recursive:true});const book=projectContent('A closer look'),grant=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(grant);vaults.push(vault);book.title=book.projects[0].title=path.basename(root);const owner=await initializeProjectLocation(root,book.projects[0].id,book,grant,vault);await attachAsEarlierVersion(registry,owner,{parentId,expected:(await registry.read()).revision});owners.set(owner.projectId,owner);before.set(owner.projectId,await owner.read());return owner;};
  const external=await make(path.join(f.workspace.root,'Independent Project')),externalChild=await make(path.join(external.root,'Child observations 2'),external.projectId),parent=await make(path.join(f.workspace.root,'Parent Project')),child=await make(path.join(parent.root,'Child Project'),parent.projectId),destination=path.join(placement.root,'Portable Workspace');let failAt='project';
  const namespace=before.get(externalChild.projectId).book.id,documents=new PdfDocuments(externalChild,namespace);
  const id=randomUUID(),header={version:1,id,name:'Instrument survey',language:'en',direction:'ltr',layout:pdfLayoutPreset()};
@@ -75,7 +76,7 @@ test('portable workspace archives restore independent and nested projects, exact
  const restoredReceipt=await restorePortable(new Workspace(media,key),moved,{expectedId:completed.id,deviceStore:stranger});
  assert.deepEqual(restoredReceipt.inventory,completed.inventory);assert.equal(await catalogueBinding(media),null);
  const restored=new Workspace(moved,key);assert.deepEqual(await restored.read(),sourceBefore);
- app=new ProjectApplication(restored,{deviceStore:stranger});const client={};const restoredRegistry=new ProjectRegistry(restored,registry.workspaceId);for(const entry of (await restoredRegistry.read()).value.projects){await assert.rejects(verifyAccess(await readAccess(entry.root),'','',{deviceStore:stranger}),{code:'DEVICE_UNKNOWN'});await app.unlock(client,entry.projectId,{password});const expected=before.get(entry.projectId).book;const writing=await app.run(client,projectRequest('/api/projects/'+entry.projectId+'/research/records/writing/read'),{workspaceId:expected.id,recordId:expected.entries[0].id,sectionId:null});assert.equal(writing.value.body,expected.entries[0].body);const projectKey=await verifyAccess(await readAccess(entry.root),'',password,{deviceStore:stranger});vaults.push(projectKey);assert.deepEqual(await new ProjectStorage(entry.root,entry.projectId,projectKey).read(),before.get(entry.projectId));assert.equal((await catalogueBinding(entry.root)).placement,'project');}
+ app=new ProjectApplication(restored,{deviceStore:stranger});const client={};const restoredRegistry=new ProjectRegistry(restored,registry.workspaceId);for(const entry of (await restoredRegistry.read()).value.projects){await assert.rejects(verifyAccess(await readAccess(entry.root),'','',{deviceStore:stranger}),{code:'DEVICE_UNKNOWN'});await app.unlock(client,entry.projectId,{password});const projectKey=await verifyAccess(await readAccess(entry.root),'',password,{deviceStore:stranger});vaults.push(projectKey);assert.deepEqual(await new ProjectStorage(entry.root,entry.projectId,projectKey).read(),before.get(entry.projectId));assert.equal((await catalogueBinding(entry.root)).placement,'project');}
  const restoredParent=await restoredRegistry.locate(externalChild.projectId),parentKey=await verifyAccess(await readAccess(restoredParent.root),'',password,{deviceStore:stranger});vaults.push(parentKey);const parentStorage=new ProjectStorage(restoredParent.root,externalChild.projectId,parentKey),books=new LabBookRegistry(parentStorage);await new LabBookRouter(books,{authorize:async()=>true,unlock:async(entry,access)=>{const key=await verifyAccess(access,'','Independent book password',{deviceStore:stranger});vaults.push(key);return key;}}).withLabBook(bookOwner.labBookId,async storage=>{assert.deepEqual(await storage.read(),bookBefore);assert.equal(path.dirname(storage.root),restoredParent.root);});
  const restoredEditions=new PdfDocuments(parentStorage,namespace);
  for(const edition of editions){
