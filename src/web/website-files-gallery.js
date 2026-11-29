@@ -212,10 +212,29 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   inspectorPictures.add(variants.at(-1).name);
   return variants.at(-1).name;
  }
+ // Pictures added from Edit section go straight into the page being edited: their copies are
+ // kept with the site until it is saved, and the page shows them from those copies meanwhile.
+ async function newFigures(document,files){
+  const made=[];
+  for(const file of files){
+   const variants=await displayCopy(file,t),picture=variants.at(-1);
+   // Kept like a picture added from the block inspector: the page uses it only once it is placed.
+   for(const item of variants){pending.set(item.name,item);inspectorPictures.add(item.name);}
+   const figure=document.createElement('figure'),link=document.createElement('a'),image=document.createElement('img'),src=relative(path(),picture.name);
+   image.alt='';image.setAttribute('role','img');image.loading='lazy';image.width=picture.width;image.height=picture.height;
+   link.href=src;link.dataset.galleryImage='';link.setAttribute('aria-haspopup','dialog');
+   image.dataset.observandaEditorImage=src;image.src=picture.preview;
+   if(variants.length>1){image.dataset.observandaEditorSrcset=variants.map(item=>relative(path(),item.name)+' '+item.width+'w').join(', ');image.sizes='auto, 100vw';}
+   link.append(image);figure.append(link);made.push(figure);
+  }
+  return made;
+ }
+ // A gallery in the page carries the viewer's labels, script and stylesheet.
+ function prepare(document,grid){prepareViewer(document,grid,path());}
  function pendingURL(name){
   const item=pending.get(name);if(!item)return null;
   if(!objectURLs.has(name))objectURLs.set(name,URL.createObjectURL(item.blob));
   return objectURLs.get(name);
  }
- return {open,view,bind,action,input,body,paint,reset,acknowledged,trimHistory,hasPending:name=>pending.has(name),addPicture,pendingURL};
+ return {open,view,bind,action,input,body,paint,reset,acknowledged,trimHistory,hasPending:name=>pending.has(name),addPicture,pendingURL,newFigures,prepare};
 }

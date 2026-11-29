@@ -26,11 +26,11 @@ test('a terminated website renderer offers its confirmed draft, restores selecti
   let page=await context.newPage(),canvas=()=>page.frameLocator('#website-files-canvas');
   const button=name=>page.getByRole('button',{name,exact:true});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  await button('Image gallery').click();await page.locator('[data-gallery-files]').setInputFiles('src/preview-assets/image.png');
-  await expect(page.locator('[data-gallery-field=alt]')).toBeVisible();await page.locator('[data-gallery-field=alt]').fill('Sampling frame');
-  await page.locator('[data-action=website-files-gallery-close]').click();
+  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await expect(page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last()).toBeVisible();await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Sampling frame');
+  
   const ink=canvas().locator('main > p');
-  await ink.click();
+  await ink.click();await page.getByRole('tab',{name:'Style',exact:true}).click();
   await page.locator('[data-visual-property="letter-spacing"]').fill('4');
   await button('Apply styles').click();await expect(ink).toHaveCSS('letter-spacing','4px');
   await ink.click();await page.keyboard.press('End');

@@ -64,8 +64,24 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   await expect(gallery.locator('a[data-gallery-image][href="pictures/p2.svg"]')).toHaveCount(1);
   await setting('The viewer shows the pictures').selectOption({label:'Slideshow that plays itself'});await expect(gallery).toHaveAttribute('data-gallery-viewer','slideshow');
   await page.screenshot({path:test.info().outputPath('gallery-settings-changed.png')});
-  // The gallery tool, for the pictures themselves, opens from here.
-  await settings.getByRole('button',{name:'Add, remove and order pictures',exact:true}).click();await expect(page.locator('.website-gallery-editor')).toBeVisible();
+  // The pictures are edited here too, in the page itself: the page is never reloaded.
+  await canvas.locator('html').evaluate(root=>{root.ownerDocument.defaultView.sameCanvas=true;});
+  const pictures=settings.locator('.website-gallery-picture');await expect(pictures).toHaveCount(4);
+  await expect(settings.getByRole('heading',{name:'Pictures (4)',exact:true})).toBeVisible();
+  await pictures.nth(0).getByLabel('Caption',{exact:true}).fill('Wildflowers');await expect(gallery.locator('figure').first().locator('figcaption')).toHaveText('Wildflowers');
+  await pictures.nth(0).getByLabel('Image description (alt text)',{exact:true}).fill('Yellow and blue wildflowers');await expect(gallery.locator('img').first()).toHaveAttribute('alt','Yellow and blue wildflowers');
+  await pictures.nth(0).getByText('Frame image',{exact:true}).click();await pictures.nth(0).getByLabel('Aspect ratio',{exact:true}).selectOption({label:'Square'});
+  await expect(gallery.locator('img').first()).toHaveClass(/wi-ratio-square/);
+  await pictures.nth(1).getByRole('button',{name:'Move up',exact:true}).click();await expect(gallery.locator('img').first()).toHaveAttribute('alt','Habitat 2');
+  await expect(settings.locator('.website-gallery-picture').nth(0).getByLabel('Image description (alt text)',{exact:true})).toHaveValue('Habitat 2');
+  await settings.locator('.website-gallery-picture').nth(3).getByRole('button',{name:'Remove',exact:true}).click();await expect(gallery.locator('figure')).toHaveCount(3);
+  await expect(settings.getByRole('heading',{name:'Pictures (3)',exact:true})).toBeVisible();
+  await settings.locator('[data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await expect(gallery.locator('figure')).toHaveCount(4);await expect(settings.locator('.website-gallery-picture')).toHaveCount(4);
+  await expect.poll(()=>gallery.locator('img').last().evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  expect(await canvas.locator('html').evaluate(root=>root.ownerDocument.defaultView.sameCanvas===true)).toBe(true);
+  await expect(page.locator('.website-gallery-editor')).toHaveCount(0);
+  await page.screenshot({path:test.info().outputPath('gallery-pictures.png')});
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const saved=await store.open(id);
   expect(/class="(site-gallery[^"]*)"/.exec(saved.html)[1].split(' ').sort()).toEqual(['gallery-captions-hover','gallery-columns-auto','gallery-corners-round','gallery-gap-small','gallery-hover-zoom','gallery-layout-masonry','gallery-size-large','site-gallery']);
@@ -81,6 +97,14 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   await reader.clock.runFor(5100);await expect(viewer).toContainText('Image 2 of 4');
   await viewer.getByRole('button',{name:'Pause slideshow',exact:true}).click();await reader.clock.runFor(10000);await expect(viewer).toContainText('Image 2 of 4');
   await expect(viewer.getByRole('button',{name:'Play slideshow',exact:true})).toBeVisible();
+  // A new gallery from Add goes into the page and opens in its Edit section, ready for pictures;
+  // the sidebar's Image gallery entry opens a page's gallery the same way.
+  await page.getByRole('button',{name:'Return to editing',exact:true}).click();
+  const card=page.locator('.element-card[data-block="gallery"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  await card.click();
+  await expect(settings.getByRole('heading',{name:'Pictures (0)',exact:true})).toBeVisible();await expect(settings.locator('[data-gallery-add]')).toBeFocused();
+  await expect(settings.getByText('This gallery has no pictures yet. Choose or drop pictures to add them.',{exact:true})).toBeVisible();
+  await expect(page.locator('.website-gallery-editor')).toHaveCount(0);
   expect(errors).toEqual([]);
  }finally{await reader?.close();await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

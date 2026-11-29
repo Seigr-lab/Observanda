@@ -1825,5 +1825,10 @@
   "galleryViewer_steps": "Una a una, con flechas",
   "galleryViewer_slideshow": "Presentación que avanza sola",
   "galleryViewerUnused": "Se usa cuando un clic abre el visor.",
-  "galleryManage": "Añadir, quitar y ordenar imágenes"
+  "galleryPictures": "Imágenes ({count})",
+  "galleryNoPictures": "Esta galería aún no tiene imágenes. Elige o suelta imágenes para añadirlas.",
+  "galleryAdding": "Preparando las imágenes…",
+  "galleryFromLabBooks": "Esta galería muestra imágenes y gráficos de tus cuadernos de laboratorio y se mantiene al día con ellos.",
+  "element_labBookFigures": "Imágenes y gráficos del cuaderno",
+  "element_labBookFiguresText": "Imágenes y gráficos de tus registros, siempre al día con ellos."
 }

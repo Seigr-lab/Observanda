@@ -1825,5 +1825,10 @@
   "galleryViewer_steps": "Eitt om gongen, med piler",
   "galleryViewer_slideshow": "Framsyning som går sjølv",
   "galleryViewerUnused": "Vert brukt når eit klikk opnar biletvisaren.",
-  "galleryManage": "Legg til, fjern og ordne bilete"
+  "galleryPictures": "Bilete ({count})",
+  "galleryNoPictures": "Dette galleriet har ingen bilete enno. Vel eller slepp bilete for å leggje dei til.",
+  "galleryAdding": "Bileta vert klargjorde …",
+  "galleryFromLabBooks": "Dette galleriet viser bilete og grafar frå labbøkene dine og vert halde oppdatert med dei.",
+  "element_labBookFigures": "Bilete og grafar frå labboka",
+  "element_labBookFiguresText": "Bilete og grafar frå postane dine, haldne oppdaterte med dei."
 }

@@ -61,9 +61,9 @@ test('one desktop restart restores the selected record, scientific form and orig
   const saved=await post('/api/website-files/create',{name:'Field guide'});
   await page.goto(new URL('/#/websites/'+saved.site.id+'/editor',page.url()).href);
   await page.getByRole('button',{name:'Image gallery',exact:true}).click();
-  await page.locator('[data-gallery-files]').setInputFiles({name:'survey.png',mimeType:'image/png',buffer:originalImage});
-  await page.locator('[data-gallery-field=alt]').fill('Survey station');
-  await page.locator('[data-action=website-files-gallery-close]').click();
+  await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles({name:'survey.png',mimeType:'image/png',buffer:originalImage});
+  await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Survey station');
+  
   await expect(page.getByText(/Recovery copy saved at/)).toBeVisible({timeout:20000});
   let confirmed;
   await expect.poll(async()=>{

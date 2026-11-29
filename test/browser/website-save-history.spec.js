@@ -41,18 +41,21 @@ test('save, undo and redo writing, styling, order and owned media; withdraw a so
   await pagePanel(page,'Layers');
   await page.locator('[data-action="website-files-move-down"]:enabled').click();
   await expect(first).toHaveText('Temperature');
-  await command('Image gallery').click();await page.locator('[data-gallery-files]').setInputFiles('src/preview-assets/image.png');
-  await expect(page.locator('[data-gallery-field=alt]')).toBeVisible();await save();
-  await page.locator('[data-action=website-files-gallery-close]').click();
+  await command('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await expect(page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last()).toBeVisible();await save();
+  
   await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
   await text.click();await page.keyboard.press('ControlOrMeta+z');await expect(photo).toHaveCount(0);
   await save();await expect(command('Redo')).toBeEnabled();
+  // Adding the gallery and adding its picture were two actions, so they are two undo steps.
+  await command('Undo').click();await expect(canvas.locator('.site-gallery')).toHaveCount(0);
   await command('Undo').click();await expect(first).toHaveText('Exposure series');
   await command('Undo').click();await expect(text).not.toHaveCSS('letter-spacing','3px');
   await command('Undo').click();await expect(text).toHaveText('Exposure');
   await command('Redo').click();await expect(text).toHaveText('Exposure series');
   await command('Redo').click();await expect(text).toHaveCSS('letter-spacing','3px');
   await command('Redo').click();await expect(first).toHaveText('Temperature');
+  await command('Redo').click();await expect(canvas.locator('.site-gallery')).toHaveCount(1);
   await command('Redo').click();await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
   await save();await page.reload();await expect(first).toHaveText('Temperature');
   await expect(text).toHaveCSS('letter-spacing','3px');await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);

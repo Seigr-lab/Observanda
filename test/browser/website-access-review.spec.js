@@ -53,11 +53,11 @@ test('repair rendered accessibility findings, then read and operate the exported
   panel=await review(375);await expect(panel.getByText(/element extends past/)).toHaveCount(0);
   await expect(panel.getByText(/reduced motion enabled/)).toBeVisible();await panel.getByRole('button',{name:'Cancel'}).press('Enter');
   await page.getByRole('button',{name:'Image gallery',exact:true}).click();
-  const gallery=page.locator('[data-website-page-gallery]');
-  await gallery.locator('input[type=file]').setInputFiles(path.resolve('src/preview-assets/image.png'));
+  const gallery=page.locator('[data-website-gallery-settings]');
+  await gallery.locator('[data-gallery-add]').setInputFiles(path.resolve('src/preview-assets/image.png'));
   await gallery.getByLabel('Image purpose').selectOption('decorative');
   await gallery.getByLabel('Accessible link name').fill('Open station photograph');
-  await page.locator('[data-action=website-files-gallery-close]').click();
+  
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await page.reload();await expect(canvas.getByRole('img',{name:'Dissolved oxygen at three stations'})).toBeVisible();
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(out);

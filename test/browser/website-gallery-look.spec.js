@@ -31,7 +31,8 @@ test('a gallery takes a modern look from a ready-made style and adjustments, wit
   const files=page.locator('[data-website-files-app]'),canvas=page.frameLocator('#website-files-canvas'),gallery=canvas.locator('[data-image-gallery]');
   await expect(gallery.locator('img')).toHaveCount(5);
   await files.getByRole('button',{name:'Image gallery',exact:true}).first().click();
-  const tool=files.locator('.website-gallery-editor'),style=tool.getByLabel('Style',{exact:true});
+  // The page's gallery opens in its Edit section, where its look is chosen.
+  const tool=page.locator('[data-website-gallery-settings]'),style=tool.getByLabel('Style',{exact:true});
   // A gallery made before these choices keeps the classic grid and shows it as its style.
   await expect(style).toHaveValue('classic');
   // The canvas redraws the page after each change; a picture is shown once it has loaded again.
@@ -57,7 +58,7 @@ test('a gallery takes a modern look from a ready-made style and adjustments, wit
   await tool.getByText('Adjust the look',{exact:true}).click();
   await tool.getByLabel('When a visitor points at a picture',{exact:true}).selectOption({label:'Grey turns to colour'});
   await expect(style).toHaveValue('');await expect(style.locator('option:checked')).toHaveText('Your own style');
-  await expect(tool.locator('.website-gallery-look details')).toHaveAttribute('open','');
+  await expect(tool.locator(':scope>details')).toHaveAttribute('open','');
   await expect.poll(()=>gallery.locator('img').first().evaluate(img=>img.ownerDocument.defaultView.getComputedStyle(img).filter)).toBe('grayscale(1)');
   await shot('cards-colour');
   // The look is saved with the page, and its rules go into the site's stylesheet once.

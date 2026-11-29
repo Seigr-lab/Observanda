@@ -69,8 +69,8 @@ test('desktop website editing, persistence, preview and folder publication with 
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await openWebsitePage(page,'index.html');await expect(canvas.locator('h1')).toHaveText('Saved HTML acceptance');
   phase='author gallery offline';await page.getByRole('button',{name:'Image gallery',exact:true}).click();
-  await page.locator('[data-gallery-files]').setInputFiles(path.resolve('src/preview-assets/image.png'));
-  await page.locator('[data-gallery-field="alt"]').fill('Test photograph');await page.locator('[data-gallery-field="caption"]').fill('Recorded observation');
+  await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles(path.resolve('src/preview-assets/image.png'));
+  await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Test photograph');await page.locator('[data-website-gallery-settings] [data-picture-field=caption]').last().fill('Recorded observation');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   phase='review saved public files before publication';await (await siteMenu(page)).getByRole('button',{name:'Check website',exact:true}).click();
   const check=page.getByRole('dialog',{name:'Check website'});await expect(check.getByRole('status')).toContainText(/public pages and stylesheets/);await check.getByRole('button',{name:'Close checks'}).click();

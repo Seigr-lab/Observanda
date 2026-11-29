@@ -1825,5 +1825,10 @@
   "galleryViewer_steps": "Una a una, amb fletxes",
   "galleryViewer_slideshow": "Presentació que avança sola",
   "galleryViewerUnused": "S'utilitza quan un clic obre el visor.",
-  "galleryManage": "Afegeix, treu i ordena imatges"
+  "galleryPictures": "Imatges ({count})",
+  "galleryNoPictures": "Aquesta galeria encara no té imatges. Tria o deixa anar imatges per afegir-les.",
+  "galleryAdding": "S'estan preparant les imatges…",
+  "galleryFromLabBooks": "Aquesta galeria mostra imatges i gràfics dels teus quaderns de laboratori i es manté al dia amb ells.",
+  "element_labBookFigures": "Imatges i gràfics del quadern",
+  "element_labBookFiguresText": "Imatges i gràfics dels teus registres, sempre al dia amb ells."
 }

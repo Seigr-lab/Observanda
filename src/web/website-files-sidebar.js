@@ -14,7 +14,8 @@ const SECTIONS=[
  {id:'themes',key:'designThemes',kind:'sheet',action:'themes',picture:icon('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.1-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>')},
  {id:'styles',key:'styleLibrary',kind:'sheet',action:'styles',picture:icon('<path d="M5 19L19 5M7 5h4M5 7v4M13 19h6v-6"/>')},
  {id:'regions',key:'regions',kind:'tool',action:'regions',mode:'regions',picture:icon('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 16h18"/>')},
- {id:'galleries',key:'gallery',kind:'tool',action:'galleries',mode:'gallery',group:true,picture:icon('<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>')},
+ // A gallery is edited in its own Edit section: this entry selects the page's gallery and opens it.
+ {id:'galleries',key:'gallery',kind:'command',action:'galleries',group:true,picture:icon('<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>')},
  {id:'media',key:'recordings',kind:'tool',action:'media',mode:'media',picture:icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>')},
  {id:'exchange',key:'designExchange',kind:'tool',action:'exchange',mode:'exchange',group:true,picture:icon('<path d="M7 7h11l-3-3M17 17H6l3 3"/>')},
  {id:'versions',key:'versionsTitle',kind:'tool',action:'versions',mode:'versions',picture:icon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>')}
@@ -64,6 +65,7 @@ export function websiteEditorSidebar({t,esc,layout}){
   const sections=SECTIONS.map(section=>{
    const id='website-sidebar-'+section.id,label='<span class="website-sidebar-label">'+esc(t(section.key))+'</span>';
    const rule=section.group?' data-sidebar-group':'';
+   if(section.kind==='command')return '<section class="website-sidebar-section" data-sidebar-section="'+section.id+'"'+rule+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'">'+section.picture+label+'</button></h3></section>';
    if(section.kind==='sheet')return '<section class="website-sidebar-section" data-sidebar-section="'+section.id+'"'+rule+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'" aria-haspopup="dialog">'+section.picture+label+besidePage+'</button></h3></section>';
    const open=section.kind==='page'?visual&&layout.isOpen(section.id):toolOpen(section);
    const body=section.kind==='page'?(visual?bodies[section.id]??'':''):open?dock(closeButton)+panel:'';

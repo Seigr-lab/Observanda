@@ -82,7 +82,7 @@ function styleRange(range, body) {
  * websiteCanvasValue. Selection and pointer events are delegated once per frame. */
 // The properties tab the author chose stays while they select other parts.
 let inspectorTab='style';
-export function bindWebsiteVisual({document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
+export function bindWebsiteVisual({galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
   const win=document.defaultView, body=document.body, host=inspector.ownerDocument;
   const controller=new AbortController(), signal=controller.signal;
   const listen=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal});
@@ -212,7 +212,7 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   // The section's texts as fields; the one in use is outlined in the page.
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
-  const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS});
+  const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
   panels.style.append(labelled(t('sectionScope'),scope),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
   // Text formatting and table tools stay above the tabs: they follow the cursor in text and tables.
   form.append(title,prompt,rich.toolbar,tableHost,tabList,panels.content,panels.style,panels.layout);showTab(inspectorTab);
@@ -302,7 +302,7 @@ export function bindWebsiteVisual({document, inspector, t, beforeChange, change,
   }
   // Edit section opens the section's texts in the Content tab, opening a collapsed inspector; a section without plain texts gets the cursor in its first text.
   function editSelected(){
-    revealInspector();showTab('content',true);if(contentFields.focusFirst())return;
+    revealInspector();showTab('content',true);if(gallerySettings.focusFirst()||contentFields.focusFirst())return;
     const text=editableText(selected,document);if(text)caretIn(text.parentElement);
   }
   listen(action,'click',()=>{const node=hover??selected,menu=openMenu&&menuTarget?.(node);if(menu){openMenu(menu);return;}setSelected(node);editSelected();});

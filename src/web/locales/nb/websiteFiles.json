@@ -1825,5 +1825,10 @@
   "galleryViewer_steps": "Ett om gangen, med piler",
   "galleryViewer_slideshow": "Fremvisning som går selv",
   "galleryViewerUnused": "Brukes når et klikk åpner bildeviseren.",
-  "galleryManage": "Legg til, fjern og ordne bilder"
+  "galleryPictures": "Bilder ({count})",
+  "galleryNoPictures": "Dette galleriet har ingen bilder ennå. Velg eller slipp bilder for å legge dem til.",
+  "galleryAdding": "Bildene klargjøres …",
+  "galleryFromLabBooks": "Dette galleriet viser bilder og grafer fra labbøkene dine og holdes oppdatert med dem.",
+  "element_labBookFigures": "Bilder og grafer fra labboken",
+  "element_labBookFiguresText": "Bilder og grafer fra postene dine, holdt oppdatert med dem."
 }

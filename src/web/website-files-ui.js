@@ -58,6 +58,7 @@ import {defaultBreakpoints} from './website-breakpoint-model.js';
 import {layerPath,managedWebsiteContent} from './website-layer-model.js';
 import {placeWebsiteElement,columnsCSS} from './website-element-placement.js';
 import {websitePageFinder} from './website-page-finder.js';
+import {galleryGridCSS} from './website-gallery-grid.js';
 
 const tr=(key,args)=>t('websiteFiles',key,args);
 
@@ -85,7 +86,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  let awaitingAccess=false,conflictingPage=null;
  const conflicts=websiteConflictPanel(tr,esc);
  let waitingView=null,openingAfterFence=false;
- let locatedPlacement=null;
+ let locatedPlacement=null,editPlacement=false;
  let pendingCanvas=null,canvasTimer=null;
  let undo=[],redo=[],lastCheckpoint=0,historyBytes=0,historyKey;
  let pendingHistoryFocus=null;
@@ -561,7 +562,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   const newer=html!==submitted.html||css!==submitted.css;
   if(newer&&opened.sourceStamp!==value.sourceStamp)updateFromSaved(value);
   else if(newer){opened=value;stale=false;error='';changed();}
-  else{adopt(value,{savedCheckpoint:true});if(mode==='gallery')gallery.open(selected);}
+  else adopt(value,{savedCheckpoint:true});
   return value;
  }
  async function saveAuthoring(){
@@ -607,7 +608,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   components.reset();picker.reset();
   for(const dialog of document.querySelectorAll('dialog.website-author-dialog'))dialog.close();
   if(mode==='media'){recordings.reset();mode='visual';}
-  if(!dirty){adopt(value);if(mode==='gallery')gallery.open(selected);render();return;}
+  if(!dirty){adopt(value);render();return;}
   if(opened.pageId&&opened.pageId!==value.pageId){hideUnverifiedPage(false,null,'changedPageAccess');return;}
   const protectedMedia=Boolean(opened.protectedFiles?.length||value.protectedFiles?.length);
   const simple=protectedMedia&&opened.sourceStamp!==value.sourceStamp?null:rebaseWebsitePlacements(opened.html,html,value.html);
@@ -619,7 +620,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    if(review.rows.length){conflicts.select(review);hideUnverifiedPage(false,value);return;}
    result=review.result();if(!result){hideUnverifiedPage(false,null,'changedPageAccess');return;}
   }
-  adoptMerge(value,result);if(mode==='gallery')gallery.open(selected);render();
+  adoptMerge(value,result);render();
  }
  function adoptMerge(value,result){
   adopt(value);
@@ -704,7 +705,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p>'+button('create','new')+'</section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
- function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',gallery:'gallery',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
+ function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
   flushCanvas();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
@@ -824,7 +825,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  // Site tools open in a panel beside the page instead of replacing it, so the
  // author never loses the page they are building. The page is shown read-only
  // while a tool is open, because tools such as the menu and pages write into it.
- const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','gallery']);
+ const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
  // The editor's screens, for history: the editor itself, each docked tool and each full screen.
  // Switching between visual, HTML and CSS editing is a view of the same screen.
@@ -857,11 +858,6 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   else if(mode==='discovery')return discovery.view();
   else if(mode==='review')return review.view();
   else if(mode==='media')return recordings.view();
-  else if(mode==='gallery'){
-   const groups=[...websiteHTML(html).querySelectorAll('[data-website-source-gallery]')];
-   return '<section class="panel"><h2>'+esc(tr('galleryFromEntries'))+'</h2>'+button('galleryChooseFigures','figures-new')+
-    groups.map((node,i)=>'<button type="button" class="button" data-action="website-files-figures-edit" data-gallery="'+esc(node.dataset.websiteSourceGallery)+'">'+esc(node.querySelector('h2,h3')?.textContent||tr('galleryNumber',{number:i+1}))+'</button>').join('')+'</section>'+gallery.view();
-  }
   return '';
  }
  // Adds an element after the selected part of the page, or at the spot it was
@@ -873,12 +869,22 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   // A picture or gallery added by a click goes after the selected part, like every other element.
   const placeTool=place??((doc,created)=>{placeWebsiteElement(doc,blockAt(doc,selected),created,selected==null?'end':'after');});
   if(type==='feed'){await openFeed(element,true,where??'after');return;}
+  // Images and graphs chosen from lab book records, kept up to date with them.
+  if(type==='labBookFigures'){await startFigures(null);return;}
   if(type==='download'){downloadDialog(place);return;}
   if(type==='actionLink'){blockDialog(editActionLink,buttonCSS,place);return;}
   if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
   if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
-  if(type==='gallery'){gallery.open(selected);mode='gallery';gallery.action('new',element,{place:placeTool});return;}
-  if(type==='image'){gallery.open(selected);mode='gallery';gallery.action('new-image',element,{place:placeTool});return;}
+  // A gallery or a picture goes into the page and opens in its Edit section, where its pictures are added.
+  if(type==='gallery'||type==='image'){
+   documentChange(doc=>{
+    const section=doc.createElement('section'),grid=doc.createElement('div');
+    if(type==='gallery'){const heading=doc.createElement('h2');heading.textContent=tr('gallery');section.append(heading);}
+    grid.className='site-gallery gallery-columns-'+(type==='image'?'1':'3');section.append(grid);placeTool(doc,section);gallery.prepare(doc,grid);
+    if(!css.includes(galleryGridCSS.trim())){ensureStyle(doc);css+=galleryGridCSS;}
+    mode='visual';locatedPlacement=layerPath(section);editPlacement=true;
+   });return;
+  }
   if(type==='video'){await save();await recordings.open(null);mode='media';render();return;}
   documentChange(doc=>{if(type==='columns'&&!css.includes('.website-columns{')){ensureStyle(doc);css+=columnsCSS;}
    // Ready-made sections bring their shared styles into the site once, like columns.
@@ -968,7 +974,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   for(const name of ['website-files','website-files-visual','website-files-hierarchy','website-files-menu','website-files-regions','website-files-starters']){
    if(!document.querySelector('link[data-sheet="'+name+'"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+name+'.css';link.dataset.sheet=name;document.head.append(link);}
   }
-  siteMenu.bind(document);sizeMenu.bind(document);paintStarterPreviews();paintPageStarters();hierarchy.bindHost(document);library.bind(document);picker.bind();gallery.bind();figures.bind();components.bind();recordings.bind();
+  siteMenu.bind(document);sizeMenu.bind(document);paintStarterPreviews();paintPageStarters();hierarchy.bindHost(document);library.bind(document);picker.bind();figures.bind();components.bind();recordings.bind();
   if(mode==='menu')menu.bind();
   if(mode==='regions')regions.bind();
   if(mode==='exchange')exchange.bind();
@@ -999,7 +1005,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    editWebsiteCanvas(doc);
    components.bindCanvas(doc);library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    const inspector=document.querySelector('[data-website-visual-inspector]');
-   visual=bindWebsiteVisual({document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
+   visual=bindWebsiteVisual({document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid)},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
     menuTarget:menuCanvasTarget,openMenu:nav=>void run(()=>openMenu(nav.dataset.websiteMenuId??null)),
    getWidth:viewport.width,previewWidth:viewport.previewWidth,getRanges:()=>opened.site.breakpoints??defaultBreakpoints(),manageRanges:()=>void run(manageBreakpoints).catch(()=>{}),
    beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasURL(opened.site.cssPath),getViewport:viewport.breakpoint,onSelect:item=>{
@@ -1020,7 +1026,8 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    hierarchy.bindCanvas(doc);paintStructure(doc);placementDrag.bindCanvas(doc,frame);
    if(locatedPlacement!==null){
     const target=blockAt(doc,locatedPlacement);
-    if(target&&!visual.select(locatedPlacement)){
+    const edit=editPlacement;editPlacement=false;
+    if(target&&!visual.select(locatedPlacement,{edit})){
      target.scrollIntoView({block:'center',inline:'nearest'});
      target.animate([{outline:'3px solid Highlight'},{outline:'3px solid Highlight'}],1800);
     }
@@ -1207,7 +1214,6 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
      if(verified.historyAssetStamp)opened={...opened,historyAssetStamp:verified.historyAssetStamp};
      to.push(historyEntry());from.pop();({html,css}=prior);
      gallery.trimHistory(html,[...undo.toReversed(),...redo.toReversed()]);
-     if(mode==='gallery')gallery.open(selected);
      if(element.fromCanvas)pendingHistoryFocus={selection:prior.selection};
      historyBytes=undo.reduce((n,item)=>n+item.html.length+item.css.length,0);lastCheckpoint=0;if(sourcePane.active)sourcePane.queue();changed();render();}
    }
@@ -1268,12 +1274,16 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    else if(operation==='galleries'){
     const node=blockAt(websiteHTML(html),selected),group=node?.closest('[data-website-source-gallery]'),instance=node?.closest('[data-website-instance]');
     if(instance)await components.openInstance(instance.dataset.websiteInstance);
-    else if(group)await startFigures(group.dataset.websiteSourceGallery);else{gallery.open(selected);mode='gallery';render();}
+    else if(group)await startFigures(group.dataset.websiteSourceGallery);
+    else{
+     // The selected gallery, or the page's first one, opens in its Edit section; a page without one gets a new gallery.
+     const doc=websiteHTML(html),target=node?.closest('.site-gallery,[data-image-gallery]')??node?.querySelector('.site-gallery,[data-image-gallery]')??doc.querySelector('main .site-gallery,main [data-image-gallery],.site-gallery,[data-image-gallery]');
+     if(target){mode='visual';locatedPlacement=layerPath(target.closest('section')??target);editPlacement=true;render();}else await addElement('gallery',element);
+    }
    }
    else if(operation==='figures-new'||operation==='figures-edit')await startFigures(element.dataset.gallery);
    else if(operation.startsWith('figures-'))await figures.action(operation.slice(8),element);
    else if(operation==='gallery-close'){mode='visual';render();}
-   else if(operation.startsWith('gallery-'))gallery.action(operation.slice(8),element);
    else if(['visual','html','css','split-source'].includes(operation)){
     if(mode==='menu'&&!await beforeLeave(true))return;
     // Closing a docked tool clears what it held, as its own close does.
@@ -1407,7 +1417,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    else if(element.dataset.websiteFileField==='designSearch')form.designQuery=element.value;
    return true;
   }
-  if(lifecycle.input(element)||components.input(element)||pagesPanel.input(element)||folder.input(element)||picker.input(element)||menu.input(element)||gallery.input(element)||figures.input(element))return true;
+  if(lifecycle.input(element)||components.input(element)||pagesPanel.input(element)||folder.input(element)||picker.input(element)||menu.input(element)||figures.input(element))return true;
   if(viewport.change(element))return true;
   if(element.matches('[data-website-file-site]')){
    const id=element.value,path='index.html';void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'&&id===siteId()){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});return true;

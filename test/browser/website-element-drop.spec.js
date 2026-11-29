@@ -42,10 +42,13 @@ test('an element dropped beside the text of a section becomes a column there, an
   await expect(columns.locator(':scope>div').nth(1).locator('[data-image-gallery]')).toHaveCount(1);
   await expect(canvas.locator('section.habitats [data-image-gallery]')).toHaveCount(0);
   await page.screenshot({path:test.info().outputPath('gallery-beside-text.png')});
-  // The gallery tool opens beside the page: its headings keep the sidebar's scale,
+  // The new gallery opens in its Edit section, ready for pictures.
+  await expect(page.locator('[data-website-gallery-settings]').getByRole('heading',{name:'Pictures (0)',exact:true})).toBeVisible();
+  // A site tool opens beside the page: its headings keep the sidebar's scale,
   // and the page can still be scrolled and read, without following its links.
-  const tool=files.locator('.website-gallery-editor');await expect(tool).toBeVisible();
-  const sizes=await page.evaluate(()=>{const label=document.querySelector('.website-sidebar-label'),heading=document.querySelector('.website-sidebar-body .website-gallery-editor h2');return [getComputedStyle(label).fontSize,getComputedStyle(heading).fontSize];});
+  await page.locator('.website-sidebar').getByRole('button',{name:'Website pages',exact:true}).click();await page.getByRole('button',{name:'Save and leave',exact:true}).click();
+  const tool=files.locator('.website-sidebar-section.website-files-dock .panel').first();await expect(tool).toBeVisible();
+  const sizes=await page.evaluate(()=>{const label=document.querySelector('.website-sidebar-label'),heading=document.querySelector('.website-sidebar-section.website-files-dock .panel h2,.website-sidebar-section.website-files-dock .panel h3');return [getComputedStyle(label).fontSize,getComputedStyle(heading).fontSize];});
   expect(sizes[1]).toBe(sizes[0]);
   expect(await page.locator('#website-files-canvas').evaluate(frame=>frame.inert)).toBe(false);
   const frameBox=await page.locator('#website-files-canvas').boundingBox();await page.mouse.move(frameBox.x+frameBox.width/2,frameBox.y+frameBox.height/2);
@@ -53,7 +56,7 @@ test('an element dropped beside the text of a section becomes a column there, an
   await expect.poll(()=>canvas.locator('html').evaluate(root=>root.ownerDocument.scrollingElement.scrollTop)).toBeGreaterThan(0);
   await canvas.locator('section.habitats a').click();await page.waitForTimeout(500);
   await expect(canvas.getByText('Habitats page',{exact:true})).toHaveCount(0);
-  await page.screenshot({path:test.info().outputPath('gallery-tool-open.png')});
+  await page.screenshot({path:test.info().outputPath('tool-open.png')});
   // Back on the page, a paragraph dropped on the lower half of a paragraph goes right after it.
   await files.getByRole('button',{name:'Back to the page',exact:true}).first().click();
   const lead=intro.locator('p.lead'),leadBox=await lead.boundingBox();

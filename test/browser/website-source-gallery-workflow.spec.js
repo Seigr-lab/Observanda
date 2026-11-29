@@ -70,7 +70,10 @@ async function chooseSource(page,title){
 }
 
 async function gallery(page,name,selections){
- await action(page,'galleries').click();await action(page,'figures-new').click();
+ // Lab book images and graphs are added from the Add panel, like any other element.
+ const card=page.locator('.element-card[data-block="labBookFigures"]').filter({visible:true}).first();
+ if(!await card.count())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+ await card.click();
  const previews=[];
  for(const [title,labels] of selections){
   const choices=await chooseSource(page,title);
@@ -93,7 +96,10 @@ async function gallery(page,name,selections){
 }
 
 async function reopenGallery(page,name){
- await action(page,'galleries').click();await action(page,'figures-edit').filter({hasText:name}).click();
+ // A lab book gallery is reopened from its Edit section, chosen in the page.
+ const canvas=page.frameLocator('#website-files-canvas'),placed=canvas.locator('[data-website-source-gallery]').filter({hasText:name}).first();
+ await placed.hover();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();
+ await page.locator('[data-website-gallery-settings] [data-action="website-files-figures-edit"]').click();
  return page.locator('.website-figure-order li');
 }
 
@@ -173,10 +179,9 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
    await gallery(page,'Draft reserve slides',[[first.title,['Reserve slide']]]);
    await openWebsitePage(page,galleryPage);
    await action(page,'galleries').click();
-   await page.locator('[data-gallery-files]').setInputFiles(path.resolve('src/preview-assets/image.png'));
-   await page.locator('[data-gallery-field="alt"]').fill('Authored field map');await action(page,'save').click();
+   await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles(path.resolve('src/preview-assets/image.png'));
+   await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Authored field map');await action(page,'save').click();
    await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
-   await action(page,'gallery-close').click();
    [photoURL]=await gallery(page,galleryName,[[first.title,['Diatom frustule','Particle count by tide']],[second.title,['Salinity by depth']]]);
    await page.reload();await openWebsitePage(page,galleryPage);const canvas=page.frameLocator('#website-files-canvas');
    await expect(canvas.locator('[data-website-source-gallery] img')).toHaveCount(3);

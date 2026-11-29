@@ -1825,5 +1825,10 @@
   "galleryViewer_steps": "One by one, with arrows",
   "galleryViewer_slideshow": "Slideshow that plays itself",
   "galleryViewerUnused": "Used when a click opens the viewer.",
-  "galleryManage": "Add, remove and order pictures"
+  "galleryPictures": "Pictures ({count})",
+  "galleryNoPictures": "This gallery has no pictures yet. Choose or drop pictures to add them.",
+  "galleryAdding": "Preparing the pictures…",
+  "galleryFromLabBooks": "This gallery shows images and graphs from your lab books and stays up to date with them.",
+  "element_labBookFigures": "Lab book images and graphs",
+  "element_labBookFiguresText": "Pictures and graphs from your records, kept up to date with them."
 }
