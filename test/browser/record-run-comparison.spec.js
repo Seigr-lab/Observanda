@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealInEditor} from './record-editor-helper.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,7 +16,8 @@ test('run comparison details navigate independently, preserve visible values on 
  try{
   await page.goto(app.url);await page.goto(app.origin+'/#/records/'+data.parent.id);const area=page.locator('[data-run-pages]');
   await expect(page.getByRole('navigation',{name:'Record editing areas',exact:true})).toBeVisible();
-  await area.getByRole('button',{name:'Compare conditions and changes',exact:true}).click();await expect(area.getByRole('region',{name:'Run comparison',exact:true})).toBeVisible();
+  // Runs are listed in the record's Activity and history area.
+  await (await revealInEditor(page,area.getByRole('button',{name:'Compare conditions and changes',exact:true}),'Activity and history')).click();await expect(area.getByRole('region',{name:'Run comparison',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Read record',exact:true}).click();await area.getByRole('button',{name:'Hide comparison',exact:true}).click();
   await area.getByRole('button',{name:'Compare conditions and changes',exact:true}).click();const row=area.locator('[data-run-comparison-row="'+data.runs[0].id+'"]'),events=row.locator('[data-run-detail="events"]'),assessments=row.locator('[data-run-detail="assessments"]'),methods=row.locator('[data-run-detail="methods"]');
   await expect(events).toContainText('1–4 of 11');await expect(row).toContainText('Observation 1');await expect(row).not.toContainText('Reviewed observation zero');
