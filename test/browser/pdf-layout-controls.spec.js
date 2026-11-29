@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -22,7 +22,7 @@ import {navigate} from './preferences-helper.js';
 
 test('PDF saved presets, section reset and alignment grids retain exact layout choices after reopening',async({page},info)=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-controls-')),f=await encryptedFixture(directory,sampleNotebook()),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-controls-')),f=await encryptedFixture(directory,createNotebook('A closer look')),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',error=>errors.push(error.message));
  try{
   await page.goto(app.url);await navigate(page,'PDF editor');const ui=page.locator('[data-pdf-editor]');await ui.locator('[data-command="new"]').click();await expect(page).toHaveURL(/#\/modules\/pdf-editor\/[a-f0-9-]{36}$/);
   const reveal=async target=>{const closed=await target.evaluate(node=>{const out=[];for(let d=node.parentElement?.closest('details');d;d=d.parentElement?.closest('details'))if(!d.open)out.unshift(d.querySelector(':scope > summary').textContent);return out;});for(const text of closed)await ui.locator('details > summary').filter({hasText:text}).first().click();};const open=async label=>{const summary=ui.getByText(label,{exact:true});await reveal(summary.locator('xpath=..'));if(!await summary.evaluate(node=>node.parentElement.open))await summary.click();};
