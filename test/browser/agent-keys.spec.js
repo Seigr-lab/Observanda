@@ -3,14 +3,14 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {preferences} from './preferences-helper.js';
 
 test('the owner creates an agent key shown once, the key works, and revoking it stops it',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(20000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-agent-keys-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'});let app;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-agent-keys-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'});let app;
  try{
   app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});await page.goto(app.url);
   await expect(page.locator('.workspace-name')).toHaveText('workspace');

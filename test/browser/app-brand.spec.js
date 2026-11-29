@@ -4,8 +4,7 @@ import {preferences} from './preferences-helper.js';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {upgradeNotebook,createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {encryptedFixture} from './encrypted-fixture.js';
@@ -13,7 +12,7 @@ import {encryptedFixture} from './encrypted-fixture.js';
 test('application artwork follows the actual surface and browser icons follow browser chrome',async({page})=>{
  test.setTimeout(90000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-brand-'));
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,upgradeNotebook(sampleNotebook()));
+ const {workspace,vault,deviceStore}=await encryptedFixture(directory,upgradeNotebook(createNotebook('A closer look')));
  const app=await startServer({root:workspace.root,deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{

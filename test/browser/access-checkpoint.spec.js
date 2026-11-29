@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {TestDeviceStore} from '../device-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {readAccess,changeAccess} from '../../src/access.js';
 import {exportAccessCheckpoint} from '../../src/security/access-checkpoint.js';
 import {startServer} from '../../src/server.js';
@@ -13,7 +13,7 @@ import {preferences} from './preferences-helper.js';
 
 test('an old backup imports verified current settings and unlocks with the current password on a new device',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(20000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-access-settings-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),file=path.join(f.workspace.root,'.observanda/access.json');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-access-settings-ui-')),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),file=path.join(f.workspace.root,'.observanda/access.json');
  const previous='Synthetic previous password',current='Synthetic current password';let app;
  try{
   await changeAccess(f.workspace.root,{username:'',password:previous},(await readAccess(f.workspace.root)).etag,{deviceStore:f.deviceStore,vault:f.vault});const older=await readFile(file);
