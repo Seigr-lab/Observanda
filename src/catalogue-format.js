@@ -4,6 +4,14 @@ import {AppError} from './errors.js';
 import {waitForWriter} from './writer-wait.js';
 import {readCatalogueFormat} from './catalogue-format-read.js';
 import {CATALOGUE_EXTENSION_FEATURES} from './catalogue-extensions.js';
+
+// A format upgrade takes the catalogue format exclusively. Readers hold it only briefly, so the upgrade waits a short
+// while for them instead of refusing at once; a table that stays busy, or a deadlock, is still reported as LOCKED.
+async function lockCatalogueFormat(db){
+ try{await db.run("SET LOCAL lock_timeout = '10s'");await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE');}
+ catch(error){if(['55P03','40P01'].includes(error.code))throw new AppError('LOCKED');throw error;}
+ await db.run('SET LOCAL lock_timeout TO DEFAULT');
+}
 // The last packed generation. Every released app refuses anything above it,
 // and no feature is ever packed above it: a further bit would exceed the
 // exactly representable integers of both the stored text and the reader.
@@ -417,8 +425,7 @@ export async function requireCalculationPolicies(db){
  if(catalogueRequiresCalculationPolicies(await catalogueFormat(db)))return;
  // Independent domain writers may already hold read locks on this catalogue.
  // Never wait for a lock conversion: unwind and retry at the request boundary.
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}
- catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.calculationPolicies)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,calculationPolicies:true}));
 }
@@ -434,8 +441,7 @@ export async function requireClockDerivations(db){
 export const catalogueRequiresFigureAuthoring=format=>configurationCatalogueFeatures(format)?.figureAuthoring===true;
 export async function requireFigureAuthoring(db){
  if(catalogueRequiresFigureAuthoring(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}
- catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.figureAuthoring)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,figureAuthoring:true}));
 }
@@ -444,8 +450,7 @@ export async function requireFigureAuthoring(db){
 export const catalogueRequiresIntervalUncertainty=format=>configurationCatalogueFeatures(format)?.intervalUncertainty===true;
 export async function requireIntervalUncertainty(db){
  if(catalogueRequiresIntervalUncertainty(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}
- catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.intervalUncertainty)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,intervalUncertainty:true}));
 }
@@ -462,7 +467,7 @@ export async function requireDatasetResourcePolicies(db){
 export const catalogueRequiresWindowCalculations=format=>configurationCatalogueFeatures(format)?.windowCalculations===true;
 export async function requireWindowCalculations(db){
  if(catalogueRequiresWindowCalculations(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.windowCalculations)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,windowCalculations:true}));
 }
@@ -471,7 +476,7 @@ export async function requireWindowCalculations(db){
 export const catalogueRequiresFigureProjectionPolicies=format=>configurationCatalogueFeatures(format)?.figureProjectionPolicies===true;
 export async function requireFigureProjectionPolicies(db){
  if(catalogueRequiresFigureProjectionPolicies(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.figureProjectionPolicies)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,figureProjectionPolicies:true}));
 }
@@ -480,7 +485,7 @@ export async function requireFigureProjectionPolicies(db){
 export const catalogueRequiresCalculatorDatasetResults=format=>configurationCatalogueFeatures(format)?.calculatorDatasetResults===true;
 export async function requireCalculatorDatasetResults(db){
  if(catalogueRequiresCalculatorDatasetResults(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.calculatorDatasetResults)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,calculatorDatasetResults:true}));
 }
@@ -489,7 +494,7 @@ export async function requireCalculatorDatasetResults(db){
 export const catalogueRequiresMeasurementScalarPolicies=format=>configurationCatalogueFeatures(format)?.measurementScalarPolicies===true;
 export async function requireMeasurementScalarPolicies(db){
  if(catalogueRequiresMeasurementScalarPolicies(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.measurementScalarPolicies)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,measurementScalarPolicies:true}));
 }
@@ -498,7 +503,7 @@ export async function requireMeasurementScalarPolicies(db){
 export const catalogueRequiresDomainAlgebra=format=>configurationCatalogueFeatures(format)?.domainAlgebra===true;
 export async function requireDomainAlgebra(db){
  if(catalogueRequiresDomainAlgebra(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.domainAlgebra)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,domainAlgebra:true}));
 }
@@ -507,7 +512,7 @@ export async function requireDomainAlgebra(db){
 export const catalogueRequiresStructuredCalculator=format=>configurationCatalogueFeatures(format)?.structuredCalculator===true;
 export async function requireStructuredCalculator(db){
  if(catalogueRequiresStructuredCalculator(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.structuredCalculator)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,structuredCalculator:true}));
 }
@@ -516,7 +521,7 @@ export async function requireStructuredCalculator(db){
 export const catalogueRequiresApproximateCalculator=format=>configurationCatalogueFeatures(format)?.approximateCalculator===true;
 export async function requireApproximateCalculator(db){
  if(catalogueRequiresApproximateCalculator(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.approximateCalculator)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,approximateCalculator:true}));
 }
@@ -525,7 +530,7 @@ export async function requireApproximateCalculator(db){
 export const catalogueRequiresClockSynchronization=format=>configurationCatalogueFeatures(format)?.clockSynchronization===true;
 export async function requireClockSynchronization(db){
  if(catalogueRequiresClockSynchronization(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.clockSynchronization)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,clockSynchronization:true}));
 }
@@ -534,7 +539,7 @@ export async function requireClockSynchronization(db){
 export const catalogueRequiresTensorValues=format=>configurationCatalogueFeatures(format)?.tensorValues===true;
 export async function requireTensorValues(db){
  if(catalogueRequiresTensorValues(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.tensorValues)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,tensorValues:true}));
 }
@@ -543,7 +548,7 @@ export async function requireTensorValues(db){
 export const catalogueRequiresQuantileAggregation=format=>configurationCatalogueFeatures(format)?.quantileAggregation===true;
 export async function requireQuantileAggregation(db){
  if(catalogueRequiresQuantileAggregation(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.quantileAggregation)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,quantileAggregation:true}));
 }
@@ -552,7 +557,7 @@ export async function requireQuantileAggregation(db){
 export const catalogueRequiresAxisPermutation=format=>configurationCatalogueFeatures(format)?.axisPermutation===true;
 export async function requireAxisPermutation(db){
  if(catalogueRequiresAxisPermutation(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.axisPermutation)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,axisPermutation:true}));
 }
@@ -561,7 +566,7 @@ export async function requireAxisPermutation(db){
 export const catalogueRequiresPairedStatistics=format=>configurationCatalogueFeatures(format)?.pairedStatistics===true;
 export async function requirePairedStatistics(db){
  if(catalogueRequiresPairedStatistics(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.pairedStatistics)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,pairedStatistics:true}));
 }
@@ -570,7 +575,7 @@ export async function requirePairedStatistics(db){
 export const catalogueRequiresStatisticalUncertainty=format=>configurationCatalogueFeatures(format)?.statisticalUncertainty===true;
 export async function requireStatisticalUncertainty(db){
  if(catalogueRequiresStatisticalUncertainty(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.statisticalUncertainty)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,statisticalUncertainty:true}));
 }
@@ -579,7 +584,7 @@ export async function requireStatisticalUncertainty(db){
 export const catalogueRequiresSegmentedClockSynchronization=format=>configurationCatalogueFeatures(format)?.segmentedClockSynchronization===true;
 export async function requireSegmentedClockSynchronization(db){
  if(catalogueRequiresSegmentedClockSynchronization(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.segmentedClockSynchronization)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,segmentedClockSynchronization:true}));
 }
@@ -588,7 +593,7 @@ export async function requireSegmentedClockSynchronization(db){
 export const catalogueRequiresCoordinateFrames=format=>configurationCatalogueFeatures(format)?.coordinateFrames===true;
 export async function requireCoordinateFrames(db){
  if(catalogueRequiresCoordinateFrames(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireNativeDomainValues(db);await requireDomainAlgebra(db);await requireMeasurementScalarPolicies(db);await requireDatasetResourcePolicies(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.coordinateFrames)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,coordinateFrames:true}));
 }
@@ -596,7 +601,7 @@ export async function requireCoordinateFrames(db){
 export const catalogueRequiresComputedCells=format=>configurationCatalogueFeatures(format)?.computedCells===true;
 export async function requireComputedCells(db){
  if(catalogueRequiresComputedCells(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireCalculationPolicies(db);await requireStructuredCalculator(db);await requireApproximateCalculator(db);await requireMeasurementScalarPolicies(db);await requireDatasetResourcePolicies(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.computedCells)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,computedCells:true}));
 }
@@ -604,7 +609,7 @@ export async function requireComputedCells(db){
 export const catalogueRequiresDatasetSpectra=format=>configurationCatalogueFeatures(format)?.datasetSpectra===true;
 export async function requireDatasetSpectra(db){
  if(catalogueRequiresDatasetSpectra(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireComputedCells(db);await requireNativeDomainValues(db);await requireNativeNumericalModels(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.datasetSpectra)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,datasetSpectra:true}));
 }
@@ -612,7 +617,7 @@ export async function requireDatasetSpectra(db){
 export const catalogueRequiresNumericalExecution=format=>configurationCatalogueFeatures(format)?.numericalExecution===true;
 export async function requireNumericalExecution(db){
  if(catalogueRequiresNumericalExecution(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireDatasetResourcePolicies(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.numericalExecution)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,numericalExecution:true}));
 }
@@ -620,7 +625,7 @@ export async function requireNumericalExecution(db){
 export const catalogueRequiresDatasetCusum=format=>configurationCatalogueFeatures(format)?.datasetCusum===true;
 export async function requireDatasetCusum(db){
  if(catalogueRequiresDatasetCusum(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireNumericalExecution(db);await requireComputedCells(db);await requireNativeNumericalModels(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.datasetCusum)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,datasetCusum:true}));
 }
@@ -628,7 +633,7 @@ export async function requireDatasetCusum(db){
 export const catalogueRequiresSequenceValues=format=>configurationCatalogueFeatures(format)?.sequenceValues===true;
 export async function requireSequenceValues(db){
  if(catalogueRequiresSequenceValues(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireNativeDomainValues(db);await requireNativeNumericalModels(db);await requireTensorValues(db);await requireComputedCells(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.sequenceValues)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,sequenceValues:true}));
 }
@@ -636,7 +641,7 @@ export async function requireSequenceValues(db){
 export const catalogueRequiresTopologyValues=format=>configurationCatalogueFeatures(format)?.topologyValues===true;
 export async function requireTopologyValues(db){
  if(catalogueRequiresTopologyValues(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireSequenceValues(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.topologyValues)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,topologyValues:true}));
 }
@@ -644,7 +649,7 @@ export async function requireTopologyValues(db){
 export const catalogueRequiresSpectralMethods=format=>configurationCatalogueFeatures(format)?.spectralMethods===true;
 export async function requireSpectralMethods(db){
  if(catalogueRequiresSpectralMethods(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireDatasetSpectra(db);await requireNumericalExecution(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.spectralMethods)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,spectralMethods:true}));
 }
@@ -652,7 +657,7 @@ export async function requireSpectralMethods(db){
 export const catalogueRequiresCoordinateAlignment=format=>configurationCatalogueFeatures(format)?.coordinateAlignment===true;
 export async function requireCoordinateAlignment(db){
  if(catalogueRequiresCoordinateAlignment(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireTopologyValues(db);await requireReferencedCalculations(db);await requireWindowCalculations(db);await requireAxisPermutation(db);await requireClockSynchronization(db);await requireSegmentedClockSynchronization(db);await requireCoordinateFrames(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.coordinateAlignment)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,coordinateAlignment:true}));
 }
@@ -661,13 +666,13 @@ export const catalogueRequiresWeightedFit=format=>configurationCatalogueFeatures
 export const catalogueRequiresPublicationOperations=format=>configurationCatalogueFeatures(format)?.publicationOperations===true;
 export async function requirePublicationOperations(db){
  if(catalogueRequiresPublicationOperations(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.publicationOperations)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,publicationOperations:true}));
 }
 export async function requireWeightedFit(db){
  if(catalogueRequiresWeightedFit(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requirePairedStatistics(db);await requireQuantileAggregation(db);await requireComputedCells(db);await requireNativeNumericalModels(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));if(!features.weightedFit)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,weightedFit:true}));
 }
@@ -675,7 +680,7 @@ export async function requireWeightedFit(db){
 export const catalogueRequiresSemanticRecordStyles=format=>configurationCatalogueFeatures(format)?.semanticRecordStyles===true;
 export async function requireSemanticRecordStyles(db){
  if(catalogueRequiresSemanticRecordStyles(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.semanticRecordStyles)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,semanticRecordStyles:true}));
@@ -686,7 +691,7 @@ export async function requireSemanticRecordStyles(db){
 export const catalogueRequiresMemberRuns=format=>configurationCatalogueFeatures(format)?.memberRuns===true;
 export async function requireMemberRuns(db){
  if(catalogueRequiresMemberRuns(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireRetainedFigures(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.memberRuns)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,memberRuns:true}));
@@ -694,7 +699,7 @@ export async function requireMemberRuns(db){
 export const catalogueRequiresScientificUnitLibrary=format=>configurationCatalogueFeatures(format)?.scientificUnitLibrary===true;
 export async function requireScientificUnitLibrary(db){
  if(catalogueRequiresScientificUnitLibrary(await catalogueFormat(db)))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireNativeNumericalModels(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(!features.scientificUnitLibrary)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,scientificUnitLibrary:true}));
@@ -706,7 +711,7 @@ export const catalogueRequiresExtension=(format,name)=>CATALOGUE_EXTENSION_FEATU
 export async function requireCatalogueExtension(db,name){
  if(!CATALOGUE_EXTENSION_FEATURES.includes(name))throw new AppError('INVALID');
  if(catalogueRequiresExtension(await catalogueFormat(db),name))return;
- try{await db.run('LOCK TABLE catalogue_format IN ACCESS EXCLUSIVE MODE NOWAIT');}catch(error){if(error.code==='55P03')throw new AppError('LOCKED');throw error;}
+ await lockCatalogueFormat(db);
  await requireConfigurationDocuments(db);
  const features=configurationCatalogueFeatures(await catalogueFormat(db));
  if(features[name]!==true)await requireCatalogueFormat(db,configurationCatalogueGeneration({...features,[name]:true}));
