@@ -2,20 +2,18 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {defaultColumn} from '../../src/web/dataset-schema.js';
 import {defaultDatasetResourcePolicy} from '../../src/web/dataset-resource-policy.js';
 import {materialReference} from '../../src/web/material-reference.js';
 import {retainedTableHTML} from '../../src/publication-retained-tables.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('author paired covariance and fit coefficients, inspect both pinned readings and retain historical results',async({page},testInfo)=>{
  test.setTimeout(240000);page.setDefaultTimeout(15000);
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-paired-ui-')),book=sampleNotebook(),recordId=book.entries[0].id,f=await encryptedFixture(directory,book),m=new ResearchMaterials(f.workspace),errors=[];let app;
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-paired-ui-')),f=await labBookWorkspace(directory),recordId=f.records[0].id,m=new ResearchMaterials(f.book.storage),errors=[];let app;
  page.on('pageerror',error=>errors.push(error.message));
  try{
   const labels=Array.from({length:20},(_,index)=>index===0?'Group':index===1?'X':index===18?'Y':'Context '+(index+1)),pairs=[['A','0','1'],['A','1','3'],['A','2','5'],['A','NA','11'],['A','4','NA'],['A','5','15'],['B','1','3'],['C','2','1'],['C','2','5'],['D','NA','NA']],row=([group,x,y])=>labels.map((_,index)=>index===0?group:index===1?x:index===18?y:'context').join(','),bytes=Buffer.from(labels.join(',')+'\n'+pairs.map(row).join('\n'));
@@ -23,8 +21,8 @@ test('author paired covariance and fit coefficients, inspect both pinned reading
   // Retained source page and row selectors are zero-based; displayed row labels are separate.
   const pinnedSourcePage=await m.datasetPage(source,0);expect(pinnedSourcePage.page).toBe(0);expect(pinnedSourcePage.rows[0].cells[1]).toBe('0');expect(pinnedSourcePage.rows[0].cells[18]).toBe('1');
   const historical=await m.dataset({recordId,title:'Historical grouped mean',aggregation:{version:4,source,keys:[0],keySemantics:['lexical'],values:[{column:1,operation:'mean',name:'Mean X'}],missing:'skip',note:'Historical recipe remains available.',resourcePolicy:defaultDatasetResourcePolicy()}});
-  app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,headless:true,preferencesFile:path.join(directory,'preferences.json')});const dialog=page.locator('#dialog'),form=dialog.locator('[data-aggregation-form]'),metric=index=>dialog.locator('[data-aggregate-value="'+index+'"]'),input=(index,key)=>metric(index).locator('[data-aggregate="'+key+'"]');
-  const inspect=async title=>{await page.keyboard.press('Escape');await page.goto(app.origin+'/#/records/'+recordId);await openEvidence(page);await dialog.locator('.material-list li').filter({has:page.getByText(title,{exact:true})}).getByRole('button',{name:'Inspect',exact:true}).click();};
+  app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,headless:true,preferencesFile:path.join(directory,'preferences.json')});const dialog=page.locator('#dialog'),form=dialog.locator('[data-aggregation-form]'),metric=index=>dialog.locator('[data-aggregate-value="'+index+'"]'),input=(index,key)=>metric(index).locator('[data-aggregate="'+key+'"]');
+  const inspect=async title=>{await page.keyboard.press('Escape');await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+recordId);await openEvidence(page);await dialog.locator('.material-list li').filter({has:page.getByText(title,{exact:true})}).getByRole('button',{name:'Inspect',exact:true}).click();};
   const idle=async()=>expect(form).toHaveAttribute('aria-busy','false');
   const nextColumns=async offset=>{await dialog.locator('[data-column-window][data-offset="'+offset+'"]').click();await idle();await expect(dialog.locator('[data-column-window-offset]')).toHaveValue(String(offset+1));};
   const preview=async()=>{await dialog.getByRole('button',{name:'Preview grouped values',exact:true}).click();await idle();};
@@ -41,5 +39,5 @@ test('author paired covariance and fit coefficients, inspect both pinned reading
   await inspect('Retained paired statistics');await dialog.getByRole('button',{name:'Reapply aggregation recipe',exact:true}).click();await expect(input(0,'pairedColumn')).toHaveValue('18');await expect(input(1,'coefficient')).toHaveValue('slope');await input(0,'normalization').selectOption('population');await input(0,'name').fill('Population covariance');await retain();const revised=await m.current(first.id);expect(revised.revision).not.toBe(first.revision);expect((await m.read(revised)).previous).toBe(first.revision);expect((await m.datasetPage(revised)).rows[0].cells).toEqual(['A','4/3','2/1','1/1']);expect((await m.datasetPage(first)).rows[0].cells).toEqual(['A','2/1','2/1','1/1']);
   const sourceDoc=await m.read(source);await m.dataset({recordId,title:'Paired source',id:source.id,expectedRevision:source.revision,baseDataset:source,artifact:sourceDoc.content.inputs[0],exclusions:{...exclusions,[rawRows.rows[0].id]:'Later source review'}});await page.keyboard.press('Escape');await page.reload();await inspect('Retained paired statistics');await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('4/3');await dialog.getByRole('button',{name:'Reapply aggregation recipe',exact:true}).click();expect(JSON.parse(await dialog.locator('[data-ref-value]').inputValue()).revision).toBe(source.revision);await expect(input(0,'normalization')).toHaveValue('population');await expect(input(0,'pairedColumn')).toHaveValue('18');await dialog.getByRole('button',{name:'Back to source',exact:true}).click();
   await inspect('Historical grouped mean');await dialog.getByRole('button',{name:'Reapply aggregation recipe',exact:true}).click();await expect(input(0,'operation').locator('option[value="covariance"]')).toHaveCount(0);await dialog.locator('[data-aggregate="note"]').fill('Explicit historical upgrade.');await dialog.locator('[data-action="material-aggregation-upgrade-paired"]').click();await expect(dialog.locator('[data-aggregate="note"]')).toHaveValue('Explicit historical upgrade.');await input(0,'operation').selectOption('covariance');await input(0,'normalization').selectOption('population');await nextColumns(16);await input(0,'pairedColumn').selectOption('18');await retain();const upgraded=await m.current(historical.id);expect((await m.read(upgraded)).content.aggregation.version).toBe(5);expect((await m.read(historical)).content.aggregation.version).toBe(4);expect((await m.datasetPage(upgraded)).rows[0].cells[1]).toBe('4/3');expect((await m.read(first)).content.aggregation.values[0].normalization).toBe('sample');expect(errors).toEqual([]);
- }finally{await app?.close();await clearVault(f.vault);expect(path.dirname(directory)).toBe(parent);expect(path.basename(directory).startsWith('observanda-paired-ui-')).toBeTruthy();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ }finally{await app?.close();await f.close();expect(path.dirname(directory)).toBe(parent);expect(path.basename(directory).startsWith('observanda-paired-ui-')).toBeTruthy();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

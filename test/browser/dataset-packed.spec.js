@@ -2,20 +2,18 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {packedSource,packedMapping} from '../fixtures/packed-dataset.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('packed-array controls prepare two full timing runs and reject truncated or misaligned ranges',async({page})=>{
- test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-packed-ui-')),f=await encryptedFixture(directory,sampleNotebook()),materials=new ResearchMaterials(f.workspace),record=(await f.workspace.read()).book.entries[0],errors=[];page.on('pageerror',e=>errors.push(e.message));
+ test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-packed-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0],errors=[];page.on('pageerror',e=>errors.push(e.message));
  const bytes=Buffer.from(JSON.stringify(packedSource())),upload=await materials.startImport({recordId:record.id,name:'packed-runs.json',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);await materials.finishImport(upload.id);
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog');
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog');
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);await openEvidence(page);await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);await openEvidence(page);await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();
   await dialog.getByLabel('Title',{exact:true}).fill('Two packed timing runs');await dialog.getByLabel('Source format').selectOption('json-nested');await dialog.getByLabel('Path to rows array').fill('/runs/*/acquisitions');
   await dialog.getByRole('button',{name:'Add lookup',exact:true}).click();const lookup=dialog.locator('.material-lookup');await lookup.getByLabel('Lookup name',{exact:true}).fill('timing');await lookup.getByLabel('Match acquisition and lookup rows').selectOption('position');await lookup.getByLabel('Lookup rows array path').fill('/runs/*/packed');
   await lookup.getByLabel('Extract fixed-width records from this array').check();await lookup.getByLabel('Offset (array elements, starting at zero)').fill('384');await lookup.getByLabel('Record width (array elements)').fill('6');await lookup.getByLabel('Record count per window').fill('3889');
@@ -31,5 +29,5 @@ test('packed-array controls prepare two full timing runs and reject truncated or
   const head=(await materials.heads()).find(h=>h.kind==='dataset'),ref={kind:head.kind,id:head.id,revision:head.revision},doc=await materials.read(ref);expect(doc.content.rowCount).toBe(7776);// The mapping's fields are kept in the dataset schema; the stored mapping only records that.
   const {fields,...mapping}=packedMapping();expect(doc.content.sourceMapping).toEqual({...mapping,fieldsInSchema:true});
   const inspected=await materials.measurements.inspect({ref,selector:{kind:'cell',page:0,row:37,column:6}});expect(inspected.original.selector.pointer).toBe('/runs/0/packed/611');expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
