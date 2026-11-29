@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {openWebsitePage,websitePageFinder} from './website-page-helper.js';
 import {mock} from 'node:test';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
@@ -81,7 +82,6 @@ test('an authored component is placed, edited once and published on two independ
 
   const canvas = page.frameLocator('#website-files-canvas');
   const library = page.locator('[data-website-components]');
-  const choosePage = page.locator('[data-website-file-page]');
   const instance = canvas.locator('[data-website-instance]');
   await expect.poll(async()=>errors.length?errors.join('\n'):await canvas.getByRole('heading', {name:'Coastal research handbook'}).count(),{timeout:15000}).toBe(1);
   const originalCanvas=await page.locator('#website-files-canvas').elementHandle();
@@ -100,7 +100,7 @@ test('an authored component is placed, edited once and published on two independ
   await expect(library.getByText('Placements 1 · Pages 1')).toBeVisible();
   expect(await savedCanvas.evaluate(node=>node.isConnected)).toBe(true);
 
-  await choosePage.selectOption('field/stations.html');
+  await openWebsitePage(page,'field/stations.html');
   await expect(canvas.getByRole('heading', {name:'Station observations'})).toBeVisible();
   await expect(library.getByLabel('Search component names')).toHaveValue('Calib');
   await library.locator('[data-component-field="position"]').selectOption('end');
@@ -113,7 +113,7 @@ test('an authored component is placed, edited once and published on two independ
    await library.locator('[data-instance]').last().scrollIntoViewIfNeeded();await page.screenshot({path:process.env.OBSERVANDA_COMPONENT_SCREENSHOT});
   }
   await library.locator('[data-instance]').filter({hasText:'index.html'}).click();
-  await expect(choosePage).toHaveValue('index.html');
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','index.html');
 
   await library.getByRole('button', {name:'Edit main component'}).click();
   const dialog = page.getByRole('dialog', {name:'Edit main component'});
@@ -131,7 +131,7 @@ test('an authored component is placed, edited once and published on two independ
   await page.reload();
   await expect(instance.getByRole('heading', {name:revisedHeading})).toBeVisible();
   await expect(instance.getByRole('link')).toHaveAttribute('href', 'method.html');
-  await choosePage.selectOption('field/stations.html');
+  await openWebsitePage(page,'field/stations.html');
   await expect(instance.getByRole('heading', {name:revisedHeading})).toBeVisible();
   await expect(instance.getByRole('link')).toHaveAttribute('href', '../method.html');
 
@@ -167,7 +167,7 @@ test('an authored component is placed, edited once and published on two independ
   expect(operations.filter(p => p.endsWith('/components/update'))).toHaveLength(1);
   expect(errors).toEqual([]);
   expect(catalogue.mock.callCount()).toBe(0);
-  const sessionRoutes = new Set(['/api/session', '/api/access/status', '/api/language', '/api/interface']);
+  const sessionRoutes = new Set(['/api/session', '/api/session/renew', '/api/access/status', '/api/language', '/api/interface']);
   // Before publishing, the editor checks its placed lab book records; with none placed, research stays closed.
   const recordChecks = new Set(['/api/website-record-updates/check', '/api/website-analysis/check']);
   expect(operations.filter(p => !p.startsWith('/api/website-files/') && !sessionRoutes.has(p) && !recordChecks.has(p))).toEqual([]);

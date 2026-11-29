@@ -1805,5 +1805,10 @@
   "galleryLook_captions_overlay": "Sobre la imagen",
   "galleryLook_captions_hover": "Sobre la imagen al señalarla",
   "linkOpenTip": "Ctrl+clic abre la página enlazada",
-  "linkOpenTipMac": "⌘+clic abre la página enlazada"
+  "linkOpenTipMac": "⌘+clic abre la página enlazada",
+  "pageFinderSearch": "Buscar una página",
+  "pageFinderHint": "Escribe parte de un título o de un nombre de archivo",
+  "pageFinderMain": "Páginas del sitio web",
+  "pageFinderNone": "Ninguna página coincide.",
+  "pageFinderMore": "Se muestran {shown} de {total} páginas. Escribe más para reducir la lista."
 }

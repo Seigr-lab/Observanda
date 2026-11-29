@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -216,7 +217,7 @@ test('the ordinary inspector identifies the site, containing folder, page and li
    if(req.url.includes('/website-styles/')){pendingRequests++;await waiting;}
    return serve.call(app.server,req,res);
   });
-  await page.locator('[data-website-file-page]').selectOption(address);
+  await openWebsitePage(page,address);
   await canvas.locator('[data-website-instance]').click();
   await expect.poll(()=>pendingRequests).toBeGreaterThan(0);
   await page.getByRole('button',{name:'Style library',exact:true}).click();
@@ -228,7 +229,7 @@ test('the ordinary inspector identifies the site, containing folder, page and li
   await expect(canvas.locator('[data-website-instance]')).toHaveCSS('padding-inline','18px');
   await canvas.locator('[data-website-instance]').click();
   await inspect([['font-size','Report type · Website'],['color','Analysis ink · Folder'],['padding-inline','Method inset · Reusable component']]);
-  await page.reload();await page.locator('[data-website-file-page]').selectOption(address);
+  await page.reload();await openWebsitePage(page,address);
   await expect(canvas.locator('body')).toHaveCSS('max-width','690px');await inspect([['max-width','Report width · Page']]);
  }finally{
   if(database===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=database;

@@ -1805,5 +1805,10 @@
   "galleryLook_captions_overlay": "Damunt la imatge",
   "galleryLook_captions_hover": "Damunt la imatge en assenyalar-la",
   "linkOpenTip": "Ctrl+clic obre la pàgina enllaçada",
-  "linkOpenTipMac": "⌘+clic obre la pàgina enllaçada"
+  "linkOpenTipMac": "⌘+clic obre la pàgina enllaçada",
+  "pageFinderSearch": "Cerca una pàgina",
+  "pageFinderHint": "Escriu part d'un títol o d'un nom de fitxer",
+  "pageFinderMain": "Pàgines del lloc web",
+  "pageFinderNone": "Cap pàgina coincideix.",
+  "pageFinderMore": "Es mostren {shown} de {total} pàgines. Escriu més per reduir la llista."
 }

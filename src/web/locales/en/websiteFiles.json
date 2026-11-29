@@ -1805,5 +1805,10 @@
   "galleryLook_captions_overlay": "Over the picture",
   "galleryLook_captions_hover": "Over the picture when pointed at",
   "linkOpenTip": "Ctrl+click opens the linked page",
-  "linkOpenTipMac": "⌘+click opens the linked page"
+  "linkOpenTipMac": "⌘+click opens the linked page",
+  "pageFinderSearch": "Find a page",
+  "pageFinderHint": "Type part of a title or file name",
+  "pageFinderMain": "Website pages",
+  "pageFinderNone": "No page matches.",
+  "pageFinderMore": "Showing {shown} of {total} pages. Type more to narrow the list."
 }

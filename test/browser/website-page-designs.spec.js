@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -26,8 +27,8 @@ test('name a live website page design, use its scientific layout in a nested fol
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),port:0});
   page.setDefaultTimeout(15000);page.on('request',r=>requests.push(new URL(r.url()).pathname));
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  const canvas=page.frameLocator('#website-files-canvas'),pages=page.locator('[data-website-file-page]');
-  await pages.selectOption('reports/donor.html');await expect(canvas.getByRole('heading',{name:'Protocol'})).toBeVisible();
+  const canvas=page.frameLocator('#website-files-canvas');
+  await openWebsitePage(page,'reports/donor.html');await expect(canvas.getByRole('heading',{name:'Protocol'})).toBeVisible();
   const donor=canvas.locator('main section');
   await donor.click({position:{x:4,y:4}});
   const appearance=page.locator('[data-website-visual-inspector]'),layout=appearance.locator('.website-layout-inspector');
@@ -82,7 +83,7 @@ test('name a live website page design, use its scientific layout in a nested fol
    expect(copyClasses).toMatch(pattern);
    expect(copyClasses.match(pattern)[0]).not.toBe(donorClasses.match(pattern)[0]);
   }
-  await page.reload();await pages.selectOption('studies/new/sequence.html');await expect(generated).toHaveCSS('letter-spacing','3px');
+  await page.reload();await openWebsitePage(page,'studies/new/sequence.html');await expect(generated).toHaveCSS('letter-spacing','3px');
   await expect(canvas.locator('.website-columns')).toHaveCount(1);await expect(canvas.getByRole('table')).toBeVisible();
   await expect(canvas.getByRole('link')).toHaveAttribute('href','../../index.html');
   await expect(canvas.locator('body')).not.toContainText('PRIVATE COMPOSITION VALUE');

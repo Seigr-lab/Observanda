@@ -57,6 +57,7 @@ import {assignStyleText} from './website-text-style.js';
 import {defaultBreakpoints} from './website-breakpoint-model.js';
 import {layerPath,managedWebsiteContent} from './website-layer-model.js';
 import {placeWebsiteElement,columnsCSS} from './website-element-placement.js';
+import {websitePageFinder} from './website-page-finder.js';
 
 const tr=(key,args)=>t('websiteFiles',key,args);
 
@@ -157,6 +158,9 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  const recoveredResource=url=>{const base=directory(opened.historyAssetStamp??opened.assetStamp).href;return url.startsWith(base)?recoveredPicture(url.slice(base.length))??gallery.pendingURL(url.slice(base.length)):null;};
  const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,read:()=>websiteHTML(html),update:doc=>{html=authoredHTML(doc);changed();},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
  const pagesPanel=websiteFilesPages({site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
+ // The page finder in the bar: the open page's name, and a search over all of the site's pages.
+ const pageFinder=websitePageFinder({t:tr,esc,pages:()=>opened?.site.pages??[],current:()=>mode==='preview'?trail[step]?.path??opened?.path:opened?.path,
+  open:path=>{const id=siteId();void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});}});
  const lifecycle=websiteFilesLifecycle({active:()=>opened,esc,tr,render,request,close:()=>{mode='visual';render();},updated:async value=>{
   mode='visual';
   if(value.archived){
@@ -639,8 +643,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
     if(!stale&&mode==='visual'&&!sourcePane.pending&&!form&&!document.querySelector('dialog[open]')&&opened.surfaceStamp&&opened.surfaceStamp===current.surfaceStamp&&current.site?.revision===current.revision){
      opened={...opened,site:current.site};plan=null;onSite(current.site);
      const at=sites.findIndex(site=>site.id===id);if(at>=0)sites[at]=current.site;
-     const pages=document.querySelector('[data-website-file-page]');
-     if(pages)pages.innerHTML=pagesPanel.options();
+     pageFinder.refresh();
      const heading=document.querySelector('.website-workspace-heading h1');if(heading)heading.textContent=current.site.name;
      const option=document.querySelector('[data-website-file-site]')?.selectedOptions[0];if(option)option.textContent=current.site.name;
      paintStatus();return;
@@ -673,9 +676,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  }
  // The places in the bar: which website and which page is open.
  function siteToolbar(){
-  const options=mode==='preview'?'<option>'+esc(trail[step]?.path??opened.path)+'</option>':pagesPanel.options();
-  const page='<select class="website-file-select" data-website-file-page aria-label="'+esc(tr('page'))+'">'+options+'</select>';
-  return '<div class="website-bar-places">'+siteSelector(true)+siteMenuView()+page+iconButton('addPage','new-page')+'</div>';
+  return '<div class="website-bar-places">'+siteSelector(true)+siteMenuView()+pageFinder.button()+iconButton('addPage','new-page')+'</div>';
  }
  // Creating and managing websites; publishing has its own panel.
  function siteMenuView(){
@@ -957,6 +958,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  function movable(node){return movableWebsiteLayer(node);}
  function bind(){
   recovery.paint();
+  pageFinder.bind(document);
   viewport.bind();
   sidebar.bind(document);
   sourcePane.bind();
@@ -1407,8 +1409,8 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   }
   if(lifecycle.input(element)||components.input(element)||pagesPanel.input(element)||folder.input(element)||picker.input(element)||menu.input(element)||gallery.input(element)||figures.input(element))return true;
   if(viewport.change(element))return true;
-  if(element.matches('[data-website-file-site],[data-website-file-page]')){
-   const id=element.matches('[data-website-file-site]')?element.value:siteId(),path=element.matches('[data-website-file-page]')?element.value:'index.html';void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'&&id===siteId()){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});return true;
+  if(element.matches('[data-website-file-site]')){
+   const id=element.value,path='index.html';void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'&&id===siteId()){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});return true;
   }
   if(element.dataset.websiteFileField&&destination&&mode==='destination'){
    if(element.dataset.websiteFileField==='kind'&&element.value!=='github')destination.config[element.value]??=element.value==='ssh'?{login:'',directory:''}:{login:'',directory:'',allowExisting:false};

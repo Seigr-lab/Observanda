@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage,websitePageFinder} from './website-page-helper.js';
 import {EventEmitter} from 'node:events';
 import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -36,7 +37,7 @@ test('author named themes on a folder and one section and open the styled public
    return route.fulfill({contentType:f.contentType,body:f.bytes??await contentBuffer(f.content)});
   });
   const canvas=page.frameLocator('#website-files-canvas');
-  await page.locator('[data-website-file-page]').selectOption(methods);await expect(canvas.getByRole('heading',{name:'Optical measurements'})).toBeVisible();
+  await openWebsitePage(page,methods);await expect(canvas.getByRole('heading',{name:'Optical measurements'})).toBeVisible();
   const themes=page.getByRole('button',{name:'Themes',exact:true}),dialog=page.getByRole('dialog',{name:'Themes'}),apply=dialog.getByRole('button',{name:'Save theme'});
   await themes.click();await dialog.getByLabel('Theme name').fill('Field atlas');await dialog.getByRole('combobox',{name:'Palette',exact:true}).selectOption('field');
   await dialog.getByRole('combobox',{name:'Apply to',exact:true}).selectOption('folder');await apply.click();await expect(dialog).not.toBeVisible();
@@ -47,7 +48,7 @@ test('author named themes on a folder and one section and open the styled public
   // The theme is tried on the page itself while it is chosen.
   await expect(canvas.locator('#traces')).toHaveCSS('background-color','rgb(24, 35, 44)');
   if(process.env.OBSERVANDA_THEME_PROOF)await dialog.screenshot({path:process.env.OBSERVANDA_THEME_PROOF});
-  await apply.click();await expect(dialog).not.toBeVisible();await page.reload();await page.locator('[data-website-file-page]').selectOption(methods);
+  await apply.click();await expect(dialog).not.toBeVisible();await page.reload();await openWebsitePage(page,methods);
   await expect(canvas.locator('#traces')).toHaveCSS('background-color','rgb(24, 35, 44)');
   const revision=await store.siteVersion(id),candidate=await WebsiteFilesCandidate.open(store,id,revision);await candidate.verify({});
   const folder=new LocalExport(websitePublicationMetadata(store.publicationWorkspace(id)),{fileOwner:{locked:(_dir,work)=>store.withSite(id,revision,work),candidate:async()=>candidate}});
@@ -92,9 +93,9 @@ test('site appearance previews and publishes shared scientific pages while raw a
   await expect(preview.locator('body')).toHaveCSS('background-color','rgb(24, 35, 44)');await expect(preview.locator('body')).toHaveCSS('font-family',/monospace/);
   await expect(preview.locator('#station')).toHaveCSS('color','rgb(104, 36, 89)');
   await apply.press('Enter');await expect(dialog).not.toBeVisible();
-  await page.locator('[data-website-file-page]').selectOption(draft);await expect(page.frameLocator('#website-files-canvas').getByRole('heading',{name:'Private notebook'})).toBeVisible();
+  await openWebsitePage(page,draft);await expect(page.frameLocator('#website-files-canvas').getByRole('heading',{name:'Private notebook'})).toBeVisible();
   await page.getByRole('button',{name:'Add page',exact:true}).click();await page.getByLabel('Page title',{exact:true}).fill('New method');await page.getByLabel('Page file name').fill('studies/new-method.html');await page.getByRole('combobox',{name:'Publication',exact:true}).selectOption('included');await page.getByRole('button',{name:'Add page',exact:true}).click();
-  await expect(page.locator('[data-website-file-page]')).toHaveValue('studies/new-method.html');await openTool();await expect(dialog.getByRole('combobox',{name:'Body font',exact:true})).toHaveValue('mono');await dialog.getByRole('button',{name:'Cancel'}).click();
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','studies/new-method.html');await openTool();await expect(dialog.getByRole('combobox',{name:'Body font',exact:true})).toHaveValue('mono');await dialog.getByRole('button',{name:'Cancel'}).click();
   const manifest=await store.scope(()=>store.raw(id));const sheet=manifest.appearance.file;expect(sheet).toBe('website-appearance-2.css');
   for(const name of ['index.html',method,draft,'studies/new-method.html',continuation]){
    const file=manifest.files.find(f=>f.name===name),body=await store.scope(()=>store.readText(file));expect(body).toContain('href="'+path.posix.relative(path.posix.dirname(name),sheet)+'"');expect(body.match(/data-website-appearance=/g)).toHaveLength(1);

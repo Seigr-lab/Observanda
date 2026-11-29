@@ -1,4 +1,5 @@
 import {test,expect,chromium} from '@playwright/test';
+import {openWebsitePage} from '../browser/website-page-helper.js';
 import {mkdir,readFile,stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import path from 'node:path';
@@ -54,7 +55,7 @@ test('desktop website editing, persistence, preview and folder publication with 
   const appearance=page.getByRole('dialog',{name:'Site appearance'});await appearance.getByRole('combobox',{name:'Heading font',exact:true}).selectOption('serif');
   await expect(appearance.frameLocator('iframe').locator('h1').first()).toHaveCSS('font-family',/Georgia/);
   await appearance.getByRole('button',{name:'Apply to website'}).click();await expect(appearance).not.toBeVisible();
-  phase='design the Methods folder independently';await page.locator('[data-website-file-page]').selectOption('methods/index.html');
+  phase='design the Methods folder independently';await openWebsitePage(page,'methods/index.html');
   await page.getByRole('button',{name:'Themes',exact:true}).click();const themes=page.getByRole('dialog',{name:'Themes'});
   await themes.getByRole('combobox',{name:'Theme library',exact:true}).selectOption('');await themes.getByLabel('Theme name').fill('Instrument methods');
   await themes.getByRole('combobox',{name:'Palette',exact:true}).selectOption('night');
@@ -66,7 +67,7 @@ test('desktop website editing, persistence, preview and folder publication with 
   await sourceCode.fill(markup.replace('</main>','<aside id="instrument-note"><p>Detection limit at 526 nm.</p></aside></main>'));
   await expect(canvas.locator('#instrument-note')).toContainText('Detection limit at 526 nm.');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
-  await page.locator('[data-website-file-page]').selectOption('index.html');await expect(canvas.locator('h1')).toHaveText('Saved HTML acceptance');
+  await openWebsitePage(page,'index.html');await expect(canvas.locator('h1')).toHaveText('Saved HTML acceptance');
   phase='author gallery offline';await page.getByRole('button',{name:'Image gallery',exact:true}).click();
   await page.locator('[data-gallery-files]').setInputFiles(path.resolve('src/preview-assets/image.png'));
   await page.locator('[data-gallery-field="alt"]').fill('Test photograph');await page.locator('[data-gallery-field="caption"]').fill('Recorded observation');

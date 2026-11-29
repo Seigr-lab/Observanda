@@ -88,6 +88,24 @@
 .website-bar-places { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; min-width:0 }
 .website-bar-places .website-file-select { max-width:12rem; min-height:1.9rem; height:2rem; font-size:.88rem }
 .website-bar-places .website-site-menu-list { inset-inline:0 auto }
+/* The page finder: the open page's name in the bar, and a search over every page below it. */
+.website-page-finder { position:relative; min-width:0 }
+.website-bar-places .website-page-finder-button { display:inline-flex; align-items:center; gap:var(--ui-space-2); width:clamp(12rem,24vw,28rem); max-width:100%; text-align:start; cursor:pointer }
+.website-page-finder-button>[data-page-finder-name] { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.website-page-finder-button::after { content:""; flex:none; width:.45rem; height:.45rem; border-inline-end:2px solid currentColor; border-block-end:2px solid currentColor; transform:translateY(-25%) rotate(45deg) }
+.website-page-finder-panel { position:absolute; z-index:30; inset-block-start:calc(100% + var(--ui-space-1)); inset-inline-start:0; width:min(36rem,calc(100vw - 2rem)); max-height:min(70vh,36rem); display:grid; grid-template-rows:auto minmax(0,1fr); gap:var(--ui-space-2); padding:var(--ui-space-3); box-sizing:border-box; background:var(--ui-surface); color:var(--ui-text); border:1px solid var(--ui-border); border-radius:var(--ui-radius); box-shadow:var(--ui-shadow) }
+.website-page-finder-panel>label { display:grid; gap:var(--ui-space-1); font-weight:600 }
+.website-page-finder-panel input { width:100%; min-width:0; box-sizing:border-box; font:inherit; font-weight:400 }
+.website-page-finder-results { overflow-y:auto; overscroll-behavior:contain; min-height:0 }
+.website-page-finder-group h3 { position:sticky; top:0; margin:0; padding:var(--ui-space-2) var(--ui-space-1) var(--ui-space-1); background:var(--ui-surface); font-size:.8125rem; font-weight:600; color:var(--ui-muted) }
+.website-page-finder-group h3>span { font-weight:400 }
+.website-page-finder-group ul { list-style:none; margin:0 0 var(--ui-space-2); padding:0 }
+.website-page-finder-group button { display:grid; width:100%; padding:var(--ui-space-1) var(--ui-space-2); border:0; border-radius:var(--ui-control-radius); background:transparent; color:inherit; font:inherit; text-align:start; cursor:pointer }
+.website-page-finder-group button:is(:hover,:focus-visible) { background:var(--ui-tint) }
+.website-page-finder-group button:focus-visible { outline:2px solid var(--ui-accent); outline-offset:-2px }
+.website-page-finder-group button[aria-current=page] { font-weight:600; box-shadow:inset 3px 0 0 var(--ui-accent) }
+.website-page-finder-group small { color:var(--ui-muted); overflow-wrap:anywhere }
+.website-page-finder-note { margin:var(--ui-space-2) var(--ui-space-1); color:var(--ui-muted) }
 /* The save state takes the room left in the row; a long message ends in an ellipsis and shows whole as a
    tooltip, and with too little room it shows only as the tooltip. An error takes a row of its own. */
 .website-editor-bar>.website-status-slot { order:3; flex:1 1 0; min-width:0; container-type:inline-size }

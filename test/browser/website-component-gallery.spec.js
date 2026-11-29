@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
@@ -24,7 +25,7 @@ test('an authored gallery becomes a linked library section with edited pictures 
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),port:0});page.setDefaultTimeout(15000);
   page.on('request',req=>requests.push(new URL(req.url()).pathname));
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  const canvas=page.frameLocator('#website-files-canvas'),library=page.locator('[data-website-components]'),pages=page.locator('[data-website-file-page]');
+  const canvas=page.frameLocator('#website-files-canvas'),library=page.locator('[data-website-components]');
   await expect(canvas.getByRole('heading',{name:'Microscopy guide'})).toBeVisible();
   await page.getByRole('button',{name:'Image gallery',exact:true}).click();
   await page.locator('[data-gallery-files]').setInputFiles(picture);
@@ -35,7 +36,7 @@ test('an authored gallery becomes a linked library section with edited pictures 
   await canvas.locator('main > section').click({position:{x:3,y:3}});
   await library.getByLabel('Component name',{exact:true}).fill('Calibration gallery');await library.getByRole('button',{name:'Create from selected block'}).click();
   await expect(library.getByText('Placements 1 · Pages 1')).toBeVisible();
-  await pages.selectOption(nested);await expect(canvas.getByRole('heading',{name:'Optical method'})).toBeVisible();
+  await openWebsitePage(page,nested);await expect(canvas.getByRole('heading',{name:'Optical method'})).toBeVisible();
   await library.getByRole('button',{name:'Insert instance'}).click();
   await expect(library.getByText('Placements 2 · Pages 2')).toBeVisible();
   await canvas.locator('[data-website-instance]').click({position:{x:3,y:3}});

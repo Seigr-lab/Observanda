@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdir,mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import os from 'node:os';
@@ -28,7 +29,7 @@ test('a designed page is reused in a nested folder, a private page is included a
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),port:0});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(15000);
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  const button=label=>page.getByRole('button',{name:label,exact:true}),canvas=()=>page.frameLocator('#website-files-canvas'),pages=page.locator('[data-website-file-page]');
+  const button=label=>page.getByRole('button',{name:label,exact:true}),canvas=()=>page.frameLocator('#website-files-canvas');
   const status=page.locator('[data-website-files-status]'),form=page.locator('[data-website-files-form]');
   const save=async()=>{await button('Save website').click();await expect(status).toHaveText('Website saved.');};
   // Screen width sits in the screen size menu; it is closed again so it covers nothing.
@@ -41,7 +42,7 @@ test('a designed page is reused in a nested folder, a private page is included a
   };
 
   // Typography and a responsive grid on the methods page.
-  await pages.selectOption('methods.html');const plates=canvas().locator('main section');
+  await openWebsitePage(page,'methods.html');const plates=canvas().locator('main section');
   await plates.click({position:{x:4,y:4}});
   const appearance=page.locator('[data-website-visual-inspector]'),layout=appearance.locator('.website-layout-inspector');
   await page.getByRole('tab',{name:'Style',exact:true}).click();
@@ -78,11 +79,11 @@ test('a designed page is reused in a nested folder, a private page is included a
   await form.getByLabel('Page file name').fill('logbook.html');await expect(form.getByRole('combobox',{name:'Publication',exact:true})).toHaveValue('private');
   await form.getByRole('button',{name:'Add page',exact:true}).click();await expect(canvas().getByRole('heading',{name:'Station logbook'})).toBeVisible();
   await publish();expect(await readdir(folder)).not.toContain('logbook.html');
-  await pages.selectOption('logbook.html');await button('Website pages').click();await button('Review inclusion').click();
+  await openWebsitePage(page,'logbook.html');await button('Website pages').click();await button('Review inclusion').click();
   await page.getByRole('region',{name:'Review publication changes'}).getByRole('button',{name:'Include in next publication'}).click();
 
   // Unsaved work survives a renderer termination and is recovered explicitly.
-  await pages.selectOption('index.html');const welcome=canvas().locator('main > p');
+  await openWebsitePage(page,'index.html');const welcome=canvas().locator('main > p');
   await welcome.click();await page.keyboard.press('End');await page.keyboard.insertText(' Open daily.');
   await expect.poll(async()=>(await listWebsiteRecovery(store)).items.length,{timeout:12000}).toBeGreaterThan(0);
   await expect(page.getByText(/Recovery copy saved at/)).toBeVisible();

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdir,mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import os from 'node:os';
@@ -31,7 +32,7 @@ test('a bilingual project publishes search and sharing declarations for its publ
   await expect(canvas.getByRole('heading',{name:'Estuary survey'})).toBeVisible();
   expect(opened.site.pages.length).toBe(3);
 
-  await page.locator('[data-website-file-page]').selectOption('index.html');
+  await openWebsitePage(page,'index.html');
   await expect(canvas.getByRole('heading',{name:'Estuary survey'})).toBeVisible();
   await (await publishPanel(page)).getByRole('button',{name:'Search and sharing',exact:true}).click();
   await expect(panel.getByRole('heading',{name:'Search and sharing'})).toBeFocused();
@@ -42,7 +43,7 @@ test('a bilingual project publishes search and sharing declarations for its publ
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();
 
   // Link the Catalan page as a language version of the home page.
-  await page.locator('[data-website-file-page]').selectOption('ca/index.html');
+  await openWebsitePage(page,'ca/index.html');
   await expect(canvas.getByRole('heading',{name:'Estudi de l’estuari'})).toBeVisible();
   await (await publishPanel(page)).getByRole('button',{name:'Search and sharing',exact:true}).click();
   await panel.getByLabel('Language version of').selectOption({label:'Estuary survey · index.html'});

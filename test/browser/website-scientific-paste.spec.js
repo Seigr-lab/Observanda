@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -37,7 +38,7 @@ test('scientists retain notation and paste instrument rows across saved pages be
   await source.click();await page.keyboard.press('Home');await page.keyboard.press('Shift+End');
   const copied=await source.evaluate(node=>{const selection=node.ownerDocument.getSelection(),div=node.ownerDocument.createElement('div');div.append(selection.getRangeAt(0).cloneContents());return {text:selection.toString(),html:div.innerHTML};});
   expect(copied.html).toMatch(/<sup>3\+<\/sup>/);
-  await page.locator('[data-website-file-page]').selectOption('results.html');const report=canvas.locator('#reporting');
+  await openWebsitePage(page,'results.html');const report=canvas.locator('#reporting');
   await report.click();await page.keyboard.press('End');await clipboardPaste(report,copied.text,copied.html);await page.keyboard.type(' measured.');
   const external=canvas.locator('#external');await external.click();await page.keyboard.press('End');
   await clipboardPaste(external,'Reference 13','<!--StartFragment--><p><a href="https://doi.org/10.1234/assay" onclick="bad()">Reference</a> <span style="vertical-align:super;color:red" class="foreign">13</span><span hidden>clipboard-private-canary</span></p><!--EndFragment-->');
@@ -53,8 +54,8 @@ test('scientists retain notation and paste instrument rows across saved pages be
   await expect(page.getByText('This grid would cross a header or footer, or replace formatted cell content. Choose plain cells in one table section.',{exact:true})).toBeVisible();
   const caption=canvas.locator('figcaption');await caption.click();await page.keyboard.press('End');await page.keyboard.type(' at 500 nm.');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
-  await page.locator('[data-website-file-page]').selectOption('index.html');await expect(canvas.locator('#notation sub')).toHaveText('2');
-  await page.locator('[data-website-file-page]').selectOption('results.html');
+  await openWebsitePage(page,'index.html');await expect(canvas.locator('#notation sub')).toHaveText('2');
+  await openWebsitePage(page,'results.html');
   await page.getByRole('button',{name:'Preview saved website',exact:true}).click();const saved=page.frameLocator('#website-files-preview');
   await expect(saved.getByRole('img',{name:'Specimen plate'})).toBeVisible();
   expect(await saved.getByRole('img',{name:'Specimen plate'}).evaluate(async img=>{await img.decode();return img.naturalWidth;})).toBeGreaterThan(0);

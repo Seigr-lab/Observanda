@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {mkdir,mkdtemp,rm} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import os from 'node:os';
@@ -32,14 +33,13 @@ test('repair an ambiguous scientific target, describe a figure and follow the pu
   const guide=page.getByRole('dialog').filter({has:page.locator('[data-context-help-close]')});
   await expect(guide.locator('article section')).toHaveCount(5);await expect(guide).toContainText('Choose which entries, writing sections and figures');
   await guide.locator('[data-context-help-close]').click();await expect(guideButton).toBeFocused();
-  const selectPage=page.locator('[data-website-file-page]');
-  await selectPage.selectOption('methods/assays.html');await expect(canvas.getByRole('heading',{name:'Calibration'})).toBeVisible();
+  await openWebsitePage(page,'methods/assays.html');await expect(canvas.getByRole('heading',{name:'Calibration'})).toBeVisible();
   await page.getByRole('button',{name:'Page code (HTML)',exact:true}).click();const source=page.getByRole('textbox',{name:'Page code (HTML)',exact:true});
   const targets=Array.from({length:90},(_,i)=>'<li id="run-'+i+'">Run '+i+'</li>').join('');
   const moved='<h2 id="calibration">First instrument</h2><h2 id="calibration">Second instrument</h2><ul>'+targets+'</ul><figure id="μ-526"><figcaption>Optical response at 526 nm<span hidden>Hidden caption canary</span></figcaption></figure><div hidden id="hidden-canary">Hidden calibration</div>';
   await source.fill((await source.inputValue()).replace('<h2 id="calibration">Calibration</h2>',moved));
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
-  await selectPage.selectOption('index.html');await page.getByRole('button',{name:'Visual editor',exact:true}).click();
+  await openWebsitePage(page,'index.html');await page.getByRole('button',{name:'Visual editor',exact:true}).click();
   await page.locator('[data-website-site-menu="size"] summary').click();await page.getByRole('button',{name:'Check page',exact:true}).click();
   await expect(page.getByRole('dialog')).toContainText('draft/protocol.html');await page.getByRole('button',{name:'Cancel',exact:true}).click();
   const routes=[],record=r=>routes.push(new URL(r.url()));page.on('request',record);

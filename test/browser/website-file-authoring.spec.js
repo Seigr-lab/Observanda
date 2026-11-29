@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {websitePageFinder,websitePagePaths} from './website-page-helper.js';
 import {mountFilesEditor} from './mount-files-editor.js';
 import {publishPanel} from './website-site-menu-helper.js';
 
@@ -161,7 +162,8 @@ test('a revision confined to another page keeps the mounted canvas, pending writ
  await expect(heading).toHaveText('Original saved home edited');expect(errors).toEqual([]);
  await heading.evaluate(node=>{window.editorWitness=node;});await page.keyboard.press('Shift+ArrowLeft');
  current={...savedSite,revision:'d'.repeat(64),pages:[...savedSite.pages,{path:'plates.html',title:'New plates'}]};
- await expect(page.locator('[data-website-file-page] option[value="plates.html"]')).toHaveCount(1,{timeout:12000});
+ // The page finder lists the new page as soon as the site changes, without reloading the page being edited.
+ await expect.poll(()=>websitePagePaths(page,'plates.html'),{timeout:12000}).toContain('plates.html');
  expect(await heading.evaluate(n=>n===window.editorWitness&&n.ownerDocument.getSelection().toString()==='d')).toBe(true);
  expect(opens).toBe(1);expect(checks).toBeGreaterThan(0);await expect(page.getByRole('button',{name:'Undo',exact:true})).toBeEnabled();
  await page.getByRole('button',{name:'Save website',exact:true}).click();await expect.poll(()=>lastWrite?.expectedRevision).toBe(current.revision);
@@ -205,9 +207,10 @@ test('private draft remains identifiable and an added page is created by the sit
   throw Error('Unexpected request '+route);
  });
  await mountFilesEditor(page);
- const select=page.locator('[data-website-file-page]'),notice=page.getByText('Saving keeps this page as a private draft. Exports and publications exclude it.');
- await expect(select.locator('option').last()).toHaveText('Notes (private draft)');
- await select.selectOption(draft.path);await expect(notice).toBeVisible();
+ const notice=page.getByText('Saving keeps this page as a private draft. Exports and publications exclude it.'),finder=websitePageFinder(page);
+ await finder.locator('[data-page-finder-toggle]').click();await finder.locator('[data-page-finder-search]').fill(draft.path);
+ await expect(finder.locator('[data-page-finder-open="'+draft.path+'"]>span')).toHaveText('Notes (private draft)');
+ await finder.locator('[data-page-finder-open="'+draft.path+'"]').click();await expect(notice).toBeVisible();
  await page.getByRole('button',{name:'Add page'}).click();
  const title=page.getByLabel('Page title'),file=page.getByLabel('Page file name');
  await title.fill('Index');await expect(file).toHaveValue('index-2.html');
@@ -215,7 +218,7 @@ test('private draft remains identifiable and an added page is created by the sit
  await title.fill('Øresund – Résultats');await expect(file).toHaveValue('oresund-resultats.html');
  await file.fill('pages/field.html');await title.fill('Field work');await expect(file).toHaveValue('pages/field.html');
  await expect(page.getByLabel('Publication')).toHaveValue('private');await page.getByLabel('Publication').selectOption('included');
- await page.getByRole('button',{name:'Add page'}).click();await expect(select).toHaveValue('pages/field.html');
+ await page.getByRole('button',{name:'Add page'}).click();await expect(finder).toHaveAttribute('data-current','pages/field.html');
  await expect(notice).toHaveCount(0);expect(creates).toHaveLength(1);
  expect(creates[0]).toMatchObject({siteId:id,expectedRevision:site.revision,path:'pages/field.html',title:'Field work',inclusion:'included'});
 });

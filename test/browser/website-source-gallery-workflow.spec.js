@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {mkdir,mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -127,7 +128,7 @@ async function session(browser,fixture,directory,website,run){
   await page.goto(website?app.origin+'/?view=website#'+app.launchToken:app.url);
   if(website){
    await page.locator('[data-website-file-site]').selectOption(fixture.siteId);
-   await page.locator('[data-website-file-page]').selectOption(galleryPage);
+   await openWebsitePage(page,galleryPage);
    await expect(page.frameLocator('#website-files-canvas').getByRole('heading',{name:'Microscopy plates'})).toBeVisible();
   }
   else await expect(page.locator('.topbar .workspace-name')).toBeVisible();
@@ -168,16 +169,16 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
   let photoURL,assetName,photoAssets;
   const imageNames=page=>page.locator('[data-website-source-gallery] img').evaluateAll(images=>images.map(image=>image.alt));
   await web(async page=>{
-   await page.locator('[data-website-file-page]').selectOption('draft/slides.html');
+   await openWebsitePage(page,'draft/slides.html');
    await gallery(page,'Draft reserve slides',[[first.title,['Reserve slide']]]);
-   await page.locator('[data-website-file-page]').selectOption(galleryPage);
+   await openWebsitePage(page,galleryPage);
    await action(page,'galleries').click();
    await page.locator('[data-gallery-files]').setInputFiles(path.resolve('src/preview-assets/image.png'));
    await page.locator('[data-gallery-field="alt"]').fill('Authored field map');await action(page,'save').click();
    await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
    await action(page,'gallery-close').click();
    [photoURL]=await gallery(page,galleryName,[[first.title,['Diatom frustule','Particle count by tide']],[second.title,['Salinity by depth']]]);
-   await page.reload();await page.locator('[data-website-file-page]').selectOption(galleryPage);const canvas=page.frameLocator('#website-files-canvas');
+   await page.reload();await openWebsitePage(page,galleryPage);const canvas=page.frameLocator('#website-files-canvas');
    await expect(canvas.locator('[data-website-source-gallery] img')).toHaveCount(3);
    const firstSlot=(await reopenGallery(page,galleryName)).first();
    await firstSlot.locator('details summary').first().click();await firstSlot.locator('[data-figure-text="alt"]').fill(alt);

@@ -1,4 +1,5 @@
 import {expect} from '@playwright/test';
+import {openWebsitePage} from '../browser/website-page-helper.js';
 import path from 'node:path';
 
 // Through the renderer only. The caller has already made the research stores
@@ -26,9 +27,9 @@ export async function authorSite(page){
  await page.getByRole('button',{name:'Website menu',exact:true}).click();await click('menu-add');
  const row=page.locator('[data-menu-row]').last();await row.locator('[data-menu-field=label]').fill('Methods');
  await row.locator('[data-menu-field=href]').fill('methods/index.html');await click('menu-save');await click('menu-cancel');
- await page.locator('[data-website-file-page]').selectOption('index.html');await expect(paragraph).toBeVisible();
+ await openWebsitePage(page,'index.html');await expect(paragraph).toBeVisible();
  await canvas.locator('nav a').filter({hasText:'Methods'}).click();await expect(canvas.getByRole('heading',{name:'Methods'})).toBeVisible();
- await page.locator('[data-website-file-page]').selectOption('index.html');await click('preview');
+ await openWebsitePage(page,'index.html');await click('preview');
  const preview=page.frameLocator('#website-files-preview');await preview.locator('nav a').filter({hasText:'Methods'}).click();await expect(preview.getByRole('heading',{name:'Methods'})).toBeVisible();
  await click('preview-back');await expect(preview.locator('main > p')).toContainText('Edited with PostgreSQL offline.');await click('visual');
  await click('media');const form=page.locator('[data-recording-form]');

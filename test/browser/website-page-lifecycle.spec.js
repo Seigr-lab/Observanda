@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage,websitePageFinder} from './website-page-helper.js';
 import {mkdir,mkdtemp,readFile,rm,stat} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -26,16 +27,16 @@ test('the editor moves, copies, archives and restores saved pages and sites offl
   const managePage=async()=>{await button('Website pages').click();await button('Manage this page').click();};
   const review=async()=>{await page.locator('[data-action="website-files-life-review"]').click();await expect(page.locator('[data-action="website-files-life-apply"]')).toBeVisible();};
   const apply=()=>page.locator('[data-action="website-files-life-apply"]').click();
-  await page.locator('[data-website-file-page]').selectOption('field.html');
+  await openWebsitePage(page,'field.html');
   await managePage();await field('operation').selectOption('move');await field('destination').fill('studies/2026/field.html');await review();
   await expect(page.locator('.website-page-form')).toContainText('index.html');await apply();
   await expect(canvas.getByRole('heading',{name:'Station observations'})).toBeVisible();
   await managePage();await field('operation').selectOption('duplicate');await field('title').fill('Private field copy');await review();await apply();
-  await expect(page.locator('[data-website-file-page]')).toHaveValue('private-field-copy.html');
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','private-field-copy.html');
   await managePage();await field('operation').selectOption('archive');await review();await apply();
-  await expect(page.locator('[data-website-file-page]')).toHaveValue('index.html');
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','index.html');
   await managePage();await button('Archived pages').click();await button('Private field copy private-field-copy.html').click();await apply();
-  await expect(page.locator('[data-website-file-page]')).toHaveValue('private-field-copy.html');
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','private-field-copy.html');
   await (await siteMenu(page)).getByRole('button',{name:'Manage website',exact:true}).click();await field('operation').selectOption('duplicate');await field('title').fill('Independent atlas');await review();await apply();
   await expect(page.getByRole('heading',{name:'Independent atlas',exact:true})).toBeVisible();
   await (await siteMenu(page)).getByRole('button',{name:'Manage website',exact:true}).click();await field('operation').selectOption('archive');await review();await apply();

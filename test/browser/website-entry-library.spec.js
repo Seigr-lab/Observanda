@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage,websitePageFinder} from './website-page-helper.js';
 import {pagePanel} from './website-page-panel-helper.js';
 import os from 'node:os';
 import path from 'node:path';
@@ -72,11 +73,11 @@ test('browse eligible books, insert a reviewed group, locate repeated placements
    return {clip:el.scrollHeight-el.clientHeight,inside:button.top>=area.top&&button.bottom<=area.bottom&&button.right<=area.right};
   });expect(bounds.inside).toBe(true);expect(bounds.clip).toBeLessThanOrEqual(1);
   await d.getByRole('button',{name:'Insert another copy'}).click();await expect(d.getByRole('heading',{name:'Uses in this website (2)'})).toBeVisible();
-  await d.getByRole('button',{name:'Close content picker'}).click();await page.locator('[data-website-file-page]').selectOption('notes.html');await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Field notes');
+  await d.getByRole('button',{name:'Close content picker'}).click();await openWebsitePage(page,'notes.html');await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Field notes');
   await browse.click();await duplicates();await a.getByRole('button',{name:'Transect observation',exact:true}).click();await d.getByRole('button',{name:'Insert another copy'}).click();
   const uses=d.locator('.website-picker-places');await expect(uses).toContainText('Pages with this record: 2');
   const home=()=>uses.locator('li').filter({hasText:'index.html'}).first();await home().getByRole('button',{name:'Open this placement'}).click();
-  await expect(d).toHaveCount(0);await expect(page.locator('[data-website-file-page]')).toHaveValue('index.html');
+  await expect(d).toHaveCount(0);await expect(websitePageFinder(page)).toHaveAttribute('data-current','index.html');
   await browse.click();await duplicates();await a.getByRole('button',{name:'Transect observation',exact:true}).click();
   await home().getByRole('button',{name:'Remove this placement'}).click();await home().getByRole('button',{name:'Confirm removal'}).click();
   await expect(uses.getByRole('heading',{name:'Uses in this website (2)'})).toBeVisible();

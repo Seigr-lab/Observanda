@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -24,7 +25,7 @@ test('save a private page, review its navigation, publish, withdraw and verify t
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),port:0});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const button=label=>page.getByRole('button',{name:label,exact:true});
-  const canvas=page.frameLocator('#website-files-canvas'),selection=page.locator('[data-website-file-page]');
+  const canvas=page.frameLocator('#website-files-canvas');
   const publish=async()=>{
    await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(folder);
    await button('Review file changes').click();await page.locator('[data-website-file-folder-confirm]').check();
@@ -44,11 +45,11 @@ test('save a private page, review its navigation, publish, withdraw and verify t
   };
   const privateZIP=await zip();expect(privateZIP[name]).toBeUndefined();expect(Object.keys(privateZIP).some(k=>k.startsWith('pictures/'))).toBe(false);
   expect(Buffer.from(privateZIP['index.html']).toString()).not.toContain('Restricted trail notes');
-  await selection.selectOption('index.html');await button('Preview saved website').click();
+  await openWebsitePage(page,'index.html');await button('Preview saved website').click();
   await expect(page.frameLocator('#website-files-preview').getByRole('heading',{name:'Public atlas'})).toBeVisible();
   await expect(page.frameLocator('#website-files-preview').getByRole('link',{name:'Restricted trail notes'})).toHaveCount(0);
   await publish();
-  await page.reload();await selection.selectOption(name);await button('Website pages').click();await button('Check last delivery').click();
+  await page.reload();await openWebsitePage(page,name);await button('Website pages').click();await button('Check last delivery').click();
   await expect(page.getByText('The last delivery excludes this private page.',{exact:true})).toBeVisible();
   await button('Review inclusion').click();const impact=page.getByRole('region',{name:'Review publication changes'});
   await expect(impact).toContainText('Menu link');await expect(impact).toContainText('pictures/');
@@ -57,7 +58,7 @@ test('save a private page, review its navigation, publish, withdraw and verify t
   await publish();reader=await browser.newPage();await reader.goto(pathToFileURL(path.join(folder,'index.html')).href);
   await reader.getByRole('link',{name:'Restricted trail notes'}).click();await expect(reader.getByRole('heading',{name:'Sampling notes'})).toBeVisible();
   await expect.poll(()=>reader.getByAltText('Draft calibration image').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
-  await page.reload();await selection.selectOption(name);await button('Website pages').click();await button('Check last delivery').click();
+  await page.reload();await openWebsitePage(page,name);await button('Website pages').click();await button('Check last delivery').click();
   await expect(page.getByText(/matches the last confirmed delivery/)).toBeVisible();await button('Review withdrawal').click();
   await impact.getByRole('button',{name:'Make private'}).click();await button('Check last delivery').click();
   await expect(page.getByText(/last delivery still contains this page/)).toBeVisible();await publish();

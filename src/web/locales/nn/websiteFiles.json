@@ -1805,5 +1805,10 @@
   "galleryLook_captions_overlay": "Over biletet",
   "galleryLook_captions_hover": "Over biletet når ein peikar på det",
   "linkOpenTip": "Ctrl+klikk opnar den lenkja sida",
-  "linkOpenTipMac": "⌘+klikk opnar den lenkja sida"
+  "linkOpenTipMac": "⌘+klikk opnar den lenkja sida",
+  "pageFinderSearch": "Finn ei side",
+  "pageFinderHint": "Skriv ein del av ein tittel eller eit filnamn",
+  "pageFinderMain": "Sidene til nettstaden",
+  "pageFinderNone": "Ingen sider passar.",
+  "pageFinderMore": "Viser {shown} av {total} sider. Skriv meir for å snevre inn lista."
 }

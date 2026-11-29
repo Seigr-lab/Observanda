@@ -86,13 +86,6 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   }
  }
  function open(){sync();render();}
- const option=page=>'<option value="'+esc(page.path)+'"'+(page.path===site()?.path?' selected':'')+'>'+esc(page.draft?tr('draftPage',{title:page.title}):page.title)+'</option>';
- function options(){
-  const current=site();if(!current)return '';
-  const pages=current.site.pages.slice(0,windowSize);
-  if(!pages.some(page=>page.path===current.path)){const selected=current.site.pages.find(page=>page.path===current.path);if(selected)pages.push(selected);}
-  return pages.map(option).join('');
- }
  const button=(key,id,disabled=false)=>'<button type="button" class="button" data-action="website-files-pages-'+id+'"'+(disabled?' disabled':'')+'>'+esc(tr(key))+'</button>';
  const differs=()=>['title','description','language'].some(k=>draft[k]!==base[k])||!sameLogos(draft.logos,base.logos);
  function markTouched(){touched=differs();changed();const save=document.querySelector('[data-action="website-files-pages-save"]');if(save)save.disabled=!touched;}
@@ -200,5 +193,5 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   if(action==='back'||action==='forward'){offset+=action==='back'?-windowSize:windowSize;repaintResults();return true;}
   return false;
  }
- return {view,open,options,input,handle,save,reset,dirty:()=>touched};
+ return {view,open,input,handle,save,reset,dirty:()=>touched};
 }

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {openWebsitePage} from './website-page-helper.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,7 +42,7 @@ test('one saved lab entry can be a full entry, card and selected section on diff
   await expect(copies.nth(1)).toHaveAttribute('data-observanda-display','card');
   await expect(copies.nth(1)).toContainText('Field measurements');await expect(copies.nth(1)).not.toContainText('Sampling method');
   await expect(copies.first()).toContainText('Sampling method');
-  await page.locator('[data-website-file-page]').selectOption('methods.html');await expect(copies).toHaveCount(1);
+  await openWebsitePage(page,'methods.html');await expect(copies).toHaveCount(1);
   await copies.locator('h1,h2,h3').first().click();await expect(contextual).toBeVisible();
   await contextual.click();await formats.getByRole('radio',{name:'Section or results table',exact:true}).check();
   await panel.getByLabel('Content to show').selectOption('section:'+source.sectionId);
@@ -51,7 +52,7 @@ test('one saved lab entry can be a full entry, card and selected section on diff
   await contextual.press('Enter');await formats.getByRole('radio',{name:'Section or results table',exact:true}).check();
   await panel.getByLabel('Content to show').selectOption('section:'+source.sectionId);await apply();
   await expect(copies.first()).toContainText('the observer compared');await expect(copies.first()).not.toContainText('Field measurements');
-  await page.reload();await page.locator('[data-website-file-page]').selectOption('methods.html');
+  await page.reload();await openWebsitePage(page,'methods.html');
   await page.getByRole('button',{name:'Preview saved website',exact:true}).click();
   const saved=page.frameLocator('#website-files-preview');await expect(saved.locator('[data-observanda-display="section"]')).toContainText('the observer compared');
   await expect(saved.getByText('Local page introduction')).toBeVisible();await expect(saved.locator('[data-observanda-display="card"]')).toHaveCount(0);
