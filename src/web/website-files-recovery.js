@@ -30,13 +30,21 @@ export function websiteFilesRecovery({request,documentState,upload,restore,tr,es
  const focusSelector=element=>element.matches('[data-draft-id]')?'[data-draft-id="'+CSS.escape(element.dataset.draftId)+'"]':
   element.dataset.action?'[data-action="'+CSS.escape(element.dataset.action)+'"]'+(element.dataset.recoveryId?'[data-recovery-id="'+CSS.escape(element.dataset.recoveryId)+'"]':''):null;
  function paint(){
-  const node=document.querySelector('[data-website-recovery]');if(!node)return;
+  // The recovery copy's state shows with the editor's other messages, beside Save; a found
+  // draft to recover, compare or discard has its own banner above the page.
+  const line=document.querySelector('[data-website-recovery-status]'),node=document.querySelector('[data-website-recovery]');if(!node&&!line)return;
   // Concurrent page reads and editor renders repaint the same offers: keep
   // keyboard focus on the offer or control the author was on, unless focus
   // has moved elsewhere, instead of dropping it with the replaced node.
   const active=document.activeElement,keep=node.contains(active)?focusSelector(active):!active||active===document.body?focusKey:null;
   const status=error||(current&&serial===ackSerial?tr('recoveryAcknowledged',{time:new Date(current.updatedAt).toLocaleTimeString(appLanguage())}):'');
-  node.innerHTML=(status?'<p role="status" title="'+esc(tr('recoveryWindow'))+'">'+esc(status)+'</p>':'')+(error&&owner?'<button type="button" class="button" data-action="website-files-recovery-retry">'+esc(tr('recoveryRetry'))+'</button>':'')+offers.map(row=>{
+  if(line){
+   line.innerHTML=(status?'<span title="'+esc(tr('recoveryWindow'))+'">'+esc(status)+'</span>':'')+(error&&owner?' <button type="button" class="text-button" data-action="website-files-recovery-retry">'+esc(tr('recoveryRetry'))+'</button>':'');
+   line.hidden=!status;line.setAttribute('role',error?'alert':'status');line.classList.toggle('website-files-error',Boolean(error));
+  }
+  if(!node)return;
+  node.hidden=!offers.length;
+  node.innerHTML=offers.map(row=>{
    const info=tr('recoveryFound',{time:new Date(row.updatedAt).toLocaleString(appLanguage()),revision:row.baseRevision.slice(0,12)});
    const control=(action,label)=>'<button type="button" class="button" data-action="website-files-recovery-'+action+'" data-recovery-id="'+esc(row.id)+'">'+esc(tr(label))+'</button>';
    return '<section data-draft-id="'+esc(row.id)+'" tabindex="-1"><strong>'+esc(info)+'</strong> '+(row.capabilities.recover?control('restore','recoveryRestore'):'')+
@@ -95,7 +103,8 @@ export function websiteFilesRecovery({request,documentState,upload,restore,tr,es
     current=row;held=new Set([...(row.pictures??[]),...(row.recordings??[])]);heldInputs=new Set(row.inputs);ackSerial=task.serial;retry=null;error='';confirmed=true;
    }catch(reason){
     if(!ok(job))return;
-    error=tr('recoveryFailed');
+    // A refusal says why, so the author knows what stands in the way; a lost reply says only that it is unconfirmed.
+    error=reason.code&&reason.message?tr('recoveryFailedBecause',{reason:reason.message}):tr('recoveryFailed');
     // An explicit service refusal has no ambiguous receipt. Retry the latest
     // edit when the user changes it. A lost transport response reuses its ID.
     if(reason.code)retry=null;

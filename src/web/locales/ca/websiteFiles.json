@@ -1830,5 +1830,7 @@
   "galleryAdding": "S'estan preparant les imatges…",
   "galleryFromLabBooks": "Aquesta galeria mostra imatges i gràfics dels teus quaderns de laboratori i es manté al dia amb ells.",
   "element_labBookFigures": "Imatges i gràfics del quadern",
-  "element_labBookFiguresText": "Imatges i gràfics dels teus registres, sempre al dia amb ells."
+  "element_labBookFiguresText": "Imatges i gràfics dels teus registres, sempre al dia amb ells.",
+  "noticeDismiss": "Descarta",
+  "recoveryFailedBecause": "La còpia de recuperació encara no s’ha confirmat: {reason}"
 }

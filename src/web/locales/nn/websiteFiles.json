@@ -1830,5 +1830,7 @@
   "galleryAdding": "Bileta vert klargjorde …",
   "galleryFromLabBooks": "Dette galleriet viser bilete og grafar frå labbøkene dine og vert halde oppdatert med dei.",
   "element_labBookFigures": "Bilete og grafar frå labboka",
-  "element_labBookFiguresText": "Bilete og grafar frå postane dine, haldne oppdaterte med dei."
+  "element_labBookFiguresText": "Bilete og grafar frå postane dine, haldne oppdaterte med dei.",
+  "noticeDismiss": "Lukk",
+  "recoveryFailedBecause": "Gjenopprettingskopien er ikkje stadfesta: {reason}"
 }

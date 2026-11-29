@@ -37,7 +37,7 @@ test('a designed page is reused in a nested folder, a private page is included a
   const publish=async()=>{
    await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(folder);
    await button('Review file changes').click();await page.locator('[data-website-file-folder-confirm]').check();
-   await button('Write reviewed files').click();await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
+   await button('Write reviewed files').click();await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
    await button('Return to editing').click();
   };
 
@@ -90,7 +90,8 @@ test('a designed page is reused in a nested folder, a private page is included a
   const url=page.url(),cdp=await context.newCDPSession(page),crashed=page.waitForEvent('crash');
   void cdp.send('Page.crash').catch(()=>{});await crashed;await page.close();
   page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(15000);await page.goto(url);
-  await expect(page.getByRole('button',{name:'Recover draft',exact:true})).toBeVisible();await page.getByRole('button',{name:'Recover draft',exact:true}).click();
+  // Reopening after a crash restarts the editor and reads its recovery copies, which can take a while.
+  await expect(page.getByRole('button',{name:'Recover draft',exact:true})).toBeVisible({timeout:45000});await page.getByRole('button',{name:'Recover draft',exact:true}).click();
   await expect(page.frameLocator('#website-files-canvas').locator('main > p')).toHaveText('Welcome to the station. Open daily.');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(folder);

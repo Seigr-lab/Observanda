@@ -1830,5 +1830,7 @@
   "galleryAdding": "Bildene klargjøres …",
   "galleryFromLabBooks": "Dette galleriet viser bilder og grafer fra labbøkene dine og holdes oppdatert med dem.",
   "element_labBookFigures": "Bilder og grafer fra labboken",
-  "element_labBookFiguresText": "Bilder og grafer fra postene dine, holdt oppdatert med dem."
+  "element_labBookFiguresText": "Bilder og grafer fra postene dine, holdt oppdatert med dem.",
+  "noticeDismiss": "Lukk",
+  "recoveryFailedBecause": "Gjenopprettingskopien er ikke bekreftet: {reason}"
 }

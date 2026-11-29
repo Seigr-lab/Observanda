@@ -1830,5 +1830,7 @@
   "galleryAdding": "Preparing the pictures…",
   "galleryFromLabBooks": "This gallery shows images and graphs from your lab books and stays up to date with them.",
   "element_labBookFigures": "Lab book images and graphs",
-  "element_labBookFiguresText": "Pictures and graphs from your records, kept up to date with them."
+  "element_labBookFiguresText": "Pictures and graphs from your records, kept up to date with them.",
+  "noticeDismiss": "Dismiss",
+  "recoveryFailedBecause": "Recovery copy has not been confirmed: {reason}"
 }

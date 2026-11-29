@@ -75,7 +75,7 @@ function preparationMessage(preparation){
 
 // Each docked tool's own close: what it holds is kept or discarded as that close decides.
 const DOCK_CLOSE={menu:'menu-cancel',regions:'regions-close',exchange:'exchange-close',pages:'pages-close',versions:'versions-close',releases:'releases-close',discovery:'discovery-close',review:'review-close',gallery:'gallery-close'};
-export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSite=()=>{},onSession=()=>{},state=null,field:formField=null,access=operation=>operation(),address=hash=>history.replaceState(history.state,'',hash)}){
+export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=()=>{},onSite=()=>{},onSession=()=>{},state=null,field:formField=null,access=operation=>operation(),address=hash=>history.replaceState(history.state,'',hash)}){
  let session=null,sites=[],opened=null,html='',css='',mode='visual',dirty=false,busy=false,error='',stale=false,generation=0,controller=null;
  let destination=null,destinationDirty=false,plan=null,form=null,timer=null,checkBusy=false;
  let remoteEdition='website';
@@ -362,7 +362,24 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
  }
  function canvasInput(document){pendingCanvas=document;dirty=true;recovery.edited();plan=null;onDirty(true);paintStatus();clearTimeout(canvasTimer);canvasTimer=setTimeout(flushCanvas,180);}
  function changed(){dirty=html!==opened?.html||css!==opened?.css;if(dirty)recovery.edited();plan=null;onDirty(dirty||destinationDirty);paintStatus();sourcePane.sync();for(const op of ['undo','redo']){const node=document.querySelector('[data-action="website-files-'+op+'"]');if(node)node.disabled=!(op==='undo'?undo:redo).length;}}
+ // The editor's notes and errors show with its other messages, beside Save: a note goes away
+ // by itself, an error stays until it is dismissed. Away from the editor, the app shows them.
+ let notice=null,noticeTimer=0;
+ function notify(message,isError=false){
+  if(!message)return;
+  if(!document.querySelector('[data-website-files-notice]')){appNotify(message,isError);return;}
+  clearTimeout(noticeTimer);notice={message:String(message),error:Boolean(isError)};paintNotice();
+  if(!notice.error)noticeTimer=setTimeout(()=>{notice=null;paintNotice();},6000);
+ }
+ function paintNotice(){
+  const host=document.querySelector('[data-website-files-notice]');if(!host)return;
+  host.replaceChildren();host.hidden=!notice;if(!notice)return;
+  const text=document.createElement('span');text.textContent=notice.message;host.append(text);
+  host.setAttribute('role',notice.error?'alert':'status');host.classList.toggle('website-files-error',notice.error);
+  if(notice.error){const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='text-button';dismiss.dataset.action='website-files-notice-dismiss';dismiss.textContent=tr('noticeDismiss');host.append(' ',dismiss);}
+ }
  function paintStatus(){
+  paintNotice();
   const resume=document.querySelector('[data-website-files-reopen]');
   if(resume)resume.hidden=!stale||awaitingAccess||Boolean(conflictingPage);
   const host=document.querySelector('[data-website-files-status]');
@@ -736,7 +753,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
   const places=authoring?'<nav class="website-page-controls" aria-label="'+esc(tr('site'))+'">'+siteToolbar()+'</nav>':'';
   const utilities=guideButton;
   const toolbar=!authoring&&!opened&&!form?siteSelector():'';
-  return '<fieldset class="website-file-controls" data-website-file-controls><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'"><span class="website-task-label">'+esc(tr(currentTask))+'</span><h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring||tools?'</div>':'')+'<div class="website-workspace-utilities">'+utilities+'</div>'+headerActions+'</header>'+
+  return '<fieldset class="website-file-controls" data-website-file-controls><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'"><span class="website-task-label">'+esc(tr(currentTask))+'</span><h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+'<div class="website-workspace-utilities">'+utilities+'</div>'+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+
@@ -1174,6 +1191,7 @@ export function websiteFilesUI({api,esc,render,notify=()=>{},onDirty=()=>{},onSi
    if(mode==='pages'&&pagesPanel.dirty()&&!operation.startsWith('pages-')&&operation!=='discard')await pagesPanel.save();
    if(mode==='menu'&&menu.dirty()&&!operation.startsWith('menu-')&&operation!=='discard')await menu.save();
 
+   if(operation==='notice-dismiss'){notice=null;paintNotice();return;}
    if(operation.startsWith('recovery-'))await recovery.action(operation.slice(9),element.dataset.recoveryId);
    else if((operation==='manage-site'||operation==='manage-page')&&opened&&await beforeLeave(true)){mode='lifecycle';lifecycle.open(operation==='manage-site'?'site':'page');}
    else if(operation==='archived-sites'){mode='lifecycle';await lifecycle.archivedSites();}

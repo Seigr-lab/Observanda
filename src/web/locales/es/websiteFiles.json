@@ -1830,5 +1830,7 @@
   "galleryAdding": "Preparando las imágenes…",
   "galleryFromLabBooks": "Esta galería muestra imágenes y gráficos de tus cuadernos de laboratorio y se mantiene al día con ellos.",
   "element_labBookFigures": "Imágenes y gráficos del cuaderno",
-  "element_labBookFiguresText": "Imágenes y gráficos de tus registros, siempre al día con ellos."
+  "element_labBookFiguresText": "Imágenes y gráficos de tus registros, siempre al día con ellos.",
+  "noticeDismiss": "Descartar",
+  "recoveryFailedBecause": "La copia de recuperación todavía no se ha confirmado: {reason}"
 }
