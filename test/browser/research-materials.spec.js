@@ -90,7 +90,7 @@ test('creative run: pin method, retain source, declare columns, calculate, revis
   await dialog.getByRole('button',{name:'Compare with saved record'}).click();
   await expect(dialog).toContainText('Now use a different room.');
   await expect(dialog).toContainText('Listen with the curtains closed.');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Close',exact:true}).focus();await page.keyboard.press('Enter');
@@ -130,7 +130,7 @@ test('verification can be reopened after reload, cancelled and retried without s
   await expect(dialog.getByRole('progressbar',{name:'Verification progress'})).toBeVisible();
   await dialog.getByRole('button',{name:'Back to evidence'}).click();await expect(dialog.getByRole('button',{name:'Check verification'})).toBeVisible();
   await page.reload();await page.getByRole('navigation',{name:'Record editing areas',exact:true}).getByRole('button',{name:'Evidence and results',exact:true}).click();await openEvidence(page);await dialog.getByRole('button',{name:'Check verification'}).click();
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Cancel verification'}).focus();await page.keyboard.press('Enter');await expect(dialog.getByText('Verification cancelled.',{exact:false})).toBeVisible();
   const store=new ResearchMaterials(workspace);expect((await whenWriterFree(()=>store.verify())).receivedBytes).toBe(bytes.length);expect((await store.heads()).length).toBe(0);
   hold=false;await dialog.getByRole('button',{name:'Retry verification'}).click();

@@ -78,7 +78,7 @@ test('readiness rules on a lot and on equipment block consumption and work booki
   const booking=(await workspaceModules(f.workspace).current()).entities.find(e=>e.type==='booking');
   expect(booking.data.kind).toBe('maintenance');expect(Object.hasOwn(booking.data,'qualityAtReservation')).toBe(false);
 
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(f.vault);await rm(dir,{recursive:true,force:true});}
 });

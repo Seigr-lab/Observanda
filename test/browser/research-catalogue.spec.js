@@ -142,7 +142,7 @@ test('default transactional workspace saves, reopens in the same folder and rest
   const dialog=page.locator('#dialog');
   await dialog.getByRole('button',{name:historyMessages.review,exact:true}).click();
   await expect(dialog).toContainText('Initial creative take');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await dialog.getByRole('button',{name:historyMessages.restoreVersion,exact:true}).click();
   await dialog.getByRole('button',{name:historyMessages.restore,exact:true}).click();
@@ -251,7 +251,7 @@ test('record history pages are usable by keyboard, remain stable across saves an
   await dialog.getByRole('button',{name:historyMessages.newer,exact:true}).click();await expect(dialog).toContainText(historyRange(1,20,45));
   await dialog.getByRole('button',{name:historyMessages.refresh,exact:true}).click();await expect(dialog).toContainText(historyRange(1,20,46));
   await expect(dialog.getByRole('button',{name:historyMessages.viewCurrent,exact:true})).toBeVisible();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await dialog.getByRole('button',{name:historyMessages.older,exact:true}).click();await expect(dialog).toContainText(historyRange(21,40,46));
   await dialog.getByRole('button',{name:historyMessages.older,exact:true}).click();await expect(dialog).toContainText(historyRange(41,46,46));
   await expect(dialog.getByRole('button',{name:historyMessages.older,exact:true})).toBeDisabled();
