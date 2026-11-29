@@ -755,6 +755,7 @@
   "checkPage": "Check page",
   "noIssues": "No issues found by these page checks.",
   "missingAlt": "Image has no alternative text attribute.",
+  "emptyGallery": "Gallery has no pictures. Add pictures or remove the gallery.",
   "missingTitle": "The page needs a title.",
   "missingLang": "Set the page language.",
   "badHeading": "A heading skips a level.",

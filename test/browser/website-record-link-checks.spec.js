@@ -20,5 +20,12 @@ test('page checks accept record links of placed copies and still report broken p
    return checkAuthoredPage(doc,'index.html',new URL('https://site.invalid/'),[{path:'index.html'}]).map(issue=>[issue.key,issue.detail]);
   });
   expect(issues).toEqual([['brokenLink','#missing-anchor']]);
+  // A gallery without pictures is reported; one with pictures, and a lab book gallery filled on publishing, are not.
+  const galleries=await page.evaluate(async()=>{
+   const {checkAuthoredPage}=await import('/website-author-checks.js');
+   const doc=new DOMParser().parseFromString('<!doctype html><html lang="en"><head><title>Pictures</title></head><body><main><h1>Pictures</h1><section><h2>Empty</h2><div class="site-gallery" id="empty"></div></section><section><h2>Filled</h2><div class="site-gallery"><figure><img src="a.png" alt="A hive"></figure></div></section><section data-website-source-gallery="x"><h2>From lab books</h2><div class="site-gallery"></div></section></main></body></html>','text/html');
+   return checkAuthoredPage(doc,'index.html',new URL('https://site.invalid/'),[{path:'index.html'}]).map(issue=>[issue.key,issue.node.id]);
+  });
+  expect(galleries).toEqual([['emptyGallery','empty']]);
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

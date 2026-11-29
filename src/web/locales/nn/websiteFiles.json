@@ -755,6 +755,7 @@
   "checkPage": "Kontroller side",
   "noIssues": "Sidekontrollen fann ingen problem.",
   "missingAlt": "Biletet manglar attributt for alternativ tekst.",
+  "emptyGallery": "Galleriet har ingen bilete. Legg til bilete eller fjern galleriet.",
   "missingTitle": "Sida treng ein tittel.",
   "missingLang": "Vel sidespråk.",
   "badHeading": "Ei overskrift hoppar over eit nivå.",

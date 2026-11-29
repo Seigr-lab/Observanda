@@ -755,6 +755,7 @@
   "checkPage": "Kontroller side",
   "noIssues": "Sidekontrollen fant ingen problemer.",
   "missingAlt": "Bildet mangler alternativtekst-attributt.",
+  "emptyGallery": "Galleriet har ingen bilder. Legg til bilder eller fjern galleriet.",
   "missingTitle": "Siden trenger en tittel.",
   "missingLang": "Angi sidespråk.",
   "badHeading": "En overskrift hopper over et nivå.",

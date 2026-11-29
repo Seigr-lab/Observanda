@@ -4,6 +4,7 @@ import {decodedWebsiteCSS,websiteCSSURLs} from './website-css-urls.js';
 import {fragmentIssue,pageAnchors} from './website-reference-targets.js';
 import {idTokens,referenceAttributes,referenceIssue,semanticIdIndex} from './website-semantic-model.js';
 
+const placedContent='[data-observanda-source],[data-observanda-link],[data-website-feed],[data-website-source-gallery],[data-website-instance],[data-website-region]';
 function visibleText(node){
  if(node.nodeType===3)return node.textContent;
  if(node.nodeType!==1||node.matches('script,style,template,[hidden],[aria-hidden="true"]'))return '';
@@ -61,5 +62,9 @@ export function checkAuthoredPage(doc,path,directory,pages,{files,crossLink,anch
   if(['link','image','use'].includes(node.localName)&&node.hasAttribute('href'))check(node.getAttribute('href'),node,false);
   if(node.hasAttribute('style')||node.localName==='style')for(const url of websiteCSSURLs(decodedWebsiteCSS(node.localName==='style'?node.textContent:node.getAttribute('style'))))check(url,node,false);
  }
+ // A gallery with no pictures shows only its heading on the published page. Lab book
+ // galleries and other placed content are filled when the website is published.
+ for(const gallery of doc.querySelectorAll('.site-gallery,[data-image-gallery]'))
+  if(!gallery.closest('[hidden],[aria-hidden="true"],'+placedContent)&&!gallery.querySelector(placedContent)&&!gallery.querySelector('img'))add('emptyGallery',gallery);
  return issues;
 }

@@ -755,6 +755,7 @@
   "checkPage": "Revisar página",
   "noIssues": "Estas comprobaciones no encontraron problemas.",
   "missingAlt": "Falta el atributo de texto alternativo de la imagen.",
+  "emptyGallery": "La galería no tiene imágenes. Añade imágenes o elimina la galería.",
   "missingTitle": "La página necesita un título.",
   "missingLang": "Establece el idioma de la página.",
   "badHeading": "Un encabezado se salta un nivel.",

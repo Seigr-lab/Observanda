@@ -755,6 +755,7 @@
   "checkPage": "Revisa la pàgina",
   "noIssues": "Aquestes comprovacions no han detectat cap problema.",
   "missingAlt": "Falta l’atribut de text alternatiu de la imatge.",
+  "emptyGallery": "La galeria no té imatges. Afegeix-hi imatges o elimina la galeria.",
   "missingTitle": "La pàgina necessita un títol.",
   "missingLang": "Definiu la llengua de la pàgina.",
   "badHeading": "Un encapçalament se salta un nivell.",
