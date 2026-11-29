@@ -38,4 +38,7 @@
 .preferences-tabs .button{justify-content:flex-start;text-align:start;width:100%;min-height:2.5rem;border-color:transparent;background:transparent;box-shadow:none;font-weight:500}
 .preferences-tabs .button:hover{background:var(--ui-tint)}
 .preferences-tabs .button[aria-current=page]{color:var(--ui-accent);background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-surface));border-color:transparent;box-shadow:inset 3px 0 0 var(--ui-accent);font-weight:650}
-@media(max-width:760px){.preferences-layout{grid-template-columns:minmax(0,1fr)}.preferences-layout>.preferences-tabs{display:none}}
+/* The section list stays beside the settings only while the page itself has room for both; with less
+   room (a narrow window, a wide sidebar or large text) the list becomes the section picker above them. */
+.preferences-page{container:preferences/inline-size;min-width:0}
+@container preferences (max-width:44rem){.preferences-layout{grid-template-columns:minmax(0,1fr)}.preferences-layout>.preferences-tabs{display:none}.preferences-mobile{display:block;margin-bottom:1rem}.preferences-heading h1{margin-bottom:1rem}}

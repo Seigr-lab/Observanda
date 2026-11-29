@@ -78,7 +78,7 @@
 .desk-module{display:flex;align-items:center;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--ui-border);cursor:pointer}.desk-module>span{flex:1}.desk-module strong,.desk-module small{display:block}.desk-module small{color:var(--ui-muted);margin-top:.3rem;line-height:1.5}
 
 .preferences-mobile{display:none}
-@media(max-width:760px){.preferences-tabs{display:none}.preferences-mobile{display:block;margin-bottom:1rem}.preferences-heading h1{margin-bottom:1rem}.desk-library-items{grid-template-columns:1fr}.desk-library>header>span{display:none}}
+@media(max-width:760px){.desk-library-items{grid-template-columns:1fr}.desk-library>header>span{display:none}}
 .desk-toolbar .desk-add-cards{background:var(--ui-accent);color:var(--ui-on-accent,var(--ui-on-accent));border-color:var(--ui-accent);font-weight:600}
 .desk-stage{min-width:0}
 #desk-inspector-slot{height:0}
