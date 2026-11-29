@@ -35,7 +35,7 @@ summary{cursor:pointer;min-height:44px;padding-block:.6rem;overflow-wrap:anywher
 .tool-directory-card[hidden]{display:none}.single-tool-navigation>.nav-group-label{display:none}
 .workflow-guide{padding:var(--ui-space-4);border-inline-start:3px solid var(--ui-accent);background:var(--ui-surface);margin-block:var(--ui-space-4);max-width:90ch}
 .task-guidance{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--ui-space-2);margin-bottom:var(--ui-space-3)}
-.task-return{margin-bottom:var(--ui-space-3)}
+.task-return{margin-bottom:var(--ui-space-3);justify-self:start;align-self:flex-start;width:fit-content}
 .section-bar.record-list-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--ui-space-3);align-items:center}
 .record-list-bar h2{margin:0;display:flex;align-items:center;gap:var(--ui-space-2)}
 .record-list-bar h2 .badge{flex:none}

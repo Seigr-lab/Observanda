@@ -799,6 +799,8 @@ function renderPage(){
  if(['workspace','entries','record-reader'].includes(state.page))content=recordDrafts.banner()+content;
  const helpTopic=({workspace:'getting-started',tools:'getting-started',entries:'records','record-reader':'records',website:'publishing',websites:'publishing',appearance:'publishing',publishing:'publishing',review:'publishing',storage:'storage',project:'getting-started',projects:'getting-started',module:({inventory:'inventory',timeline:'timeline',collaboration:'reviews',organizations:'reviews','pdf-editor':'publishing'})[state.moduleId]??'evidence'})[state.page];
  if(helpTopic)content='<div class="task-guidance"><button class="button subtle" data-action="context-help" data-topic="'+helpTopic+'">'+esc(ux('contextHelp'))+'</button>'+(['record-reader','project','entries'].includes(state.page)?'<button class="button subtle" data-action="tools">'+esc(ux('tools'))+'</button>':'')+'</div>'+content;
+ // The way back belongs only to the page a tool was opened from; going anywhere else forgets it.
+ if(toolOrigin&&!['tools','module'].includes(state.page)&&location.hash!==toolOrigin.route)toolOrigin=null;
  if(['tools','module'].includes(state.page)&&toolOrigin?.context===state.storage?.contextId)content='<button class="button task-return" data-action="tool-return">'+esc(ux('returnTask',{name:toolOrigin.title}))+'</button>'+content;
  content=content+sectionActions();content=preferencePage(state.page)?preferencesFrame(state.page,content,state.dashboardSettings):content;
  // One page frame for every page: work pages use the full width, reading and

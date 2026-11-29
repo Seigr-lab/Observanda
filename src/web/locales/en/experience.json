@@ -37,7 +37,7 @@
   "keyboardSheet": "Enter moves down; Shift+Enter moves up. Alt+Arrow moves between cells. Tab follows the row. Cell text and formulas are preserved. Paste edits one cell. Import CSV or TSV for a table; imported formulas remain text.",
   "collaborationHelp": "Choose the exchange you need: request a review, share a copy, or connect for live access. Organization membership alone does not grant access to a workspace.",
   "contextHelp": "Help with this task",
-  "returnTask": "Return to {name}",
+  "returnTask": "Back to {name}",
   "pin": "Pin tool",
   "unpin": "Unpin tool",
   "pinned": "Pinned tools",

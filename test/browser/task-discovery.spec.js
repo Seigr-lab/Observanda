@@ -22,8 +22,13 @@ test('discover and pin a disabled tool, then return to the filtered record list'
   const card=page.locator('[data-tool-card=scientific-calculator]');await expect(card).toContainText('Available to enable');await card.getByRole('button',{name:'Enable tool',exact:true}).click();
   await expect(page).toHaveURL(/#\/tools$/);await expect(page.getByRole('searchbox',{name:'Search tools',exact:true})).toHaveValue('calculator');await card.getByRole('button',{name:'Pin tool',exact:true}).click();
   await expect(page.locator('.pinned-tools')).toContainText('Scientific calculator');await card.getByRole('button',{name:'Open',exact:true}).click();
-  await expect(page).toHaveURL(/#\/modules\/scientific-calculator$/);await page.getByRole('button',{name:'Return to All records',exact:true}).click();
-  await expect(page.getByRole('searchbox',{name:'Search records',exact:true})).toHaveValue('observation');await page.reload();await expect(page.locator('.pinned-tools')).toContainText('Scientific calculator');
+  await expect(page).toHaveURL(/#\/modules\/scientific-calculator$/);await page.getByRole('button',{name:'Back to All records',exact:true}).click();
+  await expect(page.getByRole('searchbox',{name:'Search records',exact:true})).toHaveValue('observation');
+  // The way back is forgotten once the person goes somewhere else: a tool reached later from the Dashboard offers none.
+  await page.locator('.task-guidance [data-action=tools]').click();await expect(page.locator('.task-return')).toHaveText('Back to All records');
+  await page.evaluate(()=>{location.hash='#/workspace';});await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+  await page.evaluate(()=>{location.hash='#/modules/scientific-calculator';});await expect(page).toHaveURL(/#\/modules\/scientific-calculator$/);await expect(page.locator('main h1').first()).toBeVisible();await expect(page.locator('.task-return')).toHaveCount(0);
+  await page.reload();await expect(page.locator('.pinned-tools')).toContainText('Scientific calculator');
   expect(errors).toEqual([]);
  });
 });
