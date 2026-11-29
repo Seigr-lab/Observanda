@@ -4,7 +4,8 @@ import {mkdtemp,rm,access} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {readPreference,inspectLocation} from '../../src/locations.js';
@@ -15,7 +16,7 @@ import {websiteLibraryState} from './website-preparation-helper.js';
 // Signing in starts website preparation, which writes into the workspace until it is ready.
 // A reviewed copy plan pins the workspace's files, so review only a settled workspace.
 const prepared=workspace=>expect.poll(async()=>await websiteLibraryState(workspace),{timeout:60000}).toBe('ready');
-const copyNotebook=()=>({...sampleNotebook(),title:'workspace'});
+const copyNotebook=()=>createNotebook('workspace');
 
 for(const fresh of [false,true])test(`${fresh?'fresh-key':'ordinary'} workspace copy recovers a lost completion response without copying again`,async({page})=>{
  test.setTimeout(60000);page.setDefaultTimeout(10000);
@@ -37,8 +38,8 @@ for(const fresh of [false,true])test(`${fresh?'fresh-key':'ordinary'} workspace 
 });
 
 for(const code of ['ENOSPC','EACCES'])test(`failed backup verification (${code}) keeps the source active and editable`,async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-copy-failure-')),f=await encryptedFixture(directory,copyNotebook()),preferencesFile=path.join(directory,'preferences'),destination=path.join(directory,'incomplete-copy');
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile}),before=await f.workspace.read(),remembered=await readPreference(preferencesFile),verify=ResearchCatalogue.prototype.verify;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-copy-failure-')),f=await labBookWorkspace(directory,{workspaceTitle:'workspace'}),preferencesFile=path.join(directory,'preferences'),destination=path.join(directory,'incomplete-copy');
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile}),before=await f.workspace.read(),remembered=await readPreference(preferencesFile),verify=ResearchCatalogue.prototype.verify;
  let injected=false;
  ResearchCatalogue.prototype.verify=function(...args){if(this.workspace.root===destination){injected=true;throw Object.assign(Error('Synthetic verification failure'),{code});}return verify.apply(this,args);};
  try{
@@ -46,9 +47,9 @@ for(const code of ['ENOSPC','EACCES'])test(`failed backup verification (${code})
   const dialog=page.locator('#dialog');await dialog.getByLabel('Workspace folder',{exact:true}).fill(destination);
   await dialog.getByRole('button',{name:'Copy and use this folder',exact:true}).click();await expect.poll(()=>injected).toBe(true);
   await expect(dialog.getByRole('button',{name:'Copy and use this folder',exact:true})).toBeEnabled();expect(await readPreference(preferencesFile)).toBe(remembered);expect(await f.workspace.read()).toEqual(before);await expect(inspectLocation(destination)).rejects.toMatchObject({code:'STORAGE_INCOMPLETE'});
-  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.evaluate(id=>location.hash='#/records/'+id,before.book.entries[0].id);
-  await expect(page.locator('.record-editing h1')).toHaveText(before.book.entries[0].title);await setRecordTitle(page,'Work continues after the failed backup');expect((await f.workspace.read()).book.entries[0].title).toBe('Work continues after the failed backup');
- }finally{ResearchCatalogue.prototype.verify=verify;await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,f.records[0].id]);
+  await expect(page.locator('.record-editing h1')).toHaveText(f.records[0].title);await setRecordTitle(page,'Work continues after the failed backup');expect((await f.book.storage.read()).book.entries[0].title).toBe('Work continues after the failed backup');
+ }finally{ResearchCatalogue.prototype.verify=verify;await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 
 for(const fresh of [false,true])test(`${fresh?'fresh-key':'ordinary'} copy stays connected beyond the server idle timeout`,async({page})=>{

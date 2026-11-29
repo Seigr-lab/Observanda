@@ -2,25 +2,23 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,realpath,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {defaultColumn} from '../../src/web/dataset-schema.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('choose standard temperature points and intervals, preview an exact conversion, then save and reuse an authored unit from the schema editor',async({page})=>{
  test.setTimeout(150000);page.setDefaultTimeout(15000);
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-unit-picker-')),book=sampleNotebook(),recordId=book.entries[0].id;
- const f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace);
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-unit-picker-'));
+ const f=await labBookWorkspace(directory),recordId=f.records[0].id,materials=new ResearchMaterials(f.book.storage);
  let app;const errors=[];page.on('pageerror',error=>errors.push(error.message));
  try{
   const bytes=Buffer.from('Reading\n20\n'),upload=await materials.startImport({recordId,name:'temperature.csv',size:bytes.length});
   await materials.appendImport(upload.id,0,[bytes]);const artifact=await materials.finishImport(upload.id);
   const original=await materials.dataset({recordId,title:'Thermal observation',artifact,columns:[{...defaultColumn({label:'Reading'}),representation:'decimal'}]});
-  app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),headless:true});
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+recordId);
+  app=await startServer({root:f.root,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),headless:true});
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+recordId);
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();await openEvidence(page);
   const dialog=page.locator('#dialog');
   await dialog.locator('.material-list li').filter({hasText:'Thermal observation'}).getByRole('button',{name:'Inspect',exact:true}).click();
@@ -101,5 +99,5 @@ test('choose standard temperature points and intervals, preview an exact convers
   expect(library.title).toBe('Probe scale');expect(library.content.unit.aliases).toEqual(['Probe reading']);
   expect((await materials.schemaPage(original,{offset:0,limit:1})).items[0].quantity).toBeUndefined();
   expect(errors).toEqual([]);
- }finally{await app?.close();await clearVault(f.vault);expect(path.dirname(directory)).toBe(parent);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
+ }finally{await app?.close();await f.close();expect(path.dirname(directory)).toBe(parent);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
 });

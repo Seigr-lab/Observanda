@@ -3,7 +3,7 @@ import {mkdtemp,rm,access,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {workspaceCommands} from './preferences-helper.js';
@@ -23,7 +23,7 @@ import {Workspace} from '../../src/storage.js';
 // On the same volume the stopped workspace folder moves with its cluster and binding.
 test('Move starts from one action, survives a lost completion response, and leaves one usable workspace',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-move-browser-')),f=await encryptedFixture(directory,sampleNotebook()),destination=path.join(directory,'moved'),preferencesFile=path.join(directory,'preferences');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-move-browser-')),f=await encryptedFixture(directory,createNotebook('A closer look')),destination=path.join(directory,'moved'),preferencesFile=path.join(directory,'preferences');
  const before=await catalogueBinding(f.workspace.root),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile});let transfers=0;
  try{
   await page.goto(app.url);await workspaceCommands(page);
@@ -44,7 +44,7 @@ test('Move starts from one action, survives a lost completion response, and leav
 // Only a copy across volumes retires the original separately.
 test('across volumes, unfinished source cleanup is visible and retry completes without another transfer',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-move-retry-ui-')),restoreStat=acrossVolumes(path.resolve(directory)),f=await encryptedFixture(directory,sampleNotebook()),destination=path.join(directory,'moved'),original=path.join(f.workspace.root,'.observanda','evidence.bin');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-move-retry-ui-')),restoreStat=acrossVolumes(path.resolve(directory)),f=await encryptedFixture(directory,createNotebook('A closer look')),destination=path.join(directory,'moved'),original=path.join(f.workspace.root,'.observanda','evidence.bin');
  await writeFile(original,'Reviewed evidence');const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore}),outline=Workspace.prototype.outline;let changed=false,transfers=0;
  Workspace.prototype.outline=async function(...args){const result=await outline.apply(this,args);if(this.root===destination&&!changed){changed=true;await writeFile(original,'Changed source evidence');}return result;};
  try{
@@ -59,7 +59,7 @@ test('across volumes, unfinished source cleanup is visible and retry completes w
 
 test('storage progress keeps dialog bounds stable across long paths, wrapped counters and unknown totals',async({page})=>{
  test.setTimeout(60000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-progress-layout-')),f=await encryptedFixture(directory,sampleNotebook()),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-progress-layout-')),f=await encryptedFixture(directory,createNotebook('A closer look')),app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});
  try{
   await page.goto(app.url);await expect(page.locator('.workspace-name')).toHaveText(path.basename(f.workspace.root));
   const horizontal=bounds=>({x:bounds.x,width:bounds.width});

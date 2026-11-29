@@ -6,20 +6,18 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {Workspace} from '../../src/storage.js';
-import {clearVault} from '../../src/encryption.js';
 import {preferences,navigate} from './preferences-helper.js';
 
 test('existing workspace name, rename form, reopen and delete confirmation follow the exact folder',async({page})=>{
  test.setTimeout(120000);
  const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-browser-name-')),owner=new WorkspaceDatabases({directory:path.join(parent,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner);
- const f=await encryptedFixture(parent,sampleNotebook()),preferencesFile=path.join(parent,'preferences.json');let app;
+ const f=await labBookWorkspace(parent,{database:false}),preferencesFile=path.join(parent,'preferences.json');let app;
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  try{
-  await rememberLocation(preferencesFile,f.workspace.root);const before=await f.workspace.read();app=await startServer({root:f.workspace.root,port:0,preferencesFile,deviceStore:f.deviceStore});
+  await rememberLocation(preferencesFile,f.root);const before=await f.workspace.read();app=await startServer({root:f.root,port:0,preferencesFile,deviceStore:f.deviceStore});
   await page.goto(app.url);await preferences(page,'General');
   const form=page.locator('#workspace-name-form');await expect(form.getByLabel('Workspace name',{exact:true})).toHaveValue('workspace');
   for(const [width,name] of [[1440,'Research Workspace 1'],[390,'Research Workspace 1 – café']]){
@@ -36,5 +34,5 @@ test('existing workspace name, rename form, reopen and delete confirmation follo
   await navigate(page,'Workspaces');await page.locator('.workspace-management article').filter({hasText:'Currently open'}).getByRole('button',{name:'Delete workspace',exact:true}).click();
   const dialog=page.locator('#dialog');await expect(dialog.getByText('Research Workspace 1 – café',{exact:true})).toBeVisible();
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();expect(errors).toEqual([]);
- }finally{await app?.close();await owner.close();detach();await clearVault(f.vault);if(path.dirname(parent)!==await realpath(os.tmpdir())||!path.basename(parent).startsWith('observanda-browser-name-'))throw Error('Unexpected fixture root');await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ }finally{await app?.close();await owner.close();detach();await f.close();if(path.dirname(parent)!==await realpath(os.tmpdir())||!path.basename(parent).startsWith('observanda-browser-name-'))throw Error('Unexpected fixture root');await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

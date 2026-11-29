@@ -2,17 +2,15 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {builtAssets} from './built-assets-helper.js';
 import {newRecordOpened,setNewRecordTitle,saveNewRecord} from './record-editing-helper.js';
 
 async function fixture(run){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-task-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book);
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json'),browserAssets:await builtAssets(directory)});
- try{await run(app,book);}finally{await app.close();await clearVault(f.vault);if(path.dirname(path.resolve(directory))!==path.resolve(os.tmpdir())||!path.basename(directory).startsWith('observanda-task-ui-'))throw Error('Unexpected cleanup directory');await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-task-ui-')),f=await labBookWorkspace(directory);
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json'),browserAssets:await builtAssets(directory)});
+ try{await run(app,f);}finally{await app.close();await f.close();if(path.dirname(path.resolve(directory))!==path.resolve(os.tmpdir())||!path.basename(directory).startsWith('observanda-task-ui-'))throw Error('Unexpected cleanup directory');await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 }
 test('discover and pin a disabled tool, then return to the filtered record list',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -34,8 +32,8 @@ test('discover and pin a disabled tool, then return to the filtered record list'
 });
 test('contextual help keeps an unfinished record mounted and restores focus',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- await fixture(async(app,book)=>{
-  await page.goto(app.url);await page.goto(app.origin+'/#/notebooks/'+book.notebooks[0].id);await page.getByRole('button',{name:'New record',exact:true}).click();await page.getByRole('button',{name:'Create free-form note',exact:true}).click();
+ await fixture(async(app,f)=>{
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/notebooks/'+f.book.id);await page.getByRole('button',{name:'New record',exact:true}).click();await page.getByRole('button',{name:'Create free-form note',exact:true}).click();
   // The new record is written on the record page and stays a draft, open, while help is read.
   await newRecordOpened(page);await setNewRecordTitle(page,'An unfinished observation');const title=page.locator('main h1').first(),help=page.getByRole('button',{name:'Help with this task',exact:true});await help.click();
   const dialog=page.getByRole('dialog',{name:'Help with this task',exact:true});await expect(dialog.locator('article')).toBeVisible();await expect(title).toHaveText('An unfinished observation');await expect(page.locator('#leave-dialog')).not.toBeVisible();

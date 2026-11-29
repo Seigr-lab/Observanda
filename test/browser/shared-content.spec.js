@@ -3,8 +3,7 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import {workDirectory} from '../../scripts/work-directory.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {startServer} from '../../src/server.js';
@@ -15,24 +14,24 @@ import editorMessages from '../../src/web/locales/en/editorControls.json' with {
 // A saved record opens in its editing view: the summary is written in its own
 // dialog, and stored figures are duplicated from the evidence group.
 test('formatted research links and multiple series survive save, duplication and reopen',async({page})=>{
- const book=sampleNotebook(),record=book.entries[0],[figure]=record.figures,treatment=createSeries('Treatment',1);
- treatment.points=figure.series[0].points.map(point=>({...point,y:point.y*2,error:.5}));figure.series.push(treatment);figure.legend=true;
- const directory=await mkdtemp(path.join(await workDirectory('test-work'),'shared-content-')),{workspace:ws,deviceStore}=await encryptedFixture(directory,book);
- const preferencesFile=path.join(directory,'preferences.json'),settings=defaultDashboard();settings.enabledModules.push('planning');await writeWorkspaceDashboard(ws,settings,(await readWorkspaceDashboard(ws)).etag);const app=await startServer({root:ws.root,port:0,preferencesFile,deviceStore});
+ const treatment=createSeries('Treatment',1);
+ const withTreatment=id=>{const entries=sampleRecords(id),[figure]=entries[0].figures;treatment.points=figure.series[0].points.map(point=>({...point,y:point.y*2,error:.5}));figure.series.push(treatment);figure.legend=true;return entries;};
+ const directory=await mkdtemp(path.join(await workDirectory('test-work'),'shared-content-')),f=await labBookWorkspace(directory,{records:withTreatment}),{deviceStore}=f,record=f.records[0],[figure]=record.figures;
+ const preferencesFile=path.join(directory,'preferences.json'),settings=defaultDashboard();settings.enabledModules.push('planning');await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);const app=await startServer({root:f.root,port:0,preferencesFile,deviceStore});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const saved=async()=>(await ws.read()).book.entries.find(entry=>entry.id===record.id);
+ const saved=async()=>(await f.book.storage.read()).book.entries.find(entry=>entry.id===record.id);
  const writing=page.getByRole('dialog',{name:writingMessages.summary,exact:true}),editor=writing.locator('.ProseMirror');
  const openSummary=()=>page.getByRole('button',{name:contentMessages.editSummary,exact:true}).click();
  const duplicates=page.locator('[data-action="stored-figure-duplicate"]'),evidence=page.locator('[data-disclosure="record-evidence"]');
  const openEvidence=async()=>{if(!await evidence.evaluate(group=>group.open))await evidence.locator(':scope>summary').click();};
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await openSummary();
   await editor.fill('Comparing the reference experiment');
   await editor.press('Control+a');await editor.press('Control+b');
   await writing.locator('.document-tools [data-rich-command="link"]').first().click();
   const dialog=page.getByRole('dialog',{name:editorMessages.linkSettings});
-  await dialog.getByRole('searchbox').fill(book.entries[1].title);
+  await dialog.getByRole('searchbox').fill(f.records[1].title);
   await dialog.locator('[data-rich-destination]:visible').click();
   await dialog.getByRole('button',{name:editorMessages.linkApply,exact:true}).click();
   await expect(editor.locator('a')).toHaveAttribute('href',/observanda:/);
@@ -68,5 +67,5 @@ test('formatted research links and multiple series survive save, duplication and
   await expect(page.locator('#notice')).toContainText('Saved.');
   await page.reload();await expect(page.getByRole('textbox',{name:'Work to do',exact:true}).locator('em')).toContainText('Use the same');
   expect(errors).toEqual([]);
- }finally{await new Promise(r=>app.server.close(r));}
+ }finally{await new Promise(r=>app.server.close(r));await f.close();}
 });
