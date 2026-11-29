@@ -8,8 +8,8 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {sampleRecords} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
+import {sampleRecords,projectContent} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -30,10 +30,10 @@ for(const crossFilesystem of [false,true])test('move a project nested by an earl
  const originalRename=fs.rename;
  const gate=new Promise(resolve=>release=resolve),ready=new Promise(resolve=>entered=resolve),finish=NativeProjectRelocation.prototype.finish,cleanupGate=new Promise(resolve=>releaseCleanup=resolve),cleanupReady=new Promise(resolve=>enteredCleanup=resolve);
  try{
-  const rootBook=sampleNotebook();rootBook.title='workspace';const f=await encryptedFixture(path.join(directory,rootBook.title),rootBook);keys.push(f.vault);
-  const targetBook=sampleNotebook();targetBook.title=targetBook.projects[0].title='Collection';const targetAccess=await createWorkspaceAccess('','',f.deviceStore),targetKey=takeCreatedVault(targetAccess);keys.push(targetKey);
+  const rootBook=createNotebook('A closer look');rootBook.title='workspace';const f=await encryptedFixture(path.join(directory,rootBook.title),rootBook);keys.push(f.vault);
+  const targetBook=projectContent('A closer look');targetBook.title=targetBook.projects[0].title='Collection';const targetAccess=await createWorkspaceAccess('','',f.deviceStore),targetKey=takeCreatedVault(targetAccess);keys.push(targetKey);
   const target=await initializeProjectLocation(path.join(f.workspace.root,targetBook.title),targetBook.projects[0].id,targetBook,targetAccess,targetKey),registry=new ProjectRegistry(f.workspace,rootBook.id);await registry.attach(target,{expected:'new'});
-  const book=sampleNotebook(),id=book.projects[0].id;book.title=book.projects[0].title='Experiment Project 1';const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
+  const book=projectContent('A closer look'),id=book.projects[0].id;book.title=book.projects[0].title='Experiment Project 1';const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const source=await initializeProjectLocation(path.join(target.root,book.title),id,book,access,vault);await attachAsEarlierVersion(registry,source,{parentId:target.projectId,expected:(await registry.read()).revision});
   const created=await new LabBookCreation(source,f.deviceStore).create({id:randomUUID(),username:'',password:'Independent book password',book:{id:randomUUID(),projectId:id,title:'Observations 1'}}),key=await verifyAccess(await readAccess(created.book.root),'','Independent book password',{deviceStore:f.deviceStore});keys.push(key);
   const nested=new LabBookStorage(created.book.root,created.book.labBookId,key),outline=await nested.outline(),record={...sampleRecords()[0],id:randomUUID(),notebookId:nested.labBookId};await new ResearchRecords(nested,new MediaStore(nested)).save({workspaceId:outline.metadata.id,changes:[{id:record.id,expectedRevision:null,record}]});

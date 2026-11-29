@@ -2,7 +2,8 @@ import {test,expect} from '@playwright/test';
 import assert from 'node:assert/strict';import {mkdtemp,rm,stat} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';import {encryptedFixture} from './encrypted-fixture.js';
-import {createNotebook} from '../../src/model.js';import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';import {ProjectRegistry} from '../../src/project-registry.js';import {ProjectDeletions} from '../../src/project-deletion.js';
 import {LabBookCreation} from '../../src/lab-book-creation.js';
@@ -12,7 +13,7 @@ test('delete a project once, navigate during cleanup and resume a protected dele
  test.setTimeout(240000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-delete-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),vaults=[];let app,release;const stop=ProjectDeletions.prototype.stopDatabase;
  try{
   const book=createNotebook('Workspace',''),f=await encryptedFixture(path.join(directory,'workspace'),book);vaults.push(f.vault);const registry=new ProjectRegistry(f.workspace,book.id);
-  const create=async(name,password='',parentId=null)=>{const research=sampleNotebook(),project=research.projects[0];research.title=project.title=name;const access=await createWorkspaceAccess('',password,f.deviceStore),vault=takeCreatedVault(access);vaults.push(vault);const storage=await initializeProjectLocation(path.join(parentId?(await registry.locate(parentId)).root:f.workspace.root,name),project.id,research,access,vault);await attachAsEarlierVersion(registry,storage,{parentId,expected:(await registry.read()).revision});return {id:project.id,storage,vault};};
+  const create=async(name,password='',parentId=null)=>{const research=projectContent('A closer look'),project=research.projects[0];research.title=project.title=name;const access=await createWorkspaceAccess('',password,f.deviceStore),vault=takeCreatedVault(access);vaults.push(vault);const storage=await initializeProjectLocation(path.join(parentId?(await registry.locate(parentId)).root:f.workspace.root,name),project.id,research,access,vault);await attachAsEarlierVersion(registry,storage,{parentId,expected:(await registry.read()).revision});return {id:project.id,storage,vault};};
   const selected=await create('Selected project'),protectedProject=await create('Protected project','Independent password'),recoveryId=randomUUID();
   await assert.rejects(new ProjectDeletions(registry,protectedProject.id).run(protectedProject.vault,{id:recoveryId,checkpoint:async stage=>{if(stage==='frozen')throw Error('Interrupted deletion');}}),/Interrupted deletion/);
   const child=await create('Independent child','Child project password',selected.id),childPath=path.join(f.workspace.root,'Independent child');

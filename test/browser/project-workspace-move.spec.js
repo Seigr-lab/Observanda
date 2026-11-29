@@ -7,7 +7,7 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
@@ -28,8 +28,8 @@ for(const {copied,interrupted} of [{copied:false},{copied:true},{copied:true,int
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'observanda-workspace-move-ui-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider),keys=[],errors=[];let server,release,entered,interrupt=interrupted;
  const originalRename=fs.rename,originalFinish=NativeProjectRelocation.prototype.finish,gate=new Promise(resolve=>release=resolve),ready=new Promise(resolve=>entered=resolve);
  try{
-  const metadata=sampleNotebook();metadata.title='workspace';const f=await encryptedFixture(path.join(directory,'source'),metadata);keys.push(f.vault);
-  const book=sampleNotebook();book.title=book.projects[0].title='Field Project 1';const id=book.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),key=takeCreatedVault(access);keys.push(key);
+  const metadata=createNotebook('A closer look');metadata.title='workspace';const f=await encryptedFixture(path.join(directory,'source'),metadata);keys.push(f.vault);
+  const book=projectContent('A closer look');book.title=book.projects[0].title='Field Project 1';const id=book.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),key=takeCreatedVault(access);keys.push(key);
   const source=await initializeProjectLocation(path.join(f.workspace.root,book.title),id,book,access,key),registry=new ProjectRegistry(f.workspace,metadata.id);await registry.attach(source,{expected:'new'});
   const created=await new LabBookCreation(source,f.deviceStore).create({id:randomUUID(),username:'',password:'Book access 456!',book:{id:randomUUID(),projectId:id,title:'Observations 1'}}),bookKey=await verifyAccess(await readAccess(created.book.root),'','Book access 456!',{deviceStore:f.deviceStore});keys.push(bookKey);const before=await new LabBookStorage(created.book.root,created.book.labBookId,bookKey).read();
   const targetMetadata=createNotebook('Receiving Workspace 2'),targetRoot=path.join(directory,targetMetadata.title),targetAccess=await createWorkspaceAccess('','Workspace access 789!',f.deviceStore),targetKey=takeCreatedVault(targetAccess);keys.push(targetKey);await initializeLocation(targetRoot,targetMetadata,targetAccess,targetKey);

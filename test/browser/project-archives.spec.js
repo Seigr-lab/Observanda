@@ -5,7 +5,8 @@ import path from 'node:path';import os from 'node:os';import {randomUUID} from '
 import {mkdtemp,rm,access,stat,mkdir} from 'node:fs/promises';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -20,8 +21,8 @@ test('export one project backup and follow its progress in the project page thro
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-archive-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),keys=[];let app,release,entered;
  const gate=new Promise(resolve=>release=resolve),ready=new Promise(resolve=>entered=resolve),transfer=ProjectArchives.prototype.transfer,errors=[];
  try{
-  const rootBook=sampleNotebook();rootBook.title='workspace';const f=await encryptedFixture(path.join(directory,'workspace'),rootBook);keys.push(f.vault);
-  const book=sampleNotebook(),id=book.projects[0].id;book.projects[0].title='Selected backup project';const grant=await createWorkspaceAccess('','Project backup password',f.deviceStore),vault=takeCreatedVault(grant);keys.push(vault);
+  const rootBook=createNotebook('A closer look');rootBook.title='workspace';const f=await encryptedFixture(path.join(directory,'workspace'),rootBook);keys.push(f.vault);
+  const book=projectContent('A closer look'),id=book.projects[0].id;book.projects[0].title='Selected backup project';const grant=await createWorkspaceAccess('','Project backup password',f.deviceStore),vault=takeCreatedVault(grant);keys.push(vault);
   book.title=book.projects[0].title;
   const source=await initializeProjectLocation(path.join(f.workspace.root,book.projects[0].title),id,book,grant,vault),registry=new ProjectRegistry(f.workspace,rootBook.id);await registry.attach(source,{expected:'new'});
   const destinationParent=path.join(directory,'Project backups');await mkdir(destinationParent);const destination=path.join(destinationParent,book.title);
