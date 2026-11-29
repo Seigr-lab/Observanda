@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -18,7 +18,7 @@ import {navigate} from './preferences-helper.js';
 test('collects editions across result pages, reviews a tagged batch and reads both finished PDFs',async({page,browser})=>{
  test.setTimeout(180000);page.setDefaultTimeout(20000);
  const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-batch-'));
- const f=await encryptedFixture(directory,{...sampleNotebook(),title:'Survey documentation'}),workspaceId=(await f.workspace.outline()).metadata.id;
+ const f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'Survey documentation'}),workspaceId=(await f.workspace.outline()).metadata.id;
  const domain=new PdfDocuments(f.workspace,workspaceId),observations=[],errors=[];
  const release=installPdfRenderer(async input=>{
   const view=await browser.newPage();
