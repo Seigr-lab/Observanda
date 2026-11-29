@@ -1,15 +1,12 @@
 import {sessionRequest} from './session-fixture.js';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {test,expect} from '@playwright/test';
 import {completeRunCreation} from './run-creation-controls.js';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {Workspace} from '../../src/storage.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {openEvidence,revealInEditor} from './record-editor-helper.js';
@@ -18,13 +15,12 @@ import {openEvidence,revealInEditor} from './record-editor-helper.js';
 async function whenWriterFree(operation){let result;await expect.poll(async()=>{try{result=await operation();return true;}catch(error){if(/writer/i.test(error.message))return false;throw error;}},{timeout:60000}).toBe(true);return result;}
 test('creative run: pin method, retain source, declare columns, calculate, revise and inspect on narrow screens',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-research-workflow-')),root=path.join(directory,'workspace'),book=upgradeNotebook(sampleNotebook());
- const method=book.entries[1],run=book.entries[2];method.type='protocol';method.title='Listening method';method.body='Listen with the curtains closed.'+'\n\n'+Array.from({length:90},(_,i)=>'Context '+i+': Keep listening conditions and creative intentions separate from what was heard.').join('\n\n');
- run.type='run';run.title='Curtains closed — take 1';run.status='incomplete';run.sections=[];run.figures=[];
- const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,book);const app=await startServer({root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-research-workflow-'));
+ const f=await labBookWorkspace(directory,{records:id=>{const entries=sampleRecords(id),method=entries[1],run=entries[2];method.type='protocol';method.title='Listening method';method.body='Listen with the curtains closed.'+'\n\n'+Array.from({length:90},(_,i)=>'Context '+i+': Keep listening conditions and creative intentions separate from what was heard.').join('\n\n');
+ run.type='run';run.title='Curtains closed — take 1';run.status='incomplete';run.sections=[];run.figures=[];return entries;}}),method=f.records[1],run=f.records[2],ws=f.book.storage,{deviceStore}=f;const app=await startServer({root:f.root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));const dialog=page.locator('#dialog'),requests=[];page.on('request',r=>requests.push(new URL(r.url()).pathname));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,run.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,run.id]);
   // A research link is a record value, chosen and saved in its own dialog.
   const link=page.locator('dialog[open]');
   await (await revealInEditor(page,page.getByRole('button',{name:'Add research link',exact:true}),'Evidence and results')).click();
@@ -45,7 +41,7 @@ test('creative run: pin method, retain source, declare columns, calculate, revis
   expect(download.suggestedFilename()).toBe('creative-takes.csv');
   expect(await readFile(await download.path(),'utf8')).toContain('18446744073709551615,15');
   const storeForDownload=new ResearchMaterials(ws),asset=(await storeForDownload.heads()).find(m=>m.kind==='artifact');
-  const originalURL=new URL('/api/research/materials/original/'+asset.id+'/'+asset.revision+'?context=wrong',app.url).href;
+  const originalURL=new URL('/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/original/'+asset.id+'/'+asset.revision+'?context=wrong',app.url).href;
   const wrongContext=await sessionRequest(page,'get',originalURL);expect((await wrongContext.json()).code).toBe('WORKSPACE_CHANGED');
   const anonymous=await fetch(originalURL);expect(anonymous.ok).toBe(false);
   await dialog.getByRole('button',{name:'Back to evidence'}).click();
@@ -108,13 +104,13 @@ test('creative run: pin method, retain source, declare columns, calculate, revis
   expect(next.relations.some(r=>r.target.id===method.id&&r.target.revision===pinned.revision)).toBe(true);
   expect(after.entries.find(e=>e.id===method.id).body).toBe('Now use a different room.');
   expect(requests.filter(p=>p==='/api/notebook'||p==='/api/workspace/read/page')).toEqual([]);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('verification can be reopened after reload, cancelled and retried without selecting the original again',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-worker-ui-')),book=upgradeNotebook(sampleNotebook()),record=book.entries[0];
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,book),app=await startServer({root:workspace.root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-worker-ui-'));
+ const f=await labBookWorkspace(directory),record=f.records[0],workspace=f.book.storage,{deviceStore}=f,app=await startServer({root:f.root,port:0,deviceStore,preferencesFile:path.join(directory,'preferences.json')});
  const prepare=ResearchMaterials.prototype.prepareImport;let hold=true;
  ResearchMaterials.prototype.prepareImport=async function(id,options){
   if(hold)await new Promise((resolve,reject)=>{if(options.signal.aborted)return reject(options.signal.reason);options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});});
@@ -122,7 +118,7 @@ test('verification can be reopened after reload, cancelled and retried without s
  };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const dialog=page.locator('#dialog');
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await page.getByRole('navigation',{name:'Record editing areas',exact:true}).getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);await dialog.getByRole('button',{name:'Import original file',exact:true}).click();
   const bytes=Buffer.from('Take,Sound\nOne,quiet\n');await dialog.getByLabel('Original file',{exact:true}).setInputFiles({name:'retained-take.csv',mimeType:'text/csv',buffer:bytes});
@@ -143,5 +139,5 @@ test('verification can be reopened after reload, cancelled and retried without s
   await dialog.locator('.material-list li').filter({hasText:'retained-take.csv'}).getByRole('button',{name:'Inspect',exact:true}).click();
   const event=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download original'}).click();const download=await event;expect(await readFile(await download.path())).toEqual(bytes);
   expect((await store.heads()).length).toBe(1);expect(errors).toEqual([]);
- }finally{await app.close();ResearchMaterials.prototype.prepareImport=prepare;await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();ResearchMaterials.prototype.prepareImport=prepare;await f.close();await rm(directory,{recursive:true,force:true});}
 });

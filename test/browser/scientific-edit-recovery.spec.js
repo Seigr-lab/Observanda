@@ -2,30 +2,27 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../../src/sample.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {CalculationGraphs} from '../../src/calculation-graphs.js';
 import {ScientificEditDrafts} from '../../src/scientific-edit-drafts.js';
 import {StatisticalUncertaintyDefinitions} from '../../src/statistical-uncertainty-definitions.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {createRecoverySources,exerciseRecovery,recoveryStates} from '../fixtures/scientific-edit-recovery.js';
 import {openEvidence} from './record-editor-helper.js';
 
 let directory,f,app,scope,drafts,materials,sources;
 test.beforeAll(async()=>{
  directory=await mkdtemp(path.join(os.tmpdir(),'observanda-scientific-recovery-ui-'));
- const book=sampleNotebook();scope={recordId:book.entries[0].id,workspaceId:book.id};
- f=await encryptedFixture(directory,book);materials=new ResearchMaterials(f.workspace);drafts=new ScientificEditDrafts(materials);
+ f=await labBookWorkspace(directory);scope={recordId:f.records[0].id,workspaceId:f.book.workspaceId};materials=new ResearchMaterials(f.book.storage);drafts=new ScientificEditDrafts(materials);
  const graphs=new CalculationGraphs(materials),uncertainty=new StatisticalUncertaintyDefinitions(materials);
  const calls={'dataset':command=>materials.dataset(command),'calculation-graph-create':command=>graphs.create(command),'uncertainty-create':command=>uncertainty.create(command),'uncertainty-change':command=>uncertainty.change(command)};
  sources=await createRecoverySources((name,data)=>calls[name](data),scope.recordId,async bytes=>{
   const incoming=await materials.startImport({recordId:scope.recordId,name:'readings.csv',size:bytes.length});await materials.appendImport(incoming.id,0,[bytes]);return materials.finishImport(incoming.id);
  });
- app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,headless:true,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ app=await startServer({root:f.root,deviceStore:f.deviceStore,headless:true,port:0,preferencesFile:path.join(directory,'preferences.json')});
 });
-test.afterAll(async()=>{await app?.close();if(f)await clearVault(f.vault);if(directory)await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+test.afterAll(async()=>{await app?.close();if(f)await f.close();if(directory)await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
 for(const id of Object.keys(recoveryStates))for(const mode of ['C','N','R']){
  test('S06-'+id+'-'+mode+' restores the pending '+recoveryStates[id]+' edit through the workbench',async({page})=>{
   test.setTimeout(90000);page.setDefaultTimeout(12000);
@@ -33,7 +30,7 @@ for(const id of Object.keys(recoveryStates))for(const mode of ['C','N','R']){
    if(request.method()==='POST'&&/\/(?:dataset|dataset-preview|plot|calculation-graph-change|uncertainty-change|intake-start|stage|apply)$/.test(new URL(request.url()).pathname))mutated.push(new URL(request.url()).pathname);
   });
   await page.goto(app.url);
-  const result=await exerciseRecovery({page,id,mode,recordId:scope.recordId,openRecord:async renderer=>{await renderer.goto(app.origin+'/#/records/'+scope.recordId);},inspectScope:async()=>(await drafts.list(scope)).items,inspectDetails:row=>drafts.read({...scope,id:row.id,expectedRevision:row.revision})});
+  const result=await exerciseRecovery({page,id,mode,recordId:scope.recordId,openRecord:async renderer=>{await renderer.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+scope.recordId);},inspectScope:async()=>(await drafts.list(scope)).items,inspectDetails:row=>drafts.read({...scope,id:row.id,expectedRevision:row.revision})});
   expect(mutated).toEqual([]);expect(errors).toEqual([]);
   for(const ref of Object.values(sources))expect((await materials.current(ref.id)).revision).toBe(ref.revision);
   expect((await drafts.list(scope)).items.some(item=>item.id===result.id)).toBe(true);
@@ -43,7 +40,7 @@ test('failed keep stays in the editor; an uncertain write followed by a newer ed
  const earlier=(await drafts.list(scope)).items;
  test.setTimeout(90000);page.setDefaultTimeout(15000);
  const dialog=page.locator('#dialog'),guard=page.locator('#leave-dialog'),source=dialog.locator('#continuing-source');
- await page.goto(app.url);await page.goto(app.origin+'/#/records/'+scope.recordId);
+ await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+scope.recordId);
  await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
  await openEvidence(page);
  await dialog.locator('[data-action="material-continuing-home"]').click();
@@ -79,7 +76,7 @@ test('failed keep stays in the editor; an uncertain write followed by a newer ed
  await page.evaluate(()=>{location.hash='#/tools';});await guard.getByRole('button',{name:'Discard changes'}).click();
  await expect.poll(async()=>(await drafts.list(scope)).items.some(row=>row.id===found.id)).toBe(false);
  await expect(dialog).toBeHidden();
- await page.goto(app.origin+'/#/records/'+scope.recordId);
+ await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+scope.recordId);
  await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
  await openEvidence(page);
  await dialog.locator('[data-action="material-continuing-home"]').click();
