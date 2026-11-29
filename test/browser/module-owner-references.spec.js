@@ -6,7 +6,8 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {projectContent,sampleRecords} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation} from '../../src/project-storage.js';
@@ -30,23 +31,27 @@ async function fixture(page,{password=''}={}){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-references-ui-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[],errors=[],requests=[];
  let app;
  try{
-  const root=sampleNotebook(),f=await encryptedFixture(directory,root);keys.push(f.vault);
+  const root=createNotebook('A closer look'),f=await encryptedFixture(directory,root);keys.push(f.vault);
   const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['scientific-calculator'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
-  const model=sampleNotebook();model.title=model.projects[0].title='Reference project';model.entries[0].title='Project observation';
+  const model=projectContent('Reference project');
   const projectId=model.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const project=await initializeProjectLocation(path.join(f.workspace.root,model.title),projectId,model,access,vault),registry=new ProjectRegistry(f.workspace,root.id);await registry.attach(project,{expected:'new'});await new ProjectModuleCommands(project,model.id).initialize();
-  const created=await new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(projectId,entry)}).create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId,title:'Reference book'}});
+  const creation=new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(projectId,entry)});
+  // An open lab book of the project holds the observation the project calculation links first.
+  const opened=await creation.create({id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId,title:'Working book'}}),localKey=await verifyAccess(await readAccess(opened.book.root),'','',{deviceStore:f.deviceStore});keys.push(localKey);const local=new LabBookStorage(opened.book.root,opened.book.labBookId,localKey);
+  const localRecord={...sampleRecords(opened.book.labBookId)[0],title:'Project observation'};await new ResearchRecords(local,new MediaStore(local)).save({workspaceId:opened.book.namespaceId,changes:[{id:localRecord.id,expectedRevision:null,record:localRecord}]});
+  const created=await creation.create({id:randomUUID(),username:'',password,book:{id:randomUUID(),projectId,title:'Reference book'}});
   const key=await verifyAccess(await readAccess(created.book.root),'',password,{deviceStore:f.deviceStore});keys.push(key);const book=new LabBookStorage(created.book.root,created.book.labBookId,key);
-  const record={...structuredClone(model.entries[0]),notebookId:created.book.labBookId,title:'Book observation',body:'The selected book owns this observation.',relations:[]};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:created.book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
+  const record={...structuredClone(localRecord),id:randomUUID(),notebookId:created.book.labBookId,title:'Book observation',body:'The selected book owns this observation.',relations:[]};await new ResearchRecords(book,new MediaStore(book)).save({workspaceId:created.book.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]});
   const targetCalculation=randomUUID(),commands=new ProjectModuleCommands(book,created.book.namespaceId);await commands.initialize();await commands.execute({workspaceId:created.book.namespaceId,commandId:randomUUID(),action:'calculation.save',payload:{id:targetCalculation,expectedRevision:null,data:calculation('Book calculation')}});
   const options={root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')};app=await testServer(options);
   page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{const url=new URL(request.url());if(url.pathname.includes('/modules/references/')||url.pathname.endsWith('/modules/command'))requests.push({path:url.pathname,data:request.postDataJSON()});});
-  return {...f,rootNamespace:root.id,directory,project,projectId,model,book,bookEntry:created.book,record,targetCalculation,errors,requests,get app(){return app;},async restart(){await page.goto('about:blank');await app.close();app=await testServer(options);},async close(){await page.close();await app.close();await runtime.close();detach();await Promise.all(keys.map(clearVault));assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-module-references-ui-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
+  return {...f,rootNamespace:root.id,directory,project,projectId,model,localEntry:opened.book,localRecord,book,bookEntry:created.book,record,targetCalculation,errors,requests,get app(){return app;},async restart(){await page.goto('about:blank');await app.close();app=await testServer(options);},async close(){await page.close();await app.close();await runtime.close();detach();await Promise.all(keys.map(clearVault));assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-module-references-ui-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
  }catch(error){await app?.close();await runtime.close();detach();keys.forEach(clearVault);await rm(directory,{recursive:true,force:true});throw error;}
 }
-async function chooseBook(page){
+async function chooseBook(page,title='Reference book'){
  const picker=page.locator('[data-module-reference-picker]');await picker.getByRole('button',{name:'Choose another location',exact:true}).click();
- const project=picker.locator('li').filter({hasText:'Reference project'});await project.getByRole('button',{name:'Lab books',exact:true}).click();await picker.getByRole('button',{name:'Choose Reference book',exact:true}).click();return picker;
+ const project=picker.locator('li').filter({hasText:'Reference project'});await project.getByRole('button',{name:'Lab books',exact:true}).click();await picker.getByRole('button',{name:'Choose '+title,exact:true}).click();return picker;
 }
 
 // Resolves when a module draft checkpoint carrying the given text has been stored.
@@ -56,13 +61,13 @@ test('generic links retain owner-qualified labels, draft return, saved history a
  try{
   await page.goto(f.app.url);const sourceRoute='/#/owners/'+f.projectId+'/modules/scientific-calculator/calculation';await page.goto(f.app.origin+sourceRoute);
   await main.getByRole('button',{name:'New calculation',exact:true}).click();await main.getByLabel('Name',{exact:true}).fill('Project calculation');await main.getByLabel('Expression 1',{exact:true}).fill('sqrt(25)');
-  await main.getByRole('button',{name:'Link research',exact:true}).click();let picker=page.locator('[data-module-reference-picker]');await picker.getByRole('button',{name:'Project observation',exact:true}).click();
+  await main.getByRole('button',{name:'Link research',exact:true}).click();let picker=await chooseBook(page,'Working book');await picker.getByRole('button',{name:'Project observation',exact:true}).click();
   await main.getByRole('button',{name:'Link research',exact:true}).click();picker=await chooseBook(page);await expect(picker.getByRole('button',{name:'Book observation',exact:true})).toBeVisible();await page.screenshot({path:test.info().outputPath('reference-picker-desktop.png')});await picker.getByRole('button',{name:'Book observation',exact:true}).click();
   await expect(main.locator('.module-link-list')).toContainText('Project observation');await expect(main.locator('.module-link-list')).toContainText('Book observation');
   await main.getByRole('button',{name:'Choose module item',exact:true}).click();picker=await chooseBook(page);await picker.getByRole('button',{name:'Book calculation',exact:true}).click();
   await main.getByRole('button',{name:'Save calculation',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   const reader=new ProjectModuleReader(f.project,f.model.id),saved=(await reader.list({workspaceId:f.model.id,type:'calculation'})).items[0],sourceURL=page.url();
-  const links=[{workspaceId:f.model.id,type:'record',id:f.model.entries[0].id},{workspaceId:f.bookEntry.namespaceId,type:'record',id:f.record.id},{workspaceId:f.bookEntry.namespaceId,type:'calculation',id:f.targetCalculation}];
+  const links=[{workspaceId:f.localEntry.namespaceId,type:'record',id:f.localRecord.id},{workspaceId:f.bookEntry.namespaceId,type:'record',id:f.record.id},{workspaceId:f.bookEntry.namespaceId,type:'calculation',id:f.targetCalculation}];
   expect((await reader.selected({workspaceId:f.model.id,id:saved.id})).entity.data.links).toEqual(links);
   // Edits are kept as a draft checkpoint shortly after typing; leaving waits until that checkpoint is stored.
   const unfinishedCheckpoint=checkpointWith(page,'sqrt(36)');
