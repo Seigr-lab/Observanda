@@ -68,6 +68,8 @@ test('an element dropped beside the text of a section becomes a column there, an
   for(const [width,height] of [[1366,720],[800,600]]){
    await page.setViewportSize({width,height});await canvas.locator('section.intro').scrollIntoViewIfNeeded();
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+   const sidebar=await page.locator('.website-sidebar').evaluate(node=>{const box=node.getBoundingClientRect();return {width:Math.round(box.width),wider:[...node.querySelectorAll('*')].filter(child=>child.getClientRects().length&&child.getBoundingClientRect().right>box.right+1).map(child=>child.localName+'.'+child.className+' '+Math.round(child.getBoundingClientRect().right)).slice(0,5)};});
+   expect(sidebar.wider,'sidebar at '+width+' is '+sidebar.width+' wide').toEqual([]);
    await page.screenshot({path:test.info().outputPath('columns-'+width+'.png')});
   }
   expect(errors).toEqual([]);

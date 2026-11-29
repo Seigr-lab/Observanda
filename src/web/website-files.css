@@ -443,6 +443,7 @@
 .element-library h2 { margin:0 0 .25rem }
 .element-library > .hint { margin:0 0 .6rem; font-size:.8rem; color:var(--ui-muted) }
 .element-search { display:grid; gap:.3rem; font-size:.8rem; font-weight:600; margin-bottom:.6rem }
+.element-search input { width:100%; min-width:0; box-sizing:border-box }
 .element-group { margin-top:.7rem }
 .element-group h3 { margin:0 0 .4rem; font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ui-muted) }
 .element-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr)); gap:.45rem }
@@ -515,7 +516,8 @@
 .website-panel-toggle { display:inline-grid; place-items:center; flex:none; width:2.25rem; height:2.25rem; padding:0; color:var(--ui-muted); background:transparent; border:1px solid transparent; border-radius:var(--ui-control-radius); cursor:pointer }
 .website-panel-toggle:hover,.website-panel-toggle:focus-visible { color:var(--ui-accent); background:var(--ui-tint) }
 .website-panel-toggle:focus-visible,.website-sidebar-toggle:focus-visible,.website-sidebar-icon:focus-visible { outline:2px solid var(--ui-accent); outline-offset:-2px }
-.website-sidebar-sections { display:grid; align-content:start; padding:.375rem }
+/* The sections take the sidebar's width, never their widest content's, so nothing spills past its edge in a narrow window. */
+.website-sidebar-sections { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; padding:.375rem; min-width:0 }
 .website-sidebar-section[data-sidebar-group] { margin-block-start:.375rem; padding-block-start:.375rem; border-block-start:1px solid var(--ui-border) }
 /* Every section heading looks the same: picture, name and a chevron that turns when the section is open. */
 .website-sidebar-heading { margin:0; font:inherit }
