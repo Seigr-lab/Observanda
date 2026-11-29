@@ -21,7 +21,7 @@ export async function openRecordActions(page){
 
 // A new record is written on the record page as a draft until Save record (the toolbar
 // shows Save record and Discard record); its title is a record detail like any other.
-export async function newRecordOpened(page){await expect(page.getByRole('button',{name:'Save record',exact:true})).toBeVisible({timeout:30000});return page.evaluate(()=>location.hash.split('/')[2]);}
+export async function newRecordOpened(page){await expect(page.getByRole('button',{name:'Save record',exact:true})).toBeVisible({timeout:30000});return page.evaluate(()=>/records\/([a-f0-9-]{36})/.exec(location.hash)?.[1]);}
 export async function setNewRecordTitle(page,title){
  const dialog=await openRecordDetail(page);await dialog.getByLabel('Record title',{exact:true}).fill(title);await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await expect(page.locator('main h1').first()).toHaveText(title);
 }
