@@ -1,5 +1,6 @@
 import {openRecordActions} from './record-editing-helper.js';
 import {test,expect} from '@playwright/test';
+import {openRecordActions} from './record-editing-helper.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -23,7 +24,7 @@ test('reader provenance pages retry, cancel and ignore abandoned responses witho
  });
  const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),original=ResearchCatalogue.prototype.record,errors=[],requests=[];let release;
  ResearchCatalogue.prototype.record=()=>{throw Error('Provenance inspected a full record');};page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
- const dialog=page.getByRole('dialog',{name:'Source provenance',exact:true}),open=()=>page.getByRole('button',{name:'Source provenance',exact:true}).click(),next=()=>dialog.getByRole('button',{name:'Next sources',exact:true}).click(),previous=()=>dialog.getByRole('button',{name:'Previous sources',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Source provenance',exact:true}),open=async()=>{await openRecordActions(page);await page.getByRole('button',{name:'Source provenance',exact:true}).click();},next=()=>dialog.getByRole('button',{name:'Next sources',exact:true}).click(),previous=()=>dialog.getByRole('button',{name:'Previous sources',exact:true}).click();
  const defer=async()=>{let ready;const started=new Promise(resolve=>ready=resolve),gate=new Promise(resolve=>release=resolve);await page.context().route('**/api/migration/import/provenance',async route=>{const response=await route.fetch();ready();await gate;await route.fulfill({response}).catch(()=>{});},{times:1});return {started,release:()=>release()};};
  try{
   await page.goto(app.url);await page.goto(app.origin+'/#/records/'+record.id+'/read');await open();await expect(dialog.locator('[data-provenance-content] > section')).toHaveCount(20);await expect(dialog.getByRole('heading',{name:'Source 19',exact:true})).toBeVisible();await expect(page.locator('.record-reader')).toContainText(record.title);
