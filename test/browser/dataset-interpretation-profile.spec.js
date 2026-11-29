@@ -2,19 +2,17 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,realpath,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {defaultColumn} from '../../src/web/dataset-schema.js';
 import {retainDatasetOriginal} from '../fixtures/dataset-original.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('review twenty columns, cancel, retain the group, author a reusable profile and apply it to a reordered original through the ordinary record',async({page})=>{
  test.setTimeout(200000);page.setDefaultTimeout(18000);
- const parent=await realpath(os.tmpdir()),root=await mkdtemp(path.join(parent,'observanda-profile-ui-')),book=sampleNotebook(),recordId=book.entries[0].id;
- const fixture=await encryptedFixture(root,book),materials=new ResearchMaterials(fixture.workspace);
+ const parent=await realpath(os.tmpdir()),root=await mkdtemp(path.join(parent,'observanda-profile-ui-'));
+ const fixture=await labBookWorkspace(root),recordId=fixture.records[0].id,materials=new ResearchMaterials(fixture.book.storage);
  const names=Array.from({length:21},(_,index)=>'Channel '+(index+1));
  const evidence=async(title,columns)=>{const bytes=Buffer.from(columns.join(',')+'\n'+columns.map(()=> '00015').join(',')+'\n');return retainDatasetOriginal(materials,recordId,title,bytes.length,[bytes]);};
  const baseline=await evidence('instrument-reference.csv',names);
@@ -25,8 +23,8 @@ test('review twenty columns, cancel, retain the group, author a reusable profile
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  let app;
  try{
-  app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),headless:true});
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+recordId);
+  app=await startServer({root:fixture.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),headless:true});
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/books/'+fixture.book.id+'/records/'+recordId);
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);
   const dialog=page.locator('#dialog'),item=title=>dialog.locator('.material-list li').filter({hasText:title}).getByRole('button',{name:'Inspect',exact:true});
@@ -75,5 +73,5 @@ test('review twenty columns, cancel, retain the group, author a reusable profile
   await expect(dialog.getByRole('heading',{name:'instrument-reordered.csv',exact:true})).toBeVisible({timeout:80000});
   await expect(dialog.getByRole('button',{name:'Inspect value: Channel 21 · 1',exact:true})).toHaveText('00015');
   expect(errors).toEqual([]);
- }finally{await app?.close();await clearVault(fixture.vault);expect(path.dirname(await realpath(root))).toBe(parent);await rm(root,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
+ }finally{await app?.close();await fixture.close();expect(path.dirname(await realpath(root))).toBe(parent);await rm(root,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
 });

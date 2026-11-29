@@ -2,21 +2,19 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('nested dataset form combines visits and lookup values with explicit mapping controls',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-nested-ui-')),f=await encryptedFixture(directory,sampleNotebook()),materials=new ResearchMaterials(f.workspace),record=(await f.workspace.read()).book.entries[0];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-nested-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0];
  const bytes=Buffer.from('{"visits":[{"rows":[{"count":9007199254740993,"control":"a"}],"id":"first","controls":[{"id":"a","expected":4}]},{"id":"second","controls":[{"id":"a","expected":8}],"rows":[{"count":5,"control":"a"}]}]}');
  const upload=await materials.startImport({recordId:record.id,name:'nested.json',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);await materials.finishImport(upload.id);
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog');
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog');
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);await openEvidence(page);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);await openEvidence(page);
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await dialog.getByLabel('Title',{exact:true}).fill('Joined acquisitions');
   await dialog.getByLabel('Source format').selectOption('json-nested');await dialog.getByLabel('Path to rows array').fill('/visits/*/rows');
   await dialog.getByRole('button',{name:'Add lookup',exact:true}).click();
@@ -31,14 +29,14 @@ test('nested dataset form combines visits and lookup values with explicit mappin
   await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('9007199254740993',{timeout:30000});
   const head=(await materials.heads()).find(h=>h.kind==='dataset');expect((await materials.datasetPage(head)).rows.map(r=>r.cells)).toEqual([['9007199254740993','first','4'],['5','second','8']]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained schema are usable on a narrow screen',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dataset-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),record=book.entries[0];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dataset-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0];
  const bytes=Buffer.from('{"measurements":[{"counter":18446744073709551615,"digits":"105"},{"counter":-0,"digits":null},{}]}');
  const session=await materials.startImport({recordId:record.id,name:'readings.json',size:bytes.length});await materials.appendImport(session.id,0,[bytes]);await materials.finishImport(session.id);
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const prepare=ResearchMaterials.prototype.prepareDataset;let hold=true;
  ResearchMaterials.prototype.prepareDataset=async function(command,options){
@@ -46,7 +44,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   return prepare.call(this,command,options);
  };
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await openEvidence(page);
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();
   await dialog.getByLabel('Title',{exact:true}).fill('Hardware readings');
@@ -63,7 +61,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   await page.setViewportSize({width:800,height:600});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   let loseResponse=true;const attempts=[];
-  await page.context().route('**/api/research/materials/dataset',async route=>{
+  await page.context().route('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/dataset',async route=>{
    attempts.push(route.request().postDataJSON().jobId);
    if(loseResponse){loseResponse=false;await route.fetch();await route.abort('failed');}else await route.continue();
   });
@@ -72,7 +70,7 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Prepare dataset',exact:true})).toBeVisible();
   expect(attempts.length).toBe(2);expect(new Set(attempts).size).toBe(1);
-  await page.context().unroute('**/api/research/materials/dataset');
+  await page.context().unroute('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/dataset');
   await dialog.getByRole('button',{name:'Back to evidence'}).click();
   await page.reload();await openEvidence(page);
   await dialog.getByText('Evidence preparation jobs',{exact:true}).click();
@@ -96,19 +94,19 @@ test('JSON mapping preview, cancel/reopen/retry, exact dataset and retained sche
   expect((await materials.datasetPage(dataset)).rows[0].cells).toEqual(['18446744073709551615','105']);
   await dialog.screenshot({path:test.info().outputPath('dataset-narrow.png')});
   expect(errors).toEqual([]);
- }finally{await app.close();ResearchMaterials.prototype.prepareDataset=prepare;await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();ResearchMaterials.prototype.prepareDataset=prepare;await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('wide dataset inspection and schema paging retain edits, exclusions and exact historical values',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-wide-schema-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),record=book.entries[0];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-wide-schema-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0];
  const names=Array.from({length:36},(_,i)=>'Field '+i),bytes=Buffer.from(names.join(',')+'\n'+Array.from({length:3},()=>names.map((_,i)=>i===0?'18446744073709551615':i===33?'105':String(i)).join(',')).join('\n'));
  const session=await materials.startImport({recordId:record.id,name:'wide.csv',size:bytes.length});await materials.appendImport(session.id,0,[bytes]);
  const artifact=await materials.finishImport(session.id),original=await materials.dataset({recordId:record.id,title:'Wide readings',artifact});
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await openEvidence(page);
   await dialog.locator('.material-list li').filter({hasText:'Wide readings'}).getByRole('button',{name:'Inspect',exact:true}).click();
   const table=dialog.getByRole('region',{name:'Dataset values'});
@@ -164,18 +162,18 @@ test('wide dataset inspection and schema paging retain edits, exclusions and exa
   await dialog.getByRole('button',{name:'Next columns',exact:true}).click();
   await expect(table.locator('thead th')).toHaveCount(6);await expect(table).toContainText('105');
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 
 test('discovered wide JSON columns retain full values and original source inspection after reopening',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-wide-values-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),record=book.entries[0],long='begin '+('\u{1f36f}'.repeat(35000))+' END';
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-wide-values-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0],long='begin '+('\u{1f36f}'.repeat(35000))+' END';
  const values=Object.fromEntries(Array.from({length:301},(_,i)=>['field'+i,i===300?long:i])),bytes=Buffer.from(JSON.stringify({rows:[values]}));
  const upload=await materials.startImport({recordId:record.id,name:'wide.json',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);await materials.finishImport(upload.id);
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);await openEvidence(page);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);await openEvidence(page);
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await dialog.getByLabel('Title',{exact:true}).fill('Discovered wide values');await dialog.getByLabel('Source format').selectOption('json');await dialog.getByLabel('Path to rows array').fill('/rows');await dialog.getByLabel('Discover columns from each row').check();
   await dialog.getByRole('button',{name:'Preview mapping'}).click();await expect(dialog).toContainText('16 of 301 columns');
   await dialog.getByRole('button',{name:'Create dataset',exact:true}).click();await expect(dialog.getByRole('region',{name:'Dataset values'})).toContainText('field0',{timeout:45000});
@@ -185,5 +183,5 @@ test('discovered wide JSON columns retain full values and original source inspec
   await dialog.getByRole('region',{name:'Dataset values'}).getByRole('button',{name:/field300/}).click();await expect(dialog.locator('pre')).toContainText('begin ');await dialog.getByRole('button',{name:'Next characters',exact:true}).click();await expect(dialog.locator('pre')).not.toContainText('begin ');
   await dialog.getByRole('button',{name:'Inspect original',exact:true}).click();await expect(dialog).toContainText('/rows/0/field300');await expect(dialog.locator('pre')).toContainText('"begin ');await dialog.getByRole('button',{name:'Next characters',exact:true}).click();await expect(dialog.locator('pre')).not.toContainText('"begin ');
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
