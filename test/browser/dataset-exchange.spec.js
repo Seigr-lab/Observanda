@@ -3,27 +3,25 @@ import {mkdtemp,rm,realpath,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {unzipSync} from 'fflate';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {readDatasetExchange} from '../dataset-exchange-reading.js';
 import {openEvidence} from './record-editor-helper.js';
 
 test('export selected fields and observations, download the checked archive and retire the prepared copies',async({page})=>{
  test.setTimeout(180000);page.setDefaultTimeout(20000);
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-exchange-ui-')),book=sampleNotebook(),recordId=book.entries[0].id;
- let fixture,app;const errors=[];
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-exchange-ui-'));
+ let fixture,app,recordId;const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
-  fixture=await encryptedFixture(directory,book);const m=new ResearchMaterials(fixture.workspace);
+  fixture=await labBookWorkspace(directory);recordId=fixture.records[0].id;const m=new ResearchMaterials(fixture.book.storage);
   const width=20,labels=Array.from({length:width},(_,i)=>i===19?'Reference count':'Field '+(i+1));
   const source=Buffer.from(labels.join(',')+'\n'+[1,2,3].map(i=>labels.map((_,n)=>n===19?'900719925474099'+i:i+'-'+n).join(',')).join('\n'));
   const upload=await m.startImport({recordId,name:'field-counts.csv',size:source.length});await m.appendImport(upload.id,0,[source]);
   const artifact=await m.finishImport(upload.id);
   await m.dataset({recordId,title:'Retained survey counts',artifact,exclusions:{[artifact.id+':3']:'Instrument offline'}});
-  app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,headless:true});await page.goto(app.url);await page.goto(app.origin+'/#/records/'+recordId);
+  app=await startServer({root:fixture.root,deviceStore:fixture.deviceStore,headless:true});await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/books/'+fixture.book.id+'/records/'+recordId);
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);
   const dialog=page.locator('#dialog');
@@ -47,8 +45,8 @@ test('export selected fields and observations, download the checked archive and 
   await expect(dialog.getByText('The prepared export files have been removed.')).toBeVisible();
   await dialog.getByRole('button',{name:'Back to evidence',exact:true}).click();
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
-  await page.goto(app.origin+'/#/records/'+book.entries[1].id);
-  await expect(page.getByRole('heading',{name:book.entries[1].title,exact:true})).toBeVisible();
+  await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/books/'+fixture.book.id+'/records/'+fixture.records[1].id);
+  await expect(page.getByRole('heading',{name:fixture.records[1].title,exact:true})).toBeVisible();
   if(!await page.getByRole('button',{name:'Open evidence & analysis',exact:true}).isVisible())await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);
   await dialog.getByRole('button',{name:'Import original file',exact:true}).click();
@@ -64,7 +62,7 @@ test('export selected fields and observations, download the checked archive and 
   await expect(reading).toHaveAccessibleDescription('9007199254740993');
   expect(errors).toEqual([]);
  }finally{
-  await app?.close();if(fixture)await clearVault(fixture.vault);expect(path.dirname(directory)).toBe(parent);
+  await app?.close();if(fixture)await fixture.close();expect(path.dirname(directory)).toBe(parent);
   await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});
  }
 });
