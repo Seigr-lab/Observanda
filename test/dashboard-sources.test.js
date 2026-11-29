@@ -74,7 +74,8 @@ test('a records card scoped to one lab book creates its new records in that book
  assert.deepEqual(create({options:{},config:{notebookId:s.book.notebooks[1].id}}).data,{notebook:s.book.notebooks[1].id});
  assert.equal(create({options:{...one,notebookIds:[s.book.notebooks[0].id,s.book.notebooks[1].id]},config:{}}).data,undefined);
  assert.equal(create({options:s.selected,config:{}}).data,undefined);
- assert.equal(create({options:{...one,notebookIds:[randomUUID()]},config:{}}).data,undefined);
+ // Lab books live in their own stores: the card names the book it saved, and the app checks it when New record opens.
+ {const other=randomUUID();assert.deepEqual(create({options:{...one,notebookIds:[other]},config:{}}).data,{notebook:other});}
 });
 test('card discovery finds every card by the purpose it declares in the interface language',()=>{
  const {registry}=fixture();registerPublishingData(registry);registerLaboratoryData(registry);

@@ -56,6 +56,7 @@ export function projectContexts({state,api,adopt,access=operation=>operation(),a
    }else if(name==='site-list'){await enter(null);}
    else if(['filter-notebook','edit-notebook','rename-notebook','configure-lab-notebook','specialize-notebook'].includes(name)&&bookOwner(node.dataset.id)){const owner=bookOwner(node.dataset.id);await enter(owner.projectId,owner.labBookId);}
    else if(name==='new-notebook'&&researchId(node.dataset.id)&&isOwned(node.dataset.id))await enter(node.dataset.id);
+   else if(name==='new-entry'&&researchId(node.dataset.notebook)&&bookOwner(node.dataset.notebook)){const owner=bookOwner(node.dataset.notebook);await enter(owner.projectId,owner.labBookId);}
    else if(state.projectOwner&&name==='filter-notebook'&&rootBook?.notebooks.some(n=>n.id===node.dataset.id))await enter(null);
    else if(name==='module-open'&&node.dataset.moduleProjectId!==undefined){
     const id=node.dataset.moduleProjectId;if(!researchId(id))throw new TypeError('Invalid module project owner');
