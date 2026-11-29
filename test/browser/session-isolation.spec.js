@@ -5,12 +5,12 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {startServer} from '../../src/server.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {clearVault} from '../../src/encryption.js';
 
 test('authorization stays on the application origin across native resources, reload and another loopback listener',async({page,context})=>{
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-session-browser-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'});
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-session-browser-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'});
  const app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),received=[];
  const other=http.createServer((request,response)=>{received.push(request.headers);response.end('<!doctype html><title>Other local service</title>');});other.listen(0,'127.0.0.1');await once(other,'listening');const otherOrigin='http://127.0.0.1:'+other.address().port;
  try{
