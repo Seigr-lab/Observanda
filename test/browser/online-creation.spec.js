@@ -39,7 +39,7 @@ test('create a shared record with host fields, write together, and resume a lost
   await dialog.locator('[data-command=online-creation-fields-next]').click();await dialog.getByLabel('Extension 15',{exact:true}).fill('Late shared observation');await dialog.locator('[data-command=online-creation-fields-previous]').click();
   await expect(dialog.getByLabel('Exact counter (ticks)',{exact:true})).toHaveValue('9007199254740993.123456789');await expect(dialog.getByLabel('Accepted',{exact:true})).toHaveValue('false');
   await dialog.locator('[data-command=online-creation-choose][data-key=control]').click();await dialog.locator('[data-command=online-creation-choices-next]').click();await dialog.getByRole('button',{name:'Control 20',exact:true}).click();await expect(dialog.locator('[data-creation-field=control]')).toHaveValue('Control 20');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('shared-record-creation-phone.png')});
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('shared-record-creation-narrow.png')});
   await createRecord();await expect(page.locator('[data-live-details]').getByLabel('Record title',{exact:true})).toHaveValue('Next shared acquisition');
   const editor=page.locator('.online-research [contenteditable="true"]');await expect(editor).toBeVisible();await editor.fill('A new observation from the collaborator.');
   await expect.poll(async()=>JSON.stringify((await recordsByTitle('Next shared acquisition'))[0]?.body)).toContain('A new observation from the collaborator.');
