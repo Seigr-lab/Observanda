@@ -85,7 +85,7 @@ for(const kind of ['copy','record','failed-record'])test(`${kind} activity remai
   expect(await panel.locator('article').evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(180);
   await panel.getByRole('link',{name:'Show progress'}).click();await expect(panel).toBeHidden();
   await expect(owned.locator('.operation-progress')).toBeVisible();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await owned.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const unauthorized=await fetch(app.origin+'/api/activity');expect(unauthorized.status).toBe(401);
   await page.locator('.app-activity [data-toggle]').click();

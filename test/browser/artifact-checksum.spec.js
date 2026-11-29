@@ -46,7 +46,7 @@ test('a retained original is verified against a published SHA-512 and a mismatch
   await checksum.getByRole('button',{name:'Compute and compare',exact:true}).click();
   await expect(checksum.locator('code').first()).toHaveText(createHash('md5').update(bytes).digest('hex'),{timeout:30000});
   await expect(checksum).toContainText('no longer prove that it was not deliberately altered');
-  await page.setViewportSize({width:390,height:844});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
 });

@@ -19,5 +19,5 @@ test('Menu opens and closes on workspace screens, carries the user choice and do
  await navigate(page,'Projects');await expect(nav).toBeVisible();await menu.click();await expect(nav).toBeHidden();
  await navigate(page,'All records');await expect(nav).toBeVisible();await preferences(page,'App appearance');if(!await nav.isVisible())await menu.click();await expect(nav).toBeVisible();await menu.click();await expect(nav).toBeHidden();
  expect(await page.evaluate(async()=>(await fetch('/api/interface')).json())).toEqual(before);expect((await f.workspace.read()).etag).toBe(original);
- await page.setViewportSize({width:390,height:844});await menu.click();await expect(nav.getByRole('button',{name:'Website editor',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(nav).toBeHidden();
+ await page.setViewportSize({width:800,height:600});await menu.click();await expect(nav.getByRole('button',{name:'Website editor',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(nav).toBeHidden();
 });

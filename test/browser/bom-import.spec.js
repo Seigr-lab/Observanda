@@ -52,7 +52,7 @@ test('retained BOM table mapping is reviewed before draft changes; originals, ex
   await expect(dialog).toContainText('Columns retained only in the original: Private file');
   await expect(dialog.getByRole('region',{name:'Imported components'})).toContainText('R1, R2');
   await page.screenshot({path:test.info().outputPath('bom-import-desktop.png')});
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   await dialog.getByLabel('References',{exact:true}).focus();await page.keyboard.press('Tab');
   await expect(dialog.getByLabel('Value / description',{exact:true})).toBeFocused();

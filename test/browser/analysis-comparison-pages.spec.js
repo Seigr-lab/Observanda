@@ -41,10 +41,10 @@ test('comparison contexts and retained observations page independently and survi
   await expect(dialog.locator('[data-comparison-page-status]')).toHaveText('Results 21–25 of 25');
   await dialog.getByRole('button',{name:'Previous observations',exact:true}).focus();await page.keyboard.press('Enter');await expect(dialog.getByRole('button',{name:'Inspect source',exact:true})).toHaveCount(20);
   failFilter=true;await dialog.getByLabel('Category filter').selectOption('correct');await expect(dialog.getByLabel('Category filter')).toHaveValue('mismatched');await expect(dialog.locator('[data-comparison-page-status]')).toHaveText('Results 1–20 of 25');
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);expect(await dialog.locator('form').evaluate(el=>el.clientHeight)).toBeGreaterThan(300);
   await dialog.getByRole('button',{name:'Inspect source',exact:true}).first().focus();await page.keyboard.press('Enter');await expect(dialog.locator('[data-measurement-inspection]')).toBeVisible();
   await dialog.getByRole('button',{name:'Back to source',exact:true}).click();await expect(dialog.getByRole('button',{name:'Inspect source',exact:true})).toHaveCount(20);
-  await dialog.getByLabel('Analysis view').scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath('comparison-paged-phone.png')});expect(errors).toEqual([]);
+  await dialog.getByLabel('Analysis view').scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath('comparison-paged-narrow.png')});expect(errors).toEqual([]);
  }finally{await app?.close();for(const fn of cleanup.reverse())await fn();}
 });

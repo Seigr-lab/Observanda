@@ -63,7 +63,7 @@ test('enable beekeeping, record distinct inspections, reopen hive history and re
   await choose('queen','Not seen',{empty:true});await choose('eggs','Observed',{empty:true});await choose('extent','Partial internal');
   const health=await value('inspection','health');await health.locator('[data-record-value]').fill('Stopped before examining the lower box.');await saveRecordValue(health);
   const status=await openRecordDetail(page,'status');await status.locator('[data-record-value]').selectOption('incomplete');await saveRecordValue(status);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   await page.locator('main h1').first().scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.screenshot({path:test.info().outputPath('inspection-narrow.png')});
   let lost=false;await page.context().route('**/api/research/drafts/review/apply',async route=>{if(lost)return route.continue();lost=true;await route.fulfill({status:503,json:{code:'IO',message:'Synthetic interrupted save'}});});

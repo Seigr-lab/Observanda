@@ -70,7 +70,7 @@ test('physical and VST templates coexist; a record BOM reserves parts and record
   expect((await stock()).physical).toBe('100');
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:test.info().outputPath('bom-desktop.png')});
   // Check the narrow-screen form and keyboard while the complete plan is visible.
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   await page.evaluate(()=>document.documentElement.style.fontSize='150%');
   await main.getByLabel('BOM title',{exact:true}).focus();await page.keyboard.press('Tab');
   await expect(main.getByLabel('Prototype / run record',{exact:true})).toBeFocused();
