@@ -17,6 +17,7 @@ import {ProjectStorage} from '../src/project-storage.js';
 import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookDirectory} from '../src/lab-book-directory.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
+import {LabBookSettings} from '../src/lab-book-settings.js';
 import {ResearchRecords} from '../src/research.js';
 import {MediaStore} from '../src/media.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
@@ -48,7 +49,7 @@ export function labBookContent(title,{project=projectContent('Patterns in the ev
 // `records(notebookId)` (the sample records unless given). `database:false` leaves the
 // database provider to the caller. Call `close()` when done: it stops the provider and
 // clears every key the fixture opened.
-export async function labBookWorkspace(directory,{workspaceTitle='A closer look',projectTitle='Patterns in the everyday',bookTitle='Field journal',projectPassword='',bookPassword='',records=sampleRecords,database=true}={}){
+export async function labBookWorkspace(directory,{workspaceTitle='A closer look',projectTitle='Patterns in the everyday',bookTitle='Field journal',projectPassword='',bookPassword='',records=sampleRecords,configuration=null,database=true}={}){
  await mkdir(directory,{recursive:true});
  const keys=[];let detach=()=>{},provider=null;
  if(database){provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}});detach=installDatabaseProvider(provider);}
@@ -62,15 +63,19 @@ export async function labBookWorkspace(directory,{workspaceTitle='A closer look'
    const key=await verifyAccess(await readAccess(entry.root),'',password,{deviceStore});keys.push(key);
    return {...entry,id,title,key,storage:new ProjectStorage(entry.root,id,key)};
   };
-  fixture.addLabBook=async(project,title,{password='',records:make=null}={})=>{
+  // `configuration` ({profiles,sections}) is saved through the lab book's own settings, as the app saves it, before
+  // any records, so records may use its record types.
+  fixture.addLabBook=async(project,title,{password='',records:make=null,configuration=null}={})=>{
    const id=randomUUID(),created=await new LabBookCreation(project.storage,deviceStore,{publish:value=>new LabBookDirectory(registry).register(project.id,value)}).create({id:randomUUID(),username:'',password,book:{id,projectId:project.id,title}});
    const key=await verifyAccess(await readAccess(created.book.root),'',password,{deviceStore});keys.push(key);
-   const storage=new LabBookStorage(created.book.root,id,key),workspaceId=(await storage.outline()).metadata.id,saved=make?make(id).map(upgradeRecord):[];
+   const storage=new LabBookStorage(created.book.root,id,key);
+   if(configuration)await new LabBookSettings(project.storage).save(storage,{id:randomUUID(),etag:(await storage.outline()).etag,book:{id,projectId:project.id,title,configuration}});
+   const workspaceId=(await storage.outline()).metadata.id,saved=make?make(id).map(upgradeRecord):[];
    if(saved.length)await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId,changes:saved.map(record=>({id:record.id,expectedRevision:null,record}))});
    return {...created.book,id,title,projectId:project.id,key,storage,workspaceId,records:saved};
   };
   fixture.project=await fixture.addProject(projectTitle,{password:projectPassword});
-  fixture.book=await fixture.addLabBook(fixture.project,bookTitle,{password:bookPassword,records});
+  fixture.book=await fixture.addLabBook(fixture.project,bookTitle,{password:bookPassword,records,configuration});
   fixture.records=fixture.book.records;
   return fixture;
  }catch(error){await close().catch(()=>{});throw error;}
