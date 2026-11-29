@@ -6,9 +6,7 @@ import os from 'node:os';
 import {startServer} from '../../src/server.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {DashboardEdits} from '../../src/dashboard-edits.js';
-import {clearVault} from '../../src/encryption.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {navigate,preferences} from './preferences-helper.js';
 
 // The dashboard is the card desktop (src/web/dashboard-desktop.js, dashboard-ui.js).
@@ -18,16 +16,16 @@ import {navigate,preferences} from './preferences-helper.js';
 let app,parent,root,file,f;
 test.beforeEach(async({page})=>{
  parent=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-ui-'));file=path.join(parent,'preferences.json');
- f=await encryptedFixture(parent,{...sampleNotebook(),title:'workspace'});root=f.workspace.root;
+ f=await labBookWorkspace(parent,{workspaceTitle:'workspace',records:id=>sampleRecords(id).map((r,i)=>i===0?{...r,status:'completed',tags:['garden']}:r)});root=f.root;
  app=await startServer({root,preferencesFile:file,port:0,headless:true,deviceStore:f.deviceStore});await page.goto(app.url);
  // Opening starts the workspace database, which takes longer on a busy computer.
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible({timeout:60000});await page.locator('.desk-desktop[data-placed]').waitFor();
  // Current workspaces load card data after the layout is placed.
  await expect(card(page,'Recent records')).toContainText('Watching a seed unfold');
 });
-test.afterEach(async()=>{await app.close();await clearVault(f.vault);await rm(parent,{recursive:true,force:true});});
+test.afterEach(async()=>{await app.close();await f.close();await rm(parent,{recursive:true,force:true});});
 
-const research=async()=>(await f.workspace.read()).etag;
+const research=async()=>(await f.book.storage.read()).etag;
 // The workspace's settings as stored now, and once the server has applied every pending edit.
 const stored=async()=>(await readWorkspaceDashboard(f.workspace)).settings;
 async function saved(){await expect.poll(()=>new DashboardEdits(file+'.pending-settings').read(f.workspace)).toBeNull();return stored();}
@@ -73,8 +71,8 @@ test('dashboard opens real work; view settings save in the workspace, survive le
  await expect(page.locator('.topbar [data-action=save]')).toHaveCount(0);
  const before=await research();
  await card(page,'Recent records').getByRole('button',{name:'Watching a seed unfold',exact:true}).click();
- // Records open in the record reader (#/records/<id>), titled by the record.
- await expect(page).toHaveURL(/#\/records\/[^/]+/);await expect(page.getByRole('heading',{level:1,name:'Watching a seed unfold',exact:true})).toBeVisible();
+ // Records open in the record reader (#/owners/<project>/books/<book>/records/<id>), titled by the record.
+ await expect(page).toHaveURL(/#\/owners\/[^/]+\/books\/[^/]+\/records\/[^/]+/);await expect(page.getByRole('heading',{level:1,name:'Watching a seed unfold',exact:true})).toBeVisible();
  await navigate(page,'Dashboard');
  await (await views(page)).fill('Audio fieldwork');
  // Leaving straight away flushes the pending automatic save.
@@ -198,14 +196,12 @@ test('section navigation keeps the workspace header and page origin stable witho
 });
 
 test('two record cards keep independent saved filters, previews and creation context without modifying research',async({page})=>{
- const workspace=f.workspace,before=await workspace.read(),b=before.book,projectId=randomUUID(),notebookId=randomUUID();
- b.projects.push({id:projectId,title:'Kitchen',description:'Recipes',share:false,logoId:null});b.notebooks.push({id:notebookId,projectId,title:'Recipe trials'});
- b.entries.push({...structuredClone(b.entries[0]),id:randomUUID(),notebookId,title:'Soup trial',type:'note',status:'draft',tags:['recipe'],sections:[]});b.entries[0].status='completed';b.entries[0].tags=['garden'];
- await workspace.save(b,before.etag);await page.reload();await page.locator('.desk-desktop[data-placed]').waitFor();const original=await research();
+ const kitchenProject=await f.addProject('Kitchen'),kitchenBook=await f.addLabBook(kitchenProject,'Recipe trials',{records:id=>[{...sampleRecords(id)[0],title:'Soup trial',type:'note',status:'draft',tags:['recipe'],sections:[]}]}),notebookId=kitchenBook.id;
+ await page.reload();await page.locator('.desk-desktop[data-placed]').waitFor();const original=await research();
  const first=await settings(page,'Recent records','Display');await first.getByLabel('Card title',{exact:true}).fill('Garden observations');
  await first.getByRole('button',{name:'Content',exact:true}).click();
- await first.getByLabel('Data from',{exact:true}).selectOption('selected');await first.getByRole('checkbox',{name:b.projects[0].title,exact:true}).check();
- await first.getByLabel('Lab books',{exact:true}).selectOption('selected');await first.getByRole('checkbox',{name:new RegExp('^'+b.notebooks[0].title+' / ')}).check();
+ await first.getByLabel('Data from',{exact:true}).selectOption('selected');await first.getByRole('checkbox',{name:f.project.title,exact:true}).check();
+ await first.getByLabel('Lab books',{exact:true}).selectOption('selected');await first.getByRole('checkbox',{name:new RegExp('^'+f.book.title+' / ')}).check();
  await first.getByLabel('Status',{exact:true}).selectOption('completed');await first.getByLabel('Tag',{exact:true}).fill('garden');
  await page.getByRole('button',{name:'Close card settings',exact:true}).click();
  await addCard(page,'Recent records');
@@ -222,9 +218,7 @@ test('two record cards keep independent saved filters, previews and creation con
  expect(await research()).toBe(original);
  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='24px');await expect.poll(()=>fits(page)).toBe(true);
  await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='');
- // A card scoped to one lab book creates its new records there. Product gap: the records card's
- // "New record" action carries no lab book (src/web/research-data.js:72), so chooseEntry
- // (src/web/app.js:1099, 1275) opens the general destination chooser instead.
+ // A card scoped to one lab book creates its new records there: its New record opens that lab book's type chooser.
  await kitchen.getByRole('button',{name:'New record',exact:true}).click();
  // A current workspace opens the type chooser for that book (src/web/record-creation-ui.js:23); its
  // starter library carries the chosen book (src/web/configuration-type-choices.js:23).
@@ -251,9 +245,9 @@ test('card search also finds a card by its purpose',async({page})=>{
 });
 
 test('a card from another workspace stays unavailable until explicitly reassigned, including matching project IDs',async({page})=>{
- const b=(await f.workspace.read()).book,original=await research();
+ const original=await research();
  const {settings:settingsValue,etag}=await readWorkspaceDashboard(f.workspace);
- Object.assign(settingsValue.views[0].panels[0].config,{workspaceId:randomUUID(),projectId:b.projects[0].id,notebookId:b.notebooks[0].id});
+ Object.assign(settingsValue.views[0].panels[0].config,{workspaceId:randomUUID(),projectId:f.project.id,notebookId:f.book.id});
  await writeWorkspaceDashboard(f.workspace,settingsValue,etag);await page.reload();const recent=card(page,'Recent records');
  await expect(recent).toContainText('Open the workspace this card belongs to to display its data.');await expect(recent).not.toContainText('Watching a seed unfold');await expect(recent.getByRole('button',{name:'New record',exact:true})).toHaveCount(0);
  const content=await settings(page,'Recent records','Content');
@@ -263,10 +257,10 @@ test('a card from another workspace stays unavailable until explicitly reassigne
  // Matching project IDs alone do not make the card belong here: clearing the selection reassigns the card
  // (src/web/dashboard-ui.js:333) and the user chooses the project again from this workspace's projects.
  // The inspector redraws for this workspace after the click, so the next state is checked, not the old box.
- await retained.click();const project=content.getByRole('checkbox',{name:b.projects[0].title,exact:true});
+ await retained.click();const project=content.getByRole('checkbox',{name:f.project.title,exact:true});
  await expect(project).not.toBeChecked();await project.check();await expect(project).toBeChecked();
  await expect(recent).toContainText('Watching a seed unfold');await settled(page);
- expect((await saved()).views[0].panels[0].config.workspaceId).toBe(b.id);expect((await saved()).views[0].panels[0].options.projectIds).toEqual([b.projects[0].id]);
+ expect((await saved()).views[0].panels[0].config.workspaceId).toBe(f.metadata.id);expect((await saved()).views[0].panels[0].options.projectIds).toEqual([f.project.id]);
  expect(await research()).toBe(original);
 });
 
