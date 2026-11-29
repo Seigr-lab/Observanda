@@ -16,7 +16,7 @@ import {initializeLocation,copyPlan,copyWorkspace} from '../src/locations.js';
 import {catalogueBinding} from '../src/postgres-activation.js';
 import {clearVault} from '../src/encryption.js';
 import {TestDeviceStore} from './device-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {rememberLocation,readPreferences} from '../src/preferences.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
@@ -30,7 +30,7 @@ async function fixture(t,{owned=false}={}){
  if(owned){owner=new WorkspaceDatabases({directory:path.join(directory,'application'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}});detach=installDatabaseProvider(owner);}
  t.after(async()=>{await app?.close();await owner?.close();detach?.();await Promise.all(vaults.map(clearVault));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const create=async(name,{password=''}={})=>{
-  const book={...sampleNotebook(),id:randomUUID(),title:name},root=path.join(directory,name),access=await createWorkspaceAccess('',password,deviceStore),vault=takeCreatedVault(access);vaults.push(vault);
+  const book={...createNotebook('A closer look'),id:randomUUID(),title:name},root=path.join(directory,name),access=await createWorkspaceAccess('',password,deviceStore),vault=takeCreatedVault(access);vaults.push(vault);
   await initializeLocation(root,book,access,vault);await rememberLocation(prefs,root,{title:name,label:'Workspace'});return new Workspace(root,vault);
  };
  const active=await create('Keep open');

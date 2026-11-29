@@ -11,7 +11,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {rememberLocation,readPreferences} from '../../src/preferences.js';
 import {clearVault} from '../../src/encryption.js';
@@ -22,10 +22,10 @@ import {preferences} from './preferences-helper.js';
 
 test('every saved workspace has deletion; closed device and password owners delete in place',async({page})=>{
  test.setTimeout(240000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-saved-delete-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),prefs=path.join(directory,'settings.json'),targets=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-saved-delete-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),prefs=path.join(directory,'settings.json'),targets=[];
  for(const [title,password] of [['Closed device',''],['Closed password','a-long-test-password']]){
   const root=path.join(directory,title),access=await createWorkspaceAccess('',password,f.deviceStore),vault=takeCreatedVault(access);
-  await initializeLocation(root,{...sampleNotebook(),id:randomUUID(),title},access,vault);await rememberLocation(prefs,root,{title:'Saved workspace',label:'Workspace'});targets.push({root,title,password,vault,workspace:new Workspace(root,vault)});
+  await initializeLocation(root,{...createNotebook('A closer look'),id:randomUUID(),title},access,vault);await rememberLocation(prefs,root,{title:'Saved workspace',label:'Workspace'});targets.push({root,title,password,vault,workspace:new Workspace(root,vault)});
  }
  const target=targets[0],registry=new ProjectRegistry(target.workspace,(await target.workspace.outline()).metadata.id),projectId=randomUUID(),created=await new ProjectCreation(registry,f.deviceStore).create({id:randomUUID(),username:'',password:'Protected project password',project:{id:projectId,title:'Saved private project',description:'',parentId:null,share:false,logoId:null}}),projectVault=await verifyAccess(await readAccess(created.project.root),'','Protected project password',{deviceStore:f.deviceStore});
  await new LabBookCreation(new ProjectStorage(created.project.root,projectId,projectVault),f.deviceStore).create({id:randomUUID(),username:'',password:'Protected book password',book:{id:randomUUID(),projectId,title:'Saved observations'}});

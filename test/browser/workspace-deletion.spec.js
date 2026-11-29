@@ -11,7 +11,7 @@ import {randomUUID} from 'node:crypto';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {WorkspaceDeletions} from '../../src/workspace-deletion.js';
 import {rememberLocation,readPreferences} from '../../src/preferences.js';
@@ -19,7 +19,7 @@ import {clearVault} from '../../src/encryption.js';
 
 test('deleting from Workspaces confirms the name, clears local bindings, and leaves another workspace usable',async({page})=>{
  test.setTimeout(180000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-delete-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'application'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,sampleNotebook()),other=await encryptedFixture(path.join(directory,'other'),sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-delete-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'application'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),f=await encryptedFixture(directory,createNotebook('A closer look')),other=await encryptedFixture(path.join(directory,'other'),createNotebook('A closer look'));
  const prefs=path.join(directory,'settings.json');await rememberLocation(prefs,other.workspace.root,{title:'Keep this workspace',label:'Workspace'});await rememberLocation(prefs,f.workspace.root,{title:'Delete this workspace',label:'Workspace'});
  const registry=new ProjectRegistry(f.workspace,(await f.workspace.outline()).metadata.id),projectId=randomUUID(),created=await new ProjectCreation(registry,f.deviceStore).create({id:randomUUID(),username:'',password:'Protected project password',project:{id:projectId,title:'Protected project',description:'',parentId:null,share:false,logoId:null}}),projectVault=await verifyAccess(await readAccess(created.project.root),'','Protected project password',{deviceStore:f.deviceStore});
  await new LabBookCreation(new ProjectStorage(created.project.root,projectId,projectVault),f.deviceStore).create({id:randomUUID(),username:'',password:'Protected book password',book:{id:randomUUID(),projectId,title:'Protected observations'}});
@@ -46,7 +46,7 @@ test('deleting from Workspaces confirms the name, clears local bindings, and lea
   await expect(dialog).not.toBeVisible({timeout:60000});await expect(page.locator('#create-form')).toBeVisible();
   await expect(access(f.workspace.root)).rejects.toMatchObject({code:'ENOENT'});
   const saved=await readPreferences(prefs);expect(saved.workspace).toBe(null);expect(saved.recent.map(r=>r.path)).toEqual([other.workspace.root]);
-  expect(await readFile(f.deviceStore.file)).toEqual(deviceBefore);expect((await other.workspace.read()).book.title).toBe(sampleNotebook().title);
+  expect(await readFile(f.deviceStore.file)).toEqual(deviceBefore);expect((await other.workspace.read()).book.title).toBe('A closer look');
   await page.getByRole('button',{name:'Workspaces',exact:true}).click();await expect(page.locator('.workspace-management').getByText(other.workspace.root,{exact:true})).toBeVisible();await expect(page.locator('.workspace-management').getByText(f.workspace.root,{exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
  }finally{await app.close();await owner.close();detach();await clearVault(f.vault);await clearVault(other.vault);await clearVault(projectVault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
@@ -54,7 +54,7 @@ test('deleting from Workspaces confirms the name, clears local bindings, and lea
 
 for(const interruption of ['frozen','retired'])test('restart exposes unfinished deletion after '+interruption+' and Finish deletion removes its remaining data',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-delete-resume-ui-')),f=await encryptedFixture(directory,sampleNotebook()),prefs=path.join(directory,'settings.json');
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-delete-resume-ui-')),f=await encryptedFixture(directory,createNotebook('A closer look')),prefs=path.join(directory,'settings.json');
  await rememberLocation(prefs,f.workspace.root,{title:'Pending workspace',label:'Workspace'});
  const deletion=new WorkspaceDeletions(prefs+'.workspace-deletions');
  await expect(deletion.begin(f.workspace,await deletion.review(f.workspace),{checkpoint:phase=>{if(phase===interruption)throw Error('interrupted');}})).rejects.toThrow('interrupted');
