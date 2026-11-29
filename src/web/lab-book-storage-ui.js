@@ -21,7 +21,7 @@ export function labBookStorageUI({state,api,esc,field,showDialog,access=operatio
  function paint(entry){
   const node=host(entry)?.querySelector('[data-transfer-fields]');if(!node)return;const data=entry.data,pending=active(entry);
   const signature=JSON.stringify([data,pending,entry.error,entry.loading&&!data]);if(node.dataset.signature===signature)return;node.dataset.signature=signature;
-  node.innerHTML=(data?'<p class="storage-path">'+esc(data.path)+'</p><div class="inline-actions">'+button('copy','copy',pending?'disabled':'')+button('export','export',pending?'disabled':'')+button('move','move',pending?'disabled':'')+'</div>':'<p role="status">'+esc(text(entry.loading?'loading':'unavailable'))+'</p>')+
+  node.innerHTML=(data?'<p class="storage-path">'+esc(data.path)+'</p><div class="inline-actions">'+button('copy','copy',pending?'disabled':'')+button('export','export',pending?'disabled':'')+button('move','move',pending?'disabled':'')+'</div>':'<p role="status">'+esc(text(entry.error?'unavailable':'loading'))+'</p>')+
    (entry.error?'<p role="alert">'+esc(entry.error)+'</p>'+button('retry','refresh'):'')+
    (data?['copy','export','move'].map(kind=>{const receipt=data[kind];if(!receipt)return '';if(kind==='move'&&receipt.phase==='complete'&&!receipt.canResume)return '<p>'+esc(text('moved',{project:receipt.projectName}))+'</p>';if(kind==='move'&&receipt.phase==='cancelled'&&!receipt.canResume)return '';if(kind==='move'&&['cancelling','cancelled'].includes(receipt.phase))return '<p>'+esc(text('moveCleanup',{name:receipt.name}))+'</p>'+button('resumeCleanup','resume','data-kind="move"');if(receipt.phase==='complete'&&kind!=='move')return '<p>'+esc(text(kind==='copy'?'copied':'exported',{path:receipt.destination}))+'</p>';if(receipt.phase==='cancelled')return '<p>'+esc(text('cancelled',{path:receipt.destination}))+'</p>';return pending?'':'<p>'+esc(text(kind+'Pending'))+'</p><div class="inline-actions">'+button('resume','resume','data-kind="'+kind+'"')+(receipt.canCancel?button('cancelTransfer','cancel-transfer','data-kind="'+kind+'"'):'')+'</div>';}).join(''):'')+
    (pending?'<p role="status">'+esc(text(entry.pendingKind==='move'||data?.move?.running?'moveWorking':'working'))+'</p>':'');
@@ -40,7 +40,7 @@ export function labBookStorageUI({state,api,esc,field,showDialog,access=operatio
  setInterval(()=>{for(const entry of entries.values())if(host(entry)&&!entry.pending&&active(entry))void load(entry);},1500);
  return {
   view(){const entry=selected();return entry?'<details class="panel" data-lab-book-storage="'+entry.id+'"'+(entry.open?' open':'')+'><summary>'+esc(text('title'))+'</summary><div data-transfer-fields></div></details>'+maintenance.view():'';},
-  bind(){maintenance.bind();const entry=selected(),node=entry&&host(entry);if(!node||node.dataset.bound)return;node.dataset.bound='true';paint(entry);node.addEventListener('toggle',()=>{if(!node.isConnected)return;entry.open=node.open;if(node.open)void load(entry);});if(entry.open)void load(entry);},
+  bind(){maintenance.bind();const entry=selected(),node=entry&&host(entry);if(!node||node.dataset.bound)return;node.dataset.bound='true';paint(entry);node.addEventListener('toggle',()=>{if(!node.isConnected)return;entry.open=node.open;if(node.open)void load(entry);});if(entry.open||node.open){entry.open=true;void load(entry);}},
   async action(node){
    if(await maintenance.action(node))return true;
    const action=node.dataset.action;if(!action?.startsWith('lab-book-storage-'))return false;const entry=selected();if(!entry||active(entry))return true;
