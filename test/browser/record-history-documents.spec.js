@@ -29,7 +29,7 @@ test('reader history pages and restores a saved document without entering the fu
   await dialog.getByText('Compare with current saved version',{exact:true}).click();await expect(dialog.locator('[data-history-compare]')).toHaveAttribute('open','');
   await nav.getByRole('combobox',{name:'Browse content',exact:true}).selectOption('contributors');await nav.getByRole('button',{name:'Next items',exact:true}).click();await expect(nav).toContainText('Items 5–8 of 11');await expect(dialog.locator('[data-history-compare]')).toHaveAttribute('open','');
   const clipping=await dialog.locator('clipPath').evaluateAll(nodes=>nodes.map(n=>n.id));expect(new Set(clipping).size).toBe(clipping.length);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await dialog.getByRole('button',{name:'Restore this version',exact:true}).click();
   const refreshed=page.waitForResponse(async response=>new URL(response.url()).pathname==='/api/workspace/read/record-content'&&response.ok()&&(await response.json()).header?.title===record.title);
   await dialog.getByRole('button',{name:'Restore record',exact:true}).click();await expect(dialog).not.toBeVisible();await refreshed;

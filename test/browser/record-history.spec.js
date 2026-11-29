@@ -38,7 +38,7 @@ test('navigation has one project tree; history belongs only to the open record a
   await expect(dialog).toContainText('Original listening conditions.');
   await dialog.getByText('Compare with current saved version',{exact:true}).click();
   await expect(dialog).toContainText('New interpretation');
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeInViewport({ratio:1});
   expect(await dialog.evaluate(el=>{

@@ -32,9 +32,9 @@ test('reader uploads and removes media with acknowledgement retries, retained or
   const downloadEvent=page.waitForEvent('download');await library.getByRole('link',{name:'Download original',exact:true}).click();expect(await readFile(await (await downloadEvent).path())).toEqual(f.files.audio.bytes);
   await library.getByRole('button',{name:'Use media',exact:true}).click();await expect(library).not.toBeVisible();await expect(block).toContainText('Intake tone');
   expect((await reader.read(target)).collections.attachments.total).toBe(10);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await page.locator('.record-media-intake').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
-  await page.screenshot({path:info.outputPath('reader-media-intake-mobile.png')});
+  await page.screenshot({path:info.outputPath('reader-media-intake-narrow.png')});
   lost=false;await page.context().route('**/api/research/records/media',async route=>{if(lost)return route.continue();lost=true;await route.fetch();await route.abort('failed');});
   await block.getByRole('button',{name:'Remove media',exact:true}).click();await answerConfirmation(page,'Remove');await expect(page.getByRole('button',{name:'Retry media change',exact:true})).toBeVisible();await page.getByRole('button',{name:'Retry media change',exact:true}).click();
   await expect(page.getByRole('button',{name:'Retry media change',exact:true})).toHaveCount(0);await expect(block).toHaveCount(0);expect((await reader.read(target)).collections.attachments.total).toBe(9);

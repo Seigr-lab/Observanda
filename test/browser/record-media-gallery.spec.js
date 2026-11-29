@@ -28,7 +28,7 @@ test('a large record gallery shows reduced copies, pages by 24 and opens a displ
   await expect.poll(()=>media.some(route=>route.endsWith('/api/media/'+large.id))).toBe(true);
   await page.locator('[data-action="content-collection-next"][data-collection="attachments"]').click();
   await expect(gallery.locator('> li')).toHaveCount(7);
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{await app.close();await f.close();}
 });

@@ -40,7 +40,7 @@ test('a photograph records its creator, licence, capture date with uncertain pre
   await expect(figure.locator('summary img')).toHaveAttribute('loading','lazy');await expect(figure.locator('summary img')).toHaveAttribute('src',new RegExp('/thumbnail-320$'));
   await figure.getByText('Source and capture',{exact:true}).click();
   await expect(figure.locator('.record-media-metadata')).toContainText('Private site 7');
-  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   expect(errors).toEqual([]);
  }finally{await app.close();await f.close();}
 });

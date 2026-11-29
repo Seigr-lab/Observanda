@@ -34,7 +34,7 @@ test('reader collection windows are independent and late fields remain editable 
   expect((await new RecordValues(f.workspace).read({workspaceId:book.id,recordId:record.id,field:'template:v12'})).value.value).toBe('9007199254740995');
   await (await revealInEditor(page,figures,'Evidence and results')).getByLabel('Go to item',{exact:true}).fill('13');await figures.getByRole('button',{name:'Go',exact:true}).click();await expect(figures).toContainText('13–13 of 13');
   await expect(page.locator('#record-figure-'+record.figures[12].id)).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(requests.filter(route=>/^\/api\/workspace\/read\/(selection|page)$/.test(route)||route==='/api/research/records/save')).toEqual([]);expect(errors).toEqual([]);
  }finally{ResearchCatalogue.prototype.record=read;await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

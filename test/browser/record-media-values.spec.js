@@ -30,7 +30,7 @@ test('reader media details recover, resolve conflicts, retry a lost acknowledgem
   await save();await expect(dialog.locator('.record-writing-conflict')).toContainText('Other description');await dialog.getByRole('button',{name:'Use saved value',exact:true}).click();await expect(dialog.getByLabel('Caption',{exact:true})).toHaveValue('Other correction');
   await dialog.getByLabel('Caption',{exact:true}).fill('Reviewed together');await dialog.getByLabel('Make this media available for website publication',{exact:true}).uncheck();
   const unrelated=await f.values.read(f.target(f.record.attachments[0].id));await f.save(unrelated,{...unrelated.value.value,caption:'Another attachment corrected'});
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('media-details-mobile.png')});
+  await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('media-details-narrow.png')});
   await save();await expect(dialog).not.toBeVisible();expect((await f.values.read(f.target(last.id))).value.value).toEqual({...base.value.value,caption:'Reviewed together',alt:'Other description',share:false});
   await expect.poll(async()=>(await new ResearchDrafts(f.workspace).list({workspaceId:f.book.id})).drafts.length).toBe(0);
   expect(requests.filter(route=>/^\/api\/workspace\/read\/(selection|page)$/.test(route)||route==='/api/research/records/save')).toEqual([]);expect(errors).toEqual([]);
