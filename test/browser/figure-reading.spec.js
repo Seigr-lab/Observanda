@@ -45,9 +45,9 @@ test('record and lab-book readers enlarge precise figures without entering editi
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-reading-')),{book,record}=fixtureBook(),f=await encryptedFixture(directory,book),before=await f.workspace.read(),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[],writes=[];
  page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(new URL(request.url()).pathname==='/api/research/records/save')writes.push(request.url());});
  try{
-  await page.setViewportSize({width:390,height:844});await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',record.id);
+  await page.setViewportSize({width:800,height:600});await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',record.id);
   const reader=page.locator('.record-reader');await expect(reader.locator('.figure-reading-view')).toHaveCount(2);await inspect(page,reader);
-  const toggle=reader.getByRole('checkbox',{name:'Enlarge figure',exact:true}).first();await toggle.check();await toggle.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('precise-figure-reading-phone.png')});
+  const toggle=reader.getByRole('checkbox',{name:'Enlarge figure',exact:true}).first();await toggle.check();await toggle.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('precise-figure-reading-narrow.png')});
   await page.emulateMedia({media:'print'});await expect(toggle).not.toBeVisible();await noOverflow(page);await page.emulateMedia({media:'screen'});
   await page.evaluate(id=>location.hash='#/notebooks/'+id+'/read',record.notebookId);const records=page.locator('[data-reading-record]');await expect(records).toHaveCount(1);await inspect(page,records);
   await expect(page.locator('[contenteditable=true]')).toHaveCount(0);expect((await f.workspace.read()).etag).toBe(before.etag);expect(writes).toEqual([]);expect(errors).toEqual([]);

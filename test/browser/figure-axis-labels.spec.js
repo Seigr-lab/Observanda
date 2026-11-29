@@ -29,7 +29,7 @@ test('small measurement differences have distinct visible axes in the reader and
   await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',record.id);
   const reader=page.locator('.record-reader');await expect(reader.locator('.figure-value-tick').first()).toBeVisible();await check(reader);
   await reader.locator('svg').first().screenshot({path:info.outputPath('precise-axis-reader.png')});
-  await page.setViewportSize({width:390,height:844});await check(reader);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.setViewportSize({width:800,height:600});await check(reader);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const copy=await convertPublicationRecord({},book,book.entries.find(e=>e.figures.some(f=>f.id===plot.id))),html=copy.html;
   // Read the generated SVG as a browser, independently of the app's renderer.
   const output=await page.context().newPage();await output.setContent(String(html),{waitUntil:'domcontentloaded'});

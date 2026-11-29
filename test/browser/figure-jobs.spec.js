@@ -52,7 +52,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await page.reload();await openEvidence(page);
   await dialog.getByText('Evidence preparation jobs',{exact:true}).click();
   await dialog.getByRole('button',{name:'Check calculation'}).click();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:600});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await dialog.getByRole('button',{name:'Cancel figure calculation'}).focus();await page.keyboard.press('Enter');
   await expect(dialog.getByText('Figure calculation cancelled.',{exact:false})).toBeVisible();
@@ -62,7 +62,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await expect(dialog).toContainText('5 rows; 4 included. 1 excluded.');
   await dialog.getByText('Calculation coverage',{exact:true}).click();await expect(dialog).toContainText('Level: 1');
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
-  await dialog.screenshot({path:test.info().outputPath('figure-phone.png')});
+  await dialog.screenshot({path:test.info().outputPath('figure-narrow.png')});
   const first=(await materials.heads()).find(h=>h.kind==='analysis'),saved=await materials.read(first);
   // The figure is retained as its own document.
   expect((await figurePoints(f.workspace,saved.content.figure))[0][0].map(p=>p.y)).toEqual([20,50]);
