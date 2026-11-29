@@ -5,18 +5,16 @@ import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {createApplicationAssets} from '../../src/application-assets.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {clearVault} from '../../src/encryption.js';
 import {testServer} from '../device-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 
 test('source startup and Help survive a cold asset queue already occupied by language resources',async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-asset-loading-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-asset-loading-')),f=await labBookWorkspace(directory);
  const assets=await createApplicationAssets({builtDirectory:pathToFileURL(path.join(directory,'absent')+path.sep)}),gate=Promise.withResolvers(),originalStat=fs.lstat;
  let app,reads=[];const errors=[],responses=[];
  page.on('pageerror',error=>errors.push(error.message));page.on('response',response=>{if(response.status()>=400)responses.push([new URL(response.url()).pathname,response.status()]);});
  try{
-  app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json'),browserAssets:assets});
+  app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json'),browserAssets:assets});
   // Styles must not occupy the browser's connections ahead of the gated entry.
   for(const name of assets.entries.keys())if(name.endsWith('.css'))await assets.read(name);
   const names=[...assets.entries.keys()].filter(name=>name.startsWith('locales/nb/')&&name.endsWith('.json')).slice(0,16),urls=new Set(names.map(name=>String(assets.entries.get(name).url)));
@@ -35,9 +33,9 @@ test('source startup and Help survive a cold asset queue already occupied by lan
   await expect(page.getByRole('link',{name:'Records, methods and runs',exact:true})).toBeVisible();
   await page.locator('[data-language-choice]').selectOption('nb');
   await expect(page.locator('[data-language-choice]')).toHaveValue('nb');
-  await expect(page.getByRole('heading',{name:'Innstillinger',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:'Hjelp',exact:true})).toBeVisible();
   expect(errors).toEqual([]);expect(responses).toEqual([]);
  }finally{
-  gate.resolve();fs.lstat=originalStat;syncBuiltinESMExports();await Promise.allSettled(reads);await app?.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});
+  gate.resolve();fs.lstat=originalStat;syncBuiltinESMExports();await Promise.allSettled(reads);await app?.close();await f.close();await rm(directory,{recursive:true,force:true});
  }
 });
