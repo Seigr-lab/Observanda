@@ -3,9 +3,7 @@ import {figurePoints} from './figure-authoring-controls.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {openEvidence} from './record-editor-helper.js';
@@ -13,11 +11,11 @@ import {saveRecordValue} from './record-editing-helper.js';
 const column=(name,representation='text')=>({name,representation,radix:10,unit:'',missing:[{value:'',meaning:'Not recorded'}],time:{kind:'none',reference:'',resolution:'',uncertainty:''}});
 test('figure calculation survives a lost response, reload, cancellation and retry; coverage opens pinned rows',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(10000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-ui-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace),record=book.entries[0];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-ui-')),f=await labBookWorkspace(directory),materials=new ResearchMaterials(f.book.storage),record=f.records[0];
  const bytes=Buffer.from('Take,Level\nA,10\nA,\nA,30\nB,50\nB,100\n'),session=await materials.startImport({recordId:record.id,name:'listening.csv',size:bytes.length});
  await materials.appendImport(session.id,0,[bytes]);const artifact=await materials.finishImport(session.id);
  const dataset=await materials.dataset({recordId:record.id,title:'Listening observations',artifact,columns:[column('Take'),column('Level','decimal')],exclusions:{[artifact.id+':6']:'Interrupted recording'}});
- const app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
+ const app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),dialog=page.locator('#dialog'),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const prepare=ResearchMaterials.prototype.preparePlot;let hold=true;
  ResearchMaterials.prototype.preparePlot=async function(command,options){
@@ -25,7 +23,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   return prepare.call(this,command,options);
  };
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[f.project.id,f.book.id,record.id]);
   await openEvidence(page);
   await dialog.locator('.material-list li').filter({hasText:'Listening observations'}).getByRole('button',{name:'Inspect',exact:true}).click();
   await dialog.getByRole('button',{name:'Create reproducible figure'}).click();
@@ -34,11 +32,11 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await dialog.getByLabel('Chart type').selectOption('bar');
   await dialog.locator('[data-material-value="1"]').check();
   let loseResponse=true,release;const attempts=[],gate=new Promise(resolve=>{release=resolve;});
-  await page.context().route('**/api/research/materials/plot',async route=>{
+  await page.context().route('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/plot',async route=>{
    attempts.push(route.request().postDataJSON().jobId);
    if(loseResponse){loseResponse=false;await route.fetch();await gate;await route.abort('failed');}else await route.continue();
   });
-  const failed=page.waitForEvent('requestfailed',{predicate:request=>request.url().endsWith('/api/research/materials/plot')});
+  const failed=page.waitForEvent('requestfailed',{predicate:request=>request.url().endsWith('/research/materials/plot')});
   await dialog.getByRole('button',{name:'Calculate & retain figure'}).click();
   await expect(dialog.getByRole('button',{name:'Calculate & retain figure'})).toBeDisabled();
   await expect(dialog.getByLabel('Title',{exact:true})).toBeDisabled();
@@ -47,7 +45,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await dialog.getByRole('button',{name:'Calculate & retain figure'}).click();
   await expect(dialog.getByRole('heading',{name:'Calculate figure',exact:true})).toBeVisible();
   expect(attempts.length).toBe(2);expect(new Set(attempts).size).toBe(1);
-  await page.context().unroute('**/api/research/materials/plot');
+  await page.context().unroute('**/api/projects/'+f.project.id+'/lab-books/'+f.book.id+'/research/materials/plot');
   await dialog.getByRole('button',{name:'Back to evidence'}).click();
   await page.reload();await openEvidence(page);
   await dialog.getByText('Evidence preparation jobs',{exact:true}).click();
@@ -65,7 +63,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await dialog.screenshot({path:test.info().outputPath('figure-narrow.png')});
   const first=(await materials.heads()).find(h=>h.kind==='analysis'),saved=await materials.read(first);
   // The figure is retained as its own document.
-  expect((await figurePoints(f.workspace,saved.content.figure))[0][0].map(p=>p.y)).toEqual([20,50]);
+  expect((await figurePoints(f.book.storage,saved.content.figure))[0][0].map(p=>p.y)).toEqual([20,50]);
   // An amended schema does not change the calculation's source inspection.
   const source=await materials.read(dataset),columns=await materials.datasetColumns(source);columns[1].unit='relative amplitude';
   await materials.dataset({recordId:record.id,id:dataset.id,expectedRevision:dataset.revision,baseDataset:dataset,title:source.title,artifact,columns});
@@ -75,7 +73,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await dialog.getByRole('button',{name:'Back to evidence'}).click();
   await dialog.locator('.material-list li').filter({hasText:'Median listening level'}).getByRole('button',{name:'Inspect',exact:true}).click();
   // The source is deliberately outside the first discovery page.
-  await f.workspace.withLock(async()=>{for(let i=0;i<22;i++)await materials.commit({kind:'collection',recordId:record.id,title:'Later collection '+i,content:{inputs:[]}});});
+  await f.book.storage.withLock(async()=>{for(let i=0;i<22;i++)await materials.commit({kind:'collection',recordId:record.id,title:'Later collection '+i,content:{inputs:[]}});});
   expect((await materials.list()).items.some(m=>m.id===dataset.id)).toBe(false);
   await dialog.getByRole('button',{name:'Recalculate with latest dataset'}).click();
   await expect(dialog.getByRole('button',{name:'Previous revision',exact:true})).toBeVisible();
@@ -86,7 +84,7 @@ test('figure calculation survives a lost response, reload, cancellation and retr
   await dialog.getByRole('button',{name:'Add retained figure to record'}).click();
   await expect(dialog).not.toBeVisible();
   await saveRecordValue(page.locator('dialog.record-writing[open]'));
-  expect((await f.workspace.read()).book.entries.find(e=>e.id===record.id).figures.find(v=>v.id===saved.content.figure.id)).toEqual({...saved.content.figure,source:{kind:'analysis',id:first.id,revision:first.revision}});
+  expect((await f.book.storage.read()).book.entries.find(e=>e.id===record.id).figures.find(v=>v.id===saved.content.figure.id)).toEqual({...saved.content.figure,source:{kind:'analysis',id:first.id,revision:first.revision}});
   expect(errors).toEqual([]);
- }finally{await app.close();ResearchMaterials.prototype.preparePlot=prepare;await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();ResearchMaterials.prototype.preparePlot=prepare;await f.close();await rm(directory,{recursive:true,force:true});}
 });
