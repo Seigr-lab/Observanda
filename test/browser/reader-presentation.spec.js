@@ -41,7 +41,8 @@ test('reading is distinct from editing and preserves readable tables and retaine
  try{
   await page.setViewportSize({width:1920,height:1032});await page.goto(app.url);await page.goto(app.origin+'/#/records/'+record.id+'/read');await expect(reader.getByRole('heading',{name:record.title,exact:true})).toBeVisible();const before=(await f.workspace.outline()).etag;
   await expect(reader.locator(edits)).toHaveCount(0);await expect(page.locator('.record-toolbar [data-action="record-edit"]')).toBeVisible();
-  expect(await reader.evaluate(node=>node.getBoundingClientRect().width/node.parentElement.getBoundingClientRect().width)).toBeGreaterThan(.85);
+  // Reading is not squeezed: the text column reaches its readable maximum, or the whole area when that is narrower.
+  expect(await reader.evaluate(node=>node.getBoundingClientRect().width>=Math.min(node.parentElement.getBoundingClientRect().width,parseFloat(getComputedStyle(node).maxWidth))-1)).toBe(true);
   await checkTable(reader);await page.screenshot({path:info.outputPath('record-reader-wide-table.png')});
   await reader.getByRole('button',{name:'Open evidence & analysis',exact:true}).click();await expect(dialog.getByRole('heading',{name:'Evidence & analysis',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:/Create dataset|Record external analysis|Import file set/})).toHaveCount(0);
   await dialog.locator('.material-list li').filter({hasText:'Retained method analysis'}).getByRole('button',{name:'Inspect',exact:true}).click();await expect(dialog).toContainText('Exact retained method');await expect(dialog.locator('[data-action="material-attach"]')).toHaveCount(0);await dialog.getByRole('button',{name:'Back to evidence',exact:true}).click();await expect(dialog.getByRole('heading',{name:'Evidence & analysis',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Close',exact:true}).click();await expect(reader.locator(edits)).toHaveCount(0);
