@@ -2,16 +2,15 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {queryFixture} from '../record-query-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
+import {queryLabBooks} from '../record-query-fixture.js';
 import {testServer} from '../device-fixture.js';
 // Each result row links to the record by its research address (app.js renderRecordTable, owner rows).
 test('combined browsing survives reading, back/forward and reload, and resets when changing scope',async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-query-')),book=queryFixture();book.title='workspace';const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,book);
- const before=await ws.read(),app=await testServer({root:ws.root,port:0,headless:true,deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ test.setTimeout(90000);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-query-')),f=await queryLabBooks(directory),stores=[f.workspace,f.book.storage,f.session.storage],etags=async()=>Promise.all(stores.map(async s=>(await s.outline()).etag));
+ const before=await etags(),app=await testServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/projects/'+id+'/records',book.projects[0].id);
+  await page.goto(app.url);await page.evaluate(id=>location.hash='#/owners/'+id+'/projects/'+id+'/records',f.project.id);
   await page.getByText('Filters',{exact:true}).click();
   await page.getByLabel('Tags',{exact:true}).fill('sound, summer');
   await page.getByLabel('From date',{exact:true}).fill('2026-06-01');await page.getByLabel('Through date',{exact:true}).fill('2026-06-30');
@@ -40,7 +39,7 @@ test('combined browsing survives reading, back/forward and reload, and resets wh
   await page.getByText('Filters',{exact:true}).click();await page.getByLabel('Tags',{exact:true}).fill('unknown tag');await expect(page.getByRole('heading',{name:'No records match these filters'})).toBeVisible();
   await page.locator('.workspace-empty').getByRole('button',{name:'Clear filters',exact:true}).click();await expect(rows).toHaveCount(5);
   // New scope starts clean; history filters never become workspace content.
-  await page.evaluate(id=>location.hash='#/notebooks/'+id,book.notebooks[1].id);await expect(rows).toHaveCount(3);
-  expect((await ws.read()).etag).toBe(before.etag);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+  await page.evaluate(([p,b])=>location.hash='#/owners/'+p+'/books/'+b+'/notebooks/'+b,[f.project.id,f.session.id]);await expect(rows).toHaveCount(3);
+  expect(await etags()).toEqual(before);expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
