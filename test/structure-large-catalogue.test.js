@@ -33,20 +33,19 @@ test('a catalogue beyond whole-book limits can save structure without assembling
  });
 });
 
-test('invalid identities roll back, moved records keep their bodies and an encrypted copy continues',async t=>{
+test('invalid identities roll back, records keep their bodies and an encrypted copy continues',async t=>{
  const f=await fixture(t,{count:40}),before=await counts(f.workspace);
  const bad={kind:'notebook',value:{...f.book.notebooks[0],id:f.records[0].id}};
  await assert.rejects(f.service.execute('structure',{etag:f.etag,response:'outline',change:bad}),{code:'INVALID'});
  assert.deepEqual(await counts(f.workspace),before);assert.equal((await f.workspace.outline()).etag,f.etag);
- const source=f.book.notebooks[1],destination=f.book.notebooks[0];
- const saved=await f.service.execute('structure',{etag:f.etag,response:'outline',change:{kind:'delete-notebook',value:{id:source.id,records:'move',destinationId:destination.id,confirmed:true}}});
- assert.equal(saved.total,40);assert.deepEqual(saved.notebookCounts,{[destination.id]:40});
+ const [destination,source]=f.book.notebooks;
+ const saved=await f.service.execute('structure',{etag:f.etag,response:'outline',change:{kind:'notebook',value:{...source,title:'Renamed observations'}}});
+ assert.equal(saved.total,40);assert.deepEqual(saved.notebookCounts,{[destination.id]:20,[source.id]:20});
  await f.workspace.catalogue(async store=>{
   const current=await store.snapshot(),previous=await store.snapshot(f.etag);
   for(const record of f.records){
    const member=await store.member(current,record.id),original=await store.member(previous,record.id),now=await store.record(member.id,member.revision),old=await store.record(original.id,original.revision);
-   assert.equal(now.notebookId,destination.id);assert.deepEqual({...now,notebookId:old.notebookId,updatedAt:old.updatedAt},old);
-   if(old.notebookId===destination.id)assert.equal(member.revision,original.revision);
+   assert.equal(member.revision,original.revision);assert.deepEqual(now,old);
   }
   await store.verify(catalogueDescriptor(current.metadata));
  });

@@ -18,14 +18,12 @@ import {RunReadiness} from './run-readiness.js';
 import {MediaStore} from './media.js';
 import {operationStage,operationAdvance,operationItem} from './operation-progress.js';
 
-export async function commitStructureDocuments(store,currentId,current,proposed,selected,targets,{removed=[],now=new Date().toISOString(),metadataUnchanged=false,signal,onProgress=()=>{}}={}){
+export async function commitStructureDocuments(store,currentId,current,proposed,selected,targets,{now=new Date().toISOString(),metadataUnchanged=false,signal,onProgress=()=>{}}={}){
  if(proposed.id!==current.metadata.id||proposed.revision!==current.metadata.revision||proposed.createdAt!==current.metadata.createdAt)throw new AppError('CONFLICT');
- const index=new SnapshotIndex(store,{cacheSize:4096,cacheMembers:true}),before=[],after=[],removedIds=new Set(removed);
- if(removedIds.size!==removed.length)throw new AppError('INVALID');
+ const index=new SnapshotIndex(store,{cacheSize:4096,cacheMembers:true}),before=[],after=[];
  const metadata={...proposed,entries:[],revision:current.metadata.revision+1,updatedAt:now};
  const etag=digest('Observanda/catalogue-snapshot/'+randomUUID()),ordinal=(await store.db.get('SELECT MAX(ordinal)+1 AS n FROM snapshots')).n;
  const media=new MediaStore(store.workspace),membership=new RecordMemberCollections(store),query=new RecordQueryDocuments(store);
- for(const id of removedIds){const row=await index.get(current.membership,id);if(!row)throw new AppError('CONFLICT');before.push(row);}
  const total=selected.length??current.count;
  await operationStage('write-records',{total,unit:'records'},async()=>{
   let loaded=0;
@@ -33,7 +31,7 @@ export async function commitStructureDocuments(store,currentId,current,proposed,
    signal?.throwIfAborted();onProgress({stage:'records',loaded:loaded++,total});signal?.throwIfAborted();
    const target=typeof targets==='function'?targets(selectedRow):targets.get(selectedRow.id);if(!target)continue;
    const row=await index.get(current.membership,selectedRow.id);
-   if(!row||row.revision!==selectedRow.revision||removedIds.has(row.id))throw new AppError('CONFLICT');
+   if(!row||row.revision!==selectedRow.revision)throw new AppError('CONFLICT');
    await withRecordDocument(store,row.id,row.revision,async original=>{
     const moved=row.notebookId!==target.notebookId,share=target.share&&(await original.field(['share'],{signal})).value;
     if(!moved&&target.share)return;
@@ -63,5 +61,5 @@ export async function commitStructureDocuments(store,currentId,current,proposed,
  });
  signal?.throwIfAborted();if(metadataUnchanged&&!before.length&&!after.length)return currentId;
  onProgress({stage:'indexing'});
- return store.finishRecordChanges(currentId,current,metadata,before,after,{removed,now,bulk:true,index,etag,ordinal});
+ return store.finishRecordChanges(currentId,current,metadata,before,after,{now,bulk:true,index,etag,ordinal});
 }

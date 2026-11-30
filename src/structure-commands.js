@@ -54,22 +54,19 @@ export class StructureCommands{
    if(configuration.absent)delete change.value[owner.slot];else if(change.kind==='notebook')change.value.configuration=configuration.configuration;else change.value.labBookTemplate={name:configuration.name,configuration:configuration.configuration};
   }
   const edit=change.kind==='notebook'?change.value:null;
-  const deletion=change.kind==='delete-notebook'?change.value:null;
-  const notebook=source.metadata.notebooks.find(n=>n.id===(edit?.id??deletion?.id));
+  const notebook=edit&&source.metadata.notebooks.find(n=>n.id===edit.id);
   const selected=[];
-  if(notebook&&(deletion||edit.projectId!==notebook.projectId)){
+  if(notebook&&edit.projectId!==notebook.projectId){
    for await(const row of index.members(current.membership,{notebookId:notebook.id})){signal?.throwIfAborted();selected.push({id:row.id,revision:row.revision,notebookId:row.notebookId});}
   }
   // The structure transformation needs identities, ownership and the privacy
   // transition only. It must not own every selected record's prose or figures.
   const entries=selected.map(row=>({id:row.id,notebookId:row.notebookId,share:true}));
   const result=transformStructure({...current.metadata,entries},kind,change);
-  const metadata={...result.book,entries:[]},kept=new Set(result.book.entries.map(r=>r.id)),removed=selected.filter(row=>!kept.has(row.id)).map(row=>row.id);
-  const removedIds=new Set(removed);
-  const changed=new Map(result.book.entries.map(r=>[r.id,r]));
-  await store.validateMetadata(current,metadata,{removed,records:result.book.entries});
+  const metadata={...result.book,entries:[]};
+  await store.validateMetadata(current,metadata,{records:result.book.entries});
   const targets=new Map(result.book.entries.map(r=>[r.id,r])),now=new Date().toISOString();
-  await commitStructureDocuments(store,etag,current,metadata,selected,targets,{removed,now,signal,onProgress});
+  await commitStructureDocuments(store,etag,current,metadata,selected,targets,{now,signal,onProgress});
   if(configuration?.draft)await discardConfigurationCheckpoint(store,configuration.owner,{id:configuration.draft.id,revision:configuration.revision});
   signal?.throwIfAborted();
   if(receiptFile)await this.workspace.writeMetadata(receiptFile,serialize({version:1,workspaceId,fingerprint,etag:await store.head(),extras:extras(result)}));

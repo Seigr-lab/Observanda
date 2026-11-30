@@ -2,7 +2,6 @@
 export const deferredCatalogues=Object.freeze({
  websiteFiles:()=>import('./catalogues/websiteFiles.js'),
  websiteStarters:()=>import('./catalogues/websiteStarters.js'),
- bookConversion:()=>import('./catalogues/bookConversion.js'),
  commandLine:()=>import('./catalogues/commandLine.js'),
  chemistryDiagnostics:()=>import('./catalogues/chemistryDiagnostics.js'),
  bomImport:()=>import('./catalogues/bomImport.js'),

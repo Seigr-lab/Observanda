@@ -21,7 +21,6 @@ import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {Workspace} from '../src/storage.js';
 import {pinnedQueryResults} from '../src/pinned-query-result.js';
-import {RecordHistoryIndex} from '../src/record-history-index.js';
 
 test('normal authoring, filtered browsing, structure and recovery exceed the old corpus limits at A1 counts and tenfold growth',async t=>{
  t.diagnostic(JSON.stringify({platform:process.platform,node:process.version,cpu:os.cpus()[0].model,memoryGiB:Math.round(os.totalmem()/1024**3)}));
@@ -32,10 +31,10 @@ test('normal authoring, filtered browsing, structure and recovery exceed the old
   const sampler=setInterval(()=>{peak=Math.max(peak,process.memoryUsage().heapUsed);},25);sampler.unref();
   t.after(async()=>{clearInterval(sampler);if(f)await clearVault(f.vault);await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true});});
   f=await authoringGrowthFixture(directory,{copies});assert.equal(f.ids.length,copies*113);assert.ok(f.metrics.originalBytes>5*1024*1024*copies);
-  const reader=new WorkspaceReader(f.workspace),record=ResearchCatalogue.prototype.record;let bodies=0,activeBodies=0,maximumBodies=0;
+  const reader=new WorkspaceReader(f.workspace),record=ResearchCatalogue.prototype.record;let bodies=0;
   // A recording mock retains every returned original and would itself turn a
   // bounded audit into a full-corpus memory owner. Counters retain no arguments.
-  ResearchCatalogue.prototype.record=async function(...args){bodies++;activeBodies++;maximumBodies=Math.max(maximumBodies,activeBodies);try{return await record.apply(this,args);}finally{activeBodies--;}};
+  ResearchCatalogue.prototype.record=async function(...args){bodies++;return record.apply(this,args);};
   t.after(()=>{ResearchCatalogue.prototype.record=record;});
   const opened=performance.now(),start=await reader.start();assert.equal(start.total,copies*113);assert.equal(bodies,0);
   const client=workspaceReader((route,data,options)=>route.endsWith('/start')?reader.start(options):reader.page(data,options));
@@ -56,20 +55,10 @@ test('normal authoring, filtered browsing, structure and recovery exceed the old
   const oldest=versions.versions.at(-1),restored=await history.restore({workspaceId:f.book.id,recordId:base.id,...oldest,expectedRevision:recordRevision(current)},{recordIds:[base.id]});assert.equal(restored.book.entries[0].title,base.title);
   const head=await f.workspace.outline(),target={...head.metadata.notebooks[1],title:'Renamed without reading unrelated records'};bodies=0;
   const renamed=await new StructureCommands(f.workspace).execute('structure',{etag:head.etag,response:'outline',change:{kind:'notebook',value:target}});assert.equal(bodies,0);assert.equal(renamed.total,start.total);assert.equal(renamed.book.notebooks[1].title,target.title);
-  const command={etag:renamed.etag,response:'outline',change:{kind:'delete-notebook',value:{id:f.book.notebooks[0].id,records:'move',destinationId:target.id,confirmed:true}}};
-  // Each moved record is written and gains a history row; a full disk part way through leaves the workspace unchanged.
-  const append=RecordHistoryIndex.prototype.append;let writes=0;
-  const failure=t.mock.method(RecordHistoryIndex.prototype,'append',function(...args){if(++writes===8)throw Object.assign(Error('Synthetic full disk'),{code:'ENOSPC'});return append.apply(this,args);});
-  await assert.rejects(new StructureCommands(f.workspace).execute('structure',command),{code:'ENOSPC'});failure.mock.restore();
-  assert.equal((await f.workspace.outline()).etag,renamed.etag);assert.equal((await reader.selection({workspaceId:f.book.id,ids:[base.id]})).book.entries[0].notebookId,f.book.notebooks[0].id);
-  maximumBodies=0;const movedAt=performance.now(),moved=await new StructureCommands(f.workspace).execute('structure',command),moveMs=performance.now()-movedAt;
-  // Moving records copies their stored documents one at a time; no move holds more than one whole original.
-  assert.ok(maximumBodies<=1);assert.equal(moved.total,start.total);assert.equal(moved.notebookCounts[target.id],start.total);assert.ok(!moved.book.notebooks.some(n=>n.id===f.book.notebooks[0].id));
-  const after=await reader.selection({workspaceId:f.book.id,ids:[base.id,f.last.id]});assert.ok(after.book.entries.every(r=>r.notebookId===target.id));assert.equal(after.book.entries.find(r=>r.id===base.id).body,base.body);
-  await assert.rejects(new StructureCommands(f.workspace).execute('structure',command),{code:'CONFLICT'});
+  const after=await reader.selection({workspaceId:f.book.id,ids:[base.id,f.last.id]});
   assert.ok(openMs<5000);assert.ok(queryMs<15000);assert.ok(editMs<5000);assert.ok(f.metrics.maximumSaveMs<15000);
-  t.diagnostic(JSON.stringify({...f.metrics,openMs:Math.round(openMs),queryMs:Math.round(queryMs),editMs:Math.round(editMs),moveMs:Math.round(moveMs),simultaneousMoveOriginals:maximumBodies,outlineBytes:Buffer.byteLength(JSON.stringify(outline)),peakHeapMiB:Math.ceil(peak/1024/1024)}));
-  assert.ok(moveMs<120000,JSON.stringify({moveMs,peakHeapMiB:Math.ceil(peak/1024/1024)}));assert.ok(peak<512*1024*1024);
+  t.diagnostic(JSON.stringify({...f.metrics,openMs:Math.round(openMs),queryMs:Math.round(queryMs),editMs:Math.round(editMs),outlineBytes:Buffer.byteLength(JSON.stringify(outline)),peakHeapMiB:Math.ceil(peak/1024/1024)}));
+  assert.ok(peak<512*1024*1024,JSON.stringify({peakHeapMiB:Math.ceil(peak/1024/1024)}));
   const recovery={},copyAt=performance.now();process.stdout.write('A2 '+copies+'x ordinary copy starts\n');
   const ordinary=await copyWorkspace(await copyPlan(f.workspace.root,path.join(directory,'ordinary'),{vault:f.vault}),{vault:f.vault});recovery.ordinaryCopyMs=Math.round(performance.now()-copyAt);
   process.stdout.write(JSON.stringify({copies,...recovery})+'\n');
@@ -81,7 +70,7 @@ test('normal authoring, filtered browsing, structure and recovery exceed the old
   for(const [root,vault,measurement] of [[ordinary,f.vault,'ordinaryOpenMs'],[fresh,freshVault,'freshKeyOpenMs']]){
    const ws=new Workspace(root,vault),read=new WorkspaceReader(ws),openAt=performance.now(),opened=await read.start();recovery[measurement]=Math.round(performance.now()-openAt);
    process.stdout.write(JSON.stringify({copies,...recovery})+'\n');
-   assert.ok(recovery[measurement]<180000,JSON.stringify(recovery));assert.equal(opened.total,start.total);assert.equal(opened.etag,moved.etag);
+   assert.ok(recovery[measurement]<180000,JSON.stringify(recovery));assert.equal(opened.total,start.total);assert.equal(opened.etag,renamed.etag);
    const originals=await read.selection({workspaceId:f.book.id,ids:[base.id,f.last.id]});assert.deepEqual(originals.book.entries,after.book.entries);
    const checkpoint=await new ResearchDrafts(ws).read(draft.id);assert.equal(checkpoint.revision,retained.revision);assert.deepEqual(checkpoint.draft.changes[0].base,base);
    const history=new RecordHistory(ws,{}),methodCommand={workspaceId:f.book.id,recordId:f.method.initial.id},versions=await history.list(methodCommand),initial=versions.versions.find(v=>v.revision===recordRevision(f.method.initial));

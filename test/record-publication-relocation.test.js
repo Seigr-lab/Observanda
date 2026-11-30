@@ -124,17 +124,3 @@ test('a retried inline book relocation settles its original project grants after
  const current=await files.open(site.site.id);assert.ok(current.html.includes(prior.id));assert.ok(!current.html.includes(book.entries[0].title));assert.notEqual(placed.site.revision,current.site.revision);
  assert.equal((await files.sourceStatus(prior.id)).source.visible,false);assert.equal(await files.scope(async()=>(await files.pendingSources()).size),0);
 });
-
-test('moving all entries out of a removed book withdraws its placed sources',async t=>{
- const root=await mkdtemp(path.join(os.tmpdir(),'observanda-book-grants-')),book=sampleNotebook(),source=book.notebooks[0],project={...book.projects[0],id:randomUUID(),title:'Further observations'};
- const destination={...source,id:randomUUID(),projectId:project.id};book.projects.push(project);book.notebooks.push(destination);book.entries=book.entries.slice(0,1);
- const f=await encryptedFixture(root,book);t.after(async()=>{await clearVault(f.vault);await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:100});});
- const publication=new PublicationConversion(f.workspace),files=publication.files,record={workspaceId:book.id,recordId:book.entries[0].id};
- await publication.mutateNotebook(f.workspace,source.id,()=>f.workspace.update(data=>{data.notebooks[0].sharePdf=true;data.entries[0].sharePdf=true;return data;}));
- const prior=await files.sourceForRecord(record),site=await files.create({name:'Observations'});
- await files.insertSource(site.site.id,{expectedRevision:site.site.revision,path:site.path,sourceId:prior.id,sourceRevision:prior.revision});
- const command={etag:(await f.workspace.outline()).etag,commandId:randomUUID(),response:'outline',change:{kind:'delete-notebook',value:{id:source.id,records:'move',destinationId:destination.id,confirmed:true}}};
- await publication.mutate(f.workspace,{route:'/api/workspace/structure',data:command},()=>new StructureCommands(f.workspace).execute('structure',command));
- assert.equal((await files.sourceStatus(prior.id)).source.visible,false);assert.ok(!(await files.open(site.site.id)).html.includes(book.entries[0].title));
- const moved=(await f.workspace.read()).book.entries[0];assert.equal(moved.notebookId,destination.id);assert.equal(moved.share,false);assert.equal(moved.sharePdf,false);
-});

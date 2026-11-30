@@ -39,7 +39,7 @@ function libraryContext(metadata,provenance){
 // not change the copy. Deleting its original is not a publication withdrawal.
 function commandTargets(route,data){
  if(!data||typeof data!=='object')return null;
- const records=new Map(),books=new Set(),previousLocations=[],removed=new Set(),removedBooks=new Set();let liveOnly=false,liveFields,selectedId;
+ const records=new Map(),books=new Set(),previousLocations=[],removed=new Set();let liveOnly=false,liveFields,selectedId;
  const add=(id,notebook=null)=>{if(researchId(id))records.set(id,notebook);};
  switch(route){
  case '/api/research/records/tags':add(data.recordId);break;
@@ -67,13 +67,11 @@ function commandTargets(route,data){
   for(const change of data.removed??[]){add(change?.id);removed.add(change?.id);}break;
  case '/api/workspace/structure':{
   const {kind,value}=data.change??{};
-  if(kind==='delete-notebook'&&value?.records==='move'&&researchId(value.id)&&researchId(value.destinationId))return {records,books:new Set([value.id]),rehome:value.destinationId};
-  if(kind==='delete-notebook'&&researchId(value?.id)){books.add(value.id);removedBooks.add(value.id);liveOnly=true;}
   if(kind==='notebook'&&researchId(value?.id))books.add(value.id);break;
  }
  default:return null;
  }
- return records.size||books.size?{records,books,previousLocations,liveOnly,liveFields,selectedId,removed,removedBooks}:null;
+ return records.size||books.size?{records,books,previousLocations,liveOnly,liveFields,selectedId,removed}:null;
 }
 
 async function visibleParts(document,field,target){
@@ -461,11 +459,6 @@ export class PublicationConversion{
  async mutateTargets(storage,{route,data},targets,operation,hooks={}){
   targets.tagsOnly=route==='/api/research/records/tags';
   const basis=targets.books.size&&route==='/api/workspace/structure'?data.etag:null;
-  if(targets.rehome)await storage.catalogue(async store=>{
-   if(!revisionId(basis))throw new AppError('INVALID');
-   const original=await store.snapshot(basis),index=new SnapshotIndex(store);
-   for(const notebookId of targets.books)for await(const row of index.members(original.membership,{notebookId}))targets.records.set(row.id,targets.rehome);
-  });
   return this.change(storage,targets,data.workspaceId,operation,basis,hooks);
  }
  async mutateNotebook(storage,notebookId,operation){if(!researchId(notebookId))throw new AppError('INVALID');return this.withProducer(storage,()=>this.change(storage,{records:new Map(),books:new Set([notebookId])},null,operation));}
@@ -484,10 +477,10 @@ export class PublicationConversion{
  async change(storage,targets,workspaceId,operation,basis,{committed}={}){
   targets={...targets,trackLive:!targets.tagsOnly};
   const selectedChannels=targets.liveOnly?['website']:channels;
-  const deleting=state=>targets.removed?.has(state.provenance.recordId)||targets.removedBooks?.has(state.provenance.notebookId);
+  const deleting=state=>targets.removed?.has(state.provenance.recordId);
   const affected=state=>deleting(state)?state.visible&&state.provenance.target==='website':targets.liveOnly?state.visible&&state.liveSignature:targets.tagsOnly?state.tagsRevision:true;
   const before=await states(storage,targets,workspaceId,selectedChannels),pending=new Map();
-  if(targets.removed?.size||targets.removedBooks?.size)await this.files.scope(async()=>{
+  if(targets.removed?.size)await this.files.scope(async()=>{
    for(const id of await this.files.pendingSources()){
     if(before.has(id))continue;
     const {pending:journal}=await this.files.sourceStatus(id),prior=journal?.previous;
@@ -531,7 +524,7 @@ export class PublicationConversion{
    const liveChanged=next.provenance.target==='website'&&!targets.tagsOnly&&next.liveSignature!==state.liveSignature;
    const tagsChanged=next.tagsRevision!==state.tagsRevision;
    const recover=prior.pending&&(prior.pending.liveOnly||prior.pending.policySignature===next.signature);
-   const removed=!after.has(id)&&(targets.removed?.has(state.provenance.recordId)||targets.removedBooks?.has(state.provenance.notebookId));
+   const removed=!after.has(id)&&targets.removed?.has(state.provenance.recordId);
    if(removed&&prior.source?.visible&&state.provenance.target==='website')await this.commitLive(id,null,token);
    else if(removed&&state.provenance.target==='pdf'&&!prior.pending)await this.files.cancelSourceUpdate({sourceId:id,token});
    else if(targets.refresh&&!error&&!prior.pending&&prior.source?.visible&&next.visible&&next.provenance.target===targets.refresh)await this.capture(storage,next,token);

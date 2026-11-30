@@ -74,8 +74,8 @@ export function projectNotebooksUI(services){
    ${creationAccess?`<fieldset><legend>${esc(t('labBookDirectory','creationAccess'))}</legend><p>${esc(t('labBookDirectory',state.access?.deviceAvailable?'optionalPassword':'requiredPassword'))}</p>${field(t('labBookDirectory','creationUsername'),`<input name="bookUsername" autocomplete="username" maxlength="80" value="${esc(creationAccess.username)}">`)}${field(t('labBookDirectory','creationPassword'),`<input name="bookPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" ${state.access?.deviceAvailable?'':'required'} value="${esc(creationAccess.password)}">`)}${field(t('labBookDirectory','confirmPassword'),`<input name="bookConfirmPassword" type="password" autocomplete="new-password" maxlength="1024" value="${esc(creationAccess.confirmPassword)}">`)}</fieldset>`:''}
    <fieldset><legend>${esc(t('recordValues','publicationOutputs'))}</legend><label class="checkbox"><input name="pdfPublication" type="checkbox" ${editing.sharePdf===true?'checked':''}>${esc(t('recordValues','bookSharePdf'))}</label><label class="checkbox"><input name="publication" type="checkbox" ${editing.share!==false?'checked':''}>${esc(t('recordWriting','bookPublication'))}</label><p class="muted">${esc(t('recordWriting','bookPublicationHint'))}</p></fieldset>
    ${creating&&!templateLoading&&!templateError&&projectTemplate&&!available(projectTemplate)?'<p class="muted">'+esc(t('templatePreferences','defaultUnavailable',{preferences:t('preferences','title'),templates:t('preferences','templates')}))+'</p>':''}${creating?templatePicker():configuration.view()}
-   <p class="module-error" data-notebook-error role="alert" tabindex="-1" ${templateError?'':'hidden'}>${templateError?esc(t('configurationEditor','failed')):''}</p>${!creating&&services.bookConversion?services.bookConversion.offer(editing):''}${templateError?'<button type="button" class="button" data-action="notebook-template-retry">'+esc(t('configurationEditor','retry'))+'</button>':''}</div>
-   <div class="dialog-actions lab-book-actions">${state.book.notebooks.some(n=>n.id===editing.id)?`<button type="button" class="button danger" data-action="lab-book-delete">${text('deleteBook')}</button>`:''}<button type="button" class="button" data-action="close-dialog">${text('cancel')}</button><button type="submit" class="button primary" ${templateLoading||templateError||!creating&&configuration.busy()?'disabled':''}>${text('saveBook')}</button></div></form>`);
+   <p class="module-error" data-notebook-error role="alert" tabindex="-1" ${templateError?'':'hidden'}>${templateError?esc(t('configurationEditor','failed')):''}</p>${templateError?'<button type="button" class="button" data-action="notebook-template-retry">'+esc(t('configurationEditor','retry'))+'</button>':''}</div>
+   <div class="dialog-actions lab-book-actions">${state.projectOwner?.labBookId===editing.id?`<button type="button" class="button danger" data-action="lab-book-delete">${text('deleteBook')}</button>`:''}<button type="button" class="button" data-action="close-dialog">${text('cancel')}</button><button type="submit" class="button primary" ${templateLoading||templateError||!creating&&configuration.busy()?'disabled':''}>${text('saveBook')}</button></div></form>`);
   if(initial){dialog.querySelector('h2').focus({preventScroll:true});dialog.scrollTop=0;}
   else {if(focusSelector){const target=dialog.querySelector(focusSelector);target?.focus({preventScroll:true});if(selection)target?.setSelectionRange(...selection);}dialog.querySelector('.notebook-config-scroll').scrollTop=scroll;}
  }
@@ -108,32 +108,27 @@ export function projectNotebooksUI(services){
   if(!creating)await configuration.open({workspaceId:state.book.id,projectId:editing.projectId,notebookId:editing.id,slot:'configuration'});
  }
  function deletionDialog(){
-  const source=state.book.notebooks.find(n=>n.id===deleting.id),count=recordCount(source.id),choices=state.book.notebooks.filter(n=>n.id!==source.id);
+  // A lab book is its own store: deleting it removes the store with every record in it.
+  const source=state.book.notebooks.find(n=>n.id===deleting.id),count=recordCount(source.id);
   showDialog(`<form id="lab-book-delete-form" data-no-draft data-navigation-ready><h2 id="dialog-title">${text('deleteBook')}</h2><p>${text('deletePrompt',{title:source.title,project:locationName(state.book,source.projectId)})}</p>
-   ${state.projectOwner?.labBookId===source.id?'<p>'+esc(t('labBookDirectory','deleteEffect'))+'</p>':''}
+   <p>${esc(t('labBookDirectory','deleteEffect'))}</p>
    ${count?`<p>${text('containsRecords',{count})}</p>
-   ${field(msg('recordAction'),`<select name="records" required data-lab-book-delete-records>${option('',msg('chooseAction'),deleting.records)}${choices.length?option('move',msg('moveRecords'),deleting.records):''}${option('delete',msg('deleteRecords'),deleting.records)}</select>`)}
-   ${deleting.records==='move'?field(msg('destinationBook'),`<select name="destinationId" required>${option('',msg('chooseBook'),deleting.destinationId??'')}${choices.map(n=>option(n.id,locationName(state.book,n.projectId)+' / '+n.title,deleting.destinationId)).join('')}</select>`)+'<p class="muted">'+text('moveHelp')+'</p>':deleting.records==='delete'?'<p class="lab-book-delete-warning">'+text('deleteWarning')+'</p>':''}`:'<p>'+text('emptyBook')+'</p>'}
+   ${field(msg('recordAction'),`<select name="records" required data-lab-book-delete-records>${option('',msg('chooseAction'),deleting.records)}${option('delete',msg('deleteRecords'),deleting.records)}</select>`)}
+   ${deleting.records==='delete'?'<p class="lab-book-delete-warning">'+text('deleteWarning')+'</p>':''}`:'<p>'+text('emptyBook')+'</p>'}
    <p class="module-error" data-delete-error role="alert" tabindex="-1" hidden></p>
-   <div class="dialog-actions"><button type="button" class="button" data-action="lab-book-delete-cancel">${text('cancel')}</button><button type="submit" class="button danger">${deleting.records==='move'?msg('moveAndDelete'):msg('deleteBook')}</button></div></form>`);
+   <div class="dialog-actions"><button type="button" class="button" data-action="lab-book-delete-cancel">${text('cancel')}</button><button type="submit" class="button danger">${msg('deleteBook')}</button></div></form>`);
  }
- async function confirmDeletion(form,data){
+ async function confirmDeletion(form){
   if(deleteBusy)return true;
   const source=state.book.notebooks.find(n=>n.id===deleting.id);
-  const value={id:source.id,records:deleting.records,destinationId:data.get('destinationId')||null,confirmed:true};
+  if(state.projectOwner?.labBookId!==source?.id||recordCount(source.id)&&deleting.records!=='delete')return true;
   deleteBusy=true;form.dataset.busy='true';form.querySelectorAll('button,select').forEach(n=>n.disabled=true);
   try{
-   if(state.projectOwner?.labBookId===source.id){
-    const item={id:deleting.commandId,labBookId:source.id,name:source.title};
-    await services.enterProject(source.projectId);state.project=source.projectId;state.notebook='all';state.selected=null;state.recordReturn=null;state.page='project';editing=base=deleting=null;document.querySelector('#dialog').close();render();
-    await services.labBookDirectory.deleteBook(source.projectId,item);return true;
-   }
-   const result=await api('/api/workspace/structure',{etag,change:{kind:'delete-notebook',value}});
-   state.book=result.book;state.etag=result.etag;state.preview=null;
-   state.project=source.projectId;state.notebook='all';state.selected=null;state.recordReturn=null;state.page='project';
-   editing=base=deleting=null;document.querySelector('#dialog').close();render();notify(msg('bookDeleted'));
+   const item={id:deleting.commandId,labBookId:source.id,name:source.title};
+   await services.enterProject(source.projectId);state.project=source.projectId;state.notebook='all';state.selected=null;state.recordReturn=null;state.page='project';editing=base=deleting=null;document.querySelector('#dialog').close();render();
+   await services.labBookDirectory.deleteBook(source.projectId,item);
   }catch(error){
-   const node=form.querySelector('[data-delete-error]');node.textContent=error.code==='CONFLICT'?msg('deleteConflict'):error.message??t('labBookDirectory','deleteFailed');node.hidden=false;node.focus();
+   const node=form.querySelector('[data-delete-error]');node.textContent=error.message??t('labBookDirectory','deleteFailed');node.hidden=false;node.focus();
   }finally{deleteBusy=false;delete form.dataset.busy;form.querySelectorAll('button,select').forEach(n=>n.disabled=false);}
   return true;
  }
@@ -143,8 +138,8 @@ export function projectNotebooksUI(services){
   const a=node.dataset;
   if(a.action==='notebook-template-retry'){await loadTemplateChoices();return true;}
   if(a.action==='lab-book-delete'){
-   capture();if(!editing||!state.book.notebooks.some(n=>n.id===editing.id))return true;
-   deleting={id:editing.id,commandId:crypto.randomUUID(),records:recordCount(editing.id)?'':'empty',destinationId:null};deletionDialog();return true;
+   capture();if(!editing||state.projectOwner?.labBookId!==editing.id)return true;
+   deleting={id:editing.id,commandId:crypto.randomUUID(),records:recordCount(editing.id)?'':'empty'};deletionDialog();return true;
   }
   if(a.action==='lab-book-delete-cancel'){if(!deleteBusy){deleting=null;draw(true);}return true;}
   if(['new-project','edit-project'].includes(a.action)){await projects.open(a.action==='edit-project'?a.id:null,a.action==='new-project'?a.id:null,false,a.action==='new-project'&&Object.hasOwn(a,'copyWorkspaceDetails')?{title:state.book.title,description:state.book.description}:null);return true;}
@@ -159,7 +154,7 @@ export function projectNotebooksUI(services){
  function input(el){
   if(projects.input(el))return true;
   if(el.hasAttribute('data-lab-book-delete-records')){deleting.records=el.value;deletionDialog();document.querySelector('[data-lab-book-delete-records]')?.focus({preventScroll:true});return true;}
-  if(el.closest('#lab-book-delete-form')){if(el.name==='destinationId')deleting.destinationId=el.value;return true;}
+  if(el.closest('#lab-book-delete-form'))return true;
   if(!active())return false;
   if(configuration.input(el))return true;
   capture();
@@ -168,7 +163,7 @@ export function projectNotebooksUI(services){
   return false;
  }
  async function submit(form,data){
-  if(form.id==='lab-book-delete-form')return confirmDeletion(form,data);
+  if(form.id==='lab-book-delete-form')return confirmDeletion(form);
   if(['structure-project-form','project-template-form'].includes(form.id))return projects.submit(form);
   if(form.id!=='notebook-config-form')return false;
   if(templateLoading||templateError)return true;

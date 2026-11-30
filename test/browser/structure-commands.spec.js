@@ -14,7 +14,7 @@ const card=(page,name)=>page.locator('.project-notebook').filter({has:page.getBy
 async function fixture(page){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-structure-ui-')),book=sampleNotebook();
  const studio={id:randomUUID(),title:'Listening studio',description:'',share:true,logoId:null};book.projects.push(studio);
- // Projects held in the workspace accept edits, moves and deletions; new lab books belong to dedicated projects.
+ // Projects held in the workspace accept edits; new lab books belong to dedicated projects.
  book.notebooks.push({id:randomUUID(),projectId:studio.id,title:'Transferred takes'});
  book.entries.forEach(e=>e.share=true);
  const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,book);
@@ -34,38 +34,22 @@ const saved=async(page,fn,workspace)=>{
  return workspace.catalogue(store=>store.recordOutline());
 };
 
-test('existing project and lab-book forms reconcile indexed saves, moved contents and later record edits',async({page})=>{
+test('existing project forms reconcile indexed saves and later record edits',async({page})=>{
  test.setTimeout(90000);
  const f=await fixture(page),dialog=page.locator('#dialog'),main=page.locator('main');
  try{
   await click(main,'Settings');await dialog.getByLabel('Name',{exact:true}).fill('Research studio');
   const project=await saved(page,()=>click(dialog,'Save project'),f.ws);
   expect(project.total).toBe(f.book.entries.length);await expect(main.locator('h1')).toHaveText('Research studio');
-  const destination=f.book.notebooks.find(n=>n.title==='Transferred takes');
-  await click(card(page,f.book.notebooks[0].title),'Lab book settings');await click(dialog,'Delete lab book');
-  await dialog.getByLabel('What should happen to its records?',{exact:true}).selectOption('move');
-  await dialog.getByLabel('Destination lab book',{exact:true}).selectOption(destination.id);
-  const move=await saved(page,()=>click(dialog,'Move records and delete lab book'),f.ws);
-  expect(move.total).toBe(f.book.entries.length);expect(move.notebookCounts[destination.id]).toBe(f.book.entries.length);
-  await expect(dialog).not.toBeVisible();await expect(card(page,f.book.notebooks[0].title)).toHaveCount(0);
-  const current=(await f.ws.read()).book;
-  expect(current.entries.every(e=>e.notebookId===destination.id&&!e.share)).toBe(true);
-  await f.navigate(f.book.projects[1].id);await expect(card(page,'Transferred takes')).toContainText(f.book.entries.length+' records');
   // A record save must use the new saved base/revision, not an obsolete client copy.
   await page.evaluate(id=>location.hash='#/records/'+id,f.book.entries[0].id);
   await page.getByRole('button',{name:'Edit record title',exact:true}).click();
   const titleEdit=page.locator('dialog[open]').filter({has:page.getByRole('button',{name:'Save changes',exact:true})});
-  await titleEdit.getByLabel('Record title',{exact:true}).fill('Edited after transfer');
+  await titleEdit.getByLabel('Record title',{exact:true}).fill('Edited after the project save');
   const recordResponse=page.waitForResponse(r=>/\/api\/research\/records\/(?:values\/|writing\/)?save$/.test(new URL(r.url()).pathname));
   await titleEdit.getByRole('button',{name:'Save changes',exact:true}).click();expect((await recordResponse).ok()).toBe(true);
   await expect(titleEdit).toHaveCount(0);
-  expect((await f.ws.read()).book.entries[0].title).toBe('Edited after transfer');
-  await f.navigate(f.book.projects[1].id);await click(card(page,'Transferred takes'),'Lab book settings');await click(dialog,'Delete lab book');
-  await dialog.getByLabel('What should happen to its records?',{exact:true}).selectOption('delete');
-  const deletion=await saved(page,()=>click(dialog,'Delete lab book'),f.ws);
-  expect(deletion.total).toBe(0);
-  await expect(dialog).not.toBeVisible();await expect(card(page,'Transferred takes')).toHaveCount(0);
-  await page.reload();await expect(card(page,'Transferred takes')).toHaveCount(0);expect((await f.ws.read()).book.entries).toEqual([]);
+  expect((await f.ws.read()).book.entries[0].title).toBe('Edited after the project save');
   expect(f.errors).toEqual([]);
  }finally{await f.close();}
 });
