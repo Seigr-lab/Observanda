@@ -2,9 +2,7 @@ import {test,expect} from '@playwright/test';
 import {realpath,mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {defaultColumn} from '../../src/web/dataset-schema.js';
 import {startServer} from '../../src/server.js';
@@ -12,11 +10,11 @@ import {openEvidence} from './record-editor-helper.js';
 
 test('navigate retained table values, save a filtered view and return from an exact cell inspection with keyboard selection',async({page,context})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-table-view-')),book=sampleNotebook(),recordId=book.entries[0].id;
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-table-view-'));
  let fixture,app;const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
-  fixture=await encryptedFixture(directory,book);const materials=new ResearchMaterials(fixture.workspace);
+  fixture=await labBookWorkspace(directory);const recordId=fixture.records[0].id,materials=new ResearchMaterials(fixture.book.storage);
   const labels=Array.from({length:20},(_,i)=>i===19?'Reference count':'Channel '+(i+1)),base=9007199254740992n;
   const bytes=Buffer.from([labels.join(','),...Array.from({length:70},(_,r)=>labels.map((_,c)=>c===19?String(base+BigInt(r)):String(100*r+c)).join(','))].join('\n'));
   const upload=await materials.startImport({recordId,name:'measurements.csv',size:bytes.length});await materials.appendImport(upload.id,0,[bytes]);
@@ -24,9 +22,9 @@ test('navigate retained table values, save a filtered view and return from an ex
   const source=await materials.dataset({recordId,artifact,title:'Survey readings',columns:labels.map(label=>({...defaultColumn({label}),representation:'integer'})),exclusions:{[artifact.id+':71']:'Instrument offline'}});
   const figure=await materials.plot({recordId,title:'Retained count figure',dataset:source,mapping:{x:19,xKind:'category',values:[{column:0,error:null}],group:null,operation:'raw',order:'source',kind:'line',mode:'replace',decimal:'.'}});
   const figureBefore=await materials.read(figure.ref);
-  app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,headless:true});
+  app=await startServer({root:fixture.root,deviceStore:fixture.deviceStore,headless:true});
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:app.origin});
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+recordId);
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/books/'+fixture.book.id+'/records/'+recordId);
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);
   const dialog=page.locator('#dialog');
@@ -81,7 +79,7 @@ test('navigate retained table values, save a filtered view and return from an ex
   expect((await materials.read(figureHead)).content).toEqual(figureBefore.content);
   expect(errors).toEqual([]);
  }finally{
-  await app?.close();if(fixture)await clearVault(fixture.vault);expect(path.dirname(directory)).toBe(parent);
+  await app?.close();if(fixture)await fixture.close();expect(path.dirname(directory)).toBe(parent);
   await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});
  }
 });
