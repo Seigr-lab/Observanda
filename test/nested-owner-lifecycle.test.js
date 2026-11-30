@@ -26,7 +26,7 @@ import {TestDeviceStore} from './device-fixture.js';
 
 // One continuous application journey: later operations consume the exact owners,
 // records and references produced by earlier ones rather than rebuilding fixtures.
-test('nested owners retain concurrent work, evidence and links through rename, placement and independent reopening',{timeout:600000},async t=>{
+test('projects and lab books retain concurrent work, evidence and links through rename, placement and independent reopening',{timeout:600000},async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-nested-lifecycle-'));
  const runtime={directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}};
  let provider=new WorkspaceDatabases(runtime),detach=installDatabaseProvider(provider);
@@ -57,16 +57,15 @@ test('nested owners retain concurrent work, evidence and links through rename, p
   context=(await call('/api/storage')).contextId;return {call,raw,adopt:value=>{context=value.contextId;},context:()=>context};
  }
  const initial=await initialize('Research Workspace 1');let root=initial.root;
- // An earlier version could nest projects; that tree must keep working. New
- // projects are created at the top level, so the nested child is made directly.
+ // Projects sit at the top level of the workspace; each holds its own lab books.
  const creation=new ProjectCreation(new ProjectRegistry(new Workspace(root,initial.key),initial.id),device);
- const createProject=async(title,parentId=null)=>(await creation.create({id:randomUUID(),username:'',password:'',project:{id:randomUUID(),title,parentId,description:'',share:false,logoId:null}})).project;
- const parent=await createProject('Field Project 1'),child=await createProject('Nested Project \u00c5 2',parent.projectId),sibling=await createProject('Independent Project 3');
+ const createProject=async title=>(await creation.create({id:randomUUID(),username:'',password:'',project:{id:randomUUID(),title,parentId:null,description:'',share:false,logoId:null}})).project;
+ const parent=await createProject('Field Project 1'),second=await createProject('Second Project \u00c5 2'),sibling=await createProject('Independent Project 3');
  let api=await open(root);
  const projectRoute=id=>'/api/projects/'+id;
  const bookRoute=book=>projectRoute(book.projectId)+'/lab-books/'+book.labBookId;
- const projects=[parent,child,sibling],books=[];
- for(const [owner,title] of [[parent,'Observations 1'],[child,'Observations caf\u00e9 2']]){
+ const projects=[parent,second,sibling],books=[];
+ for(const [owner,title] of [[parent,'Observations 1'],[second,'Observations caf\u00e9 2']]){
   const book=(await api.call(projectRoute(owner.projectId)+'/lab-books/create',{id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId:owner.projectId,title}})).book;
   book.projectId=owner.projectId;books.push(book);assert.equal(book.root,path.join(owner.root,title));
  }
@@ -112,22 +111,22 @@ test('nested owners retain concurrent work, evidence and links through rename, p
  await api.call(projectRoute(parent.projectId)+'/settings/save',{id:randomUUID(),etag:outline.etag,project:{...outline.metadata.projects[0],title:'Renamed Field Project 1'}});
  const relocate=(from,to)=>{for(const owner of [...projects,...books]){const relative=path.relative(from,owner.root);if(relative===''||relative!=='..'&&!relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative))owner.root=path.join(to,relative);}};
  relocate(oldParentRoot,path.join(root,'Renamed Field Project 1'));await assert.rejects(stat(oldParentRoot),{code:'ENOENT'});
- const workspaceBefore=await api.call('/api/notebook'),renamed=await api.call('/api/storage/rename',{name:'Renamed Workspace caf\u00e9 2',etag:workspaceBefore.etag});api.adopt(renamed);
+ const workspaceBefore=await api.call('/api/workspace/read/start',{}),renamed=await api.call('/api/storage/rename',{name:'Renamed Workspace caf\u00e9 2',etag:workspaceBefore.etag});api.adopt(renamed);
  relocate(root,renamed.root);root=renamed.root;await assert.rejects(stat(initial.root),{code:'ENOENT'});
- assert.equal((await api.call('/api/notebook')).book.title,path.basename(root));
+ assert.equal((await api.call('/api/workspace/read/start',{})).metadata.title,path.basename(root));
  const copies=path.join(directory,'Copies'),bookCopies=path.join(copies,'Books'),projectCopies=path.join(copies,'Projects');await mkdir(bookCopies,{recursive:true});await mkdir(projectCopies);
  await api.call(bookRoute(books[0])+'/storage/copy',{id:randomUUID(),parent:bookCopies});
  const copiedBook=path.join(bookCopies,books[0].directory),beforeMove=books[0].root;
- const placed=await api.call(bookRoute(books[0])+'/storage/move',{id:randomUUID(),projectId:child.projectId});
- books[0].projectId=child.projectId;books[0].root=placed.book.root;assert.equal(books[0].root,path.join(child.root,books[0].directory));await assert.rejects(stat(beforeMove),{code:'ENOENT'});
+ const placed=await api.call(bookRoute(books[0])+'/storage/move',{id:randomUUID(),projectId:second.projectId});
+ books[0].projectId=second.projectId;books[0].root=placed.book.root;assert.equal(books[0].root,path.join(second.root,books[0].directory));await assert.rejects(stat(beforeMove),{code:'ENOENT'});
  assert.equal((await api.call('/api/projects/material-reference/record',{ref:retained})).value.previous.record.body,'Original observation 1');
- await api.call(projectRoute(parent.projectId)+'/storage/copy',{id:randomUUID(),parent:projectCopies});
- const copiedProject=path.join(projectCopies,path.basename(parent.root)),beforePlacement=parent.root;
+ await api.call(projectRoute(second.projectId)+'/storage/copy',{id:randomUUID(),parent:projectCopies});
+ const copiedProject=path.join(projectCopies,path.basename(second.root)),beforePlacement=parent.root;
  // A project is never moved inside another project.
  const refused=await api.raw(projectRoute(parent.projectId)+'/storage/move',{method:'POST',body:JSON.stringify({id:randomUUID(),parentId:sibling.projectId,expectedParentId:null}),headers:{'Content-Type':'application/json'}});
  assert.equal(refused.status,422);assert.equal((await refused.json()).code,'PROJECT_NESTING');assert.equal((await stat(beforePlacement)).isDirectory(),true);
  for(const [index,book] of books.entries())assert.equal((await api.call(bookRoute(book)+'/research/records/writing/read',address(index))).value.body,'Later observation '+index);
- t.diagnostic('Workspace, project and book renamed; selected book and complete project copied and moved');
+ t.diagnostic('Workspace, project and book renamed; book moved to another project; selected book and complete project copied');
  await server.close();server=null;await restartDatabases();
  assert.equal(path.dirname(root),directory);await rename(root,path.join(directory,'Original workspace unavailable'));await assert.rejects(stat(root),{code:'ENOENT'});
  // The selected-book copy outside every workspace is a self-contained archive;
@@ -138,9 +137,8 @@ test('nested owners retain concurrent work, evidence and links through rename, p
  assert.equal((await independentBook.read()).book.entries[0].body,'Later observation 0');await provider.closeLabBook(independentBook.root);
  const receiving=await initialize('Receiving Workspace 3');api=await open(receiving.root);
  const imported=await api.call('/api/projects/open',{id:randomUUID(),path:copiedProject,parentId:null,username:'',password:'',recovery:'',owners:[]});
- assert.equal(imported.project.root,path.join(receiving.root,'Renamed Field Project 1'));
- const copiedChild=path.join(imported.project.root,'Nested Project \u00c5 2');
- for(const book of books)book.root=path.join(copiedChild,book.directory);
+ assert.equal(imported.project.root,path.join(receiving.root,'Second Project \u00c5 2'));
+ for(const book of books)book.root=path.join(imported.project.root,book.directory);
  await server.close();server=null;await restartDatabases();
  assert.equal(path.dirname(copiedProject),projectCopies);await rename(copiedProject,path.join(projectCopies,'Backup unavailable'));
  api=await open(receiving.root);
@@ -153,10 +151,10 @@ test('nested owners retain concurrent work, evidence and links through rename, p
  }
  const linked=(await api.call(bookRoute(books[0])+'/workspace/read/selection',{workspaceId:books[0].namespaceId,ids:[records[0].id]})).book.entries[0];assert.deepEqual(linked.relations[0].target,retained);
  assert.equal((await api.call('/api/projects/material-reference/record',{ref:retained})).value.previous.record.body,'Original observation 1');
- const located=await api.call('/api/projects/reference-location',retained);assert.equal(located.projectId,child.projectId);assert.equal(located.labBookId,books[1].labBookId);
+ const located=await api.call('/api/projects/reference-location',retained);assert.equal(located.projectId,second.projectId);assert.equal(located.labBookId,books[1].labBookId);
  const downloaded=await api.raw('/api/projects/material-reference/original/'+books[0].namespaceId+'/'+evidence.id+'/'+evidence.revision+'?context='+api.context());
  assert.equal(downloaded.status,200,await downloaded.clone().text());assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()),bytes);
- for(const [location,Class,id] of [[receiving.root,Workspace,null],[imported.project.root,ProjectStorage,parent.projectId],[copiedChild,ProjectStorage,child.projectId]]){
+ for(const [location,Class,id] of [[receiving.root,Workspace,null],[imported.project.root,ProjectStorage,second.projectId]]){
   const key=await verifyAccess(await readAccess(location),'','',{deviceStore:device});keys.push(key);
   const storage=Class===Workspace?new Class(location,key):new Class(location,id,key);assert.deepEqual((await storage.read()).book.entries,[]);
  }

@@ -23,6 +23,6 @@ test('launch redemption mints one session, with replay restricted to the origina
  const issue=url=>fetch(app.origin+'/api/session/download',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json','X-Observanda-Session':credential},body:JSON.stringify({url})});
  for(const invalid of ['http://127.0.0.1:1/api/access/status','/api/session','/app.js','/api/access/status?__observanda_download=fake'])assert.equal((await issue(invalid)).status,422);
  const download=await issue('/api/access/status?example=a%20b');assert.equal(download.status,200);const target=(await download.json()).url;
- assert.equal((await fetch(app.origin+target.replace('/api/access/status','/api/notebook'))).status,401);
+ assert.equal((await fetch(app.origin+target.replace('/api/access/status','/api/media-policy'))).status,401);
  assert.equal((await fetch(app.origin+target)).status,200);assert.equal((await fetch(app.origin+target)).status,401);
 });

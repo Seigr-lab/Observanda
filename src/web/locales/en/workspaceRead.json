@@ -1,6 +1,5 @@
 {
   "invalid": "The workspace response was incomplete. Reload to try again.",
-  "busy": "A workspace read is already running.",
   "changed": "The workspace changed while loading. Reload to open it.",
   "refreshLabel": "Observanda — refresh saved workspace",
   "refreshing": "Checking saved changes…",

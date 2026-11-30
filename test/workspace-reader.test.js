@@ -1,4 +1,3 @@
-import {ResearchDrafts} from '../src/research-drafts.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -12,15 +11,15 @@ import {Workspace} from '../src/storage.js';
 import {clearVault} from '../src/encryption.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {SnapshotIndex} from '../src/snapshot-index.js';
-import {WorkspaceReader,WORKSPACE_PAGE_BYTES} from '../src/workspace-reader.js';
+import {WorkspaceReader} from '../src/workspace-reader.js';
 import {workspaceReader} from '../src/web/workspace-reader.js';
 import {ResearchRecords,recordRevision,recordRevisions} from '../src/research.js';
 import {WorkspaceEdits} from '../src/workspace-edits.js';
 
-test('record entry requires an outline and never falls back to complete record pages',async()=>{
- const book=sampleNotebook(),etag='a'.repeat(64),start={metadata:{...book,entries:[]},etag,total:book.entries.length,totalBytes:1,cursor:'next-records',notebookCounts:Object.fromEntries(book.notebooks.map(n=>[n.id,book.entries.filter(r=>r.notebookId===n.id).length]))};
+test('record entry requires an outline and requests nothing beyond it',async()=>{
+ const book=sampleNotebook(),etag='a'.repeat(64),start={metadata:{...book,entries:[]},etag,total:book.entries.length,totalBytes:1,notebookCounts:Object.fromEntries(book.notebooks.map(n=>[n.id,book.entries.filter(r=>r.notebookId===n.id).length]))};
  for(const first of [{book,etag},Object.fromEntries(Object.entries(start).filter(([key])=>key!=='notebookCounts'))]){
-  const calls=[],reader=workspaceReader(async route=>{calls.push(route);if(route.endsWith('/start'))return first;throw Error('Record pages must not be requested');});
+  const calls=[],reader=workspaceReader(async route=>{calls.push(route);if(route.endsWith('/start'))return first;throw Error('Only the outline may be requested');});
   await assert.rejects(reader.read({requireOutline:true}),{code:'WORKSPACE_READ_INVALID'});assert.deepEqual(calls,['/api/workspace/read/start']);
  }
  const calls=[],reader=workspaceReader(async route=>{calls.push(route);return start;});const result=await reader.read({requireOutline:true});assert.equal(result.outline,true);assert.deepEqual(result.book.entries,[]);assert.deepEqual(calls,['/api/workspace/read/start']);
@@ -34,7 +33,6 @@ async function fixture(t,count=45,{large=false}={}){
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  return {...f,directory,base:await f.workspace.read(),reader:new WorkspaceReader(f.workspace)};
 }
-const requestFor=reader=>(route,data,options)=>route.endsWith('/start')?reader.start(options):reader.page(data,options);
 
 test('workspace version detects independent writes and counts records without loading record bodies or membership',async t=>{
  const f=await fixture(t,45),workspaceId=f.base.book.id;
@@ -73,129 +71,13 @@ test('record labels are bounded, pinned and omit bodies, queries and unrelated m
  const latest=await f.reader.labels({...command,etag:(await f.workspace.outline()).etag});assert.equal(latest.records[0].title,'A later title');assert.deepEqual(latest.missing,ids.slice(1));
 });
 
-test('indexed startup reads only one page at growing corpus sizes and reconstructs exact saved order',async t=>{
- for(const count of [32,320]){
-  const f=await fixture(t,count),old={read:ResearchCatalogue.prototype.read,manifest:ResearchCatalogue.prototype.manifest,record:ResearchCatalogue.prototype.record},members=SnapshotIndex.prototype.members;
-  let bodies=0,rows=0,requests=0;
-  ResearchCatalogue.prototype.read=ResearchCatalogue.prototype.manifest=()=>{throw Error('Whole workspace load');};
-  ResearchCatalogue.prototype.record=function(...args){bodies++;return old.record.apply(this,args);};
-  SnapshotIndex.prototype.members=async function*(...args){for await(const row of members.apply(this,args)){rows++;yield row;}};
-  try{
-   const client=workspaceReader(async(route,data,options)=>{
-    bodies=0;rows=0;const result=await requestFor(f.reader)(route,data,options);
-    assert.ok(bodies<=20);assert.ok(rows<=21);
-    if(route.endsWith('/start')){assert.equal(bodies,0);assert.equal(rows,0);assert.equal(result.book,undefined);}
-    requests++;return result;
-   });
-   const drafts=new ResearchDrafts(f.workspace),record=f.base.book.entries[0],draftId=randomUUID();
-   assert.deepEqual((await drafts.list()).drafts,[]);
-   const checkpoint=await drafts.write({id:draftId,workspaceId:f.base.book.id,expectedRevision:null,changes:[{base:record,record:{...record,title:'Unfinished take'},expectedRevision:recordRevision(record)}]});
-   assert.equal((await drafts.list()).drafts.length,1);
-   await drafts.remove({id:draftId,workspaceId:f.base.book.id,expectedRevision:checkpoint.revision});
-   const result=await client.read();
-   assert.deepEqual(result,{...f.base,recordRevisions:recordRevisions(f.base.book)});
-   assert.equal(requests,1+Math.ceil(count/20));
-  }finally{Object.assign(ResearchCatalogue.prototype,old);SnapshotIndex.prototype.members=members;}
-  t.diagnostic(count+' records: at most 20 bodies and 21 membership rows per request, zero bodies in startup metadata.');
- }
-});
-
-test('pages stay pinned through concurrent edits, removals and appended records',async t=>{
- const f=await fixture(t),start=await f.reader.start(),first=await f.reader.page({workspaceId:start.metadata.id,cursor:start.cursor});
- const records=new ResearchRecords(f.workspace,{}),[changed,removed]=f.base.book.entries,workspaceId=f.base.book.id,added={...structuredClone(changed),id:randomUUID(),title:'New later take'};
- await records.save({workspaceId,changes:[{id:changed.id,expectedRevision:recordRevision(changed),record:{...changed,title:'Changed later'}},{id:added.id,expectedRevision:null,record:added}]});
- await records.remove({workspaceId,recordId:removed.id,expectedRevision:recordRevision(removed)});
- const client=workspaceReader(async(route,data,options)=>route.endsWith('/start')?start:requestFor(f.reader)(route,data,options));
- assert.deepEqual(await client.read(),{...f.base,recordRevisions:recordRevisions(f.base.book)});
- const again=await f.reader.page({workspaceId:start.metadata.id,cursor:start.cursor});
- assert.deepEqual({...again,nextCursor:null},{...first,nextCursor:null});
- await f.workspace.catalogue(store=>assert.deepEqual(store.decode('workspace-page',start.metadata.id,Buffer.from(again.nextCursor,'base64url')),store.decode('workspace-page',start.metadata.id,Buffer.from(first.nextCursor,'base64url'))));
- assert.ok((await f.workspace.read()).book.entries.every(r=>r.id!==removed.id));
- const latest=await workspaceReader(requestFor(f.reader)).read();assert.deepEqual(latest.book,(await f.workspace.read()).book);
-});
-
-test('byte-budget pages preserve oversized originals intact and empty workspaces finish explicitly',async t=>{
- const f=await fixture(t,4,{large:true}),start=await f.reader.start();let cursor=start.cursor,seen=0,bytes=0;
- do{
-  const page=await f.reader.page({workspaceId:start.metadata.id,cursor});
-  const size=page.bytesLoaded-bytes;assert.ok(size<=WORKSPACE_PAGE_BYTES||page.records.length===1);
-  assert.equal(page.records.length,1);seen+=page.records.length;bytes=page.bytesLoaded;cursor=page.nextCursor;
- }while(cursor);
- assert.equal(seen,4);assert.equal(bytes,start.totalBytes);
- assert.deepEqual((await workspaceReader(requestFor(f.reader)).read()).book,f.base.book);
- const empty=await fixture(t,0),result=await workspaceReader(requestFor(empty.reader)).read();
- assert.deepEqual(result.book,empty.base.book);assert.deepEqual(result.recordRevisions,{});
-});
-
-test('interrupted reads resume the same cursor without rereading completed pages or adopting partial data',async t=>{
- const f=await fixture(t),requests=[];let interrupt=true,failedCursor;
- const client=workspaceReader(async(route,data,options)=>{
-  requests.push({route,data});
-  if(route.endsWith('/page')&&requests.filter(r=>r.route.endsWith('/page')).length===2&&interrupt){
-   failedCursor=data.cursor;interrupt=false;throw Error('Synthetic connection loss');
-  }
-  return requestFor(f.reader)(route,data,options);
- });
- await assert.rejects(client.read(),/connection loss/);
- const result=await client.read();
- assert.equal(requests.filter(r=>r.route.endsWith('/start')).length,1);
- assert.equal(requests[3].data.cursor,failedCursor);
- assert.deepEqual(result.book,f.base.book);
- const controller=new AbortController(),paused=workspaceReader(requestFor(f.reader));
- await assert.rejects(paused.read({signal:controller.signal,onProgress:p=>{if(p.loaded===20)controller.abort();}}),{name:'AbortError'});
- assert.deepEqual((await paused.read()).book,f.base.book);
- assert.equal((await f.workspace.read()).etag,f.base.etag);
-});
-
-test('cursors reject tampering, a different workspace or key, and cancellation releases the read',async t=>{
- const f=await fixture(t),other=await fixture(t,1),start=await f.reader.start(),command={workspaceId:start.metadata.id,cursor:start.cursor};
- const bytes=Buffer.from(start.cursor,'base64url');bytes[20]^=1;
- await assert.rejects(f.reader.page({...command,cursor:bytes.toString('base64url')}),{code:'WORKSPACE_READ_CURSOR'});
- await assert.rejects(f.reader.page({...command,workspaceId:randomUUID()}),{code:'WORKSPACE_READ_CURSOR'});
- await assert.rejects(other.reader.page(command),{code:'WORKSPACE_READ_CURSOR'});
- await assert.rejects(f.reader.page({...command,cursor:'x'.repeat(4097)}),{code:'INVALID'});
- for(const value of [null,{},[],{...command,unexpected:true}])await assert.rejects(f.reader.page(value),{code:'INVALID'});
- const controller=new AbortController(),original=ResearchCatalogue.prototype.record;let loaded=0;
- ResearchCatalogue.prototype.record=async function(...args){const value=await original.apply(this,args);loaded++;controller.abort();return value;};
- try{await assert.rejects(f.reader.page(command,{signal:controller.signal}),{name:'AbortError'});assert.equal(loaded,1);}
- finally{ResearchCatalogue.prototype.record=original;}
- const record=f.base.book.entries[0];
- await new ResearchRecords(f.workspace,{}).save({workspaceId:f.base.book.id,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Still writable'}}]});
- assert.equal((await f.reader.page(command)).records.length,20);
-});
-
-test('missing originals and inconsistent authenticated membership totals fail closed',async t=>{
- const f=await fixture(t,1),start=await f.reader.start();
- await f.workspace.withLock(()=>f.workspace.catalogue(store=>store.db.run('DELETE FROM records WHERE id=$1',f.base.book.entries[0].id)));
- await assert.rejects(f.reader.page({workspaceId:start.metadata.id,cursor:start.cursor}),{code:'CATALOGUE_DAMAGED'});
- const other=await fixture(t,1),anchor=await other.reader.start();
- await other.workspace.withLock(()=>other.workspace.catalogue(async store=>{
+test('inconsistent authenticated membership totals fail closed when a workspace opens',async t=>{
+ const f=await fixture(t,1),anchor=await f.reader.start();
+ await f.workspace.withLock(()=>f.workspace.catalogue(async store=>{
   const value=await store.snapshot(anchor.etag);value.count++;
   await store.db.run('UPDATE snapshots SET payload=$1 WHERE id=$2',store.encode('snapshot',anchor.etag,value),anchor.etag);
  }));
- await assert.rejects(other.reader.page({workspaceId:anchor.metadata.id,cursor:anchor.cursor}),{code:'CATALOGUE_DAMAGED'});
-});
-
-test('client rejects duplicated, partial or mismatched pages before exposing a workspace',async t=>{
- const f=await fixture(t),start=await f.reader.start();
- const mutations=[
-  p=>{p.etag='f'.repeat(64);},
-  p=>{p.records[0]=null;},
-  p=>{p.records[1]=p.records[0];},
-  p=>{p.records[1].position=p.records[0].position;},
-  p=>{p.offset++;},
-  p=>{p.nextCursor=null;},
-  p=>{p.bytesLoaded=start.totalBytes+1;}
- ];
- for(const mutate of mutations){
-  let starts=0,bad=true;
-  const reader=workspaceReader(async(route,data,options)=>{
-   if(route.endsWith('/start')){starts++;return start;}
-   const page=await f.reader.page(data,options);if(bad){mutate(page);bad=false;}return page;
-  });
-  await assert.rejects(reader.read(),{code:'WORKSPACE_READ_INVALID'});
-  assert.deepEqual((await reader.read()).book,f.base.book);assert.equal(starts,2);
- }
+ await assert.rejects(f.reader.start(),{code:'CATALOGUE_DAMAGED'});
 });
 
 test('refresh reads only changed originals and reuses unchanged snapshots at growing corpus sizes',async t=>{

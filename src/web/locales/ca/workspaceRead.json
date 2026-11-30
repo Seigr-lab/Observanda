@@ -1,6 +1,5 @@
 {
   "invalid": "La resposta de l'espai de treball era incompleta. Torna a carregar per repetir-ho.",
-  "busy": "Ja hi ha una lectura de l'espai de treball en curs.",
   "changed": "L'espai de treball ha canviat durant la càrrega. Torna a carregar per obrir-lo.",
   "refreshLabel": "Observanda — actualitza l'espai de treball guardat",
   "refreshing": "S'estan comprovant els canvis guardats…",

@@ -37,9 +37,9 @@ test('normal authoring, filtered browsing, structure and recovery exceed the old
   ResearchCatalogue.prototype.record=async function(...args){bodies++;return record.apply(this,args);};
   t.after(()=>{ResearchCatalogue.prototype.record=record;});
   const opened=performance.now(),start=await reader.start();assert.equal(start.total,copies*113);assert.equal(bodies,0);
-  const client=workspaceReader((route,data,options)=>route.endsWith('/start')?reader.start(options):reader.page(data,options));
-  const outline=await client.read({metadataOnly:true});assert.equal(outline.total,start.total);assert.equal(bodies,0);
-  await assert.rejects(client.read(),{code:'WORKSPACE_READ_LIMIT'});await assert.rejects(f.workspace.read(),{code:'WORKSPACE_READ_LIMIT'});assert.equal(bodies,0);
+  const client=workspaceReader((route,data,options)=>route.endsWith('/start')?reader.start(options):assert.fail('Only the outline may be requested'));
+  const outline=await client.read();assert.equal(outline.total,start.total);assert.equal(bodies,0);
+  await assert.rejects(f.workspace.read(),{code:'WORKSPACE_READ_LIMIT'});assert.equal(bodies,0);
   const openMs=performance.now()-opened;
   const query={projectId:null,notebookId:null,filter:'all',search:'',browse:recordBrowse({})},began=performance.now(),records=new RecordQuery(f.workspace);
   const page=await records.list({workspaceId:f.book.id,query,limit:25});assert.equal(page.total,start.total);assert.equal(bodies,0);

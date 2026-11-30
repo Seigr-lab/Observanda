@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {projectContexts,projectApiRoute,projectRoute,ownedRoute,researchContext,projectContextAPI,researchOwner} from '../src/web/project-context.js';
 const book=(id=randomUUID())=>({id,projects:[{id:randomUUID(),parentId:null}],notebooks:[],entries:[]});
-const response=metadata=>({metadata,total:0,totalBytes:0,etag:'a'.repeat(64),cursor:'first',notebookCounts:Object.fromEntries(metadata.notebooks.map(n=>[n.id,0]))});
+const response=metadata=>({metadata,total:0,totalBytes:0,etag:'a'.repeat(64),notebookCounts:Object.fromEntries(metadata.notebooks.map(n=>[n.id,0]))});
 const deferred=()=>{let resolve,reject;return {promise:new Promise((a,b)=>{resolve=a;reject=b;}),resolve,reject};};
 
 test('project routes keep workspace preferences separate from research authoring',()=>{

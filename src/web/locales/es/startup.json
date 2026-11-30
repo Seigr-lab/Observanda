@@ -18,14 +18,6 @@
   "workspaceReload": "Recargar el espacio de trabajo",
   "workspacePaused": "La carga está en pausa.",
   "workspaceFailed": "No se ha podido abrir el espacio de trabajo.",
-  "workspaceInterrupted": "Se ha interrumpido la conexión. Las páginas recibidas se conservan para reintentarlo.",
-  "workspaceResume": "Reanudar la carga",
-  "workspaceProgress": {
-    "one": "Cargando el registro {loaded} de {total}",
-    "other": "Cargando los registros {loaded} de {total}"
-  },
-  "workspaceReceived": {
-    "one": "Se ha recibido {loaded} de {total} registro.",
-    "other": "Se han recibido {loaded} de {total} registros."
-  }
+  "workspaceInterrupted": "Se ha interrumpido la conexión.",
+  "workspaceResume": "Reanudar la carga"
 }

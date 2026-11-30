@@ -18,14 +18,6 @@
   "workspaceReload": "Last arbeidsområdet på nytt",
   "workspacePaused": "Lastingen er satt på pause.",
   "workspaceFailed": "Arbeidsområdet kunne ikke åpnes.",
-  "workspaceInterrupted": "Forbindelsen ble avbrutt. Mottatte sider beholdes til neste forsøk.",
-  "workspaceResume": "Fortsett lasting",
-  "workspaceProgress": {
-    "one": "Laster oppføring {loaded} av {total}",
-    "other": "Laster oppføringer {loaded} av {total}"
-  },
-  "workspaceReceived": {
-    "one": "{loaded} av {total} oppføring mottatt.",
-    "other": "{loaded} av {total} oppføringer mottatt."
-  }
+  "workspaceInterrupted": "Forbindelsen ble avbrutt.",
+  "workspaceResume": "Fortsett lasting"
 }

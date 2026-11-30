@@ -64,7 +64,6 @@ export function moduleWorkbench(services){
    return await active()?.restoreReturn?.(token,{current})??false;
   },
   async refreshVisible(){if(state.page==='module'&&available()&&!active()?.isDirty?.())await active()?.activate?.({background:true});},
-  supportsOutline:id=>descriptor(id)?.metadataOnly===true,
   view(){
    const module=descriptor(state.moduleId);
    if(!module||!enabledModule(state.dashboardSettings,state.moduleId))return '<section class="panel"><h1>'+esc(module?moduleLabel(module):message('moduleUnavailable'))+'</h1><p>'+esc(message('moduleEnable'))+'</p><button class="button" data-action="dashboard-settings">'+esc(message('moduleManage'))+'</button></section>';

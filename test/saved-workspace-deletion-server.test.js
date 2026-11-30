@@ -117,7 +117,7 @@ test('deleting a closed owner does not stop active HTTP reads or setting writes'
  const deleting=session.call('/api/workspaces/delete/confirm',command(plan));
  try{
   await Promise.race([reached,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Deletion did not reach database cleanup')),20000);timer.unref();})]);
-  const notebook=await session.call('/api/notebook');assert.equal(notebook.status,200);assert.equal(notebook.value.book.title,'Keep open');
+  const outline=await session.call('/api/workspace/read/start',{});assert.equal(outline.status,200);assert.equal(outline.value.metadata.title,'Keep open');
   const dashboard=(await session.call('/api/dashboard')).value;
   const saved=await session.call('/api/dashboard',{settings:dashboard.settings,etag:dashboard.etag});assert.equal(saved.status,200,JSON.stringify(saved.value));
   const info=(await session.call('/api/storage')).value;assert.equal(info.root,f.active.root);assert.equal(info.contextId,session.context);

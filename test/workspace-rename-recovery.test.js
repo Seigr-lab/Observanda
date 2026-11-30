@@ -27,7 +27,7 @@ async function client(app){
 }
 
 test('failed physical rename remains authenticated and resumes without confusing the access settings',{timeout:120000},async t=>{
- const f=await fixture(t),source=f.workspace.root,name='Renamed workspace',destination=path.join(f.parent,name),before=await f.workspace.read(),app=await startServer({root:source,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(f.parent,'preferences.json')});t.after(()=>app.close());const a=await client(app),etag=(await a.call('/api/notebook')).value.etag;
+ const f=await fixture(t),source=f.workspace.root,name='Renamed workspace',destination=path.join(f.parent,name),before=await f.workspace.read(),app=await startServer({root:source,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(f.parent,'preferences.json')});t.after(()=>app.close());const a=await client(app),etag=(await a.call('/api/workspace/read/start',{})).value.etag;
  const rename=fs.rename,finish=WorkspaceRenames.prototype.finishLocked;let fail=true,held,release;
  const reached=new Promise(resolve=>held=resolve),gate=new Promise(resolve=>release=resolve);
  // The folder stays busy through the product's own retries until the test resumes.

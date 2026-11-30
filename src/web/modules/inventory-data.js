@@ -10,7 +10,7 @@ function verified(result,workspaceId,limit){
  return result;
 }
 export function inventoryPageProvider(type){return {
- metadataOnly:true,pageSize:25,
+ pageSize:25,
  references:item=>[...(item.data.links??[]),...Object.values(item.data).flatMap(proseReferences).map(r=>({workspaceId:r.workspaceId,type:r.kind,id:r.id}))],
  loadKey:(c,options)=>JSON.stringify([c.book.id,c.etag,c.panelConfig,options,c.recordLimit,c.recordKey,c.recordCursor]),
  load:async({api,context:c,options={},signal})=>{

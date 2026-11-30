@@ -1,6 +1,5 @@
 {
   "invalid": "Svaret for arbeidsområdet var ufullstendig. Last inn på nytt for å prøve igjen.",
-  "busy": "En lesing av arbeidsområdet pågår allerede.",
   "changed": "Arbeidsområdet ble endret under innlasting. Last inn på nytt for å åpne det.",
   "refreshLabel": "Observanda — oppdater lagret arbeidsområde",
   "refreshing": "Kontrollerer lagrede endringer…",

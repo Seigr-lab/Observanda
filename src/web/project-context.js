@@ -31,7 +31,7 @@ export function projectContexts({state,api,adopt,access=operation=>operation(),a
   const activation={request,projectId,labBookId,task:null};pending=activation;
   activation.task=(async()=>{
   try{
-  const result=await access(()=>workspaceReader((route,data,options)=>api(route,data,{...options,adopt:false,owner:labBookId?{projectId,labBookId}:projectId})).read({metadataOnly:true,requireOutline:true})).catch(error=>{if(request!==generation||captured!==state.storage?.contextId)throw {name:'AbortError'};if(error.code==='STORAGE_RENAMING')error.requestedOwner={projectId,...(labBookId?{labBookId}:{})};throw error;});
+  const result=await access(()=>workspaceReader((route,data,options)=>api(route,data,{...options,adopt:false,owner:labBookId?{projectId,labBookId}:projectId})).read({requireOutline:true})).catch(error=>{if(request!==generation||captured!==state.storage?.contextId)throw {name:'AbortError'};if(error.code==='STORAGE_RENAMING')error.requestedOwner={projectId,...(labBookId?{labBookId}:{})};throw error;});
   if(request!==generation||captured!==state.storage?.contextId)throw {name:'AbortError'};
   if(projectId&&(result.book.projects.length!==1||result.book.projects[0].id!==projectId||result.book.projects[0].parentId!=null||result.book.notebooks.some(n=>n.projectId!==projectId)))throw {code:'WORKSPACE_READ_INVALID'};
   if(labBookId&&(result.book.notebooks.length!==1||result.book.notebooks[0].id!==labBookId))throw {code:'WORKSPACE_READ_INVALID'};

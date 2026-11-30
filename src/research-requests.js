@@ -36,7 +36,7 @@ import {AppError} from './errors.js';
 const commands=new Map();
 const define=(suffix,Owner,method,{write=false,large=false,media=false,cancellable=false,capacity=large?'recordCommand':null,run}={})=>commands.set('/api/'+suffix,{write,cancellable,limit:large?MAX_RECORD_COMMAND_BYTES:MAX_BYTES,capacity,run:run??((storage,data,options)=>new Owner(storage,...(media?[new MediaStore(storage)]:[]))[method](data,options))});
 for(const [name,Owner,method] of [['dashboard',DashboardRecords,'read'],['dashboard-types',DashboardTypeQuery,'read'],['record-types',RecordTypeQuery,'read'],['discovery',DashboardDiscovery,'read'],['timeline',TimelineQuery,'list']])define('workspace/read/'+name,Owner,method);
-for(const name of ['version','start','page','changes','change-page','selection','labels'])define('workspace/read/'+name,WorkspaceReader,name==='change-page'?'changePage':name,{run:name==='start'?(storage,data,options)=>new WorkspaceReader(storage).start({...data,...options}):undefined});
+for(const name of ['version','start','changes','change-page','selection','labels'])define('workspace/read/'+name,WorkspaceReader,name==='change-page'?'changePage':name,{run:name==='start'?(storage,data,options)=>new WorkspaceReader(storage).start({...data,...options}):undefined});
 for(const [name,Owner,method] of [
  ['query',RecordQuery,'list'],['open',RecordQuery,'open'],['history/list',RecordHistory,'list'],['history/read',RecordHistory,'read'],
  ['writing/read',RecordWriting,'read'],['writing/outline',RecordWriting,'outline'],['values/read',RecordValues,'read'],['values/figures',RecordValues,'figureChoices'],['values/attempt-context',RecordValues,'attemptContext'],

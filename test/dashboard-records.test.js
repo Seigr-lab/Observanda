@@ -61,8 +61,8 @@ test('dashboard startup reads zero bodies, and a visible card reads at most its 
   ResearchCatalogue.prototype.read=ResearchCatalogue.prototype.manifest=()=>{throw Error('Complete workspace assembled');};
   ResearchCatalogue.prototype.record=function(...args){bodies++;return previous.record.apply(this,args);};
   try{
-   const client=workspaceReader((route,data,options)=>{if(route.endsWith('/start'))return f.reader.start(options);pages++;return f.reader.page(data,options);});
-   const outline=await client.read({metadataOnly:true});assert.equal(outline.outline,true);assert.equal(bodies,0);assert.equal(pages,0);
+   const client=workspaceReader((route,data,options)=>{if(route.endsWith('/start'))return f.reader.start(options);pages++;assert.fail('Only the outline may be requested');});
+   const outline=await client.read();assert.equal(outline.outline,true);assert.equal(bodies,0);assert.equal(pages,0);
    assert.deepEqual(outline.book.entries,[]);assert.equal(Object.values(outline.notebookCounts).reduce((sum,n)=>sum+n,0),count);
    const command={workspaceId:f.book.id,etag:outline.etag,config:defaultPanelConfig(),options:{},limit:7,key:null};
    const card=await f.cards.read(command);assert.equal(bodies,7);assert.equal(card.total,count);
@@ -93,7 +93,7 @@ test('metadata-only loading rejects incomplete or misleading lab-book counts',as
  for(const mutate of mutations){
   const corrupt=structuredClone(start);mutate(corrupt);let requests=0;
   const client=workspaceReader(async()=>{requests++;return corrupt;});
-  await assert.rejects(client.read({metadataOnly:true}),{code:'WORKSPACE_READ_INVALID'});assert.equal(requests,1);
+  await assert.rejects(client.read(),{code:'WORKSPACE_READ_INVALID'});assert.equal(requests,1);
  }
 });
 

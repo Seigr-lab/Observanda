@@ -19,7 +19,7 @@ import {LabBookCreation} from '../src/lab-book-creation.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
 import {LabBookRegistry} from '../src/lab-book-registry.js';
 import {WorkspaceRenames} from '../src/workspace-rename.js';
-import {workspaceRename} from '../src/workspace-rename-state.js';
+import {workspaceRename,renameScope} from '../src/workspace-rename-state.js';
 import {catalogueBinding} from '../src/postgres-activation.js';
 import {startServer} from '../src/server.js';
 
@@ -41,7 +41,7 @@ test('parent rename recovers nested dedicated books without replacing their data
  const f=await fixture(t),renames=new WorkspaceRenames(path.join(f.directory,'rename-journals'));let source=f.workspace.root;
  for(const boundary of ['book-stopped','renamed','complete']){
   let competingWrite;
-  const workspace=new Workspace(source,f.vault),project=new ProjectStorage(path.join(source,'Field Project 1'),f.projectId,f.projectKey),name='Research Workspace '+boundary,target=path.join(f.directory,name),options={withProject:async(id,use)=>{assert.equal(id,f.projectId);return use(project);},withBook:async(parent,id,use)=>{const entry=await new LabBookRegistry(parent).locate(id),saved=f.books.find(book=>book.entry.labBookId===id);return use(new LabBookStorage(entry.root,id,saved.key));},checkpoint:async stage=>{if(stage==='prepared'&&boundary==='book-stopped'){const saved=f.books[1];competingWrite=new LabBookStorage(path.join(source,'Field Project 1',saved.entry.directory),saved.entry.labBookId,saved.key).update(book=>({...book,description:'Must not commit during the parent handoff'})).then(()=>({committed:true}),error=>({code:error.code}));}if(stage===boundary)throw Error('Interrupted '+boundary);}};
+  const workspace=new Workspace(source,f.vault),project=new ProjectStorage(path.join(source,'Field Project 1'),f.projectId,f.projectKey),name='Research Workspace '+boundary,target=path.join(f.directory,name),options={withProject:async(id,use)=>{assert.equal(id,f.projectId);return use(project);},withBook:async(parent,id,use)=>{const entry=await new LabBookRegistry(parent).locate(id),saved=f.books.find(book=>book.entry.labBookId===id);return use(new LabBookStorage(entry.root,id,saved.key));},checkpoint:async stage=>{if(stage==='frozen'&&boundary==='book-stopped'){const saved=f.books[1];competingWrite=renameScope(null,()=>new LabBookStorage(path.join(source,'Field Project 1',saved.entry.directory),saved.entry.labBookId,saved.key).update(book=>({...book,description:'Must not commit during the parent handoff'}))).then(()=>({committed:true}),error=>({code:error.code}));}if(stage===boundary)throw Error('Interrupted '+boundary);}};
   await assert.rejects(renames.begin(workspace,name,options),new RegExp('Interrupted '+boundary));
   if(boundary==='book-stopped'){
    assert.deepEqual(await competingWrite,{code:'STORAGE_RENAMING'});
@@ -60,7 +60,7 @@ async function client(app){
 }
 test('HTTP parent rename authenticates protected books and retains only the requesting grants',{timeout:180000},async t=>{
  const f=await fixture(t),options={root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(f.directory,'preferences.json')};let app=await startServer(options);t.after(()=>app.close());
- const a=await client(app),b=await client(app),snapshot=(await a.call('/api/notebook')).value,protectedBook=f.books[1],prefix='/api/projects/'+f.projectId+'/lab-books/'+protectedBook.entry.labBookId;
+ const a=await client(app),b=await client(app),snapshot=(await a.call('/api/workspace/read/start',{})).value,protectedBook=f.books[1],prefix='/api/projects/'+f.projectId+'/lab-books/'+protectedBook.entry.labBookId;
  protectedBook.renamedName='Measurements archive 2';await assert.rejects(new LabBookRenames(f.project).run(new LabBookStorage(protectedBook.entry.root,protectedBook.entry.labBookId,protectedBook.key),{id:randomUUID(),expectedName:protectedBook.entry.directory,name:protectedBook.renamedName,checkpoint:async stage=>{if(stage==='renamed')throw Error('Interrupted book rename');}}),/Interrupted book rename/);
  const denied=await a.call('/api/storage/rename',{name:'Renamed Research Workspace',etag:snapshot.etag});assert.equal(denied.status,422,JSON.stringify(denied));assert.equal(denied.value.code,'DEVICE_UNKNOWN');assert.equal(denied.value.projectId,f.projectId);assert.equal(denied.value.labBookId,protectedBook.entry.labBookId);assert.equal(await workspaceRename(f.workspace.root),null);
  assert.equal((await a.call(prefix+'/access/unlock',{username:'',password:protectedBook.password,recovery:''})).status,200);
@@ -72,7 +72,7 @@ test('HTTP parent rename authenticates protected books and retains only the requ
 
 test('HTTP interrupted parent rename retains existing protected book access when the source is already absent',{timeout:180000},async t=>{
  const f=await fixture(t),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(f.directory,'preferences.json')});t.after(()=>app.close());
- const a=await client(app),b=await client(app),snapshot=(await a.call('/api/notebook')).value,protectedBook=f.books[1],prefix='/api/projects/'+f.projectId+'/lab-books/'+protectedBook.entry.labBookId;
+ const a=await client(app),b=await client(app),snapshot=(await a.call('/api/workspace/read/start',{})).value,protectedBook=f.books[1],prefix='/api/projects/'+f.projectId+'/lab-books/'+protectedBook.entry.labBookId;
  assert.equal((await a.call(prefix+'/access/unlock',{username:'',password:protectedBook.password,recovery:''})).status,200);
  const finish=WorkspaceRenames.prototype.finishLocked;let interrupted=false;
  WorkspaceRenames.prototype.finishLocked=function(value,vault,options){return finish.call(this,value,vault,{...options,checkpoint:async(stage,receipt)=>{await options?.checkpoint?.(stage,receipt);if(value.source===f.workspace.root&&stage==='renamed'&&!interrupted){interrupted=true;throw Object.assign(Error('Disposable interruption after move'),{code:'EBUSY'});}}});};

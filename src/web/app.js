@@ -173,7 +173,6 @@ expandingText();
 let uploading = false, fieldSequence = 0;
 let changeVersion = 0;
 let restoringRoute = false, workspaceOpening=false,routeRestoreVersion=0,ownerBeforeRestore=null;
-let completingWorkspace=null;
 let routeIndex=Number.isInteger(history.state?.observandaIndex)?history.state.observandaIndex:0;
 let travel=null,historyBusy=false;
 
@@ -222,18 +221,10 @@ async function workspaceApi(route, data, {adopt=true,signal,onProgress,metadataO
     if(adopt)adoptSnapshot(result);else result.book=snapshotWorkspace(result.book);return result;
   }
   if(route==='/api/notebook'&&data===undefined){
-    if(metadataOnly){
-      const result=await newWorkspaceReader().read({metadataOnly:true,signal,onProgress});
-      if(adopt){adoptSnapshot(result);state.book=result.book;state.etag=result.etag;}
-      return result;
-    }
-    if(state.recordScope)return api('/api/workspace/read/selection',{workspaceId:state.book.id,ids:state.recordScope.ids},{adopt,signal});
-    if(state.workspaceOutline){await ensureCompleteWorkspace();return {book:adopt?draftWorkspace(savedBook):savedBook,etag:state.etag,recordRevisions:{...savedRecordRevisions}};}
-    if(savedBook&&state.book?.id===savedBook.id&&state.etag&&workspaceAvailable(state)){
-      return api('/api/workspace/read/changes',{workspaceId:savedBook.id,baseEtag:state.etag},{adopt,signal});
-    }
-    const result=await newWorkspaceReader().read({signal,onProgress});
-    if(adopt&&result.book&&result.etag)adoptSnapshot(result);return result;
+    if(!metadataOnly&&state.recordScope)return api('/api/workspace/read/selection',{workspaceId:state.book.id,ids:state.recordScope.ids},{adopt,signal});
+    const result=await newWorkspaceReader().read({signal});
+    if(adopt&&result.book&&result.etag){adoptSnapshot(result);state.book=result.book;state.etag=result.etag;}
+    return result;
   }
   const requestResearch=researchContext(state),requestContext=state.storage?.contextId,requestWebsite=websiteContext(state),scopedWebsite=websiteRequest(route)||websitePin!==undefined;
   const outlineWrite=Boolean(state.workspaceOutline||state.recordScope)&&['/api/workspace/structure','/api/workspace/save'].includes(route);
@@ -319,23 +310,6 @@ function newWorkspaceReader({snapshotId=null}={}){
   const context=researchContext(state);
   const check=()=>{if(context!==researchContext(state))throw {code:'WORKSPACE_CHANGED',message:t('workspaceRead','changed')};};
   return workspaceReader(async(route,data,options)=>{check();if(snapshotId&&route.endsWith('/start'))data={...data,snapshotId,workspaceId:state.book.id};const result=await api(route,data,{...options,adopt:false});check();return result;});
-}
-async function ensureCompleteWorkspace(){
-  if(completingWorkspace)return completingWorkspace;
-  if(!state.workspaceOutline&&!state.recordScope)return;
-  const requestedRoute=location.hash;
-  completingWorkspace=(async()=>{
-    workspaceOpening=true;
-    try{
-      const scoped=state.recordScope,previous=savedBook,draft=state.book,wasDirty=state.dirty;
-      const result=await loadWorkspaceView({reader:newWorkspaceReader({snapshotId:scoped?state.etag:null}),show:content=>appShell.showLoading(content)});
-      adoptSnapshot(result);state.book=scoped&&wasDirty?retainPendingEdits(previous,draft,result.book):result.book;state.etag=result.etag;
-      if(scoped&&wasDirty)state.dirty=recordChanges.inspect(state.book);
-    }finally{workspaceOpening=false;}
-    // A later navigation owns the outlet; do not replace its URL with this view.
-    if(location.hash===requestedRoute)render();
-  })();
-  try{await completingWorkspace;}finally{completingWorkspace=null;}
 }
 function notify(message, error = false) {
   clearTimeout(noticeTimer); noticeTimer = null;
@@ -617,7 +591,7 @@ async function discardPending(scope='all',forms=drafts.changed(scope)){
   drafts.reset(forms);
   await structureUI.notebooks.discard();
   if(scope==='all'){
-    if(state.dirty&&savedBook){const latest=await api('/api/notebook',undefined,{metadataOnly:Boolean(state.workspaceOutline)});state.book=latest.book;state.etag=latest.etag;state.dirty=false;changeVersion++;state.preview=null;}
+    if(state.dirty&&savedBook){const latest=await api('/api/notebook');state.book=latest.book;state.etag=latest.etag;state.dirty=false;changeVersion++;state.preview=null;}
     if(forms.some(form=>form.id==='server-login-form'))publishUI.discardServerLogin();
     if(modules.isDirty())await modules.discard();
     if(dashboard.isDirty())await (navigation?dashboard.discardNavigation():dashboard.discard());
@@ -630,9 +604,9 @@ async function discardPending(scope='all',forms=drafts.changed(scope)){
 }
 const leave=unsavedChanges({esc,defaultScope:'navigation',flush:async scope=>{await textControls.settle();if(scope!=='dialog')await modules.flushAutosave();},prepare:scope=>scope==='navigation'&&state.page==='module'?modules.captureReturn():undefined,changes:pendingChanges,save:savePending,discard:discardPending,keep:()=>materials.keepRecovery(),busy:()=>uploading||fontLibrary.busy()||materials.isBusy()||recordHistory.isBusy()||reviews.isBusy()||Boolean(document.querySelector('form[data-busy]:not([data-navigation-ready])')),notify});
 const workspaceLive=workspaceRefresh({state,api,notify,onAccessError:report,alsoCheck:()=>labBookDirectoryUI.check(),
- blocked:({completedDialog=null,manual=false}={})=>Boolean(!manual&&recordList.hasPinnedPage()||workspaceOpening||completingWorkspace||savePromise||restoringRoute||uploading||fontLibrary.busy()||materials.isBusy()||recordHistory.isBusy()||reviews.isBusy()||pendingChanges().labels.length||[...document.querySelectorAll('dialog[open],form[data-busy]')].some(element=>element!==completedDialog&&!completedDialog?.contains(element))||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')&&!completedDialog?.contains(document.activeElement)),
+ blocked:({completedDialog=null,manual=false}={})=>Boolean(!manual&&recordList.hasPinnedPage()||workspaceOpening||savePromise||restoringRoute||uploading||fontLibrary.busy()||materials.isBusy()||recordHistory.isBusy()||reviews.isBusy()||pendingChanges().labels.length||[...document.querySelectorAll('dialog[open],form[data-busy]')].some(element=>element!==completedDialog&&!completedDialog?.contains(element))||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')&&!completedDialog?.contains(document.activeElement)),
  version:({workspaceId,signal})=>api('/api/workspace/read/version',{workspaceId},{adopt:false,signal}),
- read:({signal,version})=>state.recordScope?api('/api/workspace/read/selection',{workspaceId:state.book.id,ids:state.recordScope.ids},{adopt:false,signal}):newWorkspaceReader().read({requireOutline:Boolean(state.workspaceOutline),signal}),
+ read:({signal,version})=>state.recordScope?api('/api/workspace/read/selection',{workspaceId:state.book.id,ids:state.recordScope.ids},{adopt:false,signal}):newWorkspaceReader().read({requireOutline:true,signal}),
  apply:result=>{
   const scroll={x:window.scrollX,y:window.scrollY},sidebar=document.querySelector('#main-navigation'),sideScroll=sidebar?.scrollTop;
   adoptSnapshot(result);state.book=result.book;state.etag=result.etag;
@@ -699,7 +673,6 @@ $('#dialog').addEventListener('cancel',event=>{event.preventDefault();action({da
 function renderAccess(content){help.stop();appShell.showStandalone(content);accessHelp.fromRoute();}
 function renderOnboarding() { const kept=setupControls.keep(); renderAccess(setupControls.view()); setupControls.restore(kept); }
 
-const outlineViewSupported=(page=state.page,moduleId=state.moduleId)=>['record-reader','user-profile','websites','help','entries','projects','project','preferences','interface','tools','dashboard-settings','templates','workspaces','appearance','laboratory','website','publishing','integrations','agents','storage','migration'].includes(page)||page==='workspace'&&dashboard.supportsOutline()||page==='module'&&modules.supportsOutline(moduleId);
 async function openRecordReading(id,anchor=null,reading=true,origin=null){
  const returnOrigin=origin??(state.page!=='record-reader'?await captureResearchReturn():null);
  const sameRecord=state.page==='record-reader'&&state.selected===id;
@@ -726,7 +699,7 @@ async function selectRecord(id,{metadataOnly=false}={}){
  }finally{status.remove();if(main&&request===recordOpenRequest){main.inert=false;main.removeAttribute('aria-busy');}}
 }
 function releaseCompleteWorkspace(){
- if(state.workspaceOutline||!savedBook||state.dirty||savePromise||completingWorkspace||!workspaceAvailable(state)||!outlineViewSupported())return;
+ if(state.workspaceOutline||!savedBook||state.dirty||savePromise||!workspaceAvailable(state))return;
  const notebookCounts=state.recordScope?.notebookCounts??Object.fromEntries(savedBook.notebooks.map(n=>[n.id,0]));if(!state.recordScope)for(const record of savedBook.entries)notebookCounts[record.notebookId]++;
  const result={outline:true,book:{...savedBook,entries:[]},etag:state.etag,recordRevisions:{},notebookCounts,total:state.recordScope?.total??savedBook.entries.length};adoptSnapshot(result);state.book=result.book;
 }
@@ -745,9 +718,6 @@ function render() {
   workspaceLive.bind();
   if(state.page!=='workspaces')storageControls.workspaces.bind();
   releaseCompleteWorkspace();structureUI.bind();if(state.page!=='record-reader'||state.access?.locked||state.storageUnavailable||state.newWorkspace){recordActivity.stop();workflow.stop();}
-  if((state.workspaceOutline||state.recordScope)&&!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace&&!outlineViewSupported()){
-    void ensureCompleteWorkspace().then(render).catch(report);return;
-  }
   migration.bind();reviews.release();migrationProvenance.release();
   if(state.page!=='entries'||state.access?.locked||state.newWorkspace)recordList.stop();
   documents.release();
@@ -856,9 +826,6 @@ function showCreatedRecord(e){
   void recordDrafts.refresh();
 }
 
-const structureActions=new Set(['configuration-profile-retry','configuration-edit','new-project','edit-project','edit-project-template','project-template-command','new-notebook','edit-notebook','rename-notebook','configure-lab-notebook','specialize-notebook','lab-book-delete','lab-book-delete-cancel','workspace-copy-to-project','location-counts-retry']);
-const recordCreationActions=new Set(['new-entry','choose-notebook','configuration-record-retry']);
-const scopedRecordAction=name=>name?.startsWith('starter-')||name?.startsWith('record-content-')||name?.startsWith('result-')||name?.startsWith('attempt-')||name?.startsWith('workflow-')||name?.startsWith('material-')||name?.startsWith('media-import-')||recordCreationActions.has(name)||name==='save'||name==='discard-section'||name==='back-to-records'||name==='record-read'||name==='record-edit'||name==='record-section-jump'||name==='record-copy-reference'||name==='record-workflow-link'||name?.startsWith('record-link-')||name?.startsWith('research-target-')||name==='record-backlink-open'||name?.startsWith('record-history-')||name?.startsWith('record-activity-')||name?.startsWith('section-')||name?.startsWith('figure-');
 // The latest page the author chose. Opening a website for an earlier choice
 // can finish after it and must not replace the newer page.
 let navigationChoice={action:null};
@@ -968,15 +935,6 @@ async function rawAction(button) {
     if(await userProfile.action(button))return;
   }
   if(name==='workspace-refresh'){await workspaceLive.check({manual:true});return;}
-  // A new record's Save and Discard act on its draft only, never on the whole workspace.
-  const readingAction=state.page==='record-reader'&&(name==='back-to-records'||configurationRecord?.active()&&['save','configuration-record-discard'].includes(name));
-  const appearanceAction=name==='appearance'||name?.startsWith('interface-')||state.page==='appearance'&&(['save','discard-section'].includes(name)||name?.startsWith('theme-'));
-  const outlineModuleAction=name==='laboratory-samples'||state.page==='laboratory'&&name?.startsWith('lab-')||name?.startsWith('review-')||name==='module-open'&&modules.supportsOutline(button.dataset.moduleId)||state.page==='module'&&modules.supportsOutline(state.moduleId)&&(name==='module-command'||['module-reference-','module-choice-','research-target-'].some(prefix=>name?.startsWith(prefix)));
-  // Account controls operate on credentials and destination state, never on
-  // research records. Keep them on the same bounded path as publishing.
-  const publicationAction=name?.startsWith('github-')||['publishing','integrations','preview','export','website','analysis-review-save'].includes(name)||name?.startsWith('publish-')||name?.startsWith('publication-links-')||name?.startsWith('research-target-')&&Boolean(document.querySelector('#dialog[open] #publication-links'))||name?.startsWith('publication-jobs-')||name?.startsWith('publication-review-')||name?.startsWith('analysis-review-')||name?.startsWith('local-export-');
-  const administrationAction=name==='templates'||name==='storage'||name==='agents'||name==='activity-show'||['storage-','security-','migration-','inventory-'].some(prefix=>name?.startsWith(prefix));
-  if((state.workspaceOutline||state.recordScope&&!scopedRecordAction(name))&&!readingAction&&!administrationAction&&!appearanceAction&&!publicationAction&&!name?.startsWith('edition-')&&!outlineModuleAction&&!recordCreationActions.has(name)&&!structureActions.has(name)&&!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace&&!['browse-record','edit-entry','open-issue','record-read-linked','storage-lock','workspace','entries','projects','open-project','project-records','project-recent-retry','project-recent-collection-retry','research-copy-context','filter-notebook','clear-record-filters','close-dialog','preferences','workspace-discard'].includes(name)&&!(state.page==='entries'&&name?.startsWith('record-type-'))&&!name?.startsWith('record-list-')&&!name?.startsWith('record-view')&&!name?.startsWith('starter-')&&!name?.startsWith('dashboard-')&&!name?.startsWith('module-settings-')){const route=location.hash;await ensureCompleteWorkspace();if(location.hash!==route){await restoreRoute();return;}}
   const module=moduleForPage(name);
   if(module&&!enabledModule(state.dashboardSettings,module.id)){notify(appText('enableModule',{module:moduleLabel(module)}));return;}
 
@@ -1215,8 +1173,7 @@ async function loadWorkspaceOwned(){
   document.querySelector('#dialog').close();
   workspaceOpening=true;
   try{
-    const reader=newWorkspaceReader();
-    result=await loadWorkspaceView({reader:{read:options=>reader.read({...options,metadataOnly:true}),reset:()=>reader.reset()},show:content=>appShell.showStandalone(content)});
+    result=await loadWorkspaceView({reader:newWorkspaceReader(),show:content=>appShell.showStandalone(content)});
   }
   catch(error){workspaceOpening=false;if(error.code==='ACCESS_LOCKED'){state.access={...state.access,locked:true};render();return;}throw error;}
   finally{workspaceOpening=false;}
@@ -1274,10 +1231,8 @@ async function restoreRoute(){
     if(switching)markOwnerSwitch(owner.labBookId?'openingLabBook':'openingProject');
     try{await projectOwners.restore(requestedRoute);}catch(error){if(error.name==='AbortError'){if(request===routeRestoreVersion){restoringRoute=false;syncRoute();}return;}if(ownerOperation.show(error,projectRoute(location.hash),location.hash))return;throw error;}finally{if(switching&&request===routeRestoreVersion)clearOwnerSwitch();}
     if(!current())return;ownerOperation.clear();
-    const recordRoute=/^#\/records\/([a-f0-9-]{36})(?:\/read(?:\/[a-f0-9-]{36})?)?$/.exec(projectRoute(location.hash).hash);
     const destination=resolveRoute(location.hash,state.book);
     if(destination.page==='record-reader'&&!await selectRecord(destination.selected,{metadataOnly:true}))return;
-    if((state.workspaceOutline||state.recordScope)&&!recordRoute&&location.hash.startsWith('#/')&&!outlineViewSupported(destination.page,destination.moduleId))await ensureCompleteWorkspace();
     if(!current())return;
     if(state.book){Object.assign(state,resolveRoute(requestedRoute,state.book));state.recordReturn=null;
 

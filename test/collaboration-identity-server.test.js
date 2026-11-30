@@ -33,7 +33,7 @@ test('identity recovery routes authenticate locally, stop hosting, exclude other
  const other=await start('other-identity-server');await code(await request('restore',restore),'COLLABORATION_IDENTITY_BUSY');assert.deepEqual(await new CollaborationRecovery(f.author.deviceStore).state(),before);await other.close();
  const restored=await request('restore',restore);assert.equal(restored.status,200,JSON.stringify(await restored.clone().json()));assert.equal((await restored.json()).current.signing.id,incoming.identity.signing.id);
  assert.equal((await fetch(origin+'/api/access/status',{headers}).then(r=>r.json())).locked,true);
- assert.equal((await fetch(origin+'/api/notebook',{headers})).status,401);
+ assert.equal((await fetch(origin+'/api/media-policy',{headers})).status,401);
  assert.deepEqual(await readFile(f.author.deviceStore.file),accessBefore);assert.deepEqual(await f.author.workspace.read(),records);assert.deepEqual(await f.state(),authority);
  assert.equal((await post('/api/access/unlock')).status,200);const live=await (await post('/api/live/state',{workspaceId:f.workspaceId})).json();assert.equal(live.hosting,null);
 });

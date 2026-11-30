@@ -43,12 +43,12 @@ test('a detached session never implicitly selects a folder and requires a chosen
  const before=await workspaceManifest(root),prefs=await readFile(file);
  const app=await startServer({root:null,port:0,preferencesFile:file});t.after(()=>app.close());const c=await client(app);
  const storage=await (await c.request('/api/storage')).json();assert.equal(storage.root,null);assert.equal(storage.expectedExisting,false);assert.ok(path.isAbsolute(storage.suggestedLocation));
- assert.deepEqual(await (await c.request('/api/notebook')).json(),{book:null});
+ assert.deepEqual(await (await c.request('/api/workspace/read/start',{})).json(),{book:null});
  assert.equal((await c.request('/api/notebook/create',{title:'No location'})).status,422);
  for(const route of ['/api/workspace/save','/api/laboratory/change','/api/access/change','/api/storage/copy/preview'])assert.equal((await c.request(route,{})).status,404,route);
  assert.deepEqual(await readFile(file),prefs);assert.deepEqual(await workspaceManifest(root),before);
  const opened=await (await c.request('/api/storage/open',{path:root})).json();c.context=opened.contextId;
- assert.equal((await (await c.request('/api/notebook')).json()).book.title,path.basename(root));
+ assert.equal((await (await c.request('/api/workspace/read/start',{})).json()).metadata.title,path.basename(root));
 });
 
 test('reset preserves all research files, invalidates stale writes, and supports a fresh persisted setup',async t=>{
@@ -56,7 +56,7 @@ test('reset preserves all research files, invalidates stale writes, and supports
  try{await initializeLocation(root,createNotebook(path.basename(root)),access,vault);}finally{clearVault(vault);}
  await rememberLocation(file,root);await rememberInterface(file,{fontSize:22,lineHeight:1.8});
  const app=await startServer({root,port:0,preferencesFile:file,expectedExisting:true});t.after(()=>app.close());const c=await client(app),old=await client(app);
- const book=await (await c.request('/api/notebook')).json();
+ const book=await (await c.request('/api/workspace/read/start',{})).json();
  await prepared(c);
  const before=await workspaceManifest(root),prefs=await readFile(file),setting=await (await c.request('/api/preferences')).json();assert.equal(setting.file,file);
  assert.equal((await c.request('/api/preferences/reset',{etag:setting.etag})).status,422);
@@ -65,11 +65,11 @@ test('reset preserves all research files, invalidates stale writes, and supports
  assert.equal((await c.request('/api/preferences/reset',{etag:'old',confirmed:true})).status,409);
  const response=await c.request('/api/preferences/reset',{etag:setting.etag,confirmed:true});assert.equal(response.status,200);const reset=await response.json();c.context=reset.storage.contextId;
  assert.equal(reset.storage.root,null);assert.deepEqual(await readFile(reset.backup),prefs);assert.deepEqual(await workspaceManifest(root),before);assert.deepEqual(await readPreferences(file),defaultPreferences());
- assert.equal((await old.request('/api/workspace/save',{workspaceId:book.book.id,baseEtag:book.etag,metadata:{}})).status,409);assert.equal((await old.request('/api/interface',{fontSize:20,lineHeight:1.8})).status,409);
- assert.deepEqual(await (await c.request('/api/notebook')).json(),{book:null});
+ assert.equal((await old.request('/api/workspace/save',{workspaceId:book.metadata.id,baseEtag:book.etag,metadata:{}})).status,409);assert.equal((await old.request('/api/interface',{fontSize:20,lineHeight:1.8})).status,409);
+ assert.deepEqual(await (await c.request('/api/workspace/read/start',{})).json(),{book:null});
  const destination=path.join(parent,'New work');const created=await c.request('/api/notebook/create',{title:'New work',storagePath:destination});assert.equal(created.status,201);c.context=(await created.json()).storage.contextId;
  const preferences=await readPreferences(file);assert.equal(preferences.workspace,destination);assert.deepEqual(preferences.recent.map(item=>item.path),[destination]);assert.deepEqual(await workspaceManifest(root),before);
- const restarted=await startServer({root:preferences.workspace,port:0,preferencesFile:file,expectedExisting:true});t.after(()=>restarted.close());const next=await client(restarted);assert.equal((await (await next.request('/api/notebook')).json()).book.title,'New work');
+ const restarted=await startServer({root:preferences.workspace,port:0,preferencesFile:file,expectedExisting:true});t.after(()=>restarted.close());const next=await client(restarted);assert.equal((await (await next.request('/api/workspace/read/start',{})).json()).metadata.title,'New work');
 });
 
 test('locked workspaces reject preference reset without modifying protection or stored settings',async t=>{
@@ -92,9 +92,9 @@ async function launchCLI(t,file,args=[]){
 
 test('CLI --setup bypasses remembered work without rewriting preferences; reset remains fresh across a normal launch',async t=>{
  const {root,file}=await fixture();await create(root,createNotebook('Retained'),file);await rememberLocation(file,root);const before=await preferencesSnapshot(file),manifest=await workspaceManifest(root);
- const forced=await launchCLI(t,file,['--setup']),c=await client(forced);assert.deepEqual(await (await c.request('/api/notebook')).json(),{book:null});assert.deepEqual(await readFile(file),before.raw);
+ const forced=await launchCLI(t,file,['--setup']),c=await client(forced);assert.deepEqual(await (await c.request('/api/workspace/read/start',{})).json(),{book:null});assert.deepEqual(await readFile(file),before.raw);
  await resetPreferences(file,before.etag);const resetBytes=await readFile(file);const normal=await launchCLI(t,file),fresh=await client(normal);
- assert.deepEqual(await (await fresh.request('/api/notebook')).json(),{book:null});assert.equal((await (await fresh.request('/api/storage')).json()).root,null);
+ assert.deepEqual(await (await fresh.request('/api/workspace/read/start',{})).json(),{book:null});assert.equal((await (await fresh.request('/api/storage')).json()).root,null);
  assert.deepEqual(await readFile(file),resetBytes);assert.deepEqual(await workspaceManifest(root),manifest);
 });
 
@@ -109,6 +109,6 @@ test('language changes are authenticated, origin checked and independent of lock
  assert.equal((await c.request('/api/language',{language:'../../vault'})).status,422);
  const changed=await c.request('/api/language',{language:'nn'});assert.equal(changed.status,200);
  assert.deepEqual(await changed.json(),{language:'nn'});assert.equal((await readPreferences(file)).language,'nn');
- assert.deepEqual(await workspaceManifest(root),before);assert.equal((await c.request('/api/notebook')).status,401);
+ assert.deepEqual(await workspaceManifest(root),before);assert.equal((await c.request('/api/workspace/read/start',{})).status,401);
  const doc=await fetch(app.origin+'/locales/nn/guide.json');assert.equal(doc.status,200);assert.match(doc.headers.get('content-type'),/application\/json/);assert.ok((await doc.json()).topics.length>0);
 });

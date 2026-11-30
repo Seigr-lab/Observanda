@@ -18,14 +18,6 @@
   "workspaceReload": "Torna a carregar l’espai de treball",
   "workspacePaused": "S’ha posat la càrrega en pausa.",
   "workspaceFailed": "No s’ha pogut obrir l’espai de treball.",
-  "workspaceInterrupted": "S’ha interromput la connexió. Les pàgines rebudes es conserven per tornar-ho a provar.",
-  "workspaceResume": "Reprèn la càrrega",
-  "workspaceProgress": {
-    "one": "S’està carregant el registre {loaded} d’{total}",
-    "other": "S’estan carregant els registres {loaded} de {total}"
-  },
-  "workspaceReceived": {
-    "one": "S’ha rebut {loaded} d’{total} registre.",
-    "other": "S’han rebut {loaded} de {total} registres."
-  }
+  "workspaceInterrupted": "S’ha interromput la connexió.",
+  "workspaceResume": "Reprèn la càrrega"
 }

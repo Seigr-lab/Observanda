@@ -684,7 +684,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         await body(req);if(context!==selectedContext||req.headers['x-observanda-workspace']!==context.id)throw new AppError('WORKSPACE_CHANGED');
         activities.clear(context.id);return json({ok:true});
       }
-      if(contextRequired&&(req.method==='POST'||['/api/dashboard','/api/dashboard/pending','/api/notebook','/api/media-policy','/api/laboratory','/api/publishing','/api/modules/data','/api/modules/version','/api/modules/history','/api/calendars'].includes(url.pathname))&&req.headers['x-observanda-workspace']!==context.id)throw new AppError('WORKSPACE_CHANGED');
+      if(contextRequired&&(req.method==='POST'||['/api/dashboard','/api/dashboard/pending','/api/media-policy','/api/laboratory','/api/publishing','/api/modules/data','/api/modules/version','/api/modules/history','/api/calendars'].includes(url.pathname))&&req.headers['x-observanda-workspace']!==context.id)throw new AppError('WORKSPACE_CHANGED');
       if(url.pathname.startsWith('/api/website-files/')){
        if(!workspace||changing||loginBusy||!selectedContext.readers.accepting)throw new AppError('LOCKED');
        releaseRead=selectedContext.readers.enter();if(!releaseRead)throw new AppError('LOCKED');
@@ -1198,21 +1198,17 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
           context.jobs.worker.wake();return json(result);
         }finally{res.removeListener('close',abort);}
       }
-      if(req.method==='POST'&&['/api/workspace/read/version','/api/workspace/read/start','/api/workspace/read/page','/api/workspace/read/changes','/api/workspace/read/change-page','/api/workspace/read/selection','/api/workspace/read/labels','/api/workspace/read/dashboard','/api/workspace/read/dashboard-types','/api/workspace/read/record-types','/api/workspace/read/discovery','/api/workspace/read/timeline','/api/workspace/read/record-content','/api/workspace/read/record-selectors'].includes(url.pathname)){
+      if(req.method==='POST'&&['/api/workspace/read/version','/api/workspace/read/start','/api/workspace/read/changes','/api/workspace/read/change-page','/api/workspace/read/selection','/api/workspace/read/labels','/api/workspace/read/dashboard','/api/workspace/read/dashboard-types','/api/workspace/read/record-types','/api/workspace/read/discovery','/api/workspace/read/timeline','/api/workspace/read/record-content','/api/workspace/read/record-selectors'].includes(url.pathname)){
         const data=await body(req),reader=new WorkspaceReader(workspace),controller=new AbortController();
         if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
         const abort=()=>{if(!res.writableEnded)controller.abort();};res.once('close',abort);
         try{
-          const result=url.pathname.endsWith('/record-selectors')?await new RecordSelectors(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/record-content')?await new RecordContent(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/version')?await reader.version(data,{signal:controller.signal}):url.pathname.endsWith('/record-types')?await new RecordTypeQuery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/dashboard-types')?await new DashboardTypeQuery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/timeline')?await new TimelineQuery(workspace).list(data,{signal:controller.signal}):url.pathname.endsWith('/labels')?await reader.labels(data,{signal:controller.signal}):url.pathname.endsWith('/discovery')?await new DashboardDiscovery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/dashboard')?await new DashboardRecords(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/selection')?await reader.selection(data,{signal:controller.signal}):url.pathname.endsWith('/start')?await reader.start({...data,signal:controller.signal}):url.pathname.endsWith('/change-page')?await reader.changePage(data,{signal:controller.signal}):url.pathname.endsWith('/changes')?await reader.changes(data,{signal:controller.signal}):await reader.page(data,{signal:controller.signal});
+          const result=url.pathname.endsWith('/record-selectors')?await new RecordSelectors(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/record-content')?await new RecordContent(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/version')?await reader.version(data,{signal:controller.signal}):url.pathname.endsWith('/record-types')?await new RecordTypeQuery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/dashboard-types')?await new DashboardTypeQuery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/timeline')?await new TimelineQuery(workspace).list(data,{signal:controller.signal}):url.pathname.endsWith('/labels')?await reader.labels(data,{signal:controller.signal}):url.pathname.endsWith('/discovery')?await new DashboardDiscovery(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/dashboard')?await new DashboardRecords(workspace).read(data,{signal:controller.signal}):url.pathname.endsWith('/selection')?await reader.selection(data,{signal:controller.signal}):url.pathname.endsWith('/start')?await reader.start({...data,signal:controller.signal}):url.pathname.endsWith('/change-page')?await reader.changePage(data,{signal:controller.signal}):await reader.changes(data,{signal:controller.signal});
           if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
           if((await status(client)).locked)throw new AppError('ACCESS_LOCKED');
           if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
           return json(result);
         }finally{res.removeListener('close',abort);}
-      }
-      if (req.method === 'GET' && url.pathname === '/api/notebook') {
-        if(!workspace)return json({book:null});
-        try { return json(responseBook(await workspace.read())); } catch (error) { if (error.code === 'MISSING') return json({ book: null }); throw error; }
       }
       if (req.method === 'POST' && url.pathname === '/api/notebook/create') {
         if(activeWrites>1)throw new AppError('LOCKED');changing=true;

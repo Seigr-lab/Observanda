@@ -32,15 +32,15 @@ test('slow HTTP bodies cannot exhaust controls, queued clients cancel, and rejec
  const jobs=new PdfExportJobs(documents);await jobs.start({jobId,documentId,revision:document.revision});
  const slow=http.request(app.origin+'/api/workspace/save',{method:'POST',headers:{...headers,'Content-Length':'100'}});slow.on('error',()=>{});slow.write('{');t.after(()=>slow.destroy());
  await until(()=>admission.stats().work.retainedBytes===100);
- const abort=new AbortController(),queued=send('/api/notebook',null,abort.signal),rejected=assert.rejects(queued,{name:'AbortError'});await until(()=>admission.stats().work.queued===1);
+ const abort=new AbortController(),queued=send('/api/media-policy',null,abort.signal),rejected=assert.rejects(queued,{name:'AbortError'});await until(()=>admission.stats().work.queued===1);
  const refusal=await send('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{description:'must never be saved'}});assert.equal(refusal.status,503);assert.equal(refusal.headers.get('retry-after'),'1');assert.equal((await refusal.json()).code,'WORKLOAD_BUSY');
  assert.equal((await fetch(app.origin+'/api/health')).status,401);
  const health=await send('/api/health');assert.equal(health.status,200);assert.equal((await health.json()).requests.work.active,1);
  abort.abort();await rejected;await until(()=>admission.stats().work.queued===0);
- const expired=await send('/api/notebook');assert.equal(expired.status,503);assert.equal((await expired.json()).code,'WORKLOAD_BUSY');
+ const expired=await send('/api/media-policy');assert.equal(expired.status,503);assert.equal((await expired.json()).code,'WORKLOAD_BUSY');
  slow.destroy();await until(()=>admission.stats().work.active===0);assert.equal(admission.stats().work.retainedBytes,0);
  assert.equal((await send('/api/health')).status,200);assert.equal((await ws.read()).etag,before.etag);
- admission.waitMs=10000;const held=await admission.acquire('work'),waiting=send('/api/notebook');await until(()=>admission.stats().work.queued===1);
+ admission.waitMs=10000;const held=await admission.acquire('work'),waiting=send('/api/media-policy');await until(()=>admission.stats().work.queued===1);
  try{
   // Use the separately held ticket, not the preceding 200 ms expiry case, to
   // qualify durable controls while ordinary work is occupied and queued.

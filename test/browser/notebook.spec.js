@@ -437,7 +437,7 @@ test('setup chooses a storage folder and optional credentials, then enforces loc
   expect(JSON.stringify(saved.book)).not.toContain(password);expect(JSON.stringify(saved.book)).not.toContain(destination);
   // Locking is an access setting, in Storage & access.
   await preferences(page,'Storage & access');await page.locator('main').getByRole('button',{name:'Lock workspace',exact:true}).click();await expect(page.getByRole('heading',{name:'Unlock workspace',exact:true})).toBeVisible();
-  expect((await sessionRequest(page,'get',app.origin+'/api/notebook')).status()).toBe(401);
+  expect((await sessionRequest(page,'get',app.origin+'/api/media-policy')).status()).toBe(401);
   await page.goto(app.url);await expect(page.getByRole('heading',{name:'Unlock workspace',exact:true})).toBeVisible();
   await page.getByLabel('Password',{exact:true}).fill('wrong');
   await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();await expect(page.locator('#notice')).toContainText('incorrect');

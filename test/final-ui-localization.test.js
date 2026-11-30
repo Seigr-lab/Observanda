@@ -15,18 +15,18 @@ function loadingDocument(context){
  const previous=globalThis.document,nodes=new Map();const node=selector=>{if(!nodes.has(selector))nodes.set(selector,{hidden:false,textContent:'',focus(){this.focused=true;}});return nodes.get(selector);};
  globalThis.document={querySelector:()=>({querySelector:node})};context.after(()=>{globalThis.document=previous;activateLanguage('en');});return node;
 }
-test('workspace loading localizes progress, cancellation and resumption without returning a partial workspace',async context=>{
+test('workspace loading localizes cancellation and resumption without returning a partial workspace',async context=>{
  const node=loadingDocument(context);
  for(const locale of locales){
-  await load(locale);activateLanguage(locale);let calls=0,html='',resolved=false;const result={book:{id:'complete'}},reader={reset(){assert.fail('A resumable read keeps its pages');},read:({signal,onProgress})=>{
-   if(++calls===1){onProgress({loaded:1,total:2});return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Cancelled','AbortError')),{once:true}));}return Promise.resolve(result);
+  await load(locale);activateLanguage(locale);let calls=0,html='',resolved=false;const result={book:{id:'complete'}},reader={read:({signal})=>{
+   if(++calls===1){return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Cancelled','AbortError')),{once:true}));}return Promise.resolve(result);
   }};
   const pending=loadWorkspaceView({reader,show:value=>{html=value;}});pending.then(()=>{resolved=true;});
   for(const key of ['workspaceOpening','workspaceRecords','workspaceCancel','workspaceRetry','workspaceReload'])assert.ok(html.includes(esc(t('startup',key))));
-  assert.equal(node('#workspace-load-progress').textContent,t('startup','workspaceProgress',{count:2,loaded:1,total:2}));
+  assert.equal(node('#workspace-load-progress').textContent,t('startup','workspaceDetails'));
   node('#workspace-load-cancel').onclick();await tick();assert.equal(resolved,false);
   assert.equal(node('#workspace-load-retry').textContent,t('startup','workspaceResume'));
-  assert.equal(node('#workspace-load-progress').textContent,t('startup','workspacePaused')+' '+t('startup','workspaceReceived',{count:2,loaded:1,total:2}));
+  assert.equal(node('#workspace-load-progress').textContent,t('startup','workspacePaused'));
   await node('#workspace-load-retry').onclick();assert.equal(await pending,result);assert.equal(calls,2);
  }
 });
@@ -34,7 +34,7 @@ test('workspace loading translates known failure codes and preserves unknown det
  const node=loadingDocument(context);
  for(const locale of locales){
   await load(locale);activateLanguage(locale);let fail=true,known=true;
-  const reader={reset(){},read:async()=>{if(fail)throw known?{code:'PUBLISH_REMOTE',message:'English fallback'}:{message:'Authored <diagnostic>'};return 'complete';}};
+  const reader={read:async()=>{if(fail)throw known?{code:'PUBLISH_REMOTE',message:'English fallback'}:{message:'Authored <diagnostic>'};return 'complete';}};
   let pending=loadWorkspaceView({reader,show(){}});await tick();assert.equal(node('#workspace-load-error').textContent,t('errors','PUBLISH_REMOTE'));
   fail=false;await node('#workspace-load-retry').onclick();assert.equal(await pending,'complete');
   known=false;fail=true;pending=loadWorkspaceView({reader,show(){}});await tick();assert.equal(node('#workspace-load-error').textContent,'Authored <diagnostic>');

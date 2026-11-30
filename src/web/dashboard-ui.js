@@ -111,7 +111,7 @@ export function dashboardUI({state,api,esc,field,option,render,notify,onChange,f
  }
  function autosave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>save().catch(()=>status()),350);status();}
  async function discard(){clearTimeout(saveTimer);if(pending)try{await pending;}catch{}watchGeneration++;clearTimeout(watchTimer);try{if(retained)await api('/api/dashboard/pending',{action:'discard',id:retained.id});retained=null;submission=null;const result=await api('/api/dashboard');saved=copy(result.settings);draft=copy(saved);etag=result.etag;saveError=null;state.dashboardSettings=draft;await workspaceFeatures.configure(draft.enabledModules);status();}finally{watch();}}
- function changed(redraw=true,focus=null){state.dashboardSettings=draft;autosave();if(redraw||state.workspaceOutline&&!supportsOutline()){render();if(focus)document.querySelector(focus)?.focus({preventScroll:true});}else refreshCards();}
+ function changed(redraw=true,focus=null){state.dashboardSettings=draft;autosave();if(redraw){render();if(focus)document.querySelector(focus)?.focus({preventScroll:true});}else refreshCards();}
  function cardPage(panel){const signature=JSON.stringify([state.book.id,state.etag,reference(panel),panel.config,panel.options,panel.count]);let value=cardPages.get(panel.id);if(value?.signature!==signature){value={signature,cursor:null};cardPages.set(panel.id,value);}return value;}
  function read(panel){
   if(panel.config.workspaceId&&panel.config.workspaceId!==state.book.id)return {status:'foreign',items:[]};
@@ -385,12 +385,6 @@ export function dashboardUI({state,api,esc,field,option,render,notify,onChange,f
   for(let module=FEATURE_MODULES.find(value=>value.id===id);module;module=FEATURE_MODULES.find(value=>value.id===module.parentId))if(!draft.enabledModules.includes(module.id))draft.enabledModules.push(module.id);
   state.dashboardSettings=draft;await save();await workspaceFeatures.configure(draft.enabledModules);session?.invalidate();
  }
- function supportsOutline(){
-  if(!draft)return true;
-  const supported=new Set(['records','projects','notebooks','workspace','sections','contributors','relations','figures','files','media','samples','analyses','lab-events','laboratory']);
-  const accepts=id=>supported.has(id)||workspaceData.get(id)?.metadataOnly===true;
-  return active().panels.filter(p=>!p.hidden&&moduleVisible(p)).every(p=>accepts(reference(p).provider))&&
-   draft.shortcuts.every(s=>s.source.key===null||accepts(s.source.provider));
- }
- return {supportsOutline,enableModule,refreshStart,releaseData:()=>{watchGeneration++;clearTimeout(watchTimer);choiceUI.close();library.close();session?.close();session=null;cardPages.clear();previews.release();},refreshData:()=>session?.invalidate(undefined,{retainData:true}),load,flushAutosave:save,save:async()=>{await save();await settings.save();},discard:async()=>{await settings.discard();await discard();},isDirty:()=>isDirty()||settings.isDirty(),needsNavigationGuard:()=>settings.isDirty(),saveNavigation:()=>settings.save(),discardNavigation:()=>settings.discard(),view,preferences:()=>modulesView()+settingsStatus(),templates:()=>modulesView(true)+settingsStatus(),action,input,bind};
+
+ return {enableModule,refreshStart,releaseData:()=>{watchGeneration++;clearTimeout(watchTimer);choiceUI.close();library.close();session?.close();session=null;cardPages.clear();previews.release();},refreshData:()=>session?.invalidate(undefined,{retainData:true}),load,flushAutosave:save,save:async()=>{await save();await settings.save();},discard:async()=>{await settings.discard();await discard();},isDirty:()=>isDirty()||settings.isDirty(),needsNavigationGuard:()=>settings.isDirty(),saveNavigation:()=>settings.save(),discardNavigation:()=>settings.discard(),view,preferences:()=>modulesView()+settingsStatus(),templates:()=>modulesView(true)+settingsStatus(),action,input,bind};
 }

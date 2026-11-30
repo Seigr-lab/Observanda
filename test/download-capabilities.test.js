@@ -5,7 +5,7 @@ import {sessionPreview} from '../src/web/session-preview.js';
 
 test('download capabilities expire, bind the complete target and workspace, and authorize one GET only',()=>{
  let now=0;const tickets=new DownloadCapabilities({now:()=>now,lifetime:10,maximum:2}),session='a'.repeat(64),context='workspace-a',target='/api/media/test?context=workspace-a',token=tickets.issue(session,context,target);
- for(const [scope,path] of [[context,'/api/notebook'],['workspace-b',target],[context,target+'&extra=1']])assert.throws(()=>tickets.consume(token,scope,path),{code:'AUTH'});
+ for(const [scope,path] of [[context,'/api/media-policy'],['workspace-b',target],[context,target+'&extra=1']])assert.throws(()=>tickets.consume(token,scope,path),{code:'AUTH'});
  assert.equal(tickets.consume(token,context,target),session);assert.throws(()=>tickets.consume(token,context,target),{code:'AUTH'});
  const expires=tickets.issue(session,context,target);now=10;assert.throws(()=>tickets.consume(expires,context,target),{code:'AUTH'});
  const first=tickets.issue(session,context,target);tickets.issue(session,context,target);assert.throws(()=>tickets.issue(session,context,target),{code:'WORKLOAD_BUSY'});tickets.clear();assert.throws(()=>tickets.consume(first,context,target),{code:'AUTH'});

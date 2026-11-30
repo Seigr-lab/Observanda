@@ -95,17 +95,17 @@ async function client(app){
 test('HTTP naming, folder rename, old-tab admission and restart use one canonical identity',async t=>{
  const f=await fixture(t),prefs=path.join(f.parent,'preferences.json');await rememberLocation(prefs,f.workspace.root);
  let app=await testServer({root:f.workspace.root,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});t.after(()=>app.close());
- const a=await client(app),b=await client(app),before=(await a.call('/api/notebook')).value;
- assert.equal(before.book.title,path.basename(f.workspace.root));
- assert.equal((await a.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{title:'Metadata-only name'}})).status,422);
+ const a=await client(app),b=await client(app),before=(await a.call('/api/workspace/read/start',{})).value;
+ assert.equal(before.metadata.title,path.basename(f.workspace.root));
+ assert.equal((await a.call('/api/workspace/save',{workspaceId:before.metadata.id,baseEtag:before.etag,metadata:{title:'Metadata-only name'}})).status,422);
  const name='Research Workspace 1 – café',result=await a.call('/api/storage/rename',{name,etag:before.etag});assert.equal(result.status,200,JSON.stringify(result.value));a.adopt(result.value);
  const target=path.join(f.parent,name);assert.equal(result.value.root,target);assert.equal((await readPreferences(prefs)).workspace,target);
- const after=(await a.call('/api/notebook')).value;assert.equal(after.book.title,name);assert.deepEqual(after.book.entries,before.book.entries);
- assert.equal((await b.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{}})).status,409);
+ const after=(await a.call('/api/workspace/read/start',{})).value;assert.equal(after.metadata.title,name);assert.equal(after.total,before.total);assert.deepEqual(after.notebookCounts,before.notebookCounts);
+ assert.equal((await b.call('/api/workspace/save',{workspaceId:before.metadata.id,baseEtag:before.etag,metadata:{}})).status,409);
  const other=path.join(f.parent,'Other parent');await mkdir(other);
  const duplicate=await a.call('/api/storage/copy',{path:path.join(other,name),confirmed:true});assert.equal(duplicate.value.code,'WORKSPACE_NAME_EXISTS');assert.deepEqual(await readdir(other),[]);
  await app.close();app=await testServer({root:target,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});const reopened=await client(app);
- assert.equal((await reopened.call('/api/notebook')).value.book.title,name);
+ assert.equal((await reopened.call('/api/workspace/read/start',{})).value.metadata.title,name);
  assert.equal((await reopened.call('/api/storage/delete/preview',{})).value.title,name);
 });
 for(const boundary of ['frozen','stopped','renamed','metadata','bindings','complete','keys-erased'])test('application startup resumes rename after '+boundary,async t=>{
@@ -113,7 +113,7 @@ for(const boundary of ['frozen','stopped','renamed','metadata','bindings','compl
  const renames=new WorkspaceRenames(prefs+'.workspace-renames',{relocate:async(source,destination)=>rememberLocation(prefs,destination,{title:path.basename(destination),label:'Workspace'},{replacedPaths:[source]})});
  await assert.rejects(renames.begin(f.workspace,'Resumed Workspace',{checkpoint:async phase=>{if(phase===boundary)throw Error('interrupted');}}),/interrupted/);
  const app=await testServer({root:(await readPreferences(prefs)).workspace,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});t.after(()=>app.close());const a=await client(app);
- assert.equal((await a.call('/api/storage')).value.root,path.join(f.parent,'Resumed Workspace'));assert.equal((await a.call('/api/notebook')).value.book.title,'Resumed Workspace');
+ assert.equal((await a.call('/api/storage')).value.root,path.join(f.parent,'Resumed Workspace'));assert.equal((await a.call('/api/workspace/read/start',{})).value.metadata.title,'Resumed Workspace');
 });
 
 test('force termination releases leases and resumes each durable rename boundary',async t=>{
@@ -145,7 +145,7 @@ test('existing duplicate names stay accessible for explicit resolution without c
  await otherWorkspace(f,other);const prefs=path.join(f.parent,'preferences.json');await rememberLocation(prefs,other);await rememberLocation(prefs,f.workspace.root);
  const app=await testServer({root:f.workspace.root,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});t.after(()=>app.close());const a=await client(app);
  assert.equal((await a.call('/api/storage')).value.nameConflict,true);assert.ok((await a.call('/api/workspaces')).value.workspaces.every(item=>item.conflict));
- const before=(await a.call('/api/notebook')).value,renamed=await a.call('/api/storage/rename',{name:'A distinct workspace',etag:before.etag});assert.equal(renamed.status,200);assert.equal(renamed.value.nameConflict,false);a.adopt(renamed.value);
+ const before=(await a.call('/api/workspace/read/start',{})).value,renamed=await a.call('/api/storage/rename',{name:'A distinct workspace',etag:before.etag});assert.equal(renamed.status,200);assert.equal(renamed.value.nameConflict,false);a.adopt(renamed.value);
  assert.ok((await a.call('/api/workspaces')).value.workspaces.every(item=>!item.conflict));assert.equal(await realpath(other),other);
 });
 

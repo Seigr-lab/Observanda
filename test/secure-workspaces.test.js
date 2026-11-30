@@ -84,13 +84,13 @@ test('server creates encrypted workspaces by default, auto-unlocks only authoriz
  const db=await openCatalogue(root);try{const {payload}=await db.get('SELECT payload FROM state WHERE slot=$1','workspace-settings:dashboard');assert.ok(encrypted(payload));assert.equal(payload.includes(Buffer.from('Private dashboard sentinel')),false);}finally{await db.close();}
  const info=await (await one.request('/api/security/workspace')).json();
  const recovered=await (await one.request('/api/security/workspace',{action:'recovery',etag:info.etag,confirmed:true})).json();assert.ok(recovered.recovery);
- assert.equal((await one.request('/api/access/lock',{})).status,200);assert.equal((await one.request('/api/notebook')).status,401);
- const newSession=await client(app);assert.equal((await newSession.request('/api/notebook')).status,401);
+ assert.equal((await one.request('/api/access/lock',{})).status,200);assert.equal((await one.request('/api/media-policy')).status,401);
+ const newSession=await client(app);assert.equal((await newSession.request('/api/media-policy')).status,401);
  assert.equal((await one.request('/api/access/unlock',{})).status,200);
  const outsider=await startServer({root,port:0,deviceStore:b});t.after(()=>outsider.close());const two=await client(outsider);
- assert.equal((await two.request('/api/notebook')).status,401);assert.equal((await two.request('/api/security/device',{})).status,200);
+ assert.equal((await two.request('/api/media-policy')).status,401);assert.equal((await two.request('/api/security/device',{})).status,200);
  assert.equal((await two.request('/api/access/unlock',{recovery:recovered.recovery})).status,200);
- assert.equal((await two.request('/api/notebook')).status,200);
+ assert.equal((await two.request('/api/media-policy')).status,200);
  // A device auto-unlock already in flight must not undo a later manual lock.
  let entered,release;
  const enteredPromise=new Promise(r=>entered=r),released=new Promise(r=>release=r),original=a.protector.unprotect;
@@ -98,7 +98,7 @@ test('server creates encrypted workspaces by default, auto-unlocks only authoriz
  const pending=client(app);await enteredPromise;
  assert.equal((await one.request('/api/access/lock',{})).status,200);
  release();const late=await pending;
- assert.equal((await late.request('/api/notebook')).status,401);
+ assert.equal((await late.request('/api/media-policy')).status,401);
  a.protector.unprotect=original;
  const newPassword='recovered synthetic passphrase';
  assert.equal((await two.request('/api/access/change',{username:'',password:newPassword})).status,200);

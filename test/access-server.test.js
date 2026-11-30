@@ -31,35 +31,35 @@ async function setup(t,{protected:secure=false,create=true}={}){
 test('protected launch links require sign-in for every private route and download',async t=>{
   const app=await setup(t,{protected:true}),client=await app.client();
   assert.equal((await client.request('/api/access/status')).status,200);
-  for(const route of ['/api/dashboard','/api/notebook','/api/storage','/api/workspaces','/api/laboratory','/api/publishing','/api/media/00000000-0000-4000-8000-000000000001','/api/fonts','/api/fonts/custom-'+ '0'.repeat(64),'/preview/'+ '0'.repeat(64)+'/index.html'])assert.equal((await client.request(route)).status,401,route);
-  for(const route of ['/api/fonts/import','/api/fonts/update','/api/research/records/query','/api/research/records/open','/api/workspace/read/start','/api/workspace/read/page'])assert.equal((await client.request(route,{})).status,401,route);
+  for(const route of ['/api/dashboard','/api/media-policy','/api/storage','/api/workspaces','/api/laboratory','/api/publishing','/api/media/00000000-0000-4000-8000-000000000001','/api/fonts','/api/fonts/custom-'+ '0'.repeat(64),'/preview/'+ '0'.repeat(64)+'/index.html'])assert.equal((await client.request(route)).status,401,route);
+  for(const route of ['/api/fonts/import','/api/fonts/update','/api/research/records/query','/api/research/records/open','/api/workspace/read/start'])assert.equal((await client.request(route,{})).status,401,route);
   for(const operation of ['start','part','finish','readPart','readBase'])assert.equal((await client.request('/api/research/drafts/transfer/'+operation,{})).status,401,operation);
   assert.equal((await client.request('/api/storage/browse',{path:app.parent})).status,401);
   assert.equal((await client.request('/api/storage/folder',{parent:app.parent,name:'Blocked creation'})).status,401);
   await assert.rejects(readFile(path.join(app.parent,'Blocked creation')),{code:'ENOENT'});
   assert.equal((await client.request('/api/access/unlock',{username:'Researcher',password:'wrong'})).status,401);
   assert.equal((await client.request('/api/access/unlock',{username:'Researcher',password:'synthetic password 123'})).status,200);
-  const saved=await (await client.request('/api/notebook')).json();assert.ok(saved.book);
+  const saved=await (await client.request('/api/workspace/read/start',{})).json();assert.ok(saved.metadata);
   // A private read, and a download ticket for it, stop working once the workspace locks.
-  const target='/api/notebook';assert.equal((await client.request(target)).status,200);
+  const target='/api/media-policy';assert.equal((await client.request(target)).status,200);
   const ticketResponse=await client.request('/api/session/download',{url:target});assert.equal(ticketResponse.status,200);const ticket=(await ticketResponse.json()).url;
   assert.equal((await client.request('/api/access/lock',{})).status,200);
   assert.equal((await fetch(app.origin+ticket)).status,401);assert.equal((await client.request('/api/session/download',{url:target})).status,401);
   assert.equal((await client.request(target)).status,401);
-  assert.equal((await (await app.client()).request('/api/notebook')).status,401);
+  assert.equal((await (await app.client()).request('/api/media-policy')).status,401);
 });
 
 test('access changes require the existing password and invalidate other authenticated sessions',async t=>{
   const app=await setup(t,{protected:true}),first=await app.client(),second=await app.client();
   for(const c of [first,second])await c.request('/api/access/unlock',{username:'Researcher',password:'synthetic password 123'});
-  const original=await (await first.request('/api/notebook')).json();
+  const original=await (await first.request('/api/workspace/read/start',{})).json();
   let response=await first.request('/api/access/change',{username:'Private account',password:'first synthetic password',currentPassword:'synthetic password 123'});assert.equal(response.status,200);
-  assert.equal((await second.request('/api/notebook')).status,401);
+  assert.equal((await second.request('/api/media-policy')).status,401);
   response=await first.request('/api/access/change',{username:'Owner',password:'second synthetic password',currentPassword:'wrong'});assert.equal(response.status,401);
   // Without the current password the unlocked session's device trust is not enough.
   for(const missing of [{},{currentPassword:''}]){response=await first.request('/api/access/change',{username:'Owner',password:'second synthetic password',...missing});assert.equal(response.status,401);}
   response=await first.request('/api/access/change',{username:'Owner',password:'second synthetic password',currentPassword:'first synthetic password'});assert.equal(response.status,200);
-  assert.equal((await (await first.request('/api/notebook')).json()).etag,original.etag);
+  assert.equal((await (await first.request('/api/workspace/read/start',{})).json()).etag,original.etag);
 });
 
 test('password attempts are limited across new launch sessions and the Open workspace route',async t=>{
@@ -67,7 +67,7 @@ test('password attempts are limited across new launch sessions and the Open work
   const access=await createWorkspaceAccess('Owner','another synthetic password',app.deviceStore),vault=takeCreatedVault(access);try{await initializeLocation(protectedRoot,sampleNotebook(),access,vault);}finally{clearVault(vault);}
   for(let i=0;i<5;i++)assert.equal((await client.request('/api/storage/open',{path:protectedRoot,username:'Owner',password:'wrong'})).status,401);
   const fresh=await app.client();assert.equal((await fresh.request('/api/storage/open',{path:protectedRoot,username:'Owner',password:'wrong'})).status,429);
-  assert.ok((await (await client.request('/api/notebook')).json()).book);
+  assert.ok((await (await client.request('/api/workspace/read/start',{})).json()).metadata);
 });
 
 test('copying switches only after review and verification and rejects old-tab writes',async t=>{
@@ -79,8 +79,8 @@ test('copying switches only after review and verification and rejects old-tab wr
   assert.equal((await new Workspace(app.root,app.vault).read()).etag,before.etag);const transferred=await new Workspace(destination,app.vault).read();assert.deepEqual(transferred.book.entries,before.book.entries);assert.equal(transferred.book.id,before.book.id);assert.equal(transferred.book.title,path.basename(destination));
   assert.equal(await readPreference(app.preferencesFile),destination);
   assert.equal((await other.request('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{}})).status,409);
-  for(const route of ['/api/fonts/import','/api/fonts/update','/api/research/records/query','/api/research/records/open','/api/workspace/read/start','/api/workspace/read/page'])assert.equal((await other.request(route,{})).status,409,route);
-  assert.equal((await client.request('/api/notebook')).status,200);
+  for(const route of ['/api/fonts/import','/api/fonts/update','/api/research/records/query','/api/research/records/open','/api/workspace/read/start'])assert.equal((await other.request(route,{})).status,409,route);
+  assert.equal((await client.request('/api/media-policy')).status,200);
 });
 
 test('new workspace creation honors the selected folder and keeps paths and access settings out of research',async t=>{
@@ -90,7 +90,7 @@ test('new workspace creation honors the selected folder and keeps paths and acce
   const bytes=await readFile(path.join(destination,'workspace.observanda'),'utf8');assert.ok(!bytes.includes('Private username'));assert.ok(!bytes.includes(destination));assert.ok(!bytes.includes('my synthetic passphrase'));
   const access=await readFile(path.join(destination,'.observanda','access.json'),'utf8');assert.ok(!access.includes('my synthetic passphrase'));
   assert.equal(await readPreference(app.preferencesFile),destination);
-  await client.request('/api/access/lock',{});assert.equal((await client.request('/api/notebook')).status,401);
+  await client.request('/api/access/lock',{});assert.equal((await client.request('/api/media-policy')).status,401);
 });
 
 test('workspace creation keeps its admitted response alive through slow initialization and reopens the created workspace',async t=>{
@@ -116,8 +116,8 @@ test('workspace creation keeps its admitted response alive through slow initiali
   await app.close();
   const reopened=await startServer({root:destination,port:0,preferencesFile:app.preferencesFile,expectedExisting:true,deviceStore:app.deviceStore});t.after(()=>reopened.close());
   const session=await fetch(reopened.origin+'/api/session',{method:'POST',headers:{Origin:reopened.origin,'Content-Type':'application/json'},body:JSON.stringify({token:reopened.launchToken})});assert.equal(session.status,200);
-  const saved=await fetch(reopened.origin+'/api/notebook',{headers:{'X-Observanda-Session':session.headers.get('x-observanda-session').split(';')[0]}});assert.equal(saved.status,200);const current=await saved.json();
-  assert.equal(current.book.id,created.book.id);assert.equal(current.book.title,title);assert.deepEqual(current.book.entries,created.book.entries);
+  const saved=await fetch(reopened.origin+'/api/workspace/read/start',{method:'POST',headers:{Origin:reopened.origin,'Content-Type':'application/json','X-Observanda-Session':session.headers.get('x-observanda-session').split(';')[0]},body:'{}'});assert.equal(saved.status,200);const current=await saved.json();
+  assert.equal(current.metadata.id,created.book.id);assert.equal(current.metadata.title,title);assert.equal(current.total,created.book.entries.length);
  }finally{release();await pending.catch(()=>{});}
 });
 

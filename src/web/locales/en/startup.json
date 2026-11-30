@@ -18,14 +18,6 @@
   "workspaceReload": "Reload workspace",
   "workspacePaused": "Loading paused.",
   "workspaceFailed": "Workspace could not be opened.",
-  "workspaceInterrupted": "Connection interrupted. Received pages are kept for retry.",
-  "workspaceResume": "Resume loading",
-  "workspaceProgress": {
-    "one": "Loading record {loaded} of {total}",
-    "other": "Loading records {loaded} of {total}"
-  },
-  "workspaceReceived": {
-    "one": "{loaded} of {total} record received.",
-    "other": "{loaded} of {total} records received."
-  }
+  "workspaceInterrupted": "Connection interrupted.",
+  "workspaceResume": "Resume loading"
 }

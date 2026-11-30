@@ -1,18 +1,12 @@
-// Read immutable snapshot members in bounded pages. No read session writes or
-// server-held transaction spans requests; the authenticated cursor pins its root.
+// Read a snapshot's outline, versions, changes and selected records. No read
+// session writes or server-held transaction spans requests.
 import {AppError} from './errors.js';
-import {SnapshotIndex} from './snapshot-index.js';
-import {recordRevision} from './research.js';
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {validRecordSelection} from './web/record-scope.js';
 import {recordUpdatePage} from './record-updates.js';
-import {catalogueOutline,snapshotTotals} from './catalogue-outline.js';
+import {catalogueOutline} from './catalogue-outline.js';
 
-export const WORKSPACE_PAGE_RECORDS=20;
-export const WORKSPACE_PAGE_BYTES=256*1024;
-const damaged=()=>{throw new AppError('CATALOGUE_DAMAGED');};
-const cursorError=()=>{throw new AppError('WORKSPACE_READ_CURSOR');};
 export class WorkspaceReader {
  constructor(workspace){this.workspace=workspace;}
  async version(command,{signal}={}){
@@ -38,10 +32,7 @@ export class WorkspaceReader {
     if(workspaceId&&snapshot.metadata.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
     if(snapshot.metadata.id!==outline.metadata.id)throw new AppError('WORKSPACE_CHANGED');
     signal?.throwIfAborted();
-    const anchor={version:1,workspaceId:snapshot.metadata.id,etag,after:null,offset:0,bytes:0};
-    const counts=await catalogueOutline(store,snapshot,{signal});
-    return {metadata:snapshot.metadata,etag,...counts,
-     cursor:store.encode('workspace-page',anchor.workspaceId,anchor).toString('base64url')};
+    return {metadata:snapshot.metadata,etag,...await catalogueOutline(store,snapshot,{signal})};
    });
   }catch(error){if(error.code==='MISSING')return {book:null};throw error;}
  }
@@ -92,43 +83,5 @@ export class WorkspaceReader {
   if(!command||Object.keys(command).sort().join()!=='cursor,workspaceId'||!researchId(command.workspaceId)||typeof command.cursor!=='string'||!command.cursor.length||command.cursor.length>4096)throw new AppError('INVALID');
   signal?.throwIfAborted();if(!this.workspace)throw new AppError('MISSING');
   return this.workspace.catalogue(store=>recordUpdatePage(store,command,{signal}));
- }
- async page(command, {signal}={}){
-  if(!command||typeof command!=='object'||Array.isArray(command)||Object.keys(command).length!==2)throw new AppError('INVALID');
-  const {workspaceId,cursor}=command;
-  if(!researchId(workspaceId)||typeof cursor!=='string'||!cursor.length||cursor.length>4096)throw new AppError('INVALID');
-  signal?.throwIfAborted();
-  if(!this.workspace)throw new AppError('MISSING');
-  return this.workspace.catalogue(async store=>{
-   let anchor;
-   try{anchor=store.decode('workspace-page',workspaceId,Buffer.from(cursor,'base64url'));}catch(error){if(error.code==='ACCESS_LOCKED')throw error;cursorError();}
-   if(!anchor||anchor.version!==1||anchor.workspaceId!==workspaceId||!revisionId(anchor.etag)||
-    !Number.isSafeInteger(anchor.offset)||anchor.offset<0||!Number.isSafeInteger(anchor.bytes)||anchor.bytes<0||
-    (anchor.after!==null&&!researchId(anchor.after))||(anchor.offset===0)!==(anchor.after===null))cursorError();
-   const current=await store.snapshot();
-   if(current.metadata.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
-   const snapshot=await store.snapshot(anchor.etag);
-   const {total,totalBytes}=snapshotTotals(snapshot);
-   if(snapshot.metadata.id!==workspaceId)cursorError();
-   if(anchor.offset>total||anchor.bytes>totalBytes)cursorError();
-   const records=[];let bytes=0,after=anchor.after,more=false;
-   for await(const row of new SnapshotIndex(store).members(snapshot.membership,{after})){
-    signal?.throwIfAborted();
-    // A valid record larger than the target travels alone, without truncation.
-    if(records.length&&(records.length===WORKSPACE_PAGE_RECORDS||bytes+row.bytes>WORKSPACE_PAGE_BYTES)){more=true;break;}
-    if(row.position>=snapshot.nextPosition)damaged();
-    const record=await store.record(row.id,row.revision);
-    signal?.throwIfAborted();
-    const actualBytes=Buffer.byteLength(JSON.stringify(record,null,2).split('\n').map(line=>'    '+line).join('\n'));
-    if(actualBytes!==row.bytes)damaged();
-    records.push({record,revision:recordRevision(record),position:row.position});bytes+=row.bytes;after=row.id;
-   }
-   const loaded=anchor.offset+records.length,bytesLoaded=anchor.bytes+bytes;
-   if(loaded>total||bytesLoaded>totalBytes||more&&loaded>=total||
-    !more&&(loaded!==total||bytesLoaded!==totalBytes))damaged();
-   signal?.throwIfAborted();
-   const nextCursor=more?store.encode('workspace-page',workspaceId,{...anchor,after,offset:loaded,bytes:bytesLoaded}).toString('base64url'):null;
-   return {workspaceId,etag:anchor.etag,offset:anchor.offset,total,totalBytes,records,loaded,bytesLoaded,nextCursor};
-  });
  }
 }

@@ -65,11 +65,11 @@ test('browsing never holds the workspace write gate, and a disconnected client c
  const controller=new AbortController();
  const browsing=app.post('/api/storage/browse',{path:app.root},{signal:controller.signal});const cancelled=assert.rejects(browsing);
  await ready.promise;
- const response=await fetch(app.origin+'/api/notebook',{headers:app.headers}),current=await response.json();
+ const response=await app.post('/api/workspace/read/start',{}),current=await response.json();
  const description='Saved while a network folder is offline';
- const saved=await app.post('/api/workspace/save',{workspaceId:current.book.id,baseEtag:current.etag,metadata:{description}});assert.equal(saved.status,200);
+ const saved=await app.post('/api/workspace/save',{workspaceId:current.metadata.id,baseEtag:current.etag,metadata:{description}});assert.equal(saved.status,200);
  controller.abort();await cancelled;await stopped.promise;
- const again=await fetch(app.origin+'/api/notebook',{headers:app.headers});assert.equal((await again.json()).book.description,description);
+ const again=await app.post('/api/workspace/read/start',{});assert.equal((await again.json()).metadata.description,description);
 });
 test('locking cancels folder reads and never returns a listing from the old access context', {timeout:15000},async t=>{
  const ready=Promise.withResolvers(),stopped=Promise.withResolvers();

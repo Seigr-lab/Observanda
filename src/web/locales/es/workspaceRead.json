@@ -1,6 +1,5 @@
 {
   "invalid": "La respuesta del espacio de trabajo estaba incompleta. Recarga para volver a intentarlo.",
-  "busy": "Ya hay una lectura del espacio de trabajo en curso.",
   "changed": "El espacio de trabajo ha cambiado durante la carga. Recarga para abrirlo.",
   "refreshLabel": "Observanda — actualizar el espacio de trabajo guardado",
   "refreshing": "Comprobando los cambios guardados…",

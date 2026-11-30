@@ -20,16 +20,16 @@ async function setup(t) {
 
 test('loopback service requires session, expected Host, and same-origin mutations', async t => {
   const app = await setup(t);
-  assert.equal((await fetch(app.origin + '/api/notebook')).status, 401);
+  assert.equal((await fetch(app.origin + '/api/media-policy')).status, 401);
   // fetch normalizes Host. Use the HTTP client to send the hostile header unchanged.
   const hostileStatus = await new Promise((resolve, reject) => {
-    const req = http.get(app.origin + '/api/notebook', { headers: { Host: 'attacker.invalid' } }, res => { res.resume(); resolve(res.statusCode); });
+    const req = http.get(app.origin + '/api/media-policy', { headers: { Host: 'attacker.invalid' } }, res => { res.resume(); resolve(res.statusCode); });
     req.on('error', reject);
   });
   assert.equal(hostileStatus, 403);
   assert.equal((await fetch(app.origin + '/api/workspace/save', { method: 'POST', headers: { 'X-Observanda-Session': app.cookie, Origin: 'https://attacker.invalid', 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
   assert.equal((await fetch(app.origin + '/api/session', { method: 'POST', headers: { Origin: app.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ token: 'é'.repeat(64) }) })).status, 401);
-  assert.equal((await app.request('/api/notebook')).status, 200);
+  assert.equal((await app.request('/api/media-policy')).status, 200);
   // The workspace's own research file is never served as a static path.
   const traversal = await fetch(app.origin + '/workspace.observanda'); assert.equal(traversal.status, 401);
 });

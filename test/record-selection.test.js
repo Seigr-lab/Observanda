@@ -60,7 +60,7 @@ test('selection validates identities before writes, reports missing records and 
  const change={workspaceId:f.book.id,baseEtag:base.etag,changes:[{id,expectedRevision:base.recordRevisions[id],record:{...base.book.entries[0],title:'New title'}}]};
  await assert.rejects(f.records.save(change,{compact:true,recordIds:[missing]}),{code:'INVALID'});assert.equal((await f.reader.selection(command)).etag,base.etag);
  await f.records.save(change,{compact:true,recordIds:ids});
- const start=await f.reader.start({snapshotId:base.etag,workspaceId:f.book.id}),page=await f.reader.page({workspaceId:f.book.id,cursor:start.cursor});assert.equal(start.etag,base.etag);assert.equal(page.records.find(r=>r.record.id===id).record.title,base.book.entries[0].title);
+ const start=await f.reader.start({snapshotId:base.etag,workspaceId:f.book.id}),pinned=await f.reader.selection({...command,snapshotId:base.etag});assert.equal(start.etag,base.etag);assert.equal(pinned.book.entries.find(r=>r.id===id).title,base.book.entries[0].title);
  await assert.rejects(f.reader.start({snapshotId:base.etag,workspaceId:randomUUID()}),{code:'WORKSPACE_CHANGED'});
 });
 
