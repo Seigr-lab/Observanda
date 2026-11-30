@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -20,7 +20,7 @@ for(const scenario of [
  {profile:'pdfua-1',name:'PDF/UA choice preserves its pinned validated output and explicit human-review boundary',badge:'PDF/UA-1 automated checks passed with veraPDF 1.30.3. Human accessibility review remains required.',hint:'Checks tags, text, links and document structure. Review reading order and assistive-technology use before claiming full PDF/UA compliance.'}
 ])test(scenario.name,async({page,browser})=>{
  test.setTimeout(120000);test.skip(!await pdfArchivalAvailable(),'Prepared offline PDF validation runtime required');page.setDefaultTimeout(20000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-archival-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),jobs=new PdfExportJobs(documents),errors=[];let available=true;
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-archival-ui-')),f=await encryptedFixture(directory,createNotebook('workspace')),documents=new PdfDocuments(f.workspace,(await f.workspace.outline()).metadata.id),jobs=new PdfExportJobs(documents),errors=[];let available=true;
  const uninstall=installPdfRenderer(async(input,{signal})=>{const view=await browser.newPage();try{await view.route('**/*',route=>route.abort());await view.emulateMedia({media:'print'});await view.setContent(input.html);await view.evaluate(()=>document.fonts.ready);const preflight=await view.evaluate(measurePdfPreflight),renderer={engine:'chromium',electron:'test',chromium:browser.version(),recipeVersion:1};if(input.preflightOnly||preflight.status==='fatal')return {bytes:null,sha256:null,preflight,renderer};let bytes=await view.pdf({preferCSSPageSize:true,printBackground:true,tagged:true,outline:true}),validation;if(input.outputProfile==='pdfa-2u'){const result=await applyPdfArchival(bytes,{signal});bytes=result.bytes;validation=result.validation;}else if(input.outputProfile==='pdfua-1'){bytes=await applyPdfAccessibilityOutput(bytes,{accessibilityLayout:input.accessibilityLayout,identifyPdfUa:true,signal});const report=await validatePdfAccessibilityOutput(bytes,{signal});expect(report.compliant).toBe(true);const {version,profile,sha256,validator,validatorVersion,validatorSha256,passedRules,passedChecks}=report;validation={version,profile,sha256,validator,validatorVersion,validatorSha256,passedRules,passedChecks,automatedOnly:true};}return {bytes,preflight,renderer,sha256:createHash('sha256').update(bytes).digest('hex'),...(validation?{validation}:{})};}finally{await view.close();}},{capabilities:async()=>({archival:available})});
  const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore});page.on('pageerror',error=>errors.push(error.message));
  try{
