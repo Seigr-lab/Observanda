@@ -3,9 +3,6 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {clearVault} from '../../src/encryption.js';
 import {RecordContent} from '../../src/record-content.js';
 import {RecordWriting} from '../../src/record-writing.js';
 import {RecordSectionCommands} from '../../src/record-section-commands.js';
@@ -14,7 +11,7 @@ import {ResearchMaterials} from '../../src/research-materials.js';
 import {MaterialUploadChunks} from '../../src/material-upload-chunks.js';
 import {richTextAdmission,RICH_TEXT_LIMITS} from '../../src/web/rich-text-model.js';
 import {testServer} from '../device-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 
 test.use({sourceEditor:true});
 
@@ -22,14 +19,13 @@ async function withRecord(page,body,run){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-capacity-'));
  let storage,app;
  try{
-  const book=upgradeNotebook(sampleNotebook()),entry=book.entries[2];
-  Object.assign(entry,{title:'Boundary study',body,relations:[],sections:[],figures:[],attachments:[]});
-  book.entries=[entry];storage=await encryptedFixture(directory,book);
-  app=await testServer({root:storage.workspace.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,entry.id);
+  storage=await labBookWorkspace(directory,{records:id=>[{...sampleRecords(id)[2],title:'Boundary study',body,relations:[],sections:[],figures:[],attachments:[]}]});
+  const entry=storage.records[0];
+  app=await testServer({root:storage.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+  await page.goto(app.url);await page.evaluate(({project,book,id})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,{project:storage.project.id,book:storage.book.id,id:entry.id});
   const open=page.getByRole('button',{name:'Edit summary / context',exact:true}),dialog=page.locator('dialog.record-writing[open]');
-  await run({workspace:storage.workspace,target:{workspaceId:book.id,recordId:entry.id},open,dialog,editor:dialog.getByRole('textbox',{name:'Writing',exact:true})});
- }finally{await app?.close();if(storage)await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:80});}
+  await run({workspace:storage.book.storage,target:{workspaceId:storage.book.workspaceId,recordId:entry.id},open,dialog,editor:dialog.getByRole('textbox',{name:'Writing',exact:true})});
+ }finally{await app?.close();if(storage)await storage.close();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:80});}
 }
 async function paste(editor,{text='',html=''}){
  await editor.evaluate((el,{text,html})=>{
