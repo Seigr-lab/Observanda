@@ -3,6 +3,7 @@ import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {storedLinkedRuns,websiteLinkedRuns,currentWebsiteCopy} from './publication-conversion.js';
 import {withDeferredFeedRefresh} from './website-dynamic-feeds.js';
+import {withRecordStore} from './record-source-store.js';
 
 // A website made in the website editor keeps the copy of each lab book record
 // it places. When the author saves the record again, the website keeps showing
@@ -31,8 +32,7 @@ async function placedSources(store,siteId,expectedRevision,selected=null){
 async function changedRecords(reader,groups,signal,visit){
  for(const [workspaceId,rows] of groups){
   signal?.throwIfAborted();
-  await reader.use(workspaceId,undefined,async(catalogue,snapshot,pinned)=>{
-   const storage=new Proxy(pinned.storage,{get(target,key){if(key==='catalogue')return consume=>consume(catalogue);const value=target[key];return typeof value==='function'?value.bind(target):value;}});
+  await withRecordStore(reader,workspaceId,async(storage,catalogue,snapshot)=>{
    for(const row of rows){
     signal?.throwIfAborted();const member=await catalogue.member(snapshot,row.origin.recordId);
     if(!member||member.notebookId!==row.origin.notebookId)continue;
