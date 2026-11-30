@@ -23,8 +23,10 @@ test('a transient access fence hides gallery edits and a later grant change pres
   }
  });
  await page.clock.install();await mountFilesEditor(page);
- await page.getByRole('button',{name:'Image gallery',exact:true}).click();
- await page.getByRole('button',{name:'Survey gallery',exact:true}).click();
+ // A lab book gallery is chosen in the page; its settings in the Content tab open its images and graphs.
+ const canvas=page.frameLocator('#website-files-canvas');await canvas.getByRole('heading',{name:'Survey gallery',exact:true}).click();
+ await page.getByRole('tab',{name:'Content',exact:true}).click();
+ await page.locator('[data-website-gallery-settings] [data-action="website-files-figures-edit"]').click();
  const heading=page.getByLabel('Gallery heading'),firstRow=page.locator('[data-figure-order="0"]');
  await heading.fill('Reviewed fieldwork');
  await firstRow.locator('details summary').first().click();await firstRow.getByLabel('Caption',{exact:true}).fill('Authored caption');
