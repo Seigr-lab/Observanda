@@ -77,5 +77,7 @@
   "confirmFirst": "Stadfest føremålet ditt om å signere.",
   "saved": "Gjennomgangsinformasjonen er lagra.",
   "pageChanged": "Gjennomgangslista har endra seg. Oppdater henne for å halde fram med å bla.",
-  "retry": "Prøv gjennomgangar på nytt"
+  "retry": "Prøv gjennomgangar på nytt",
+  "labBookFirst": "Opprett ei labbok med lagra oppføringar før du ber om gjennomgang.",
+  "unavailableLabBook": "Denne gjennomgangen ligg i ei labbok som ikkje kan opnast no. Lås opp eller kopla til labboka igjen for å sjå han."
 }

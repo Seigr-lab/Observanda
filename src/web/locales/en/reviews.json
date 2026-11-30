@@ -77,5 +77,7 @@
   "confirmFirst": "Confirm your intent to sign.",
   "saved": "Review information saved.",
   "pageChanged": "The review list changed. Refresh it to continue browsing.",
-  "retry": "Retry reviews"
+  "retry": "Retry reviews",
+  "labBookFirst": "Create a lab book with saved records before requesting review.",
+  "unavailableLabBook": "This review is kept in a lab book that cannot be opened now. Unlock or reconnect the lab book to see it."
 }

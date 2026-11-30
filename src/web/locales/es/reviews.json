@@ -77,5 +77,7 @@
   "confirmFirst": "Confirma tu intención de firmar.",
   "saved": "Información de revisión guardada.",
   "pageChanged": "La lista de revisiones ha cambiado. Actualízala para continuar explorando.",
-  "retry": "Reintentar las revisiones"
+  "retry": "Reintentar las revisiones",
+  "labBookFirst": "Crea un cuaderno de laboratorio con registros guardados antes de solicitar una revisión.",
+  "unavailableLabBook": "Esta revisión se conserva en un cuaderno de laboratorio que ahora no se puede abrir. Desbloquea o vuelve a conectar el cuaderno de laboratorio para verla."
 }

@@ -13,7 +13,12 @@ import {writeReviewSummary,readReviewSummary,reviewPage} from './review-summarie
 import {exact,uuid,text,requireValue,unique} from './modules/validation.js';
 import {reviewOperations,reviewReadOperations} from './review-route-policy.js';
 export {reviewOperations,reviewReadOperations} from './review-route-policy.js';
-const root='.observanda/reviews/';
+const root='.observanda/reviews/',ROUTED_LIMIT=5000;
+// A lab book that cannot be opened now keeps its reviews; the workspace lists them as unavailable.
+const unreachable=new Set(['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED','ACCESS_LOCKED','ACCESS_DENIED','ACCESS_WAIT','DEVICE_UNKNOWN','LAB_BOOK_DELETED']);
+// Reviews held in lab books are listed in the workspace in the order they were sent: `after` counts the workspace's
+// own reviews that came before each one.
+const validRouted=(routed,ids)=>Array.isArray(routed)&&routed.length<=ROUTED_LIMIT&&routed.every((r,i)=>exact(r,['id','after'])&&uuid(r.id)&&!ids.includes(r.id)&&Number.isSafeInteger(r.after)&&r.after>=0&&r.after<=ids.length&&(!i||routed[i-1].after<=r.after))&&unique(routed.map(r=>r.id));
 export {reviewDecisions} from './review-contract.js';
 export class Reviews{
  // Verified contacts are the person's own, kept once in the workspace (`contacts`) and trusted by every lab book; a
@@ -22,8 +27,25 @@ export class Reviews{
  constructor(workspace,device,{contacts=workspace,forward=null}={}){this.workspace=workspace;this.device=device;this.identity=device?new ReviewIdentity(device):null;this.contactStore=contacts;this.forward=forward;this.records=new ReviewRecords(workspace);this.stages=new ReviewStaging(workspace);}
  separate(){return this.contactStore.root!==this.workspace.root;}
  async route(requestId){const raw=await this.contactStore.readMetadata(root+'routes/'+requestId+'.json',4096);if(!raw)return null;const v=JSON.parse(raw);requireValue(exact(v,['namespaceId'])&&uuid(v.namespaceId),'Review route');return v;}
+ // Opens the lab book holding a routed review with the person's contacts.
+ forwarded(namespaceId,consume){return this.forward(namespaceId,store=>consume(new Reviews(store,this.device,{contacts:this.workspace}),store));}
+ // The request stays in the lab book; the workspace records which lab book sent it and lists it with its own reviews.
+ async addRoute(id,namespaceId){await this.contactStore.withLock(async()=>{
+  const index=await Reviews.readIndex(this.contactStore),routed=index.routed??[];requireValue(!index.ids.includes(id),'Request identity already used');
+  await this.contactStore.writeMetadata(root+'routes/'+id+'.json',JSON.stringify({namespaceId}));if(routed.some(r=>r.id===id))return;
+  requireValue(routed.length<ROUTED_LIMIT,'Review request limit');await this.contactStore.writeMetadata(root+'index.json',JSON.stringify({...index,routed:[...routed,{id,after:index.ids.length}]}));
+ });}
+ // A routed review's summary and record status, read in its lab book; null records status when the record is gone.
+ async routedSummary(id){
+  const route=await this.route(id);requireValue(!!route,'Review route');
+  try{return await this.forwarded(route.namespaceId,(reviews,store)=>store.catalogue(async()=>{
+   requireValue((await Reviews.readIndex(store)).ids.includes(id),'Review unavailable');const value=await readReviewSummary(store,id,key=>reviews.packet(key),{cache:false}),current=await reviews.records.current(route.namespaceId,value.records.map(r=>r.id));
+   return {...value,records:value.records.map(r=>({...r,current:current.get(r.id)?current.get(r.id)===r.revision:null}))};
+  }));}
+  catch(error){if(!unreachable.has(error.code)&&error.details?.[0]?.field!=='Review unavailable')throw error;return {id,workspaceId:route.namespaceId,direction:'outgoing',createdAt:null,contact:null,records:[],decisions:[],signedAt:null,signer:null,unavailable:true};}
+ }
  async index(){const own=await Reviews.readIndex(this.workspace);return this.separate()?{contacts:(await Reviews.readIndex(this.contactStore)).contacts,ids:own.ids}:own;}
- static async readIndex(workspace){const raw=await workspace.readMetadata(root+'index.json',2000000);if(!raw)return {contacts:[],ids:[]};const v=JSON.parse(raw);requireValue(exact(v,['contacts','ids'])&&Array.isArray(v.contacts)&&v.contacts.length<=200&&v.contacts.every(c=>exact(c,['name','contact','active'])&&typeof c.active==='boolean'&&text(c.name,160,true)&&validateContact(c.contact))&&Array.isArray(v.ids)&&v.ids.length<=500&&v.ids.every(uuid)&&unique(v.ids),'Review index');return v;}
+ static async readIndex(workspace){const raw=await workspace.readMetadata(root+'index.json',2000000);if(!raw)return {contacts:[],ids:[]};const v=JSON.parse(raw);requireValue((exact(v,['contacts','ids'])||exact(v,['contacts','ids','routed'])&&validRouted(v.routed,v.ids))&&Array.isArray(v.contacts)&&v.contacts.length<=200&&v.contacts.every(c=>exact(c,['name','contact','active'])&&typeof c.active==='boolean'&&text(c.name,160,true)&&validateContact(c.contact))&&Array.isArray(v.ids)&&v.ids.length<=500&&v.ids.every(uuid)&&unique(v.ids),'Review index');return v;}
  async writeIndex(v,summary=null){
   if(summary)await this.workspace.catalogue(store=>new ReviewScopeIndex(store).append(v,summary,id=>readReviewSummary(this.workspace,id,key=>this.packet(key))));
   await this.workspace.writeMetadata(root+'index.json',JSON.stringify(this.separate()?{contacts:[],ids:v.ids}:v));
@@ -32,17 +54,31 @@ export class Reviews{
  async writePacket(p){validateReviewPacket(p);await this.workspace.writeMetadata(root+p.request.value.id+'.json',JSON.stringify(p));return writeReviewSummary(this.workspace,p);}
  async run(operation,data,options={}){
   requireValue(reviewOperations.includes(operation),'Review operation');
+  // Locks are taken lab book first, workspace second (a lab book's request records its route in the workspace), so
+  // a workspace write meant for a lab book's review is handed over before the workspace lock is taken.
+  if(['import','respond'].includes(operation)){const namespaceId=await this.writeTarget(operation,data);if(namespaceId)return this.forwarded(namespaceId,reviews=>reviews.run(operation,{...data,workspaceId:namespaceId},options));}
   const execute=()=>this.runValue(operation,data,options);
   return ['download','figure','figure-export','create','receive'].includes(operation)?this.workspace.withCatalogueConnections(execute):reviewReadOperations.includes(operation)?this.workspace.catalogue(execute):this.workspace.withLock(execute);
+ }
+ // The lab book holding the review an import or response at the workspace is meant for, or null.
+ async writeTarget(operation,data){
+  if(this.separate()||!this.forward)return null;const {metadata}=await this.workspace.outline();requireValue(data.workspaceId===metadata.id,'Workspace changed');const index=await this.index();
+  let id=data.id;if(operation==='import'){const v=(await this.identity.open(data.file)).value;if(v.kind!=='response')return null;id=v.requestId;}
+  if(!uuid(id)||index.ids.includes(id))return null;return (await this.route(id))?.namespaceId??null;
  }
  async runValue(operation,data,options={}){
   const {metadata}=await this.workspace.outline();requireValue(data.workspaceId===metadata.id,'Workspace changed');const index=await this.index();
   if(this.separate()&&['contact','untrust'].includes(operation)){const contacts=new Reviews(this.contactStore,this.device),{metadata:own}=await this.contactStore.outline();return this.contactStore.withLock(()=>contacts.runValue(operation,{...data,workspaceId:own.id},options));}
+  // The workspace holds no records: a lab book chosen on the Collaboration page plans and keeps its own request.
+  if(['plan','create'].includes(operation)&&data.scope&&typeof data.scope==='object'&&Object.hasOwn(data.scope,'namespaceId')){
+   const {namespaceId,...scope}=data.scope;requireValue(!this.separate()&&!!this.forward&&exact(data.scope,['kind','id','namespaceId'])&&scope.kind==='notebook'&&uuid(scope.id)&&uuid(namespaceId)&&namespaceId!==metadata.id,'Review selection');
+   const result=await this.forwarded(namespaceId,reviews=>reviews.run(operation,{...data,workspaceId:namespaceId,scope},options));return operation==='plan'?{...result,scope:data.scope}:result;
+  }
   if(operation==='plan')return this.records.plan(metadata.id,data.scope);
   if(operation==='identity')return {contact:await this.identity.contact()};
   if(operation==='contact'){validateContact(data.contact);requireValue(text(data.name,160,true)&&data.verified===true,'Verify the contact fingerprint through another channel');const fingerprint=reviewHash(data.contact);requireValue(fingerprint!==reviewHash(await this.identity.contact()),'Choose another reviewer');const existing=index.contacts.find(c=>reviewHash(c.contact)===fingerprint);if(existing){existing.name=data.name;existing.active=true;}else{requireValue(index.contacts.length<200,'Contact limit');index.contacts.push({name:data.name,contact:data.contact,active:true});}await this.writeIndex(index);return {saved:true};}
   if(operation==='untrust'){const c=index.contacts.find(c=>reviewHash(c.contact)===data.fingerprint);requireValue(!!c,'Contact unavailable');c.active=false;await this.writeIndex(index);return {saved:true};}
-  if(operation==='list')return reviewPage(this.workspace,index,data,id=>this.packet(id),this.records);
+  if(operation==='list')return reviewPage(this.workspace,index,data,id=>this.packet(id),this.records,{routed:id=>this.routedSummary(id)});
   if(operation==='create'){await this.stages.recover(options);return this.create(data,options);}
   if(operation==='receive'){requireValue(Object.keys(data).sort().join()==='workspaceId','Review upload selection');await this.stages.recover(options);return this.stages.run(parts=>this.receive(parts,options),options);}
   if(operation==='import'){
@@ -51,9 +87,9 @@ export class Reviews{
     requestValue(signed);requireValue(v.version!==2,'The complete figure package is required');requireValue(v.recipient===reviewHash(await this.identity.contact()),'Request recipient');if(index.ids.includes(v.id)){const p=await this.packet(v.id);requireValue(reviewHash(p.request)===reviewHash(signed)&&p.direction==='incoming','Request identity already used');return {id:v.id,replayed:true};}
     requireValue(index.ids.length<500,'Review request limit');const summary=await this.writePacket({direction:'incoming',request:signed,response:null});index.ids.push(v.id);await this.writeIndex(index,summary);return {id:v.id};
    }
-   if(uuid(v.requestId)&&!index.ids.includes(v.requestId)&&!this.separate()&&this.forward){const route=await this.route(v.requestId);if(route)return this.forward(route.namespaceId,store=>new Reviews(store,this.device,{contacts:this.workspace}).run('import',{...data,workspaceId:route.namespaceId},options));}
    requireValue(uuid(v.requestId)&&index.ids.includes(v.requestId),'No matching outgoing request');const p=await this.packet(v.requestId);requireValue(p.direction==='outgoing','Review direction');responseValue(signed,p.request);if(p.response){requireValue(reviewHash(p.response)===reviewHash(signed),'A different response is already retained');return {id:v.requestId,replayed:true};}p.response=signed;await this.writePacket(p);return {id:v.requestId};
   }
+  if(!this.separate()&&this.forward&&uuid(data.id)&&!index.ids.includes(data.id)&&index.routed?.some(r=>r.id===data.id)){const route=await this.route(data.id);requireValue(!!route,'Review unavailable');return this.forwarded(route.namespaceId,reviews=>reviews.run(operation,{...data,workspaceId:route.namespaceId},options));}
   requireValue(uuid(data.id)&&index.ids.includes(data.id),'Review unavailable');const p=await this.packet(data.id);
   if(operation==='read')return {packet:p};
   if(['download','figure','figure-export'].includes(operation))return this.figureOperation(operation,data,p,options);
@@ -87,7 +123,7 @@ export class Reviews{
   const result=await this.workspace.withLock(async()=>{
    options.signal?.throwIfAborted();await options.check?.();const index=await this.index(),contact=index.contacts.find(c=>c.active&&reviewHash(c.contact)===data.recipient);requireValue(!!contact,'Verify the reviewer contact first');if(index.ids.includes(data.id))return {packet:await this.replayCreate(data),replayed:true,contact:contact.contact};
    await this.records.verify(data.workspaceId,data.records,{scope:data.scope});requireValue(index.ids.length<500,'Review request limit');if(parts){await this.workspace.catalogue(store=>requireReviewFigurePackages(store.db));await parts.finish({direction:'outgoing',requestId:data.id,selectionHash:reviewHash(request)},{write:operation=>operation()});}
-   if(this.separate())await this.contactStore.withLock(()=>this.contactStore.writeMetadata(root+'routes/'+data.id+'.json',JSON.stringify({namespaceId:data.workspaceId})));
+   if(this.separate())await this.addRoute(data.id,data.workspaceId);
    const packet={direction:'outgoing',request,response:null,...(parts?{parts:parts.id}:{})},summary=await this.writePacket(packet);index.ids.push(data.id);await this.writeIndex(index,summary);if(parts)await this.stages.finish(parts,data.id);return {packet,contact:contact.contact};
   });
   return this.createdResult(result.packet,result.contact);};return hasReviewFigures(records)?this.stages.run(create,{...options,requestId:data.id}):create(null);

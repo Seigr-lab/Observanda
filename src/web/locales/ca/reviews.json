@@ -77,5 +77,7 @@
   "confirmFirst": "Confirma la intenció de signar.",
   "saved": "S'ha guardat la informació de revisió.",
   "pageChanged": "La llista de revisions ha canviat. Actualitza-la per continuar navegant.",
-  "retry": "Torna a carregar les revisions"
+  "retry": "Torna a carregar les revisions",
+  "labBookFirst": "Crea un llibre de laboratori amb registres desats abans de demanar una revisió.",
+  "unavailableLabBook": "Aquesta revisió es conserva en un llibre de laboratori que ara no es pot obrir. Desbloqueja o torna a connectar el llibre de laboratori per veure-la."
 }

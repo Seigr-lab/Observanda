@@ -27,8 +27,16 @@ export async function readReviewSummary(workspace,id,readPacket,{cache=true}={})
  // This runs under the existing review transaction, including backup/restore.
  const packet=await readPacket(id);if(cache)await writeReviewSummary(workspace,packet);return reviewSummary(packet);
 }
-export async function reviewPage(workspace,index,command,readPacket,records){
- const recordId=command.recordId??null,cursor=command.cursor??null,workspaceId=command.workspaceId,indexHash=reviewHash(index.ids);
+// The workspace's own reviews and those its lab books hold (`index.routed`), oldest first: each routed review follows
+// the `after` own reviews that came before it.
+export function reviewOrder(index){
+ const routed=index.routed??[],order=[];let next=0;
+ for(let i=0;i<=index.ids.length;i++){while(next<routed.length&&routed[next].after===i)order.push({id:routed[next++].id,routed:true});if(i<index.ids.length)order.push({id:index.ids[i],routed:false});}
+ return order;
+}
+// `routed(id)` reads a review kept in a lab book, with its record status computed there.
+export async function reviewPage(workspace,index,command,readPacket,records,{routed=null}={}){
+ const recordId=command.recordId??null,cursor=command.cursor??null,workspaceId=command.workspaceId,indexHash=reviewHash(index.routed?.length?{ids:index.ids,routed:index.routed}:index.ids);
  if(recordId!==null&&!uuid(recordId)||cursor!==null&&(typeof cursor!=='string'||cursor.length>4096))throw new AppError('INVALID');
  return workspace.catalogue(async store=>{
   let offset=0;
@@ -36,10 +44,10 @@ export async function reviewPage(workspace,index,command,readPacket,records){
    let value;try{value=store.decode('review-page',workspaceId,Buffer.from(cursor,'base64url'));}catch{throw new AppError('INVALID');}
    if(!exact(value,['version','workspaceId','indexHash','recordId','offset'])||value.version!==1||value.workspaceId!==workspaceId||value.indexHash!==indexHash||value.recordId!==recordId||!Number.isSafeInteger(value.offset)||value.offset<0||value.offset%REVIEW_PAGE_SIZE)throw new AppError('CONFLICT');offset=value.offset;
   }
-  const items=[],namespaces=new Map();let total=0;
+  const items=[],namespaces=new Map(),held=new Set();let total=0;
   if(!recordId){
-   total=index.ids.length;
-   for(const id of index.ids.toReversed().slice(offset,offset+REVIEW_PAGE_SIZE))items.push(await readReviewSummary(workspace,id,readPacket,{cache:false}));
+   const order=routed?reviewOrder(index):index.ids.map(id=>({id,routed:false}));total=order.length;
+   for(const entry of order.toReversed().slice(offset,offset+REVIEW_PAGE_SIZE)){if(entry.routed)held.add(entry.id);items.push(entry.routed?await routed(entry.id):await readReviewSummary(workspace,entry.id,readPacket,{cache:false}));}
   }else{
    const selected=await new ReviewScopeIndex(store).page(index,workspaceId,recordId,offset,REVIEW_PAGE_SIZE,id=>readReviewSummary(workspace,id,readPacket,{cache:false}));
    total=selected.total;
@@ -52,11 +60,11 @@ export async function reviewPage(workspace,index,command,readPacket,records){
    }
   }
   if(offset>0&&offset>=total)throw new AppError('CONFLICT');
-  const local=new Set();for(const item of items)if((namespaces.has(item.id)?namespaces.get(item.id):item.workspaceId)===workspaceId)local.add(item.id);
+  const local=new Set();for(const item of items)if(!held.has(item.id)&&(namespaces.has(item.id)?namespaces.get(item.id):item.workspaceId)===workspaceId)local.add(item.id);
   const current=await records.current(workspaceId,items.filter(i=>local.has(i.id)).flatMap(i=>i.records.map(r=>r.id)));
   for(const item of items){
    item.contact=index.contacts.find(c=>reviewHash(c.contact)===item.contact)?.name??null;
-   item.records=item.records.map(r=>({...r,current:local.has(item.id)&&current.get(r.id)?current.get(r.id)===r.revision:null}));
+   if(!held.has(item.id))item.records=item.records.map(r=>({...r,current:local.has(item.id)&&current.get(r.id)?current.get(r.id)===r.revision:null}));
   }
   const token=position=>store.encode('review-page',workspaceId,{version:1,workspaceId,indexHash,recordId,offset:position}).toString('base64url');
   return {contacts:index.contacts.map(c=>({name:c.name,fingerprint:reviewHash(c.contact),active:c.active})),items,total,offset,

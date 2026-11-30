@@ -5,6 +5,7 @@ import {sharedFigureControls,mountSharedFigures} from './shared-figure-reader.js
 import {researchOwner,projectApiRoute,researchContext} from './project-context.js';
 import {recordRevisionView} from './record-revision-view.js';
 import {enabledModule} from './feature-modules.js';
+import {moduleReferenceClient} from './modules/reference-client.js';
 import {revisionText} from './revision-model.js';
 import {t,messageLanguage} from './i18n/index.js';
 import './i18n/catalogues/supportEditors.js';
@@ -18,12 +19,24 @@ const decisions=['reviewed','witnessed','changes-requested','inconclusive'];
 const digest=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(revisionText(v))))].map(n=>n.toString(16).padStart(2,'0')).join('');
 function download(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const empty=()=>({contacts:[],items:[],offset:0,total:0,previousCursor:null,nextCursor:null});
+// A scope option names a lab book of this workspace, or one in its own store (`namespaceId`) when chosen in the workspace.
+const scopeValue=scope=>[scope.kind,scope.id,...(scope.namespaceId?[scope.namespaceId]:[])].join(':');
+const scopeOf=value=>{const [kind,id,namespaceId]=value.split(':');return namespaceId?{kind,id,namespaceId}:{kind,id};};
+const unopened=new Set(['ACCESS_LOCKED','ACCESS_DENIED','DEVICE_UNKNOWN','AUTH','NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED']);
 
 export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
  let upload=null,figureViews=[];const abortUpload=()=>{upload?.abort();upload=null;};const disposeFigures=()=>{for(const view of figureViews)view.dispose();figureViews=[];};
  const url=(op,selection)=>projectApiRoute('/api/reviews/'+op,researchOwner(state))+'?context='+encodeURIComponent(state.storage.contextId)+'&selection='+encodeURIComponent(JSON.stringify(selection));
  const downloadResult=(value,name)=>value.download?downloadResource(url('download',{workspaceId:state.book.id,id:value.download.id}),name):download(value.file,name);
- let list=empty(),owner=null,packet=null,contact=null,context=null,busy=false,plan=null,listError='',operationRoute=null,reading=0;
+ let list=empty(),owner=null,packet=null,contact=null,context=null,busy=false,plan=null,listError='',operationRoute=null,reading=0,labBooks=[];
+ const references=moduleReferenceClient({state,api,identity:()=>'collaboration'});
+ // The workspace holds no records: its requests choose among the lab books of every project the person can open,
+ // read from the project directories without opening any record.
+ async function labBookChoices(){
+  const all=async(projectId,kind)=>{const items=[];let offset=0,revision=null,total=1;while(offset<total&&items.length<500){const page=await references.owners({projectId,offset,limit:50,revision});revision=page.revision;total=page.total;offset+=page.items.length;items.push(...page.items.filter(item=>item.kind===kind));if(!page.items.length)break;}return items;};
+  const books=[];for(const project of await all(null,'project')){try{books.push(...await all(project.projectId,'lab-book'));}catch(e){if(!unopened.has(e.code))throw e;}}
+  return books.map(b=>({value:scopeValue({kind:'notebook',id:b.labBookId,namespaceId:b.workspaceId}),label:[b.label,...b.ancestors].join(' / ')})).sort((a,b)=>a.label.localeCompare(b.label,appLanguage())||a.value.localeCompare(b.value));
+ }
  const call=async(op,values={},options={})=>{
   const workspaceId=state.book.id,ctx=researchContext(state),result=await api('/api/reviews/'+op,{workspaceId,...values},options);
   if(workspaceId!==state.book?.id||ctx!==researchContext(state))throw Error(tr('workspaceChanged'));return result;
@@ -40,7 +53,7 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
   list=result;listError='';context=researchContext(state);
  }
  function entriesHTML(){
-  const entries=list.items.map(i=>'<article class="module-item"><h3>'+esc(i.contact??tr('unverified'))+'</h3><p>'+esc(tr(i.direction==='incoming'?'incoming':'outgoing'))+' / '+esc(new Date(i.createdAt).toLocaleString(appLanguage()))+'</p>'+i.records.map(r=>{
+  const entries=list.items.map(i=>i.unavailable?'<article class="module-item"><p>'+esc(tr('unavailableLabBook'))+'</p></article>':'<article class="module-item"><h3>'+esc(i.contact??tr('unverified'))+'</h3><p>'+esc(tr(i.direction==='incoming'?'incoming':'outgoing'))+' / '+esc(new Date(i.createdAt).toLocaleString(appLanguage()))+'</p>'+i.records.map(r=>{
    const d=i.decisions.find(d=>d.id===r.id);
    return '<p><strong>'+esc(r.title)+'</strong><br>'+esc(tr(d?d.decision:'awaiting'))+(d?' / '+esc(tr(r.current===null?'receivedRevision':r.current?'currentRevision':'changedRevision')):'')+'</p>'+(d?'<p>'+esc(d.comment)+'</p><details><summary>'+esc(tr('signature'))+'</summary><small class="tool-hash">'+esc(tr('signatureDetails',{key:i.signer,time:i.signedAt}))+'</small></details>':'');
   }).join('')+'<div class="module-actions">'+button('open','open','data-id="'+i.id+'"')+button(i.direction==='outgoing'?'downloadRequest':'downloadResponse','export','data-id="'+i.id+'" '+(i.direction==='incoming'&&!i.decisions.length?'disabled':''))+'</div></article>').join('')||'<p>'+esc(tr('empty'))+'</p>';
@@ -53,7 +66,7 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
  }
  function requestForm(record){
   const displayed=getRecord?.(),e=displayed?.id===record?displayed:state.book.entries.find(e=>e.id===record);plan=null;
-  frame('request','<form id="review-request-form" data-request-id="'+crypto.randomUUID()+'"><label>'+esc(tr('reviewer'))+'<select name="recipient" aria-label="'+esc(tr('reviewer'))+'">'+list.contacts.filter(c=>c.active).map(c=>'<option value="'+c.fingerprint+'">'+esc(c.name)+'</option>').join('')+'</select></label><label>'+esc(tr('scope'))+'<select name="scope" aria-label="'+esc(tr('scope'))+'" data-review-scope>'+(e?'<option value="record:'+e.id+'">'+esc(tr('record',{title:e.title}))+'</option>':'')+state.book.notebooks.map(b=>'<option value="notebook:'+b.id+'">'+esc(tr('notebook',{title:b.title}))+'</option>').join('')+'</select></label><label>'+esc(tr('instructions'))+'<textarea name="message" maxlength="4000" rows="4"></textarea></label><p>'+esc(tr('sharingHelp'))+'</p>'+button('preview','plan')+'<div data-review-plan><p>'+esc(tr('selectionHelp'))+'</p></div><p role="alert" data-review-error></p><button class="button primary" type="submit" disabled>'+esc(tr('create'))+'</button></form>');
+  frame('request','<form id="review-request-form" data-request-id="'+crypto.randomUUID()+'"><label>'+esc(tr('reviewer'))+'<select name="recipient" aria-label="'+esc(tr('reviewer'))+'">'+list.contacts.filter(c=>c.active).map(c=>'<option value="'+c.fingerprint+'">'+esc(c.name)+'</option>').join('')+'</select></label><label>'+esc(tr('scope'))+'<select name="scope" aria-label="'+esc(tr('scope'))+'" data-review-scope>'+(e?'<option value="record:'+e.id+'">'+esc(tr('record',{title:e.title}))+'</option>':'')+(researchOwner(state)?state.book.notebooks.map(b=>({value:scopeValue({kind:'notebook',id:b.id}),label:b.title})):labBooks).map(b=>'<option value="'+esc(b.value)+'">'+esc(tr('notebook',{title:b.label}))+'</option>').join('')+'</select></label><label>'+esc(tr('instructions'))+'<textarea name="message" maxlength="4000" rows="4"></textarea></label><p>'+esc(tr('sharingHelp'))+'</p>'+button('preview','plan')+'<div data-review-plan><p>'+esc(tr('selectionHelp'))+'</p></div><p role="alert" data-review-error></p><button class="button primary" type="submit" disabled>'+esc(tr('create'))+'</button></form>');
  }
  async function action(node){
   const name=node.dataset.action;if(!name?.startsWith('review-'))return false;if(busy)return true;
@@ -67,12 +80,14 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
    }
    else if(op==='import')frame('importTitle','<form id="review-import-form"><label>'+esc(tr('reviewFile'))+'<input name="file" type="file" accept=".observanda-review" required></label><p>'+esc(tr('importHelp'))+'</p><p role="alert" data-review-error></p><button class="button primary" type="submit">'+esc(tr('import'))+'</button></form>');
    else if(op==='request'){
-    await refresh();if(!list.contacts.some(c=>c.active)){frame('request','<p>'+esc(tr('contactFirst'))+'</p>'+button('contact','contact'));return true;}requestForm(node.dataset.record??'');
+    await refresh();if(!list.contacts.some(c=>c.active)){frame('request','<p>'+esc(tr('contactFirst'))+'</p>'+button('contact','contact'));return true;}
+    if(!researchOwner(state)){labBooks=await labBookChoices();if(!labBooks.length){frame('request','<p>'+esc(tr('labBookFirst'))+'</p>');return true;}}
+    requestForm(node.dataset.record??'');
    }
    else if(op==='plan'){
-    const form=node.form,[kind,id]=form.elements.scope.value.split(':'),scope={kind,id};plan=null;form.querySelector('[type="submit"]').disabled=true;
+    const form=node.form,value=form.elements.scope.value,scope=scopeOf(value);plan=null;form.querySelector('[type="submit"]').disabled=true;
     const result=await call('plan',{scope});
-    if(!form.isConnected||form.elements.scope.value!==kind+':'+id||operationRoute!==location.hash)return true;
+    if(!form.isConnected||form.elements.scope.value!==value||operationRoute!==location.hash)return true;
     plan=result;form.querySelector('[data-review-error]').textContent='';form.querySelector('[data-review-plan]').innerHTML='<p>'+esc(tr('selectionCount',{count:plan.records.length}))+'</p><ul>'+plan.records.map(r=>'<li>'+esc(r.title)+'<br><code class="tool-hash">'+esc(tr('revision',{revision:r.revision}))+'</code></li>').join('')+'</ul>';form.querySelector('[type="submit"]').disabled=false;
    }
    else if(op==='open'){
@@ -108,7 +123,7 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
     }else await call('import',{file:await readFile(file)});
    }
    if(form.id==='review-request-form'){
-    if(state.dirty)throw Error(tr('saveFirst'));if(!plan||d.get('scope')!==plan.scope.kind+':'+plan.scope.id)throw Error(tr('previewFirst'));
+    if(state.dirty)throw Error(tr('saveFirst'));if(!plan||d.get('scope')!==scopeValue(plan.scope))throw Error(tr('previewFirst'));
     const result=await call('create',{id:form.dataset.requestId,recipient:d.get('recipient'),message:d.get('message'),scope:plan.scope,records:plan.records.map(({id,revision})=>({id,revision}))});await downloadResult(result,'request-'+form.dataset.requestId+'.observanda-review');
    }
    if(form.id==='review-response-form'){
@@ -126,6 +141,6 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
   }catch(e){error(e);}finally{upload=null;busy=false;delete form.dataset.busy;}return true;
  }
  async function activate(){owner=null;packet=null;plan=null;context=researchContext(state);try{await refresh();}catch(e){if(e.name!=='AbortError'){list=empty();listError=message(e);}}}
- function release(){if(state.access?.locked||context!==researchContext(state)||state.page!=='record-reader'&&!(state.page==='module'&&state.moduleId==='collaboration')){abortUpload();disposeFigures();reading++;list=empty();owner=null;packet=null;plan=null;contact=null;}}
+ function release(){if(state.access?.locked||context!==researchContext(state)||state.page!=='record-reader'&&!(state.page==='module'&&state.moduleId==='collaboration')){abortUpload();disposeFigures();reading++;list=empty();owner=null;packet=null;plan=null;contact=null;labBooks=[];}}
  return {action,input,submit,release,isBusy:()=>busy,button:()=>button('witnesses','witnesses'),async moduleUI(){await activate();return {view,activate};}};
 }
