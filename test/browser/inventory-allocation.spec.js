@@ -15,10 +15,10 @@ import {startServer} from '../../src/server.js';
 import {balance} from '../../src/web/modules/quantities.js';
 import {inventoryQuantity} from '../../src/web/modules/inventory-model.js';
 
-test('workspace inventory owns stock, allocates it to opted-in wings and keeps one live total',async({page})=>{
+test('workspace inventory owns stock, allocates it to wings using inventory and keeps one live total',async({page})=>{
  test.setTimeout(120000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-inventory-allocations-')),root=path.join(directory,'workspace'),book=createNotebook('Seigr');
- const wing=name=>({id:randomUUID(),title:name,parentId:null,kind:'Wing',description:'',share:false,logoId:null,tools:[]});
+ const wing=name=>({id:randomUUID(),title:name,parentId:null,kind:'Wing',description:'',share:false,logoId:null,tools:['resources']});
  const a=wing('Music studio'),b=wing('Field work');book.projects.push(a,b);
  const {workspace,vault,deviceStore}=await encryptedFixture(directory,book);const store=workspaceModules(workspace);
  const settings=defaultDashboard(),preferencesFile=path.join(directory,'preferences.json');settings.enabledModules.push('resources');
@@ -26,7 +26,6 @@ test('workspace inventory owns stock, allocates it to opted-in wings and keeps o
  const app=await startServer({root,port:0,preferencesFile,deviceStore}),main=page.locator('#main'),nav=page.locator('#main-navigation'),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const rootInventory=()=>nav.locator('[data-module-nav="resources"]').getByRole('button',{name:'Inventory',exact:true});
- const preferences=async()=>{await nav.getByRole('button',{name:'Preferences',exact:true}).click();await main.getByRole('button',{name:'Modules',exact:true}).click();const choose=main.getByRole('button',{name:'Choose inventory locations',exact:true});if(await choose.getAttribute('aria-expanded')!=='true')await choose.click();};
  const table=()=>main.getByRole('table',{name:'Where this stock is held'});
  const transfer=async(to,quantity)=>{
   await main.getByRole('button',{name:'Transfer stock',exact:true}).click();
@@ -38,13 +37,8 @@ test('workspace inventory owns stock, allocates it to opted-in wings and keeps o
   await expect(main.getByRole('heading',{name:'Stock ledger',exact:true})).toBeVisible();
  };
  try{
-  await page.goto(app.url);await preferences();
-  const controls=main.locator('[data-module-settings-slot="resources"]');
-  await expect(controls.getByRole('heading',{name:'Inventory locations'})).toBeVisible();
+  await page.goto(app.url);await rootInventory().click();
   // A workspace is named after its folder.
-  await expect(controls).toContainText(path.basename(root));
-  await expect(controls.locator('[data-tool-project]:checked')).toHaveCount(0);
-  await controls.getByRole('button',{name:'Open inventory',exact:true}).click();
   await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();
   await main.getByRole('button',{name:'New item',exact:true}).click();
   await expect(main.getByLabel('Owned by',{exact:true})).toHaveValue('');
@@ -56,10 +50,6 @@ test('workspace inventory owns stock, allocates it to opted-in wings and keeps o
   await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('100');
   await expect(main.locator('.inventory-metrics')).toContainText('100 apples');
   expect((await store.current()).entities.filter(e=>e.type==='resource')).toHaveLength(1);
-  await preferences();
-  await controls.locator('[data-tool-project="'+a.id+'"]').check();await controls.locator('[data-tool-project="'+b.id+'"]').check();
-  await controls.getByRole('button',{name:'Save changes',exact:true}).click();
-  await expect(controls.getByRole('status')).toHaveText('Saved');
   await rootInventory().click();
   await expect(table().getByRole('row')).toHaveCount(2);
   await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('100');

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {setImmediate} from 'node:timers/promises';
 import {prepareLanguage,activateLanguage,t} from '../src/web/i18n/index.js';
 import {FEATURE_MODULES} from '../src/web/feature-modules.js';
-import {moduleLabel,moduleDescription,moduleProjectSettings} from '../src/web/module-presentation.js';
+import {moduleLabel,moduleDescription} from '../src/web/module-presentation.js';
 import {createDataRegistry,createDataSession,providerFields,displayValue} from '../src/web/data-registry.js';
 import {registerResearchData} from '../src/web/research-data.js';
 import {registerInventoryDashboard,inventoryComparisonFigure} from '../src/web/modules/inventory-dashboard.js';
@@ -26,7 +26,6 @@ test('module display follows language while canonical manifests and custom label
   assert.equal(moduleLabel('laboratory-research-development'),t('labBookTypes','research-development.label'));
   assert.equal(moduleLabel('pdf-editor'),text('modulePdf'));
   assert.equal(moduleDescription({id:'resources'}),text('moduleInventoryDescription'));
-  assert.equal(moduleProjectSettings(FEATURE_MODULES.find(m=>m.id==='resources')).action,text('chooseInventoryLocations'));
   assert.equal(moduleLabel({id:'custom-lab',label:'My <custom> lab'}),'My <custom> lab');
   assert.equal(moduleLabel('unknown-future-module'),'unknown-future-module');
   assert.deepEqual(FEATURE_MODULES.map(m=>({id:m.id,label:Object.getOwnPropertyDescriptor(m,'label')?.value,description:Object.getOwnPropertyDescriptor(m,'description')?.value})),original);

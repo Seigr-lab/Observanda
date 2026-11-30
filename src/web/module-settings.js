@@ -1,8 +1,7 @@
-import {moduleLabel,moduleProjectSettings,moduleSettingsLabel} from './module-presentation.js';
+import {moduleLabel,moduleSettingsLabel} from './module-presentation.js';
 import './i18n/catalogues/dashboardEditors.js';
 import {t} from './i18n/index.js';
 
-import {projectToolSettings} from './project-tool-settings.js';
 import {FEATURE_MODULES,enabledModule} from './feature-modules.js';
 const dt=(key,parameters)=>t('dashboardEditors',key,parameters);
 
@@ -11,10 +10,7 @@ export function moduleSettings(services){
  const {esc,notify}=services,instances=new Map();let open=null,loading=null,generation=0;
  const slot=id=>document.querySelector('[data-module-settings-slot="'+id+'"]');
  function draw(id){const node=slot(id);if(node){node.innerHTML=instances.get(id)?.view()??`<p role="status">${esc(dt("loadingSettings"))}</p>`;instances.get(id)?.bind?.(node);}}
- const configurations=module=>[
-  ...(module.locationTool?[{module,id:module.createSettings?module.id+':projects':module.id,label:moduleProjectSettings(module)?.action??dt("chooseProjects"),create:s=>projectToolSettings(s,module)}]:[]),
-  ...(module.createSettings?[{module,id:module.id,label:moduleSettingsLabel(module)??dt("settings"),create:module.createSettings}]:[])
- ];
+ const configurations=module=>module.createSettings?[{module,id:module.id,label:moduleSettingsLabel(module)??dt("settings"),create:module.createSettings}]:[];
  const configuration=id=>FEATURE_MODULES.flatMap(configurations).find(c=>c.id===id);
  function control({module,id,label}){
   const expanded=open===id;

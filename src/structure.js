@@ -1,7 +1,6 @@
 import {privatePublicationFlags} from './web/record-publication-privacy.js';
 import { upgradeNotebook, validateNotebook } from './model.js';
 import {deleteLabBook} from './lab-books.js';
-import {selectToolProjects} from './web/project-tools.js';
 import { AppError } from './errors.js';
 
 const exact = (value, fields) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === fields.length && fields.every(key => Object.hasOwn(value, key));
@@ -13,13 +12,8 @@ const validateResult=result=>({...result,book:validateNotebook(result.book)});
 // validates and persists the result atomically.
 export function saveStructure(source,change){return validateResult(applyStructure(upgradeNotebook(source),change));}
 function applyStructure(book,change){
- if(!exact(change,['kind','value'])||!['project','notebook','project-tools','delete-notebook'].includes(change.kind)||!change.value||typeof change.value!=='object'||Array.isArray(change.value))throw new AppError('INVALID');
+ if(!exact(change,['kind','value'])||!['project','notebook','delete-notebook'].includes(change.kind)||!change.value||typeof change.value!=='object'||Array.isArray(change.value))throw new AppError('INVALID');
  if(change.kind==='delete-notebook')return {book:deleteLabBook(book,change.value)};
- if(change.kind==='project-tools'){
-  if(!exact(change.value,['moduleId','projectIds']))throw new AppError('INVALID');
-  try{selectToolProjects(book,change.value.moduleId,change.value.projectIds);}catch{throw new AppError('INVALID');}
-  return {book};
- }
  const collection=change.kind==='project'?book.projects:book.notebooks;
  const value=structuredClone(change.value),index=collection.findIndex(e=>e.id===value.id);
  const previous=collection[index];

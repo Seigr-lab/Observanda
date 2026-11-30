@@ -19,7 +19,7 @@ import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {defaultDashboard,createPanel} from '../../src/web/dashboard-model.js';
 import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {starterTemplate} from '../../src/web/project-templates.js';
-import {Workspace} from '../../src/storage.js';
+import {ProjectStorage} from '../../src/project-storage.js';
 
 async function fixture(page,{count=45,cards=null,prepare=async()=>{},decorate=()=>{}}={}){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-read-ui-')),book=upgradeNotebook(sampleNotebook()),seed=book.entries[0];
@@ -90,9 +90,9 @@ test('lab-book type and workspace-count cards stay on metadata and selected page
  }finally{ResearchCatalogue.prototype.read=original;await f.close();}
 });
 
-for(const count of [42,420])test('general and module preferences save metadata without loading '+count+' record bodies',async({page})=>{
+for(const count of [42,420])test('general, module and project preferences save metadata without loading '+count+' record bodies',async({page})=>{
  test.setTimeout(120000);
- const f=await fixture(page,{count,cards:[],decorate:book=>{book.notebooks[0].configuration=starterTemplate('research-development').configuration;}});
+ const f=await bookFixture(page,{count,cards:[],configuration:starterTemplate('research-development').configuration});
  try{
   await page.goto(f.app.url);await expect(page.locator('.desk-desktop')).toBeVisible();await page.evaluate(()=>location.hash='#/preferences/general');const main=page.locator('#main');
   await expect(main.getByLabel('Workspace name',{exact:true})).toBeVisible();
@@ -102,8 +102,6 @@ for(const count of [42,420])test('general and module preferences save metadata w
   await main.getByLabel('Workspace name',{exact:true}).fill('Discarded name');await main.getByRole('button',{name:'Discard changes',exact:true}).click();await expect(main.getByLabel('Workspace name',{exact:true})).toHaveValue('Research collective');
   await main.getByRole('button',{name:'Modules',exact:true}).click();
   const inventory=main.getByRole('switch',{name:'Enable Inventory',exact:true});if(!await inventory.isChecked())await inventory.check();
-  await main.locator('[data-module-settings-id="resources"]').click();const tools=main.locator('[data-module-settings-slot="resources"]');
-  await tools.locator('[data-tool-project="'+f.book.projects[0].id+'"]').check();await tools.getByRole('button',{name:'Save changes',exact:true}).click();await expect(tools.locator('[role="status"]')).toHaveText('Saved');
   await main.getByRole('button',{name:'Templates',exact:true}).click();
   const research=main.getByRole('switch',{name:'Enable Research & development',exact:true});if(!await research.isChecked())await research.check();
   await main.locator('[data-module-settings-id="laboratory-research-development"]').click();const types=main.locator('[data-module-settings-slot="laboratory-research-development"]');
@@ -113,9 +111,16 @@ for(const count of [42,420])test('general and module preferences save metadata w
   await types.getByRole('button',{name:'Save changes',exact:true}).click();await expect(types.locator('[data-type-settings-status]')).toHaveText('No unsaved changes');
   await page.reload();await main.locator('[data-module-settings-id="laboratory-research-development"]').click();await expect(types.getByLabel('Record type name',{exact:true})).toHaveValue('Research questions');
   await main.getByRole('button',{name:'General',exact:true}).click();await expect(main.getByLabel('Workspace name',{exact:true})).toHaveValue('Research collective');await page.goBack();await expect(main.getByRole('group',{name:'Lab-book templates',exact:true})).toBeVisible();
+  // A project chooses its tools in its own settings.
+  const nav=page.locator('#workspace-navigation'),projectForm=page.locator('#structure-project-form');
+  await nav.locator('[data-action=open-project][data-id="'+f.project.id+'"]').click();await main.locator('[data-action=edit-project][data-id="'+f.project.id+'"]').click();
+  await projectForm.getByText('Optional project details and template',{exact:true}).click();await projectForm.getByRole('checkbox',{name:'Inventory',exact:true}).check();
+  await projectForm.getByRole('button',{name:'Save project',exact:true}).click();await expect(page.locator('#dialog')).not.toBeVisible();
+  await expect(nav.locator('details[data-project-id="'+f.project.id+'"] > [data-module-id="resources"]')).toBeVisible();
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.bodies).toHaveLength(0);expect(f.errors).toEqual([]);
-  // The workspace name is its folder: saving the new name renamed the folder beside the original.
-  const renamed=new Workspace(path.join(path.dirname(f.ws.root),'Research collective'),f.ws.vault),saved=(await renamed.read()).book;expect(saved.entries).toEqual(f.book.entries);expect(saved.projects[0].tools).toContain('resources');expect(saved.notebooks[0].configuration.sections[0].label).toBe('Research questions');
+  // The workspace name is its folder: saving the new name renamed the folder beside the original, with the project inside it.
+  const renamed=path.join(path.dirname(f.ws.root),'Research collective'),project=new ProjectStorage(path.join(renamed,path.relative(f.ws.root,f.project.root)),f.project.id,f.project.key);
+  expect((await project.outline()).metadata.projects[0].tools).toEqual(['resources']);
  }finally{await f.close();}
 });
 

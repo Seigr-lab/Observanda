@@ -218,11 +218,6 @@ dialog:has(>.security-dialog){padding:0;width:min(44rem,calc(100vw - 2rem));max-
 .security-actions{display:flex;justify-content:flex-end;gap:.6rem;flex-wrap:wrap;padding:1rem 1.4rem;border-top:1px solid var(--ui-border);flex:none}
 @media(max-width:600px){.security-heading,.security-actions{padding:1rem}.security-body{padding:.3rem 1rem 1rem}.security-heading h2{font-size:1.15rem}}
 
-.project-tool-settings{margin:12px 0 24px;padding:20px;border:1px solid var(--border,var(--ui-border));border-radius:8px;background:var(--surface,var(--ui-surface))}
-.project-tool-settings h3{margin-top:0}
-.project-tool-settings fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;border:0;padding:12px 0 20px;margin:0}
-.project-tool-settings legend{font-weight:600;margin-bottom:8px}
-.project-tool-settings .checkbox{align-items:flex-start;overflow-wrap:anywhere}
 .project-tool-choices{margin:20px 0;padding:16px;border:1px solid var(--border,var(--ui-border));border-radius:8px}
 .project-tool-choices .checkbox{margin:10px 0}
 

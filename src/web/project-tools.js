@@ -11,13 +11,3 @@ export function projectToolScope(book,projectId,moduleId){
  const ids=descendants(book,projectId);
  return book.projects.some(p=>ids.has(p.id)&&p.tools?.includes(moduleId))?'overview':null;
 }
-export function selectToolProjects(book,moduleId,projectIds){
- if(!validToolId(moduleId)||!Array.isArray(projectIds)||new Set(projectIds).size!==projectIds.length||projectIds.some(id=>!book.projects.some(p=>p.id===id)))throw new TypeError('Invalid project tool selection');
- const selected=new Set(projectIds);
- for(const project of book.projects){
-  const tools=(project.tools??[]).filter(id=>id!==moduleId);
-  if(selected.has(project.id))tools.push(moduleId);
-  if(!validProjectTools(tools))throw new TypeError('Invalid project tools');
-  project.tools=tools;
- }
-}

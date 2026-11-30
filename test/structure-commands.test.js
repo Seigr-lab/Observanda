@@ -70,15 +70,15 @@ async function bounded(allowedBooks,allowedRecords,fn){
  try{return {result:await fn(),loaded};}finally{Object.assign(ResearchCatalogue.prototype,old);SnapshotIndex.prototype.members=members;}
 }
 
-test('project, template, tool and lab-book metadata commands retain roots and load no bodies at growing corpus sizes',async t=>{
+test('project, template, tools and lab-book metadata commands retain roots and load no bodies at growing corpus sizes',async t=>{
  for(const count of [32,320]){
   const f=await fixture(t,count),before=await f.ws.catalogue(s=>s.snapshot());let base=f.base;
   const changes=[
    ['project',{...base.book.projects[0],title:'Renamed research',labBookTemplate:starterTemplate('research-development')}],
-   ['project-tools',{moduleId:'planning',projectIds:[base.book.projects[0].id]}],
    ['notebook',{...base.book.notebooks[0],title:'Measured notes'}],
    ['notebook',{...base.book.notebooks[1],title:'Updated second lab book'}],
-   ['project',{...base.book.projects[1],title:'Updated second project'}]
+   ['project',{...base.book.projects[1],title:'Updated second project'}],
+   ['project',{...base.book.projects[0],title:'Renamed research',labBookTemplate:starterTemplate('research-development'),tools:['planning']}]
   ];
   await bounded(new Set(),new Set(),async()=>{
    for(const [kind,value] of changes){
@@ -98,7 +98,7 @@ test('project, template, tool and lab-book metadata commands retain roots and lo
 
 test('metadata settings responses preserve accurate counts without reading records or returning a corpus patch',async t=>{
  for(const count of [32,320]){
-  const f=await fixture(t,count),value={moduleId:'planning',projectIds:[f.base.book.projects[0].id]},command={etag:f.base.etag,change:{kind:'project-tools',value},response:'outline'};
+  const f=await fixture(t,count),value={...f.base.book.projects[0],tools:['planning']},command={etag:f.base.etag,change:{kind:'project',value},response:'outline'};
   const {result,loaded}=await bounded(new Set(),new Set(),()=>f.service.execute('structure',command));
   assert.equal(loaded.length,0);validateWorkspaceOutline(result,{workspaceId:f.base.book.id});
   assert.equal(result.total,count);assert.deepEqual(result.book.entries,[]);assert.equal(result.recordPatch,undefined);

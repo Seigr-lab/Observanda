@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {sampleNotebook} from '../src/sample.js';
 import {validateNotebook} from '../src/model.js';
-import {saveStructure} from '../src/structure.js';
 import {projectUsesTool,projectToolScope} from '../src/web/project-tools.js';
 import {locationTools} from '../src/web/modules/location-tools.js';
 import {localCalendar,visibleCalendar,toolItems} from './module-projections.js';
@@ -13,7 +12,8 @@ function setup(){
  const book=sampleNotebook(),parent=book.projects[0],child={...parent,id:randomUUID(),parentId:parent.id,title:'Studio'},other={...parent,id:randomUUID(),title:'Field work'};
  book.projects.push(child,other);return {book,parent,child,other};
 }
-const choose=(book,moduleId,projectIds)=>saveStructure(book,{kind:'project-tools',value:{moduleId,projectIds}}).book;
+// A project's tools are chosen in its own settings; each chosen project lists the tool.
+const choose=(book,moduleId,projectIds)=>{const next=structuredClone(book);for(const p of next.projects)p.tools=[...(p.tools??[]).filter(id=>id!==moduleId),...(projectIds.includes(p.id)?[moduleId]:[])];return next;};
 
 test('projects never adopt tools implicitly; choices are independent of ancestors and availability',()=>{
  const {book:next,parent,child,other}=setup();
@@ -30,16 +30,12 @@ test('projects never adopt tools implicitly; choices are independent of ancestor
  assert.equal(projectUsesTool(next,child.id,'resources'),false);
 });
 
-test('project selection accepts future module IDs, retains other choices, validates edits atomically',()=>{
+test('project tools accept future module IDs, retain other choices and refuse invalid lists',()=>{
  const {book,parent,child}=setup(),custom={id:'future-tool',label:'Future',locationTool:{label:'Future',path:'items',types:['future']},navigation:[]};
  const chosen=choose(choose(book,'future-tool',[child.id]),'planning',[parent.id]);
  assert.deepEqual(locationTools({enabledModules:['future-tool']},chosen,child.id,[custom]).map(m=>m.id),['future-tool']);
  const next=choose(chosen,'resources',[child.id]);
  assert.deepEqual(next.projects.find(p=>p.id===child.id).tools,['future-tool','resources']);
- const before=structuredClone(next);
- for(const value of [{moduleId:'../bad',projectIds:[]},{moduleId:'resources',projectIds:[randomUUID()]},{moduleId:'resources',projectIds:[child.id,child.id]}])
-  assert.throws(()=>saveStructure(next,{kind:'project-tools',value}),{code:'INVALID'});
- assert.deepEqual(next,before);
  for(const tools of [['resources','resources'],['bad id'],'resources']){
   const invalid=structuredClone(next);invalid.projects[0].tools=tools;assert.throws(()=>validateNotebook(invalid));
  }
@@ -74,15 +70,15 @@ test('combined calendars include only selected project sources and preserve even
  assert.equal(data.events.length,1);
 });
 
-test('project-capable features retain the shared selector alongside dedicated feature settings',async()=>{
+test('Preferences offers feature settings only; projects choose their tools in their own settings',async()=>{
  const {FEATURE_MODULES}=await import('../src/web/feature-modules.js');
  const {moduleSettings}=await import('../src/web/module-settings.js');
  const feature={id:'future-composite',label:'Future composite',locationTool:{label:'Future',path:'items'},createSettings:()=>({}),settingsLabel:'Dedicated settings'};
  FEATURE_MODULES.push(feature);
  try{
   const host=moduleSettings({esc:v=>v,state:{},notify:()=>{}}),html=host.view(feature);
-  assert.match(html,/Choose projects/);assert.match(html,/Dedicated settings/);
-  assert.match(html,/data-module-settings-id="future-composite:projects"/);
-  assert.match(html,/data-module-settings-id="future-composite"/);
+  assert.doesNotMatch(html,/Choose projects/);assert.match(html,/Dedicated settings/);
+  assert.doesNotMatch(html,/future-composite:projects/);assert.match(html,/data-module-settings-id="future-composite"/);
+  assert.equal(host.view(FEATURE_MODULES.find(m=>m.id==='resources')),'');
  }finally{FEATURE_MODULES.splice(FEATURE_MODULES.indexOf(feature),1);}
 });

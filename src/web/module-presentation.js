@@ -34,8 +34,3 @@ export function moduleNavigationLabel(module,entry){
  return entry.label;
 }
 export const moduleSettingsLabel=module=>labKey(module,'label')?t('dashboardEditors','recordTypes'):module.settingsLabel;
-export const moduleProjectSettings=module=>module.id==='resources'?{
- ...module.projectSettings,
- heading:t('dashboardEditors','inventoryLocations'),action:t('dashboardEditors','chooseInventoryLocations'),
- intro:t('dashboardEditors','inventoryLocationsHelp'),openLabel:t('dashboardEditors','openInventory')
-}:module.projectSettings;
