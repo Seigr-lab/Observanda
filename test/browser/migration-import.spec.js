@@ -3,33 +3,33 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {migrationFixture} from '../migration-fixture.js';
 import {navigate} from './preferences-helper.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {portableResearch} from '../fixtures/import-research.js';
 import {openEvidence} from './record-editor-helper.js';
 
-test('app stages, maps, resumes, applies and reverses a private external logbook',async({page})=>{
+// A batch lives in its destination lab book, chosen on the workspace's import page.
+test('app stages, maps, resumes, applies and reverses a private external logbook in a lab book',async({page})=>{
  test.setTimeout(150000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-ui-')),source=path.join(directory,'source'),f=await encryptedFixture(path.join(directory,'app'),{...sampleNotebook(),title:'workspace'});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-ui-')),source=path.join(directory,'source'),f=await labBookWorkspace(path.join(directory,'app'),{workspaceTitle:'workspace'}),book=f.book.storage;
  const fixture=await migrationFixture(source,{creative:true}),table=Buffer.from('{"rows":[{"value":900719925474099312345},{"value":null},{"value":""},{}]}');await writeFile(path.join(source,'table.json'),table);
  fixture.manifest.objects[1].attributes={privateMetadata:'Retain privately',facts:portableResearch()};
  fixture.manifest.objects.push({...fixture.manifest.objects[0],id:'table',title:'Observations table',kind:'dataset',mapping:{kind:'dataset'},files:[{path:'table.json',sha256:createHash('sha256').update(table).digest('hex'),bytes:table.length,selector:{kind:'json-pointer',value:'/rows'}}],attributes:{declaredRows:4}});
  await writeFile(path.join(source,'inventory.observanda-source.json'),JSON.stringify(fixture.manifest));
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences')}),errors=[],wholeReads=[];
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences')}),errors=[],wholeReads=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(new URL(r.url()).pathname==='/api/workspace/read/page')wholeReads.push(r.url());});
  try{
-  const before=await f.workspace.read();await page.goto(app.url);await navigate(page,'Workspaces');
+  const before=await book.read();await page.goto(app.url);await navigate(page,'Workspaces');
   await page.getByRole('button',{name:'Inspect external logbook',exact:true}).click();await page.getByLabel('Source folder',{exact:true}).fill(source);
   await page.getByRole('button',{name:'Inspect source',exact:true}).click();await expect(page.getByRole('heading',{name:'Inventory fully accounted for'})).toBeVisible();
+  const destination=page.getByLabel('Destination lab book',{exact:true});await expect(destination.locator('option')).toHaveText(['Field journal / Patterns in the everyday']);
   await page.getByRole('button',{name:'Stage private import',exact:true}).click();
-  await expect(page.locator('#migration-import-progress')).toHaveText('Review mappings',{timeout:45000});
-  expect((await f.workspace.read()).etag).toBe(before.etag);
+  await expect(page.locator('#migration-import-progress')).toHaveText('Review mappings',{timeout:45000});await expect(page.locator('[data-import-lab-book]').first()).toHaveText('Lab book: Field journal / Patterns in the everyday');
+  expect((await book.read()).etag).toBe(before.etag);
   const row=page.locator('.migration-import article').filter({has:page.locator('strong').filter({hasText:/^morning-one$/})});
   await row.getByRole('button',{name:'Review mapping'}).click();await page.getByLabel('Occurrence date',{exact:true}).selectOption('0');
   await expect(page.getByLabel('Record-facts declaration',{exact:true})).toHaveValue('');await page.getByLabel('Record-facts declaration',{exact:true}).selectOption('path:/facts');
@@ -48,17 +48,17 @@ test('app stages, maps, resumes, applies and reverses a private external logbook
   await page.getByRole('button',{name:'Back to batch',exact:true}).click();
   await tableRow.getByRole('button',{name:'Review mapping'}).click();const tablePreview=page.getByRole('region',{name:'Mapped dataset preview'});await expect(tablePreview).toContainText('900719925474099312345');await expect(tablePreview).toContainText('Null');await expect(tablePreview).toContainText('Empty string');await expect(tablePreview).toContainText('Absent member');await page.getByRole('button',{name:'Back to batch',exact:true}).click();
   await page.getByRole('button',{name:'Apply reviewed import',exact:true}).click();await expect(page.locator('#migration-import-progress')).toHaveText('Import applied',{timeout:45000});
-  const after=await f.workspace.read(),imported=after.book.entries.find(r=>r.title==='morning-one');
+  const after=await book.read(),imported=after.book.entries.find(r=>r.title==='morning-one');
   expect(after.book.entries.find(r=>r.title==='Observations table').sections).toEqual([]);
   expect(imported.contributors[0].name).toBe('Field observer');expect(imported.occurredOn).toEqual({kind:'month',value:'2026-04',estimated:false});expect(imported.share).toBe(false);
   expect(imported.template.values.counter).toBe('900719925474099312345');expect(imported.attempt.preparations[0].protocols[0].revision).toBe(imported.relations[0].target.revision);expect(imported.attempt.assessments[1].outcome).toBe('unresolved');
-  const materials=new ResearchMaterials(f.workspace),original=(await materials.list({recordId:imported.id,kind:'artifact'})).items[0];
-  await f.workspace.withLock(async()=>{await materials.index.removeHead(original);await f.workspace.removeMetadata('.observanda/materials/objects/'+original.id+'/head.json');});
+  const materials=new ResearchMaterials(book),original=(await materials.list({recordId:imported.id,kind:'artifact'})).items[0];
+  await book.withLock(async()=>{await materials.index.removeHead(original);await book.removeMetadata('.observanda/materials/objects/'+original.id+'/head.json');});
   await page.getByRole('button',{name:'Check evidence associations',exact:true}).click();const evidence=page.getByRole('region',{name:'Review evidence associations',exact:true});await expect(evidence).toContainText('Missing associations on this page: 1');await expect(evidence).toContainText('field/one.json');
-  await evidence.getByRole('button',{name:'Repair reviewed associations',exact:true}).click();await expect(evidence).toContainText('Added 1 evidence associations');await expect(evidence).toContainText('Missing associations on this page: 0');expect((await f.workspace.read()).etag).toBe(after.etag);expect((await materials.list({recordId:imported.id,kind:'artifact'})).items).toHaveLength(1);
+  await evidence.getByRole('button',{name:'Repair reviewed associations',exact:true}).click();await expect(evidence).toContainText('Added 1 evidence associations');await expect(evidence).toContainText('Missing associations on this page: 0');expect((await book.read()).etag).toBe(after.etag);expect((await materials.list({recordId:imported.id,kind:'artifact'})).items).toHaveLength(1);
   await page.setViewportSize({width:800,height:600});await evidence.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('evidence-repair-narrow.png')});await page.setViewportSize({width:1440,height:1000});
   await page.screenshot({path:test.info().outputPath('import-review-desktop.png')});
-  await row.getByRole('button',{name:'Open imported record',exact:true}).click();await openEvidence(page);
+  await row.getByRole('button',{name:'Open imported record',exact:true}).click();await expect(page).toHaveURL(new RegExp('#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+imported.id));await openEvidence(page);
   const materialDialog=page.getByRole('dialog'),evidenceFile=materialDialog.locator('.material-list > li').filter({hasText:'field/one.json'});await expect(evidenceFile).toHaveCount(1);await expect(evidenceFile).toContainText('SHA-256');
   const originalDownload=page.waitForEvent('download');await evidenceFile.getByRole('link',{name:'Download one.json',exact:true}).click();expect(await readFile(await (await originalDownload).path(),'utf8')).toContain('Two distant calls.');
   await materialDialog.getByRole('button',{name:'Close',exact:true}).click();await openRecordActions(page);await page.getByRole('button',{name:'Source provenance',exact:true}).click();
@@ -70,6 +70,6 @@ test('app stages, maps, resumes, applies and reverses a private external logbook
   await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:test.info().outputPath('import-review-narrow.png')});
   await page.getByRole('button',{name:'Reverse this batch',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Reverse this batch',exact:true}).click();
-  await expect(page.locator('#migration-import-progress')).toHaveText('Batch reversal recorded',{timeout:45000});expect((await f.workspace.read()).book.entries).toEqual(before.book.entries);expect(errors).toEqual([]);expect(wholeReads).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
+  await expect(page.locator('#migration-import-progress')).toHaveText('Batch reversal recorded',{timeout:45000});expect((await book.read()).book.entries).toEqual(before.book.entries);expect(errors).toEqual([]);expect(wholeReads).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
 });

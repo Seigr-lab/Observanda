@@ -7,18 +7,31 @@ import {renderProse} from './prose-model.js';
 import {bookSourceMap} from './book-source-map.js';
 import {importEvidenceRepairUI} from './import-evidence-repair-ui.js';
 import {importResearchMapping,importResearchPreview} from './import-research-ui.js';
+import {labBookChoices} from './lab-book-choices.js';
+import {ownedRoute} from './project-context.js';
 
 export function migrationImportUI({state,api,esc,field,render,showDialog}){
  const tr=(key,values)=>t('migrationImport',key,values),text=(key,values)=>esc(tr(key,values));
  let context=null,request=null,batch=null,result=null,detail=null,list=null,listAfter=null,offset=0,error='',errorTargets=[],open=false,creation=null;
+ // The workspace holds no records: a batch lives in its destination lab book, with its originals and provenance.
+ // `target` is the lab book whose batch is shown; `books` lists the lab books the person can open.
+ let target=null,books=null,loading=null,selected='';
+ const choices=labBookChoices({state,api,identity:'migration'});
+ const key=book=>book.projectId+':'+book.labBookId,chosen=value=>books?.find(b=>key(b)===value)??null;
+ const prefix=book=>'/api/projects/'+book.projectId+'/lab-books/'+book.labBookId;
  const button=(key,action,extra='')=>'<button type="button" class="button" data-action="migration-import-'+action+'" '+(request?'disabled ':'')+extra+'>'+text(key)+'</button>';
- const command=extra=>({workspaceId:state.book.id,...(batch?{id:batch.id}:{}),...extra});
- const evidence=importEvidenceRepairUI({state,call,esc,button});
+ const command=extra=>({workspaceId:target.namespaceId,...(batch?{id:batch.id}:{}),...extra});
+ const evidence=importEvidenceRepairUI({state,call,esc,button,prefix:()=>prefix(target)});
  function bind(){
-  if(context!==state.storage?.contextId||state.access?.locked){request?.abort();request=null;batch=result=detail=list=creation=null;evidence.reset();open=false;error='';errorTargets=[];context=state.storage?.contextId;}
+  if(context!==state.storage?.contextId||state.access?.locked){request?.abort();request=null;batch=result=detail=list=creation=target=books=loading=null;selected='';evidence.reset();open=false;error='';errorTargets=[];context=state.storage?.contextId;}
   if(state.page!=='migration'&&request){request.abort();request=null;}
  }
- async function call(operation,data={},signal){return api('/api/migration/import/'+operation,command(data),{signal,adopt:false,onProgress:p=>{
+ function loadBooks(){
+  if(books||loading)return;const expected=context,task=loading=choices.labBooks();
+  task.then(items=>{if(loading===task){books=items;if(!books.some(b=>key(b)===selected))selected=books[0]?key(books[0]):'';}},e=>{if(loading===task){books=[];error=e.message??tr('failed');}})
+   .finally(()=>{if(loading===task){loading=null;if(expected===context&&state.page==='migration')render();}});
+ }
+ async function call(operation,data={},signal){return api(prefix(target)+'/migration/import/'+operation,command(data),{signal,adopt:false,onProgress:p=>{
   const el=document.getElementById('migration-import-progress');if(el)el.textContent=p.phase==='staging'?tr('stagingFile',{path:p.path,bytes:p.bytesRead,total:p.totalBytes}):tr('working');
  }});}
  async function busy(operation){
@@ -36,7 +49,6 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
   await page(signal);
  }
  const options=(values,selected)=>values.map(([value,label])=>'<option value="'+esc(value)+'" '+(String(selected)===String(value)?'selected':'')+'>'+esc(label)+'</option>').join('');
- const notebookOptions=selected=>options(state.book.notebooks.map(n=>[n.id,(state.book.projects.find(p=>p.id===n.projectId)?.title??'')+' / '+n.title]),selected);
  const select=(name,label,values,selected)=>field(tr(label),'<select name="'+name+'">'+options(values,selected)+'</select>');
  function datasetField(i,f={name:'',path:''},c={representation:'text',radix:10,unit:''}){
   return '<fieldset data-import-column="'+i+'"><legend>'+text('datasetColumn',{number:i+1})+'</legend>'+
@@ -57,10 +69,11 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
    '<details><summary>'+esc(mt('nativeMapping'))+'</summary><p>'+esc(mt('nativeMappingHelp'))+'</p>'+field(mt('nativeArtifact'),'<select name="native-file">'+options([['',mt('none')],...o.files.map((f,i)=>[i,f.path])],d?.nativeMapping?.file??'')+'</select>')+['offsetColumn','lengthColumn','pointerColumn','idColumn'].map(k=>field(mt(k),'<input name="native-'+k+'" type="number" min="1" max="256" value="'+(d?.nativeMapping?.[k]===null||d?.nativeMapping?.[k]===undefined?'':d.nativeMapping[k]+1)+'">')).join('')+'</details></details>';
  }
  function entry(report,source,manifest){
-  return '<section class="panel migration-import"><h2>'+text('title')+'</h2><p>'+text('intro')+'</p>'+button('resume','list')+
-   (report?.complete?'<form id="migration-import-create" data-no-draft>'+field(tr('destination'),'<select name="notebookId">'+notebookOptions(state.book.notebooks[0]?.id)+'</select>')+
-    '<button class="button primary" '+(request||!state.book.notebooks.length?'disabled':'')+'>'+text('stage')+'</button></form>':'')+
-   (error?'<p role="alert">'+esc(error)+'</p>':'')+'</section>';
+  loadBooks();
+  const form=!books?'<p role="status">'+text('loadingLabBooks')+'</p>':!books.length?'<p>'+text('labBookFirst')+'</p>':
+   '<form id="migration-import-create" data-no-draft>'+field(tr('destination'),'<select name="labBook">'+options(books.map(b=>[key(b),b.label]),selected)+'</select>')+'<p class="muted">'+text('destinationHelp')+'</p>'+
+   '<div class="inline-actions">'+(report?.complete?'<button class="button primary" '+(request?'disabled':'')+'>'+text('stage')+'</button>':'')+button('resume','list')+'</div></form>';
+  return '<section class="panel migration-import"><h2>'+text('title')+'</h2><p>'+text('intro')+'</p>'+form+(error?'<p role="alert">'+esc(error)+'</p>':'')+'</section>';
  }
  function mappingForm(){
   const o=detail.source,m=detail.mapping,p=detail.prepared;
@@ -68,7 +81,6 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
    '<fieldset aria-label="'+text('mapping')+'" '+(['mapping','ready'].includes(batch.state)?'':'disabled')+'>'+
    select('disposition','disposition',[['import',tr('import')],['exclude',tr('exclude')]],m.disposition)+
    field(tr('reason'),'<textarea name="reason" maxlength="2000">'+esc(m.reason)+'</textarea>')+
-   field(tr('destination'),'<select name="notebookId">'+notebookOptions(m.notebookId)+'</select>')+
    field(tr('recordTitle'),'<input name="title" required maxlength="180" value="'+esc(m.title)+'">')+
    select('type','recordType',RECORD_TYPES.map(t=>[t.id,recordTypeLabel(t.id)]),m.type)+
    '<label class="check"><input name="current" type="checkbox" '+(m.current?'checked':'')+'>'+text('current')+'</label><p class="muted">'+text('currentHelp')+'</p>'+
@@ -102,7 +114,7 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
  function view(){
   const status='<p id="migration-import-progress" role="status">'+(request?text('working'):batch?text('state-'+batch.state):'')+'</p>'+
    (error?'<p role="alert">'+esc(error)+'</p><div class="inline-actions">'+errorTargets.map(index=>'<button type="button" class="button" data-action="migration-import-detail" data-index="'+index+'">'+text('reviewObject',{number:index+1})+'</button>').join('')+'</div>':'');
-  return '<div class="page-heading"><h1>'+text('title')+'</h1>'+button('backInventory','exit')+'</div><section class="panel migration-import">'+status+
+  return '<div class="page-heading"><h1>'+text('title')+'</h1>'+button('backInventory','exit')+'</div><section class="panel migration-import">'+(target?'<p data-import-lab-book>'+text('batchLabBook',{name:target.label})+'</p>':'')+status+
    (request?'<button class="button" data-action="migration-import-pause">'+text('pause')+'</button>':'')+
    (detail?mappingForm():batch?batchView():list?'<h2>'+text('batches')+'</h2><ul>'+list.items.map(b=>'<li><strong>'+esc(b.source.title)+'</strong> '+esc(b.createdAt)+' · '+text('state-'+b.state)+' '+button('open','open','data-id="'+b.id+'"')+'</li>').join('')+'</ul>'+button('nextBatches','list-next',list.next?'':'disabled'):'')+'</section>';
  }
@@ -127,13 +139,14 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
  }
  async function submit(form,{report,source,manifest}={}){
   if(form.id==='migration-import-create'){
-   const notebookId=new FormData(form).get('notebookId'),intent={source,manifest,expectedPin:report.source.pin,notebookId};
-   if(!creation||Object.keys(intent).some(key=>creation[key]!==intent[key]))creation={id:crypto.randomUUID(),...intent};evidence.reset();open=true;
+   if(request)return true;const book=chosen(new FormData(form).get('labBook'));if(!book||!report?.complete)return true;
+   const intent={source,manifest,expectedPin:report.source.pin,notebookId:book.labBookId};selected=key(book);
+   if(!creation||Object.keys(intent).some(key=>creation[key]!==intent[key]))creation={id:crypto.randomUUID(),...intent};evidence.reset();open=true;target=book;batch=result=detail=list=null;
    await busy(async signal=>{batch=await call('create',creation,signal);creation=null;offset=0;await runSteps(signal);});return true;
   }
   if(form.id!=='migration-import-mapping')return false;
   const data=new FormData(form),mapping={...detail.mapping};
-  for(const key of ['disposition','reason','notebookId','title','type','contentMode','resolution','metadataMode'])mapping[key]=data.get(key);
+  for(const key of ['disposition','reason','title','type','contentMode','resolution','metadataMode'])mapping[key]=data.get(key);
   for(const key of ['contentFile','occurrence'])mapping[key]=Number(data.get(key));
   for(const key of ['current','acknowledgeConversion'])mapping[key]=data.has(key);
   mapping.research=data.get('researchPath')?.startsWith('path:')?{path:data.get('researchPath').slice(5)}:null;
@@ -151,7 +164,8 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
  async function action(control){
   const name=control.dataset.action;if(!name?.startsWith('migration-import-'))return false;const act=name.slice(17);
   if(act==='pause'){request?.abort();return true;}if(request)return true;
-  if(act==='open-record'){location.hash='#/records/'+control.dataset.id;return true;}
+  if(act==='open-record'){location.hash=ownedRoute('#/records/'+control.dataset.id,target);return true;}
+  if(act==='list'){const book=chosen(control.form?.elements.labBook?.value);if(!book)return true;target=book;selected=key(book);}
   if(act==='add-column'){const list=document.getElementById('migration-import-columns'),count=list.querySelectorAll('[data-import-column]').length;if(count<256)list.insertAdjacentHTML('beforeend',datasetField(count));return true;}
   if(act==='exit'){open=false;detail=null;render();return true;}
   if(act==='back'){detail=null;render();return true;}
@@ -170,5 +184,6 @@ export function migrationImportUI({state,api,esc,field,render,showDialog}){
    if(act==='previous'||act==='next'){offset=act==='previous'?Math.max(0,offset-20):result.next;await page(signal);}
   });return true;
  }
- return {bind,entry,view,submit,action,active:()=>open};
+ function input(el){if(el.form?.id!=='migration-import-create'||el.name!=='labBook')return false;selected=el.value;return true;}
+ return {bind,entry,view,submit,action,input,active:()=>open};
 }

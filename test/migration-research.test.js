@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
+import {importLabBookCopy} from './owner-workspace-fixture.js';
+import {LabBookCopies} from '../src/lab-book-copy.js';
 import {clearVault} from '../src/encryption.js';
 import {migrationFixture} from './migration-fixture.js';
 import {portableResearch} from './fixtures/import-research.js';
@@ -15,17 +15,17 @@ import {inventorySource} from '../src/migration/inventory.js';
 import {MigrationImport} from '../src/migration/import-service.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {ResearchMaterials} from '../src/research-materials.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {recordCopies,copiesText} from './fixtures/record-copies.js';
 import {retainedTable} from '../src/retained-tables.js';
 import {defaultColumn} from '../src/web/dataset-schema.js';
 
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-facts-')),source=path.join(directory,'source'),book=upgradeNotebook(sampleNotebook()),f=await encryptedFixture(path.join(directory,'app'),book),declared=await migrationFixture(source,{creative:true});
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The import runs in its destination lab book.
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-facts-')),source=path.join(directory,'source'),lab=await labBookWorkspace(path.join(directory,'app')),vaults=[],declared=await migrationFixture(source,{creative:true});
+ t.after(async()=>{await lab.close();await Promise.all(vaults.map(clearVault));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const facts=portableResearch();declared.manifest.objects[1].attributes={privateMarker:'PRIVATE_UNMAPPED_METADATA',facts};
- return {...f,directory,source,book,declared,facts,service:new MigrationImport(f.workspace)};
+ const workspace=lab.book.storage,book=(await workspace.read()).book;
+ return {lab,vaults,workspace,vault:lab.book.key,directory,source,book,declared,facts,service:new MigrationImport(workspace)};
 }
 async function stage(f,{select=true,resolution='merge'}={}){
  await writeFile(path.join(f.source,'inventory.observanda-source.json'),JSON.stringify(f.declared.manifest));
@@ -47,7 +47,9 @@ test('explicit structured facts are reviewable, private by default, pinned and r
  const provenance=await f.service.provenance({workspaceId:f.book.id,recordId:record.id});assert.match(provenance.items[0].source.attributes,/PRIVATE_UNMAPPED_METADATA/);assert.ok(!JSON.stringify(record).includes('PRIVATE_UNMAPPED_METADATA'));
  await new ResearchRecords(f.workspace,{}).save({workspaceId:f.book.id,changes:[{id:method.id,expectedRevision:recordRevision(method),record:{...method,body:'Later method; not the one used by the earlier run'}}]});
  assert.equal((await new ResearchMaterials(f.workspace).read(protocol)).body,method.body);
- const backup=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'backup'),{vault:f.vault}),{vault:f.vault}),restored=new Workspace(backup,f.vault),restoredRecord=(await restored.read()).book.entries.find(r=>r.id===record.id);
+ // A copy of the lab book carries the retained materials and the import batch.
+ const parent=path.join(f.directory,'backup');await mkdir(parent);await new LabBookCopies(f.lab.project.storage,f.workspace.labBookId).run(f.workspace,{id:randomUUID(),parent});
+ const restored=await importLabBookCopy(f.directory,{deviceStore:f.lab.deviceStore,source:path.join(parent,path.basename(f.workspace.root)),password:'',labBookId:f.workspace.labBookId,vault:f.vault,vaults:f.vaults}),restoredRecord=(await restored.read()).book.entries.find(r=>r.id===record.id);
  assert.deepEqual(restoredRecord,record);assert.equal((await new ResearchMaterials(restored).read(protocol)).body,method.body);
  assert.equal((await new MigrationImport(restored).detail({...command,index:1})).mapping.research.path,'/facts');
  const published=structuredClone(saved.book);published.entries=published.entries.filter(r=>r.id===record.id).map(r=>({...r,share:true}));published.projects.forEach(p=>p.share=true);

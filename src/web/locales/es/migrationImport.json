@@ -191,5 +191,9 @@
   "evidencePresent": "Ya adjuntado a este registro.",
   "evidenceAbsent": "Ausente de la lista de evidencias de este registro.",
   "evidenceRemoved": "El registro ya no existe. No se añadirá ninguna asociación.",
-  "evidenceBytes": "{count} bytes"
+  "evidenceBytes": "{count} bytes",
+  "loadingLabBooks": "Cargando los cuadernos de laboratorio que puedes abrir…",
+  "labBookFirst": "Crea un cuaderno de laboratorio, o desbloquea uno, antes de importar. Una importación se guarda en su cuaderno de laboratorio de destino.",
+  "destinationHelp": "El lote, sus originales conservados y su procedencia se guardan en este cuaderno de laboratorio y viajan con él. Los objetos destinados a otro cuaderno de laboratorio van en un lote aparte preparado para ese cuaderno.",
+  "batchLabBook": "Cuaderno de laboratorio: {name}"
 }

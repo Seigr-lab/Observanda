@@ -82,6 +82,7 @@ export function migrationUI({state,api,esc,field,render,showDialog}){
   }
  }
  function input(el){
+  if(importer.input(el))return true;
   if(el.id==='inventory-search'){query=el.value.slice(0,2048);page=0;const start=el.selectionStart,end=el.selectionEnd;render();const input=document.getElementById('inventory-search');input?.focus();input?.setSelectionRange(start,end);return true;}
   if(el.id==='inventory-filter'){filter=el.value;page=0;render();document.getElementById('inventory-filter')?.focus();return true;}
   if(el.closest('#inventory-form')){if(el.name==='source')source=el.value;if(el.name==='manifest')manifest=el.value;if(report){report=null;message=messageText('changed');document.querySelector('.inventory-report')?.remove();const progress=document.getElementById('inventory-progress');if(progress)progress.textContent=message;}return true;}

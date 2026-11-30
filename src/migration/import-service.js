@@ -25,7 +25,7 @@ export const batchSummary=batch=>{
 };
 export class MigrationImport{
  constructor(workspace){this.workspace=workspace;this.store=new ImportStore(workspace);this.materials=new ResearchMaterials(workspace);}
- async create(command,{signal,onProgress}={}){
+ async create(command,{signal,onProgress,forbiddenRoots=[]}={}){
   const {id,workspaceId,source,manifest='inventory.observanda-source.json',expectedPin,notebookId}=command;
   if(!importId(id)||!importId(workspaceId)||!importId(notebookId)||!hashValue(expectedPin))throw new AppError('INVALID');
   const {metadata}=await this.workspace.outline();if(metadata.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
@@ -33,7 +33,8 @@ export class MigrationImport{
   const prior=await this.store.read('batches/'+id,{optional:true}),request=importHash({workspaceId,source,manifest,expectedPin,notebookId});
   if(prior){if(prior.request!==request)throw new AppError('IMPORT_CHANGED');return batchSummary(prior);}
   if(typeof source!=='string')throw new AppError('INVALID');
-  const inside=path.relative(this.workspace.root,path.resolve(source));if(!inside||!inside.startsWith('..')&&!path.isAbsolute(inside))throw new AppError('IMPORT_SOURCE');
+  // A source may not lie inside this store or inside the workspace that holds it.
+  for(const root of [this.workspace.root,...forbiddenRoots]){const inside=path.relative(root,path.resolve(source));if(!inside||!inside.startsWith('..')&&!path.isAbsolute(inside))throw new AppError('IMPORT_SOURCE');}
   const report=await inspectSource({source,manifest,expectedPin},{signal,onProgress});
   if(!report.complete||!report.objects.length)throw new AppError('IMPORT_INCOMPLETE');
   const duplicates=new Map();for(const object of report.objects)duplicates.set(object.id,(duplicates.get(object.id)??0)+1);

@@ -191,5 +191,9 @@
   "evidencePresent": "Allerede vedlagt denne oppføringen.",
   "evidenceAbsent": "Mangler i dokumentasjonslisten til denne oppføringen.",
   "evidenceRemoved": "Oppføringen finnes ikke lenger. Ingen tilknytning blir lagt til.",
-  "evidenceBytes": "{count} byte"
+  "evidenceBytes": "{count} byte",
+  "loadingLabBooks": "Laster inn labbøkene du kan åpne …",
+  "labBookFirst": "Opprett en labbok, eller lås opp en, før du importerer. En import lagres i mållabboken sin.",
+  "destinationHelp": "Importgruppen, de bevarte originalene og kildeopprinnelsen lagres i denne labboken og følger med den. Objekter som skal til en annen labbok, legges i en egen importgruppe klargjort for den labboken.",
+  "batchLabBook": "Labbok: {name}"
 }

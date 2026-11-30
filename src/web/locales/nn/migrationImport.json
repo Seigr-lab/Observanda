@@ -191,5 +191,9 @@
   "evidencePresent": "Allereie vedlagt denne oppføringa.",
   "evidenceAbsent": "Manglar i dokumentasjonslista til denne oppføringa.",
   "evidenceRemoved": "Oppføringa finst ikkje lenger. Inga tilknyting blir lagd til.",
-  "evidenceBytes": "{count} byte"
+  "evidenceBytes": "{count} byte",
+  "loadingLabBooks": "Lastar inn labbøkene du kan opne …",
+  "labBookFirst": "Opprett ei labbok, eller lås opp ei, før du importerer. Ein import blir lagra i mållabboka si.",
+  "destinationHelp": "Importbolken, dei bevarte originalane og kjeldeopphavet blir lagra i denne labboka og følgjer med henne. Objekt som skal til ei anna labbok, blir lagde i ein eigen importbolk klargjord for den labboka.",
+  "batchLabBook": "Labbok: {name}"
 }

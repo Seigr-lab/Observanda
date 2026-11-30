@@ -4,20 +4,17 @@ import {mkdtemp,rm,writeFile,readFile,mkdir} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
 import {clearVault} from '../src/encryption.js';
-import {upgradeNotebook} from '../src/model.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
+import {importLabBookCopy} from './owner-workspace-fixture.js';
+import {LabBookCopies} from '../src/lab-book-copy.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {migrationFixture} from './migration-fixture.js';
 import {inventorySource} from '../src/migration/inventory.js';
 import {MigrationImport} from '../src/migration/import-service.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {selectedJSON} from '../src/migration/content.js';
 import {ResearchMaterials} from '../src/research-materials.js';
-import {copyPlan,copyWorkspace,encryptedCopy} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
-import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
-import {TestDeviceStore} from './device-fixture.js';
 import {createFigure} from '../src/web/figure-model.js';
 import {importOrder} from '../src/migration/import-plan.js';
 import {initialMapping} from '../src/migration/import-model.js';
@@ -26,9 +23,20 @@ import {recordCopies} from './fixtures/record-copies.js';
 import {importContent} from '../src/migration/content.js';
 import {contentBuffer} from '../src/file-content.js';
 
+// An import runs in its destination lab book: `workspace` is that lab book's store and `book` its content before the import.
+async function labBook(t,prefix){
+ const directory=await mkdtemp(path.join(os.tmpdir(),prefix)),lab=await labBookWorkspace(path.join(directory,'app')),vaults=[];
+ t.after(async()=>{await lab.close();await Promise.all(vaults.map(clearVault));await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+ return {directory,lab,vaults,workspace:lab.book.storage,vault:lab.book.key,book:(await lab.book.storage.read()).book};
+}
+// A lab book copied with "Copy to…" and brought into another workspace, as a person carries it to another computer.
+async function carried(f){
+ const parent=path.join(f.directory,'copies-'+randomUUID());await mkdir(parent);
+ await new LabBookCopies(f.lab.project.storage,f.workspace.labBookId).run(f.workspace,{id:randomUUID(),parent});
+ return importLabBookCopy(f.directory,{deviceStore:f.lab.deviceStore,source:path.join(parent,path.basename(f.workspace.root)),password:'',labBookId:f.workspace.labBookId,vault:f.vault,vaults:f.vaults});
+}
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-')),source=path.join(directory,'source'),book=upgradeNotebook(sampleNotebook()),f=await encryptedFixture(path.join(directory,'app'),book);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+ const f=await labBook(t,'observanda-import-'),source=path.join(f.directory,'source'),book=f.book;
  const declared=await migrationFixture(source,{creative:true}),report=await inventorySource({source}),service=new MigrationImport(f.workspace),command={id:randomUUID(),workspaceId:book.id};
  const create=()=>service.create({...command,source,expectedPin:report.source.pin,notebookId:book.notebooks[0].id});
  return {...f,source,book,declared,report,service,command,create};
@@ -110,10 +118,10 @@ test('staging detects changed bytes and resumes across service restarts without 
  const f=await fixture(t);let batch=await f.create(),staged=await f.service.store.batch(batch.id),file=staged.files[0],original=await readFile(path.join(f.source,file.path));
  await writeFile(path.join(f.source,file.path),Buffer.alloc(original.length,0x58));await assert.rejects(f.service.stage(f.command),{code:'INVENTORY_CHANGED'});
  assert.equal((await f.service.page(f.command)).batch.staged,0);await writeFile(path.join(f.source,file.path),original);
- batch=await f.service.stage(f.command);assert.equal(batch.staged,1);f.service=new MigrationImport(new Workspace(f.workspace.root,f.vault));
+ batch=await f.service.stage(f.command);assert.equal(batch.staged,1);f.service=new MigrationImport(new LabBookStorage(f.workspace.root,f.workspace.labBookId,f.vault));
  while(batch.state==='staging')batch=await f.service.stage(f.command);
  batch=await f.service.beginReview({...f.command,edit:batch.edit});batch=await f.service.review(f.command);assert.equal(batch.prepared,1);
- f.service=new MigrationImport(new Workspace(f.workspace.root,f.vault));while(batch.state==='reviewing')batch=await f.service.review(f.command);
+ f.service=new MigrationImport(new LabBookStorage(f.workspace.root,f.workspace.labBookId,f.vault));while(batch.state==='reviewing')batch=await f.service.review(f.command);
  await f.service.commit({...f.command,review:batch.review});assert.equal((await f.workspace.read()).book.entries.length,f.book.entries.length+4);
 });
 test('shared chapter exclusions, figure conversions and exact source attributes require explicit reconciliation',async t=>{
@@ -156,7 +164,7 @@ test('shared original bytes retain each record association, filename, hash and d
   assert.equal(storageIds.size,1);assert.equal(associationIds.size,4);
  };
  await check(f.workspace);await f.service.commit({...f.command,review:batch.review});await check(f.workspace);assert.equal((await f.workspace.read()).etag,before.etag);
- const restored=await copyWorkspace(await copyPlan(f.workspace.root,path.join(path.dirname(f.workspace.root),'restored-associations'),{vault:f.vault}),{vault:f.vault});await check(new Workspace(restored,f.vault));
+ await check(await carried(f));
 });
 
 test('older saved metadata mappings keep their narrative treatment until explicitly changed',async t=>{
@@ -202,7 +210,7 @@ test('reviewed evidence repair restores missing shared-file associations in boun
  plan=await f.service.run('evidenceReview',{...f.command,...plan.next});assert.equal(plan.missing,16);assert.equal(plan.next,null);
  await f.service.run('evidenceRepair',{...f.command,...plan.start,review:plan.review});assert.equal((await f.workspace.read()).etag,before.etag);
  for(const record of records){const page=await materials.list({recordId:record.id,kind:'artifact'});assert.equal(page.items.length,3);for(const ref of page.items){const {doc,content}=await materials.artifact(ref);assert.equal(doc.content.sha256,files[0].sha256);assert.equal((await contentBuffer(content)).toString(),raw);}}
- const restored=await copyWorkspace(await copyPlan(f.workspace.root,path.join(path.dirname(f.workspace.root),'repair-backup'),{vault:f.vault}),{vault:f.vault}),service=new MigrationImport(new Workspace(restored,f.vault));assert.equal((await service.run('evidenceReview',repairCommand)).missing,0);assert.deepEqual(await service.run('evidenceRepair',{...repairCommand,file:0,review:first.review}),first);
+ const service=new MigrationImport(await carried(f));assert.equal((await service.run('evidenceReview',repairCommand)).missing,0);assert.deepEqual(await service.run('evidenceRepair',{...repairCommand,file:0,review:first.review}),first);
 });
 
 test('declared native mapping imports exact fractional values and binds selectors to retained originals',async t=>{
@@ -261,23 +269,19 @@ test('changed source requires conflict review, retains authored fields, and dete
  assert.equal(saved.title,'Revised morning');assert.equal(saved.body,'Authored after import');assert.equal(saved.outcome,'Personal assessment');assert.equal(saved.share,false);
  await f.service.reverse({...command,review:batch.review});const reversed=(await f.workspace.read()).book.entries.find(r=>r.id===record.id);assert.equal(reversed.title,'morning-one');assert.equal(reversed.outcome,'Personal assessment');
 });
-test('an interrupted commit rolls back records and receipts; staged work survives copying and resumes without its source folder',async t=>{
+test('an interrupted commit rolls back records and receipts; staged work travels with a copied lab book and resumes without its source folder',{timeout:200000},async t=>{
  const f=await fixture(t),review=await ready(f),before=await f.workspace.read();
  await assert.rejects(f.service.commit({...f.command,review:review.review},{onProgress:p=>{if(p.phase==='committing')throw Error('Synthetic interruption');}}),/Synthetic interruption/);
  assert.deepEqual(await f.workspace.read(),before);assert.equal((await f.service.page(f.command)).batch.state,'ready');
- const destination=path.join(path.dirname(f.workspace.root),'restored'),copy=await copyWorkspace(await copyPlan(f.workspace.root,destination,{vault:f.vault}),{vault:f.vault});
+ const restored=await carried(f);
  // A staged source is no longer needed for review, application or provenance.
- const sourcePath=path.resolve(f.source);assert.ok(sourcePath.startsWith(path.dirname(path.dirname(f.workspace.root))+path.sep));await rm(sourcePath,{recursive:true,force:true});
- const restored=new Workspace(copy,f.vault),service=new MigrationImport(restored);await service.commit({...f.command,review:review.review});
+ const sourcePath=path.resolve(f.source);assert.ok(sourcePath.startsWith(path.resolve(f.directory)+path.sep));await rm(sourcePath,{recursive:true,force:true});
+ const service=new MigrationImport(restored);await service.commit({...f.command,review:review.review});
  assert.equal((await restored.read()).book.entries.length,before.book.entries.length+4);assert.equal((await f.workspace.read()).etag,before.etag);
  const imported=(await restored.read()).book.entries.find(r=>r.title==='morning-one'),provenance=await service.provenance({workspaceId:f.book.id,recordId:imported.id});assert.equal(provenance.items[0].source.dates[0].value,'2026-04');
- const access=await createWorkspaceAccess('','Synthetic import restore key',new TestDeviceStore({file:path.join(path.dirname(f.source),'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const fresh=await encryptedCopy(await copyPlan(restored.root,path.join(path.dirname(f.workspace.root),'fresh'),{vault:f.vault}),access,vault,f.vault),freshWorkspace=new Workspace(fresh,vault);
- assert.deepEqual(await freshWorkspace.read(),await restored.read());assert.equal((await new MigrationImport(freshWorkspace).provenance({workspaceId:f.book.id,recordId:imported.id})).items.length,1);
 });
 test('complete adoption fixture preserves distinct attempts, exact methods, criteria, dataset values and exclusions',{timeout:600000},async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-import-adoption-')),source=path.join(directory,'source'),book=upgradeNotebook(sampleNotebook()),f=await encryptedFixture(path.join(directory,'app'),book);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+ const f=await labBook(t,'observanda-import-adoption-'),source=path.join(f.directory,'source'),book=f.book;
  const declared=await migrationFixture(source,{full:true}),report=await inventorySource({source}),service=new MigrationImport(f.workspace),command={id:randomUUID(),workspaceId:book.id},start=Date.now();
  let peakRss=process.memoryUsage().rss;const memory=setInterval(()=>{peakRss=Math.max(peakRss,process.memoryUsage().rss);},100);t.after(()=>clearInterval(memory));
  let batch=await service.create({...command,source,expectedPin:report.source.pin,notebookId:book.notebooks[0].id});

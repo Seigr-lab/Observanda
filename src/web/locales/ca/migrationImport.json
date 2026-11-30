@@ -191,5 +191,9 @@
   "evidencePresent": "Ja adjuntat a aquest registre.",
   "evidenceAbsent": "Manca a la llista d'evidències d'aquest registre.",
   "evidenceRemoved": "El registre ja no existeix. No s'afegirà cap associació.",
-  "evidenceBytes": "{count} bytes"
+  "evidenceBytes": "{count} bytes",
+  "loadingLabBooks": "S'estan carregant els llibres de laboratori que pots obrir…",
+  "labBookFirst": "Crea un llibre de laboratori, o desbloqueja'n un, abans d'importar. Una importació es guarda al seu llibre de laboratori de destinació.",
+  "destinationHelp": "El lot, els originals conservats i la seva procedència es guarden en aquest llibre de laboratori i viatgen amb ell. Els objectes destinats a un altre llibre de laboratori van en un lot separat preparat per a aquell llibre.",
+  "batchLabBook": "Llibre de laboratori: {name}"
 }

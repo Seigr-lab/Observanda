@@ -74,7 +74,6 @@ import {RecordContent} from './record-content.js';
 import {RecordSelectors} from './record-selectors.js';
 import {RetainedRecordDocuments} from './retained-record-documents.js';
 import {inspectSource} from './migration/runner.js';
-import {MigrationImport} from './migration/import-service.js';
 import {intakeCommand} from './intake/commands.js';
 import {executeReviewRequest,reviewRequest} from './review-requests.js';
 import {reviewHttp} from './review-http.js';
@@ -749,11 +748,16 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         try{return json(await websiteAnalysisCheck(new WebsiteFileStore(workspace),data.siteId,{expectedRevision:data.expectedRevision,sourceReader,signal:controller.signal}));}finally{res.off('close',abort);}
       }
       const selectedProject=projectRequest(url.pathname,req.method);
-      if(selectedProject&&(req.method==='POST'||(selectedProject.material||selectedProject.publication||selectedProject.asset||selectedProject.sampleAnalysis||selectedProject.review)&&req.method==='GET')){
+      if(selectedProject&&(req.method==='POST'||(selectedProject.material||selectedProject.publication||selectedProject.asset||selectedProject.sampleAnalysis||selectedProject.review||selectedProject.migration)&&req.method==='GET')){
         if(!workspace||req.method==='POST'&&req.headers['x-observanda-workspace']!==selectedContext.id)throw new AppError('WORKSPACE_CHANGED');
-        if(selectedProject.pdf||selectedProject.publication||selectedProject.asset||selectedProject.starter||selectedProject.sampleAnalysis){
-          const check=req.checkWriter;await check();if(selectedProject.pdf)req.operationActivity=null;if(selectedProject.write){activeWrites++;countedWrite=true;}else if(selectedProject.publication==='export')req.operationActivity=()=>req.activity??=activities.begin(selectedContext.id,url.pathname,{view:req.headers['x-observanda-view']});else req.operationActivity=null;
-          return await projectContentHttp(req,res,selectedProject,{body,json,mime,headless,contextId:context.id,execute:(data,options)=>historyProjects.run(client,selectedProject,data,{...options,check,setCheck:next=>{req.checkWriter=next;}})});
+        if(selectedProject.pdf||selectedProject.publication||selectedProject.asset||selectedProject.starter||selectedProject.sampleAnalysis||selectedProject.migration){
+          // An import shows its own progress on its page.
+          const check=req.checkWriter;await check();if(selectedProject.pdf||selectedProject.migration)req.operationActivity=null;if(selectedProject.write){activeWrites++;countedWrite=true;}else if(selectedProject.publication==='export')req.operationActivity=()=>req.activity??=activities.begin(selectedContext.id,url.pathname,{view:req.headers['x-observanda-view']});else req.operationActivity=null;
+          // Import commands share the inspection cap (two at once) and stop when the workspace changes or closes.
+          const admission=selectedProject.migration&&req.method==='POST'?new AbortController():null;
+          if(admission){if(inventoryRequests.size>=2)throw new AppError('LOCKED');inventoryRequests.add(admission);}
+          try{return await projectContentHttp(req,res,selectedProject,{body,json,mime,headless,contextId:context.id,execute:(data,options)=>historyProjects.run(client,selectedProject,data,{...options,...(admission?{signal:options.signal?AbortSignal.any([options.signal,admission.signal]):admission.signal}:{}),check,setCheck:next=>{req.checkWriter=next;}})});}
+          finally{if(admission)inventoryRequests.delete(admission);}
         }
         if(selectedProject.review){
           const check=req.checkWriter;await check();if(selectedProject.write){activeWrites++;countedWrite=true;}else req.operationActivity=null;
@@ -1263,28 +1267,6 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         if(path.resolve(entity.data.path)===path.resolve(workspace.root))throw new AppError('CALENDAR_SELF');
         const title=await selectedContext.calendarSources.unlock(entity,data,authenticate);
         return json({title});
-      }
-      const migrationOriginal=/^\/api\/migration\/original\/([a-f0-9-]{36})\/(\d+)\/(\d+)$/.exec(url.pathname);
-      if(req.method==='GET'&&migrationOriginal){
-        if(url.searchParams.get('context')!==context.id)throw new AppError('WORKSPACE_CHANGED');
-        const {metadata}=await workspace.outline(),{name,content}=await new MigrationImport(workspace).download({workspaceId:metadata.id,id:migrationOriginal[1],index:Number(migrationOriginal[2]),file:Number(migrationOriginal[3])});
-        res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(name));return await serveContent(req,res,content,'application/octet-stream');
-      }
-      if(req.method==='POST'&&url.pathname.startsWith('/api/migration/import/')){
-        const data=await body(req),operation=url.pathname.slice('/api/migration/import/'.length);
-        if(context!==selectedContext||!workspace||req.headers['x-observanda-workspace']!==context.id)throw new AppError('WORKSPACE_CHANGED');
-        if((await status(client)).locked)throw new AppError('ACCESS_LOCKED');
-        if(changing||loginBusy||inventoryRequests.size>=2)throw new AppError('LOCKED');
-        const controller=new AbortController();inventoryRequests.add(controller);
-        const disconnected=()=>{if(!res.writableEnded)controller.abort();};res.once('close',disconnected);
-        const send=value=>{if(!res.destroyed&&!controller.signal.aborted)res.write(JSON.stringify(value)+'\n');};
-        res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
-        try{
-          const result=await new MigrationImport(workspace).run(operation,data,{signal:controller.signal,onProgress:progress=>send({progress})});
-          if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
-          if((await status(client)).locked)throw new AppError('ACCESS_LOCKED');send({result});
-        }catch(error){send({error:safeError(error)});}
-        finally{inventoryRequests.delete(controller);res.off('close',disconnected);res.end();}return;
       }
       if(req.method==='POST'&&url.pathname==='/api/migration/inventory'){
         const data=await body(req);if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');

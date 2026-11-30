@@ -190,5 +190,9 @@
  "evidencePresent":"Already attached to this record.",
  "evidenceAbsent":"Missing from this record's evidence list.",
  "evidenceRemoved":"Record no longer exists. No association will be added.",
- "evidenceBytes":"{count} bytes"
+ "evidenceBytes":"{count} bytes",
+ "loadingLabBooks":"Loading the lab books you can open…",
+ "labBookFirst":"Create a lab book, or unlock one, before importing. An import is kept in its destination lab book.",
+ "destinationHelp":"The batch, its retained originals and its source provenance are kept in this lab book and travel with it. Objects meant for another lab book go in a separate batch staged for that lab book.",
+ "batchLabBook":"Lab book: {name}"
 }

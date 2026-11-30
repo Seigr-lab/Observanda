@@ -1,6 +1,7 @@
 import {t} from './i18n/index.js';
 
-export function importEvidenceRepairUI({state,call,esc,button}){
+// `prefix` names the lab book that keeps the batch and its originals.
+export function importEvidenceRepairUI({state,call,esc,button,prefix}){
  let plan=null,receipt=null,trail=[],generation=0;
  const text=(key,values)=>esc(t('migrationImport',key,values));
  function reset(){plan=receipt=null;trail=[];generation++;}
@@ -8,7 +9,7 @@ export function importEvidenceRepairUI({state,call,esc,button}){
   if(!plan)return '';
   return '<section class="import-evidence-review" aria-label="'+text('evidenceHeading')+'"><h3>'+text('evidenceHeading')+'</h3><p>'+text('evidenceHelp')+'</p>'+
    (receipt?'<p role="status">'+text('evidenceRepaired',{count:receipt.repaired})+'</p>':'')+'<p>'+text('evidenceMissing',{count:plan.missing})+'</p>'+
-   '<ul>'+plan.items.map(item=>'<li><strong>'+esc(item.title)+'</strong><p><a download href="/api/migration/original/'+plan.id+'/'+item.index+'/'+item.file+'?context='+encodeURIComponent(state.storage.contextId)+'">'+esc(item.path)+'</a> · '+text('evidenceBytes',{count:item.bytes})+'</p><p><code>'+esc(item.sha256)+'</code></p><p>'+text(!item.available?'evidenceRemoved':item.existing?'evidencePresent':'evidenceAbsent')+'</p></li>').join('')+'</ul><div class="inline-actions">'+button('evidenceApply','evidence-apply',plan.missing?'':'disabled')+button('previous','evidence-previous',trail.length?'':'disabled')+button('next','evidence-next',plan.next?'':'disabled')+'</div></section>';
+   '<ul>'+plan.items.map(item=>'<li><strong>'+esc(item.title)+'</strong><p><a download href="'+prefix()+'/migration/original/'+plan.id+'/'+item.index+'/'+item.file+'?context='+encodeURIComponent(state.storage.contextId)+'">'+esc(item.path)+'</a> · '+text('evidenceBytes',{count:item.bytes})+'</p><p><code>'+esc(item.sha256)+'</code></p><p>'+text(!item.available?'evidenceRemoved':item.existing?'evidencePresent':'evidenceAbsent')+'</p></li>').join('')+'</ul><div class="inline-actions">'+button('evidenceApply','evidence-apply',plan.missing?'':'disabled')+button('previous','evidence-previous',trail.length?'':'disabled')+button('next','evidence-next',plan.next?'':'disabled')+'</div></section>';
  }
  async function action(name,signal){
   if(!name.startsWith('evidence-'))return false;const run=generation;

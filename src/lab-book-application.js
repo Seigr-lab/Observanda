@@ -24,6 +24,7 @@ import {recordStarterRequest,executeRecordStarterRequest} from './record-starter
 import {intakeRequest,intakeCommand} from './intake/commands.js';
 import {cloneVault,clearVault} from './encryption.js';
 import {researchRequest,executeResearchRequest} from './research-requests.js';
+import {migrationRequest,executeMigrationRequest} from './migration/import-requests.js';
 import {researchId} from './web/research-reference.js';
 import {MAX_BYTES} from './model.js';
 import {AppError} from './errors.js';
@@ -46,7 +47,7 @@ export function labBookRequest(suffix,method='POST'){
  if(method==='POST'&&match[2]==='reference-location')return {bookOperation:'reference',operation:'lab-books/'+match[2],labBookId:match[1],write:false,limit:16384};
  if(method==='POST'&&['workspace-owners','workspace-owner-records'].includes(match[2]))return {operation:match[2],labBookId:match[1],write:false,limit:16384};
  const route='/api/'+match[2];
- const command=inventoryMaintenanceRequest(route,method)??recordOwnerTransferRequest(route,method)??sampleAnalysisRequest(route,method)??projectModuleRequest(route)??projectCalendarRequest(route)??projectAssetRequest(route,method)??projectPublicationRequest(route)??reviewRequest(route,method)??recordStarterRequest(route,method)??materialRequest(route)??intakeRequest(route)??(method==='POST'&&/^\/api\/(?:research\/|workspace\/read\/)/.test(route)?researchRequest(route):null);return command?{...command,bookOperation:'research',labBookId:match[1],route}:null;
+ const command=inventoryMaintenanceRequest(route,method)??recordOwnerTransferRequest(route,method)??sampleAnalysisRequest(route,method)??projectModuleRequest(route)??projectCalendarRequest(route)??projectAssetRequest(route,method)??projectPublicationRequest(route)??reviewRequest(route,method)??recordStarterRequest(route,method)??materialRequest(route)??intakeRequest(route)??migrationRequest(route,method)??(method==='POST'&&/^\/api\/(?:research\/|workspace\/read\/)/.test(route)?researchRequest(route):null);return command?{...command,bookOperation:'research',labBookId:match[1],route}:null;
 }
 export async function executeLabBookRequest(project,selected,data,{deviceStore,reviewContacts,access:bookAccess,check=async()=>{},jobs,stopJobs=async()=>{},publishBook=async()=>{},...options}={}){
  const registry=new LabBookRegistry(project);await check();
@@ -138,6 +139,7 @@ export async function executeLabBookRequest(project,selected,data,{deviceStore,r
    if(selected.starter)return executeRecordStarterRequest(storage,selected,data,options);
    if(selected.publication){const owner=await background();return owner.publications.run(selected,data,{...options,sourceReader:options.publicationSources?.(owner.storage),check:()=>current()});}
    if(selected.intake){const owner=await background(),response=await intakeCommand(storage,owner.queue,selected.intake,data,options);owner.worker.wake();return response;}
+   if(selected.migration)return executeMigrationRequest(storage,selected,data,options);
    if(selected.calendar)return options.calendar(storage,etag,selected.calendar,data);
    if(selected.run&&projectModuleRequest(selected.route)){const response=await selected.run(storage,data,{...options,check:()=>current()});if(selected.route==='/api/modules/command'&&response.entities)options.reconcileModules?.(response.entities);return response;}
    return executeResearchRequest(storage,selected.route,data,options);

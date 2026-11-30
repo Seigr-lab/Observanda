@@ -29,5 +29,5 @@ export async function projectContentHttp(req,res,request,{body,json,mime,execute
   res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="observanda-site.zip"'});await pipeline(Readable.from(zipStream(archive)),res,{signal:controller.signal});
  };
  const run=options=>execute(data,{...options,signal:controller.signal,stream:req,query:Object.fromEntries(url.searchParams),contentLength:req.headers['content-length'],headless,...websiteRequestContext(req.headers),binary});
- try{if(request.binary)return await run();if(request.write&&request.input!=='stream')return await operationResponse(req,res,run,json);return json(await run());}finally{releaseClose();}
+ try{if(request.binary)return await run();if((request.write||request.progress)&&request.input!=='stream')return await operationResponse(req,res,run,json);return json(await run());}finally{releaseClose();}
 }

@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID,createHash} from 'node:crypto';
 import {journeyBook,block} from './book-fixture.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {researchReference} from '../src/web/research-reference.js';
 import {applyRecordLinks} from '../src/website-record-links.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
@@ -36,16 +37,17 @@ test('content selectors survive rename, reorder, retained archive and encrypted 
 });
 
 test('book import requires preservation review and commits source mappings with authenticated original bytes',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-import-')),source=path.join(directory,'source'),f=journeyBook(),storage=await encryptedFixture(directory,f.book);
- t.after(async()=>{await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-import-')),source=path.join(directory,'source'),lab=await labBookWorkspace(path.join(directory,'app')),book=lab.book;
+ // A batch lives in its destination lab book.
+ t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
  const declared=await migrationFixture(source,{creative:true}),html='<section id="chapter"><h2>\u00c9vidence</h2><p>Original meaning</p><pre><code class="language-native">  EMIT 105\n\tJOIN 0001  \n</code></pre><table><caption>Readings</caption><tr><th>Code</th><th>Value</th></tr><tr><td>005</td><td>9007199254740993</td></tr></table><svg><path d="M1 2"/></svg></section>',bytes=Buffer.from(html),file={path:'chapter.html',bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),selector:{kind:'anchor',value:'chapter'}};
  await writeFile(path.join(source,file.path),bytes);declared.manifest.objects.push({...structuredClone(declared.manifest.objects[0]),id:'chapter',title:'Authored book chapter',kind:'record',mapping:{kind:'record'},files:[file],links:[]});await writeFile(path.join(source,'inventory.observanda-source.json'),JSON.stringify(declared.manifest));
- const report=await inventorySource({source}),service=new MigrationImport(storage.workspace),command={workspaceId:f.book.id,id:randomUUID()};let batch=await service.create({...command,source,expectedPin:report.source.pin,notebookId:f.concept.notebookId});while(batch.state==='staging')batch=await service.stage(command);
+ const report=await inventorySource({source}),service=new MigrationImport(book.storage),command={workspaceId:book.workspaceId,id:randomUUID()};let batch=await service.create({...command,source,expectedPin:report.source.pin,notebookId:book.id});while(batch.state==='staging')batch=await service.stage(command);
  let row=await service.detail({...command,index:4});batch=await service.mapping({...command,index:4,edit:batch.edit,mapping:{...row.mapping,contentMode:'html-book'}});
  const review=async()=>{batch=await service.beginReview({...command,edit:batch.edit});while(batch.state==='reviewing')batch=await service.review(command);};await review();row=await service.detail({...command,index:4});assert.equal(row.problem.code,'IMPORT_CONVERSION');assert.equal(batch.state,'mapping');
  batch=await service.mapping({...command,index:4,edit:batch.edit,mapping:{...row.mapping,acknowledgeConversion:true}});await review();assert.equal(batch.state,'ready');await service.commit({...command,review:batch.review});
- row=await service.detail({...command,index:4});const record=(await storage.workspace.read()).book.entries.find(r=>r.title==='Authored book chapter');assert.equal(record.share,false);assert.equal(record.body.type,'doc');assert.equal(record.body.content[2].content[0].text,'  EMIT 105\n\tJOIN 0001  \n');assert.equal(record.body.content[3].attrs.rows[0][1],'9007199254740993');assert.ok(!renderRichText(record.body).includes('<svg>'));
- const provenance=await service.provenance({workspaceId:f.book.id,recordId:record.id}),conversion=provenance.items[0].conversion;assert.equal(conversion.kind,'html-book-v1');assert.deepEqual(conversion.mappings,row.prepared.conversion.mappings);
+ row=await service.detail({...command,index:4});const record=(await book.storage.read()).book.entries.find(r=>r.title==='Authored book chapter');assert.equal(record.share,false);assert.equal(record.body.type,'doc');assert.equal(record.body.content[2].content[0].text,'  EMIT 105\n\tJOIN 0001  \n');assert.equal(record.body.content[3].attrs.rows[0][1],'9007199254740993');assert.ok(!renderRichText(record.body).includes('<svg>'));
+ const provenance=await service.provenance({workspaceId:book.workspaceId,recordId:record.id}),conversion=provenance.items[0].conversion;assert.equal(conversion.kind,'html-book-v1');assert.deepEqual(conversion.mappings,row.prepared.conversion.mappings);
  const retained=await service.store.original(file.sha256),original=[];for await(const part of retained.read())original.push(part);assert.deepEqual(Buffer.concat(original),bytes);assert.ok(!(await readFile(retained.file)).includes(Buffer.from('Original meaning')));
  for(const m of conversion.mappings){const fragment=bytes.subarray(m.offset,m.offset+m.length).toString('utf8');assert.ok(fragment.startsWith('<'));if(m.kind==='table')assert.ok(fragment.includes('9007199254740993'));if(m.kind==='preserved')assert.equal(fragment,'<svg><path d="M1 2"/></svg>');}
 });
