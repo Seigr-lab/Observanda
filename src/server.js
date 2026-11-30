@@ -13,6 +13,7 @@ import {inventoryOperationAccessFactory} from './inventory-operation-access.js';
 import {comparisonSourceFactory} from './comparison-source-access.js';
 import {comparisonSourceDiscovery} from './comparison-source-discovery.js';
 import {moduleReferenceFactory} from './module-reference-access.js';
+import {LabBookDirectory} from './lab-book-directory.js';
 import {planningTaskAccessFactory} from './planning-task-access.js';
 import {workspaceRenameAccess,workspaceRenameRecovery} from './workspace-rename-recovery.js';
 import {publicationSourceFactory} from './project-publication-sources.js';
@@ -1307,7 +1308,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       if(req.method==='POST'&&url.pathname.startsWith('/api/live/')){
         const data=await body(req,2*1024*1024);if(data.workspaceId!==(await workspace.outline()).metadata.id)throw new AppError('WORKSPACE_CHANGED');
         if(context!==selectedContext||changing||selectedContext.manualLock||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');
-        const manager=selectedContext.live??=new LiveConnections(workspace,deviceStore),result=await manager.command(url.pathname.slice('/api/live/'.length),data);
+        // Hosting opens shared lab books with this session for as long as it stays the selected, unlocked one.
+        const hostCheck=async()=>{if(context!==selectedContext||selectedContext.manualLock||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');};
+        const liveStores={forward:async(namespaceId,consume)=>{const access=await moduleReferenceFactory(historyProjects,client,{check:hostCheck})((await context.workspace.outline()).metadata.id);try{return await access.useStore(namespaceId,consume);}finally{await access.close();}}};
+        const manager=selectedContext.live??=new LiveConnections(workspace,deviceStore),result=await manager.command(url.pathname.slice('/api/live/'.length),data,liveStores);
         if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');return json(result);
       }
       const liveFigure=/^\/api\/live\/figures\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/([a-f0-9-]{36})$/.exec(url.pathname);
@@ -1335,12 +1339,19 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         const result=await organizationCommand(workspace,deviceStore,operation,data);
         if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');return json(result);
       }
+      // Sharing reaches this workspace's projects and lab books as reviews do: each store is opened for one use and
+      // closed after it.
+      const sharingStores={
+        forward:async(namespaceId,consume)=>{const access=await moduleReferenceFactory(historyProjects,client,{check:req.checkWriter})((await context.workspace.outline()).metadata.id);try{return await access.useStore(namespaceId,consume);}finally{await access.close();}},
+        project:(projectId,consume)=>historyProjects.writeProject(client,projectId,consume,{check:req.checkWriter}),
+        register:async(projectId,entry)=>{await req.checkWriter();await new LabBookDirectory(await historyProjects.registry()).register(projectId,entry);}
+      };
       const sharedFigure=/^\/api\/sharing\/figures\/([a-f0-9-]{36})\/(base|incoming|current)\/([a-f0-9-]{36})\/([a-f0-9-]{36})$/.exec(url.pathname);
       if(req.method==='GET'&&sharedFigure){
         if(url.searchParams.get('context')!==context.id)throw new AppError('WORKSPACE_CHANGED');
         const {metadata}=await workspace.outline(),controller=new AbortController(),abort=()=>controller.abort();res.once('close',abort);
         try{
-          await sharedReviewFigure(new ChangeReview(new ResearchExchange(workspace,deviceStore)),{workspaceId:metadata.id,reviewId:sharedFigure[1],version:sharedFigure[2],recordId:sharedFigure[3],figureId:sharedFigure[4],revision:url.searchParams.get('revision'),expectedRevision:url.searchParams.get('expectedRevision'),format:url.searchParams.get('format')},{signal:controller.signal,exporting:true,download:async({name,contentType,chunks})=>{
+          await sharedReviewFigure(new ChangeReview(new ResearchExchange(workspace,deviceStore,sharingStores)),{workspaceId:metadata.id,reviewId:sharedFigure[1],version:sharedFigure[2],recordId:sharedFigure[3],figureId:sharedFigure[4],revision:url.searchParams.get('revision'),expectedRevision:url.searchParams.get('expectedRevision'),format:url.searchParams.get('format')},{signal:controller.signal,exporting:true,download:async({name,contentType,chunks})=>{
             if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');
             res.writeHead(200,{'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name)});
             await pipeline(Readable.from(chunks),res);
@@ -1351,15 +1362,16 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       const sharedFile=/^\/api\/sharing\/reviews\/([a-f0-9-]{36})\/(base|incoming|current)\/([a-f0-9-]{36})\/(media|artifact|font)\/([a-f0-9-]{36}|custom-[a-f0-9]{64})$/.exec(url.pathname);
       if(req.method==='GET'&&sharedFile){
         if(url.searchParams.get('context')!==context.id)throw new AppError('WORKSPACE_CHANGED');
-        const file=await new ChangeReview(new ResearchExchange(workspace,deviceStore)).file(sharedFile[1],sharedFile[3],sharedFile[2],sharedFile[4],sharedFile[5]);
-        if(sharedFile[4]==='artifact')res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(file.name));
-        return await serveContent(req,res,file.content,file.mime);
+        return await new ChangeReview(new ResearchExchange(workspace,deviceStore,sharingStores)).file(sharedFile[1],sharedFile[3],sharedFile[2],sharedFile[4],sharedFile[5],async file=>{
+          if(sharedFile[4]==='artifact')res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(file.name));
+          return serveContent(req,res,file.content,file.mime);
+        });
       }
       if(req.method==='GET'&&sharedDownload){
         if(url.searchParams.get('context')!==context.id)throw new AppError('WORKSPACE_CHANGED');
         activeWrites++;countedWrite=true;
         return await workspace.withLock(async()=>{
-          const stream=await new ResearchExchange(workspace,deviceStore).outgoing(sharedDownload[1]);
+          const stream=await new ResearchExchange(workspace,deviceStore,sharingStores).outgoing(sharedDownload[1]);
           res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="research.observanda-share"'});
           await pipeline(Readable.from(stream),res);
         });
@@ -1369,12 +1381,12 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();};res.once('close',abort);
         let expiry;const expire=()=>{const remaining=client.expires-Date.now();if(remaining<=0)controller.abort(new AppError('AUTH'));else{expiry=setTimeout(expire,Math.min(2147483647,remaining));expiry.unref?.();}};expire();
         const timeout=req.socket.timeout;res.setTimeout(0);
-        try{const result=await new ResearchExchange(workspace,deviceStore).receive(req,{signal:controller.signal,check:req.checkWriter});if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');return json(result);}
+        try{const result=await new ResearchExchange(workspace,deviceStore,sharingStores).receive(req,{signal:controller.signal,check:req.checkWriter});if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');return json(result);}
         finally{clearTimeout(expiry);res.removeListener('close',abort);if(!req.socket.destroyed)req.socket.setTimeout(timeout??60000);}
       }
       if(req.method==='POST'&&url.pathname.startsWith('/api/sharing/')){
         const data=await body(req,16*1024*1024),operation=url.pathname.slice('/api/sharing/'.length);
-        return await storageResponse(req,res,async()=>{const result=await sharingCommand(workspace,deviceStore,operation,data);if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');return result;},json);
+        return await storageResponse(req,res,async()=>{const result=await sharingCommand(workspace,deviceStore,operation,data,sharingStores);if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');return result;},json);
       }
       const selectedReview=reviewRequest(url.pathname,req.method);
       if(selectedReview){

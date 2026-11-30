@@ -1,4 +1,5 @@
 {
+  "unavailableBooks": "Noen delte labbøker kan ikke åpnes nå. Eieren må låse dem opp på installasjonen som er vert.",
   "attemptMoreMaterials": "Mer forskningsmateriale",
   "title": "Nettbasert samarbeid",
   "intro": "Hver Observanda-installasjon kan være vert for sine egne delte bøker. Koble til direkte over nettverket eller VPN; vertsinstallasjonen må være åpen og ulåst.",

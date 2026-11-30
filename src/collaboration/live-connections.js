@@ -23,11 +23,12 @@ export class LiveConnections{
   const connections=[];for await(const name of this.workspace.metadataNames(prefix.slice(0,-1))){if(!name.endsWith('.json')||!uuid(name.slice(0,-5)))continue;const raw=await this.workspace.readMetadata(prefix+name,32768),saved=JSON.parse(raw);if(saved.active===false)continue;const card=liveCard(saved.card,{allowExpired:true});connections.push({id:name.slice(0,-5),title:card.title,endpoint:card.endpoint});}
   return {hosting:this.host?{endpoint:this.host.endpoint,bind:this.host.bind}:null,addresses:Object.values(networkInterfaces()).flat().filter(v=>!v.internal&&v.family==='IPv4').map(v=>v.address),connections};
  }
- async command(operation,data){
+ // `stores` reaches the lab books of the session sending the command; hosting keeps the one that started it.
+ async command(operation,data,stores=null){
   valid(!this.closed,'ACCESS_LOCKED');
-  const task=this.run(operation,data);this.pending.add(task);try{return await task;}finally{this.pending.delete(task);}
+  const task=this.run(operation,data,stores);this.pending.add(task);try{return await task;}finally{this.pending.delete(task);}
  }
- async run(operation,data){
+ async run(operation,data,stores=null){
   if(operation==='state')return this.state();
   if(operation==='draft')return this.drafts.command(data);
   if(operation==='drafts')return this.drafts.list(data);
@@ -39,7 +40,7 @@ export class LiveConnections{
   if(operation==='attempt-acknowledge')return this.attempts.acknowledge(data,data.id);
   if(operation==='start'){
    valid(!this.host&&!this.starting,'CONFLICT');liveEndpoint(data.endpoint);
-   this.starting=startLiveHost(this.workspace,this.device,{host:data.host??'0.0.0.0',port:data.port??0,advertise:data.endpoint});
+   this.starting=startLiveHost(this.workspace,this.device,{host:data.host??'0.0.0.0',port:data.port??0,advertise:data.endpoint,stores});
    try{this.host=await this.starting;}finally{this.starting=null;}return this.state();
   }
   if(operation==='stop'){await this.starting?.catch(()=>{});await this.host?.close();this.host=null;return this.state();}

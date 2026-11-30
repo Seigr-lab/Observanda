@@ -28,7 +28,10 @@ const dependency=()=>{throw new AppError('COLLABORATION_DEPENDENCY');};
 // never silently expands access. Immutable datasets retain their native pages,
 // sequences and exact values; no recalculation or text conversion is involved.
 export class ResearchTransfer{
- constructor(workspace,recordIds,notebookIds,emit){this.workspace=workspace;this.materials=new ResearchMaterials(workspace);this.recordIds=recordIds;this.notebookIds=new Set(notebookIds);this.emit=emit;this.media=new MediaStore(workspace);this.mediaIds=new Set();this.sequenceNodes=new Set();this.fonts=new Map();}
+ // `foreign` maps the stores of the other lab books in the same selection to the references each must carry: a link
+ // into one of them is noted for it, never followed here. Any other link outside this store is a dependency error.
+ constructor(workspace,recordIds,notebookIds,emit,{foreign=null}={}){this.foreign=foreign;this.workspace=workspace;this.materials=new ResearchMaterials(workspace);this.recordIds=recordIds;this.notebookIds=new Set(notebookIds);this.emit=emit;this.media=new MediaStore(workspace);this.mediaIds=new Set();this.sequenceNodes=new Set();this.fonts=new Map();}
+ async outside(ref,enqueue,workspaceId){if(ref.workspaceId===workspaceId)return enqueue(ref);const noted=ref.workspaceId?this.foreign?.get(ref.workspaceId):null;if(!noted)dependency();noted.push({kind:ref.kind,id:ref.id,revision:ref.revision});}
  metadata(name,value){return this.emit({kind:'metadata',name,content:/^\.observanda\/materials\/figures\/(?:value|index)\/[a-f0-9]{64}\.json$/.test(name)?serialize(value):json(value)});}
  async original(name,content){await content.verify();return this.emit({kind:'original',name,content});}
  async record(record,enqueue){
@@ -37,15 +40,14 @@ export class ResearchTransfer{
   await this.metadata('.observanda/materials/records/'+record.id+'/'+recordRevision(record)+'.json',record);
   for(const figure of allFigurePlots(record.figures))if(figure.kind==='retained'){const {validateRetainedFigureSource}=await import('../retained-figures.js');const {reader}=await validateRetainedFigureSource(this.materials,figure);await this.figure(reader,enqueue,workspaceId);}
   for(const ref of [...attemptReferences(record.attempt),...resultReferences(record.results),...figureReferences(record.figures)]){
-   if(ref.workspaceId&&workspaceId!==ref.workspaceId)dependency();await enqueue(ref);
+   if(ref.workspaceId)await this.outside(ref,enqueue,workspaceId);else await enqueue(ref);
   }
   for(const relation of record.relations??[])if(relation.target.kind==='record'&&relation.target.revision){
-   if(relation.target.workspaceId!==workspaceId)dependency();
-   await enqueue({kind:'record',id:relation.target.id,revision:relation.target.revision});
+   await this.outside({workspaceId:relation.target.workspaceId,kind:'record',id:relation.target.id,revision:relation.target.revision},enqueue,workspaceId);
   }
   for(const attachment of record.attachments)await this.asset(attachment.id);
   for(const prose of [record.body,...record.sections.map(s=>s.body)])for(const ref of proseReferences(prose))if(ref.kind==='record'&&ref.revision){
-   if(ref.workspaceId!==workspaceId)dependency();await enqueue({kind:'record',id:ref.id,revision:ref.revision});
+   await this.outside({workspaceId:ref.workspaceId,kind:'record',id:ref.id,revision:ref.revision},enqueue,workspaceId);
   }
   for(const [id,font] of await new WorkspaceFonts(this.workspace).files(record)){
    if(font.restricted||!font.embed)throw new AppError('FONT_EMBED');
@@ -59,7 +61,7 @@ export class ResearchTransfer{
    workspaceId??=await this.workspace.catalogue(async store=>(await store.snapshot()).metadata.id);
    // Provenance never widens a packet's selected ownership or namespace. The
    // existing traversal checks the referenced analysis's owning record too.
-   if(origin.ref.workspaceId&&origin.ref.workspaceId!==workspaceId)dependency();await enqueue(origin.ref);
+   if(origin.ref.workspaceId)await this.outside(origin.ref,enqueue,workspaceId);else await enqueue(origin.ref);
   }
  }
  async asset(id){
@@ -97,8 +99,9 @@ export class ResearchTransfer{
   }
   await visit(value.root);
  }
- async copy(currentRecords,heads){const previous=this.sequenceNodes;return withScratch(async work=>{this.sequenceNodes={has:key=>work.has('sequence:'+key),add:key=>work.add('sequence:'+key)};try{return await this.copyScoped(currentRecords,heads);}finally{this.sequenceNodes=previous;}});}
- async copyScoped(currentRecords,heads){
+ // `refs` are further exact seeds: references other lab books of the same selection make into this one.
+ async copy(currentRecords,heads,{refs=[]}={}){const previous=this.sequenceNodes;return withScratch(async work=>{this.sequenceNodes={has:key=>work.has('sequence:'+key),add:key=>work.add('sequence:'+key)};try{return await this.copyScoped(currentRecords,heads,refs);}finally{this.sequenceNodes=previous;}});}
+ async copyScoped(currentRecords,heads,refs=[]){
   const materials=this.materials,owner=this;
   await withMaterialTraversal(async traversal=>{
    async function* seeds(){
@@ -110,6 +113,7 @@ export class ResearchTransfer{
      const {stagedBatch,ownerTransfer,...published}=head;void stagedBatch;void ownerTransfer;
      await owner.metadata('.observanda/materials/objects/'+head.id+'/head.json',published);yield published;
     }
+    for(const ref of refs)yield ref;
    }
    await traversal.walk(seeds(),async(ref,enqueue)=>{
     let doc;

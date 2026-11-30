@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,open,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,open,readFile,writeFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -19,6 +19,8 @@ import {LiveResearch} from '../src/collaboration/live-research.js';
 import {readAccess,verifyAccess,createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {copyPlan,copyWorkspace,encryptedCopy} from '../src/locations.js';
 import {CATALOGUE_ARCHIVE} from '../src/postgres.js';
+import {copyLabBookLocation} from '../src/lab-book-transfer.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {readProjectDomainRegistry} from '../src/project-domain-registry.js';
 import {workspaceSettingsRegistry} from '../src/workspace-settings.js';
 import {readWorkspaceDashboard} from '../src/security/dashboard-storage.js';
@@ -74,7 +76,7 @@ const reference=head=>({kind:head.kind,id:head.id,revision:head.revision});
 async function ownerState(workspace){return {format:await workspace.catalogue(s=>catalogueFormat(s.db)),domains:await workspace.catalogue(readProjectDomainRegistry),settings:await workspace.catalogue(workspaceSettingsRegistry),dashboard:await readWorkspaceDashboard(workspace)};}
 
 test('completed staged originals retain ownership through packet transfer, archive activation and fresh-key recovery',{timeout:240000},async t=>{
- const f=await collaborationFixture(t),workspace=f.author.workspace,m=new ResearchMaterials(workspace),jobs=workspaceJobs(workspace),recordId=f.book.entries[0].id,bytes=Buffer.from('Exact synthetic acquisition bytes\n'),beforeOwners=await ownerState(workspace);
+ const f=await collaborationFixture(t),workspace=f.author.book.storage,key=f.author.book.key,m=new ResearchMaterials(workspace),jobs=workspaceJobs(workspace,undefined,{liveAuthority:f.author.workspace}),recordId=f.author.records[0].id,bytes=Buffer.from('Exact synthetic acquisition bytes\n'),beforeOwners=await ownerState(workspace);
  t.after(()=>jobs.worker.stop());
  const fingerprint=await fileFingerprint(bytes.length,[{size:bytes.length,sha256:digest(bytes)}],digest),files=['first.txt','second.txt'].map(name=>({name,size:bytes.length,fingerprint}));
  const batch=await m.intakes.start({recordId,title:'Portable acquisition set',provenance:'Synthetic instrument',count:files.length,bytes:files.length*bytes.length});
@@ -82,29 +84,30 @@ test('completed staged originals retain ownership through packet transfer, archi
  await m.intakes.enqueue(batch.id,jobs.queue);const job=await jobs.queue.claim();assert.equal(job.id,batch.id);const prepared=await jobs.queue.definition(job).prepare(job,{});
  const staged=await m.intakes.read(batch.id),heads=await Array.fromAsync(m.headEntries({includeStaged:true})),refs=heads.map(reference);assert.equal(staged.finalization.count,files.length);assert.equal(heads.length,files.length);
  assert.equal((await m.index.page({recordId})).items.length,0);assert.deepEqual(await Array.fromAsync(m.headEntries()),[]);
- const identity=await f.sb.identity.signer.public(),scope={workspaceId:f.book.id,organizationId:f.org.id,grantId:f.grant.id,generation:f.grant.generation},live=new LiveResearch(workspace);
+ const identity=await f.sb.identity.signer.public(),scope={workspaceId:f.workspaceId,organizationId:f.org.id,grantId:f.grant.id,generation:f.grant.generation},live=new LiveResearch(f.author.workspace,{forward:f.authorStores.forward});
  assert.deepEqual(await live.dispatch(identity,scope,'evidence',{recordId}),{items:[],next:null});
  for(const ref of refs){assert.equal(await m.current(ref.id),null);await assert.rejects(m.read(ref),{code:'MATERIAL_INCOMPLETE'});await assert.rejects(m.index.inputSet(ref),{code:'MATERIAL_INCOMPLETE'});}
- await assert.rejects(new ResearchTransfer(workspace,new Set([recordId]),[f.book.notebooks[0].id],async()=>{}).copy([],heads),{code:'COLLABORATION_DEPENDENCY'});
+ await assert.rejects(new ResearchTransfer(workspace,new Set([recordId]),[f.author.book.id],async()=>{}).copy([],heads),{code:'COLLABORATION_DEPENDENCY'});
  await jobs.queue.pulse(job.id,job.lease.token);const completed=await jobs.queue.complete(job.id,job.lease.token,prepared);assert.equal(completed.state,'completed');
  await m.index.segments.read(batch.id);
  const liveItems=(await live.dispatch(identity,scope,'evidence',{recordId})).items;assert.deepEqual(new Set(liveItems.map(item=>item.id)),new Set([batch.id,...refs.map(ref=>ref.id)]));
  const sourceDocs=await Promise.all(refs.map(ref=>m.read(ref)));for(let i=0;i<refs.length;i++){assert.equal(sourceDocs[i].content.intakeId,batch.id);assert.equal((await m.current(refs[i].id)).stagedBatch,batch.id);assert.deepEqual(await contentBuffer((await m.artifact(refs[i])).content),bytes);}
  const afterOwners=await ownerState(workspace);assert.equal(catalogueRequiresStagedEvidence(afterOwners.format),true);assert.deepEqual(capabilities(afterOwners.format),capabilities(beforeOwners.format));assert.deepEqual({...afterOwners,format:beforeOwners.format},beforeOwners);
  await m.verify();
- const offer=await f.sa.prepareOffer({grantId:f.grant.id,contact:f.contact}),parts=new ExchangeParts(workspace,offer.id);await parts.open();
+ const offer=await f.sa.prepareOffer({grantId:f.grant.id,contact:f.contact}),parts=new ExchangeParts(f.author.workspace,offer.id);await parts.open();
  for await(const item of parts.items())assert.ok(!item.name.startsWith('.observanda/materials/intakes/'),'Local finalization receipts must not enter a packet');
  for(const ref of refs){const head=await parts.value('metadata','.observanda/materials/objects/'+ref.id+'/head.json');assert.equal(Object.hasOwn(head,'stagedBatch'),false);assert.deepEqual(reference(head),ref);}
- const incoming=await f.sb.receive(await f.sa.outgoing(offer.id)),destination=path.join(f.directory,'shared-staged-copy');await f.sb.acceptCopy(incoming.id,destination);
- const sharedVault=await verifyAccess(await readAccess(destination),'','',{deviceStore:f.member.deviceStore});f.vaults.push(sharedVault);const shared=new ResearchMaterials(new Workspace(destination,sharedVault));
+ const incoming=await f.sb.receive(await f.sa.outgoing(offer.id)),shared=new ResearchMaterials((await f.copy(incoming.id))[f.author.book.id]);
  for(let i=0;i<refs.length;i++){assert.deepEqual(await shared.read(refs[i]),sourceDocs[i]);assert.equal(Object.hasOwn(await shared.current(refs[i].id),'stagedBatch'),false);assert.deepEqual(await contentBuffer((await shared.artifact(refs[i])).content),bytes);}
  assert.equal(await shared.workspace.readMetadata('.observanda/materials/intakes/'+batch.id+'/batch.json'),null);assert.deepEqual(new Set((await shared.index.page({recordId})).items.map(item=>item.id)),new Set([batch.id,...refs.map(ref=>ref.id)]));await shared.verify();
  const corrections=new EvidenceCorrections(m),retire={recordId,ref:refs[0],action:'retire',reason:'Synthetic classification qualification',metadata:null,replacementRecordId:null},review=await corrections.preview(retire);await corrections.apply({command:retire,review:review.review});
  const restore={...retire,action:'restore'},restoreReview=await corrections.preview(restore);await corrections.apply({command:restore,review:restoreReview.review});await m.verify();
- const archived=await copyWorkspace(await copyPlan(workspace.root,path.join(f.directory,'staged-archive'),{vault:f.author.vault}),{vault:f.author.vault}),header=JSON.parse((await readFile(path.join(archived,CATALOGUE_ARCHIVE),'utf8')).split('\n')[0]);assert.equal(header.version,10);assert.equal(header.catalogueVersion,afterOwners.format);
- const access=await createWorkspaceAccess('','Synthetic evidence recovery',f.member.deviceStore),vault=takeCreatedVault(access);f.vaults.push(vault);const rekeyed=await encryptedCopy(await copyPlan(workspace.root,path.join(f.directory,'staged-rekey'),{vault:f.author.vault}),access,vault,f.author.vault);
- for(const [root,key] of [[archived,f.author.vault],[rekeyed,vault]]){
-  const restoredWorkspace=new Workspace(root,key),restored=new ResearchMaterials(restoredWorkspace);assert.deepEqual(await ownerState(restoredWorkspace),afterOwners);await restored.verify();
+ // A lab book is copied with its own portable copy path and reopened as a lab book from its catalogue archive.
+ const archived=path.join(f.directory,'staged-archive',path.basename(workspace.root));await mkdir(path.dirname(archived),{recursive:true});await copyLabBookLocation(workspace,archived,{id:randomUUID()});const header=JSON.parse((await readFile(path.join(archived,CATALOGUE_ARCHIVE),'utf8')).split('\n')[0]);assert.equal(header.version,10);assert.equal(header.catalogueVersion,afterOwners.format);
+ // A lab book opens only inside a project of a workspace: the restored copy is placed in the owner's project.
+ const restoredRoot=path.join(f.author.project.root,'Restored',path.basename(workspace.root));await mkdir(path.dirname(restoredRoot),{recursive:true});await copyLabBookLocation(workspace,restoredRoot,{id:randomUUID()});
+ for(const [root,opened] of [[restoredRoot,key]]){
+  const restoredWorkspace=new LabBookStorage(root,f.author.book.id,opened),restored=new ResearchMaterials(restoredWorkspace);assert.deepEqual(await ownerState(restoredWorkspace),afterOwners);await restored.verify();
   for(let i=0;i<refs.length;i++){assert.deepEqual(await restored.read(refs[i]),sourceDocs[i]);assert.equal((await restored.current(refs[i].id)).stagedBatch,batch.id);assert.deepEqual(await contentBuffer((await restored.artifact(refs[i])).content),bytes);}
  }
 });

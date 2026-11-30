@@ -1,6 +1,7 @@
 // Namespace addresses locate one independent book without opening sibling
 // databases. The containing project still authenticates and validates membership.
 import path from 'node:path';
+import {opendir} from 'node:fs/promises';
 import {assertRegular,privateDirectory,serialize} from './storage.js';
 import {withWriterLease,writerLeaseHeld} from './writer-lease.js';
 import {researchId} from './web/research-reference.js';
@@ -36,6 +37,13 @@ export class LabBookDirectory{
    if(same(current,next))return current;if(!same(current,previous))throw new AppError('CONFLICT');
    await this.workspace.writeFile(file,serialize({version:1,workspaceId:this.registry.workspaceId,...identity(next)}));return identity(next);
   });
+ }
+ // Every lab book this workspace lists, read from its own entries without opening any project or lab book.
+ async entries(){
+  await this.workspace.requireStorageKey();const directory=path.join(this.workspace.root,'.observanda','lab-book-directory');
+  if(!await assertRegular(directory,{directory:true,missing:true}))return [];const ids=[];
+  for await(const entry of await opendir(directory))if(entry.name.endsWith('.obsv')&&researchId(entry.name.slice(0,-5)))ids.push(entry.name.slice(0,-5));
+  const items=[];for(const id of ids.sort()){const value=await this.read(id);if(value)items.push(value);}return items;
  }
  async locate(namespaceId){
   const book=await this.read(namespaceId);if(!book)return null;

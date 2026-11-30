@@ -20,7 +20,7 @@ export const configurationPartName=name=>typeof name==='string'&&pattern.test(na
 const nameOf=(kind,revision)=>'.observanda/configuration-blocks/'+kind+'/'+revision+'.json';
 export function hasSharedConfigurations(metadata){for(const ignored of configurationReferences(metadata)){void ignored;return true;}return false;}
 
-// Only unpublished initialization uses this shell. populateSharedWorkspace
+// Only unpublished initialization uses this shell. populateSharedLabBook
 // installs the exact selection before initialization verifies or publishes it.
 export function configurationBootstrap(metadata){
  const value=structuredClone(metadata);
@@ -74,9 +74,11 @@ export async function verifyPackageConfigurations(parts,metadata,options={}){
  // authenticated source snapshot instead of reopening it for every node.
  return parts.workspace.catalogue(read);
 }
-async function checkPackageConfigurations(parts,metadata,{signal,onNode}={}){
+// `only` limits the check to the parts one lab book of a shared selection uses.
+async function checkPackageConfigurations(parts,metadata,{signal,onNode,only=null}={}){
+ const listed=item=>item.kind==='metadata'&&configurationPartName(item.name)&&(!only||only(item.index));
  if(!hasSharedConfigurations(metadata)){
-  for await(const item of parts.items())if(item.kind==='metadata'&&configurationPartName(item.name))fail();return;
+  for await(const item of parts.items())if(listed(item))fail();return;
  }
  return withScratch(async seen=>{
   const blocks=new PackageBlocks(parts,signal),documents=new ConfigurationDocuments(null);
@@ -88,14 +90,14 @@ async function checkPackageConfigurations(parts,metadata,{signal,onNode}={}){
     if(await seen.add(nameOf(entry.kind,entry.revision)))await onNode?.(entry);
    }
   }
-  for await(const item of parts.items())if(item.kind==='metadata'&&configurationPartName(item.name)&&!await seen.has(item.name))fail();
+  for await(const item of parts.items())if(listed(item)&&!await seen.has(item.name))fail();
  },{signal});
 }
-export async function admitConfigurations(workspace,parts,metadata,{signal}={}){
- if(!hasSharedConfigurations(metadata))return verifyPackageConfigurations(parts,metadata,{signal});
+export async function admitConfigurations(workspace,parts,metadata,{signal,only=null}={}){
+ if(!hasSharedConfigurations(metadata))return verifyPackageConfigurations(parts,metadata,{signal,only});
  return workspace.catalogue(async store=>{
   await requireConfigurationDocuments(store.db);const blocks=new ConfigurationValueBlocks(store,{signal});
-  await verifyPackageConfigurations(parts,metadata,{signal,onNode:async({kind,revision,node})=>{if(await blocks.put(kind,node)!==revision)fail();}});
+  await verifyPackageConfigurations(parts,metadata,{signal,only,onNode:async({kind,revision,node})=>{if(await blocks.put(kind,node)!==revision)fail();}});
   await blocks.flush();
  });
 }

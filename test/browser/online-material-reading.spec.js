@@ -10,12 +10,12 @@ import {createFigure} from '../../src/web/figure-model.js';
 import {navigate,preferences} from './preferences-helper.js';
 
 test('shared evidence opens exact datasets, figures and source downloads inline while preserving other edits',async({browser},testInfo)=>{
- test.setTimeout(180000);const cleanup=[],errors=[],f=await collaborationFixture({after:fn=>cleanup.push(fn)}),source=f.book.entries[0],other=f.book.entries[1],m=new ResearchMaterials(f.author.workspace);
+ test.setTimeout(180000);const cleanup=[],errors=[],f=await collaborationFixture({after:fn=>cleanup.push(fn)}),source=f.author.records[0],other=f.author.records[1],m=new ResearchMaterials(f.author.book.storage);
  const precise='9007199254740993.000000001',csv=Buffer.from(Array.from({length:17},(_,i)=>'Channel '+i).join(',')+'\n'+Array.from({length:60},(_,i)=>[i,...Array(16).fill(precise)].join(',')).join('\n'));
  const upload=await m.startImport({recordId:other.id,name:'measurements.csv',size:csv.length});await m.appendImport(upload.id,0,[csv]);const artifact=await m.finishImport(upload.id),dataset=await m.dataset({recordId:other.id,title:'Exact observations',artifact});
  const plot=await m.plot({recordId:other.id,title:'Observation counts',dataset,mapping:{x:0,xKind:'category',values:[],group:null,operation:'count',kind:'bar',order:'source',mode:'replace',decimal:'.'},base:createFigure()});
  await m.analysis({recordId:source.id,title:'Decoded acquisition',tool:'Synthetic decoder',version:'fixture-1',parameters:'Keep exact decimal spelling',inputs:[dataset,plot.ref],outputs:[artifact]});
- const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{host:'127.0.0.1',advertise:'https://127.0.0.1',port:0}),card=await host.card(f.grant.id),manager=new LiveConnections(f.member.workspace,f.member.deviceStore);
+ const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{stores:f.authorStores,host:'127.0.0.1',advertise:'https://127.0.0.1',port:0}),card=await host.card(f.grant.id),manager=new LiveConnections(f.member.workspace,f.member.deviceStore);
  await manager.command('connect',{card,verifiedFingerprint:card.identity.id});await manager.close();
  const app=await startServer({root:f.member.workspace.root,port:0,headless:true,deviceStore:f.member.deviceStore,preferencesFile:path.join(f.directory,'material-reading.prefs')}),context=await browser.newContext({acceptDownloads:true}),page=await context.newPage();
  try{

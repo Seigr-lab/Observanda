@@ -29,7 +29,7 @@ function publicationDefinitions(workspace,publisher,current){
 export function workspaceJobDefinitions(workspace,publisher,current,services={}){return {...workspaceMoveJobDefinitions(workspace),...inventoryMaintenanceJobDefinitions(workspace,current),...intakeJobDefinitions(workspace,current),...researchJobDefinitions(workspace,current,services),...mediaJobDefinitions(workspace,current),...publicationDefinitions(workspace,publisher,current)};}
 export function workspaceJobs(workspace,publisher=new Publisher(workspace.root,{},workspace.vault),options={}){
  const current=()=>queue,comparisonAccess=options.comparisonAccess??new ComparisonJobAccess();
- const queue=new DurableJobs(workspace,workspaceJobDefinitions(workspace,publisher,current,{sourceAccess:options.sourceAccess,comparisonAccess}),options);
+ const queue=new DurableJobs(workspace,workspaceJobDefinitions(workspace,publisher,current,{sourceAccess:options.sourceAccess,comparisonAccess,...(options.liveAuthority?{liveAuthority:options.liveAuthority}:{})}),options);
  const worker=new JobWorker(queue);let recovery;
  return {queue,worker,comparisonAccess,
   recover:()=>recovery??=recoverWorkspaceMove(workspace,queue).then(job=>{if(job)worker.wake();return job;}),

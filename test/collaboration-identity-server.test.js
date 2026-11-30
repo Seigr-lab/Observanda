@@ -25,7 +25,7 @@ test('identity recovery routes authenticate locally, stop hosting, exclude other
  const before=await (await request('state')).json(); // First backup creates the exchange key if it has never been needed.
  const incoming=await new CollaborationRecovery(f.member.deviceStore).backup(password,password),restore={file:incoming.file,password,expected:before.etag,verified:incoming.identity.id};
  await code(await request('restore',restore),'COLLABORATION_IDENTITY_LOCK');
- const host=await post('/api/live/start',{workspaceId:f.book.id,host:'127.0.0.1',endpoint:'https://127.0.0.1',port:0});assert.equal(host.status,200,JSON.stringify(await host.json()));
+ const host=await post('/api/live/start',{workspaceId:f.workspaceId,host:'127.0.0.1',endpoint:'https://127.0.0.1',port:0});assert.equal(host.status,200,JSON.stringify(await host.json()));
  const accessBefore=await readFile(f.author.deviceStore.file),records=await f.author.workspace.read(),authority=await f.state();
  assert.equal((await post('/api/access/lock')).status,200);
  await code(await request('backup',{password,confirmation:password}),'ACCESS_LOCKED');
@@ -35,5 +35,5 @@ test('identity recovery routes authenticate locally, stop hosting, exclude other
  assert.equal((await fetch(origin+'/api/access/status',{headers}).then(r=>r.json())).locked,true);
  assert.equal((await fetch(origin+'/api/notebook',{headers})).status,401);
  assert.deepEqual(await readFile(f.author.deviceStore.file),accessBefore);assert.deepEqual(await f.author.workspace.read(),records);assert.deepEqual(await f.state(),authority);
- assert.equal((await post('/api/access/unlock')).status,200);const live=await (await post('/api/live/state',{workspaceId:f.book.id})).json();assert.equal(live.hosting,null);
+ assert.equal((await post('/api/access/unlock')).status,200);const live=await (await post('/api/live/state',{workspaceId:f.workspaceId})).json();assert.equal(live.hosting,null);
 });

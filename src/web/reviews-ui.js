@@ -5,7 +5,7 @@ import {sharedFigureControls,mountSharedFigures} from './shared-figure-reader.js
 import {researchOwner,projectApiRoute,researchContext} from './project-context.js';
 import {recordRevisionView} from './record-revision-view.js';
 import {enabledModule} from './feature-modules.js';
-import {moduleReferenceClient} from './modules/reference-client.js';
+import {labBookChoices} from './lab-book-choices.js';
 import {revisionText} from './revision-model.js';
 import {t,messageLanguage} from './i18n/index.js';
 import './i18n/catalogues/supportEditors.js';
@@ -22,21 +22,13 @@ const empty=()=>({contacts:[],items:[],offset:0,total:0,previousCursor:null,next
 // A scope option names a lab book of this workspace, or one in its own store (`namespaceId`) when chosen in the workspace.
 const scopeValue=scope=>[scope.kind,scope.id,...(scope.namespaceId?[scope.namespaceId]:[])].join(':');
 const scopeOf=value=>{const [kind,id,namespaceId]=value.split(':');return namespaceId?{kind,id,namespaceId}:{kind,id};};
-const unopened=new Set(['ACCESS_LOCKED','ACCESS_DENIED','DEVICE_UNKNOWN','AUTH','NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED']);
 
 export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
  let upload=null,figureViews=[];const abortUpload=()=>{upload?.abort();upload=null;};const disposeFigures=()=>{for(const view of figureViews)view.dispose();figureViews=[];};
  const url=(op,selection)=>projectApiRoute('/api/reviews/'+op,researchOwner(state))+'?context='+encodeURIComponent(state.storage.contextId)+'&selection='+encodeURIComponent(JSON.stringify(selection));
  const downloadResult=(value,name)=>value.download?downloadResource(url('download',{workspaceId:state.book.id,id:value.download.id}),name):download(value.file,name);
  let list=empty(),owner=null,packet=null,contact=null,context=null,busy=false,plan=null,listError='',operationRoute=null,reading=0,labBooks=[];
- const references=moduleReferenceClient({state,api,identity:()=>'collaboration'});
- // The workspace holds no records: its requests choose among the lab books of every project the person can open,
- // read from the project directories without opening any record.
- async function labBookChoices(){
-  const all=async(projectId,kind)=>{const items=[];let offset=0,revision=null,total=1;while(offset<total&&items.length<500){const page=await references.owners({projectId,offset,limit:50,revision});revision=page.revision;total=page.total;offset+=page.items.length;items.push(...page.items.filter(item=>item.kind===kind));if(!page.items.length)break;}return items;};
-  const books=[];for(const project of await all(null,'project')){try{books.push(...await all(project.projectId,'lab-book'));}catch(e){if(!unopened.has(e.code))throw e;}}
-  return books.map(b=>({value:scopeValue({kind:'notebook',id:b.labBookId,namespaceId:b.workspaceId}),label:[b.label,...b.ancestors].join(' / ')})).sort((a,b)=>a.label.localeCompare(b.label,appLanguage())||a.value.localeCompare(b.value));
- }
+ const choices=labBookChoices({state,api});
  const call=async(op,values={},options={})=>{
   const workspaceId=state.book.id,ctx=researchContext(state),result=await api('/api/reviews/'+op,{workspaceId,...values},options);
   if(workspaceId!==state.book?.id||ctx!==researchContext(state))throw Error(tr('workspaceChanged'));return result;
@@ -81,7 +73,7 @@ export function reviewsUI({state,api,esc,showDialog,notify,render,getRecord}){
    else if(op==='import')frame('importTitle','<form id="review-import-form"><label>'+esc(tr('reviewFile'))+'<input name="file" type="file" accept=".observanda-review" required></label><p>'+esc(tr('importHelp'))+'</p><p role="alert" data-review-error></p><button class="button primary" type="submit">'+esc(tr('import'))+'</button></form>');
    else if(op==='request'){
     await refresh();if(!list.contacts.some(c=>c.active)){frame('request','<p>'+esc(tr('contactFirst'))+'</p>'+button('contact','contact'));return true;}
-    if(!researchOwner(state)){labBooks=await labBookChoices();if(!labBooks.length){frame('request','<p>'+esc(tr('labBookFirst'))+'</p>');return true;}}
+    if(!researchOwner(state)){labBooks=(await choices.labBooks()).map(b=>({value:scopeValue({kind:'notebook',id:b.labBookId,namespaceId:b.namespaceId}),label:b.label}));if(!labBooks.length){frame('request','<p>'+esc(tr('labBookFirst'))+'</p>');return true;}}
     requestForm(node.dataset.record??'');
    }
    else if(op==='plan'){

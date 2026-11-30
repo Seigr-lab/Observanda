@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {collaborationFixture} from './fixtures/collaboration.js';
-import {Workspace} from '../src/storage.js';
-import {readAccess,verifyAccess} from '../src/access.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {ResearchTransfer} from '../src/collaboration/research-transfer.js';
 import {ExchangeParts} from '../src/collaboration/exchange-parts.js';
@@ -20,17 +17,16 @@ const scalar=spelling=>({spelling,representation:'integer',radix:10});
 const quote=value=>'"'+value.replaceAll('"','""')+'"';
 function policy(){const value=defaultDatasetResourcePolicy();value.resources.maxScalarCharacters=12000;value.resources.maxOperations=200000;return value;}
 test('selected shared package preserves policy scalar and domain text closure under independent keys',{timeout:180000},async t=>{
- const f=await collaborationFixture(t),m=new ResearchMaterials(f.author.workspace),recordId=f.book.entries[0].id,spelling='0'.repeat(9000)+'1',modulus='0'.repeat(9000)+'7',domain={...defaultDomain('vector'),version:2,resourcePolicy:policy()},original=Buffer.from('Counter,Vector\n2,'+quote(JSON.stringify([spelling,'2']))+'\n');
+ const f=await collaborationFixture(t),m=new ResearchMaterials(f.author.book.storage),recordId=f.author.records[0].id,spelling='0'.repeat(9000)+'1',modulus='0'.repeat(9000)+'7',domain={...defaultDomain('vector'),version:2,resourcePolicy:policy()},original=Buffer.from('Counter,Vector\n2,'+quote(JSON.stringify([spelling,'2']))+'\n');
  const stage=message=>process.stdout.write('# '+message+'\n');
  const upload=await m.startImport({recordId,name:'policy-source.csv',size:original.length});await m.appendImport(upload.id,0,[original]);const artifact=await m.finishImport(upload.id),raw=await m.dataset({recordId,title:'Original exact text',artifact}),rawDoc=await m.read(raw);
  const quantity={...blankQuantity(),unitDefinition:{...blankUnitDefinition(),version:2,resourcePolicy:policy(),scale:scalar(spelling)}},time={kind:'counter',reference:'',resolution:'',uncertainty:'',clock:{...blankClock(),definition:{version:2,resourcePolicy:policy(),modulus:scalar(modulus),rate:null}}},columns=[{...defaultColumn({label:'Counter'}),representation:'integer',quantity,time},{...defaultColumn({label:'Vector'}),representation:'domain',domain}];
  const dataset=await m.dataset({recordId,title:'Declared scalar source',id:raw.id,expectedRevision:raw.revision,artifact,baseDataset:raw,sourceMapping:rawDoc.content.sourceMapping,columnChanges:columns.map((column,index)=>({index,column}))},{signal:t.signal});
  const measurement={version:2,resourcePolicy:policy(),value:{...scalar(spelling),unit:'count',presence:'value'},quantity:blankQuantity(),time:{kind:'none',reference:'',resolution:'',uncertainty:''},sources:[{ref:artifact,selector:{kind:'whole'}}],references:{decoder:null,schema:null},decoderVersion:'',integrity:'unknown',completion:'unknown',note:'Exact declared spelling.'};
- const observed=await m.measurements.save({recordId,title:'Retained standalone scalar',measurement},{signal:t.signal}),privateUpload=await m.startImport({recordId:f.book.entries[2].id,name:'not-selected.txt',size:9});await m.appendImport(privateUpload.id,0,[Buffer.from('unrelated')]);const hidden=await m.finishImport(privateUpload.id);
+ const observed=await m.measurements.save({recordId,title:'Retained standalone scalar',measurement},{signal:t.signal}),unshared=new ResearchMaterials(f.hidden.storage),privateUpload=await unshared.startImport({recordId:f.hidden.records[0].id,name:'not-selected.txt',size:9});await unshared.appendImport(privateUpload.id,0,[Buffer.from('unrelated')]);const hidden=await unshared.finishImport(privateUpload.id);
  const sourceDoc=await m.read(dataset),sourceSchema=await m.retainedSchemaPage(sourceDoc),unitRef=sourceSchema.items[0].quantity.unitDefinition.scale.spelling;assert.equal(sourceDoc.content.schemaIndex.kind,'columns-policy');assert.equal(unitRef.format,'dataset-cell');stage('Declared schema, component and standalone scalar authored.');
  const offer=await f.sa.prepareOffer({grantId:f.grant.id,contact:f.contact}),parts=new ExchangeParts(f.author.workspace,offer.id);await parts.open();assert.equal(await parts.descriptor('metadata','.observanda/materials/objects/'+hidden.id+'/'+hidden.revision+'.json'),null);
- const incoming=await f.sb.receive(await f.sa.outgoing(offer.id)),destination=path.join(f.directory,'scalar-shared-copy');await f.sb.acceptCopy(incoming.id,destination);
- const vault=await verifyAccess(await readAccess(destination),'','',{deviceStore:f.member.deviceStore});f.vaults.push(vault);assert.notEqual(vault.id,f.author.vault.id);const workspace=new Workspace(destination,vault),copied=new ResearchMaterials(workspace);
+ const incoming=await f.sb.receive(await f.sa.outgoing(offer.id)),workspace=(await f.copy(incoming.id))[f.author.book.id],copied=new ResearchMaterials(workspace);assert.notEqual(workspace.vault.id,f.author.book.key.id);
  await workspace.withCatalogueConnections(async()=>{
   const doc=await copied.read(dataset),stored=await copied.retainedSchemaPage(doc),resolved=await resolveScalarDefinitions(copied,stored.items[0]);assert.equal(resolved.quantity.unitDefinition.scale.spelling,spelling);assert.equal(resolved.time.clock.definition.modulus.spelling,modulus);assert.deepEqual(stored.items[0],sourceSchema.items[0]);
   assert.equal(stored.items[0].quantity.unitDefinition.scale.spelling.sha256,createHash('sha256').update(spelling,'utf16le').digest('hex'));

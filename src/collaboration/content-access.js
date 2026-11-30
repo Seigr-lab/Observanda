@@ -4,6 +4,8 @@ import {exact,uuid,unique} from '../modules/validation.js';
 import {Organizations} from './organizations.js';
 import {requireMembership,requireAdministrator,memberOf} from './organization-policy.js';
 import {organizationTransaction} from './transaction.js';
+import {ProjectRegistry} from '../project-registry.js';
+import {LabBookDirectory} from '../lab-book-directory.js';
 
 const file='.observanda/organizations/content-access.json',limit=4*1024*1024;
 const valid=(condition,code='COLLABORATION_INVALID')=>{if(!condition)throw new AppError(code);};
@@ -33,9 +35,12 @@ export class ContentAccess{
    valid(command.workspaceId===authority.authorityId,'WORKSPACE_CHANGED');requireAdministrator(authority,command.organizationId,actor);
    const state=await this.load();valid(state.revision===command.expectedRevision,'CONFLICT');
    const old=state.grants.find(g=>g.id===command.id);valid(command.id===null||old?.organizationId===command.organizationId,'COLLABORATION_DENIED');
-   const {metadata}=await this.workspace.outline();
    if(command.active){
-    for(const scope of command.scopes)valid((scope.kind==='project'?metadata.projects:metadata.notebooks).some(item=>item.id===scope.id),'COLLABORATION_SCOPE');
+    const {metadata}=await this.workspace.outline(),registry=new ProjectRegistry(this.workspace,metadata.id),directory=new LabBookDirectory(registry);
+    for(const scope of command.scopes){
+     const found=await (scope.kind==='project'?registry.locate(scope.id):directory.locate(scope.id)).catch(error=>{if(['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED'].includes(error.code))return null;throw error;});
+     valid(!!found,'COLLABORATION_SCOPE');
+    }
     if(command.recipient.kind==='member')requireMembership(authority,command.organizationId,command.recipient.id);
     else valid(authority.teams.some(team=>team.id===command.recipient.id&&team.organizationId===command.organizationId),'COLLABORATION_DENIED');
    }
@@ -48,9 +53,9 @@ export class ContentAccess{
  }
  async directory(identity){
   return this.workspace.catalogue(async()=>{
-   const authority=await this.organizations.load(),actor=this.organizations.principal(authority,identity),state=await this.load(),{metadata}=await this.workspace.outline();
+   const authority=await this.organizations.load(),actor=this.organizations.principal(authority,identity),state=await this.load();
    const organizations=new Set(authority.memberships.filter(m=>m.principalId===actor&&m.active&&m.role==='administrator').map(m=>m.organizationId));
-   return {revision:state.revision,grants:state.grants.filter(g=>organizations.has(g.organizationId)),projects:metadata.projects.map(({id,title,parentId})=>({id,title,parentId:parentId??null})),notebooks:metadata.notebooks.map(({id,title,projectId})=>({id,title,projectId}))};
+   return {revision:state.revision,grants:state.grants.filter(g=>organizations.has(g.organizationId))};
   });
  }
  async authorize({organizationId,principalId,grantId,generation,write=false}){
@@ -59,9 +64,15 @@ export class ContentAccess{
   valid(grant&&(!write||grant.role==='editor')&&(generation===undefined||grant.generation===generation),'COLLABORATION_DENIED');
   const allowed=grant.recipient.kind==='member'?grant.recipient.id===principalId:authority.teams.some(team=>team.id===grant.recipient.id&&team.organizationId===organizationId&&team.members.includes(principalId));
   valid(allowed,'COLLABORATION_DENIED');
-  const {metadata}=await this.workspace.outline(),notebookIds=[...new Set(grant.scopes.flatMap(scope=>scopeNotebooks(metadata,scope)))];
-  valid(notebookIds.length>0,'COLLABORATION_SCOPE');
-  return {grant,notebookIds,authority};
+  const books=await this.resolve(grant.scopes);valid(books.length>0,'COLLABORATION_SCOPE');
+  return {grant,books,notebookIds:books.map(book=>book.labBookId),authority};
+ }
+ // The lab books a grant covers now, each named by its store (namespaceId), its lab book and its project, read from
+ // the workspace's own directories without opening any project or lab book.
+ async resolve(scopes){
+  const {metadata}=await this.workspace.outline(),registry=new ProjectRegistry(this.workspace,metadata.id),[entries,{value}]=await Promise.all([new LabBookDirectory(registry).entries(),registry.read()]);
+  const books=new Map();for(const scope of scopes)for(const book of scopeBooks(entries,value.projects,scope))books.set(book.namespaceId,book);
+  return [...books.values()];
  }
  async recipients(identity,grantId){
   const authority=await this.organizations.load(),actor=this.organizations.principal(authority,identity),state=await this.load(),grant=state.grants.find(g=>g.id===grantId&&g.active);
@@ -71,11 +82,13 @@ export class ContentAccess{
  }
 }
 
-// Project grants cover its current descendant projects and lab books. Removing
-// or moving a book out of that tree removes it from the next exchange review.
-export function scopeNotebooks(metadata,value){
- if(value.kind==='notebook')return metadata.notebooks.filter(n=>n.id===value.id).map(n=>n.id);
- const projects=new Set([value.id]);if(!metadata.projects.some(p=>p.id===value.id))return [];
- for(let changed=true;changed;){changed=false;for(const project of metadata.projects)if(projects.has(project.parentId)&&!projects.has(project.id)){projects.add(project.id);changed=true;}}
- return metadata.notebooks.filter(n=>projects.has(n.projectId)).map(n=>n.id);
+// A lab book scope names the lab book's store (namespaceId), which keeps its identity when the lab book moves. Project
+// grants cover the lab books of the project and of the projects an earlier version nested in it, also future ones.
+// Removing or moving a lab book out of that tree removes it from the next exchange review.
+export function scopeBooks(entries,projects,value){
+ const active=new Set(projects.map(p=>p.projectId)),book=entry=>({namespaceId:entry.namespaceId,labBookId:entry.labBookId,projectId:entry.projectId});
+ if(value.kind==='notebook')return entries.filter(entry=>entry.namespaceId===value.id&&active.has(entry.projectId)).map(book);
+ if(!active.has(value.id))return [];const ids=new Set([value.id]);
+ for(let changed=true;changed;){changed=false;for(const project of projects)if(ids.has(project.parentId)&&!ids.has(project.projectId)){ids.add(project.projectId);changed=true;}}
+ return entries.filter(entry=>ids.has(entry.projectId)).map(book);
 }

@@ -12,7 +12,8 @@ import {validEvidenceFile,evidencePurposes} from '../web/evidence-files.js';
 
 const prefix='.observanda/collaboration/live/evidence/';
 export class LiveEvidence extends LiveMaterialReading{
- constructor(workspace){super(workspace,liveRecord);this.queue=new DurableJobs(workspace,researchJobDefinitions(workspace,()=>this.queue));}
+ // `authority` is the workspace holding the grants when this store is a shared lab book.
+ constructor(workspace,{authority=workspace}={}){super(workspace,liveRecord);this.queue=new DurableJobs(workspace,researchJobDefinitions(workspace,()=>this.queue,{liveAuthority:authority}));}
  async read(store,access,source,ref,trail=[]){
   valid(materialRef(ref)&&ref.kind!=='record');const head=await this.materials.current(ref.id);
   valid(head?.recordId===source.id&&head.kind===ref.kind,'COLLABORATION_DENIED');

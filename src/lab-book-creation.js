@@ -62,7 +62,10 @@ export class LabBookCreation{
   // normalized differently; resuming must not invent a new request identity.
   return this.create({...command,book:intent.book.notebooks[0]},{check,resume:true});
  }
- async create(command,{check=async()=>{},resume=false}={}){
+ // `populate` ({id,namespaceId,run(storage)}) fills a new lab book in its first transaction, under a stable identity
+ // (namespaceId) and request (id) so an interrupted creation resumes the same lab book.
+ async create(command,{check=async()=>{},resume=false,populate=null}={}){
+  if(populate&&(typeof populate.run!=='function'||typeof populate.id!=='string'||!researchId(populate.namespaceId)||hasConfigurationCreation(command)))throw new AppError('INVALID');
   if(!command||Object.keys(command).filter(key=>!configurationCreationOptions.includes(key)).sort().join()!=='book,id,password,username'||!researchId(command.id)||!researchId(command.book?.id)||command.book.projectId!==this.project.projectId||typeof command.username!=='string'||typeof command.password!=='string')throw new AppError('INVALID');
   validateStorageName(command.book.title);if(command.book.title.toLowerCase()==='.observanda')throw new AppError('FOLDER_NAME');
   const {password,...request}=command,fingerprint=digest(revisionText(request));
@@ -71,7 +74,7 @@ export class LabBookCreation{
    await check();await assertBookPlacementAvailable(this.project,command.book.id,command.book.title);let intent=await this.read(command.id),vault;
    try{
     if(intent){
-     if(intent.labBookId!==command.book.id||!resume&&intent.fingerprint!==fingerprint)throw new AppError('CONFLICT');
+     if(intent.labBookId!==command.book.id||!resume&&intent.fingerprint!==fingerprint||populate&&intent.namespaceId!==populate.namespaceId)throw new AppError('CONFLICT');
      const registered=(await this.registry.state(intent.labBookId)).state==='active';
      if(registered||intent.phase==='attached')return this.acknowledge(command.id,intent);
      vault=await verifyAccess({value:intent.access},command.username,password,{deviceStore:this.deviceStore});
@@ -80,14 +83,14 @@ export class LabBookCreation{
      await this.registry.inspect(async view=>{if(await view.get(command.book.id)||await view.get(view.nameKey(command.book.title),{index:'location'}))throw new AppError('EXISTS');});
      const root=storageCreationPath(this.project.root,command.book.title);if(await assertRegular(root,{directory:true,missing:true})&&(await readdir(root)).length)throw new AppError('EXISTS');
      const {metadata}=await this.project.outline(),parent=metadata.projects.find(entry=>entry.id===this.project.projectId);if(!parent)throw new AppError('DATABASE_LOCATION');
-     const book=createNotebook(command.book.title);book.projects=[projectSummaryForBook(parent)];book.notebooks=[structuredClone(command.book)];if(hasConfigurationCreation(command))delete book.notebooks[0].configuration;validateNotebook(book);
+     const book=createNotebook(command.book.title);if(populate)book.id=populate.namespaceId;book.projects=[projectSummaryForBook(parent)];book.notebooks=[structuredClone(command.book)];if(hasConfigurationCreation(command))delete book.notebooks[0].configuration;validateNotebook(book);
      const selected=await prepareCreationConfiguration(this.project,command,{projectId:this.project.projectId,notebookId:command.book.id,slot:'configuration'},{withConfigurationSource:this.withConfigurationSource,check});
      if(selected&&Object.hasOwn(selected,'inline'))book.notebooks[0].configuration=selected.inline?.configuration??{profiles:[],sections:[]};validateNotebook(book);
      const access=await createWorkspaceAccess(command.username,password,this.deviceStore);vault=takeCreatedVault(access);
      intent={version:1,phase:'prepared',labBookId:command.book.id,namespaceId:book.id,vaultId:vault.id,directory:command.book.title,book,access,fingerprint,...(selected?.frozen?{configuration:selected.frozen}:{})};
      const raw=serialize(intent);if(Buffer.byteLength(raw)>intentLimit)throw new AppError('LIMIT');await withWriterLease(path.join(this.project.root,'.observanda/lab-books.lock'),()=>this.project.writeFile(this.file(command.id),raw));
     }
-    await check();await this.project.requireStorageKey();const root=storageCreationPath(this.project.root,intent.directory),storage=await initializeLabBookLocation(root,intent.labBookId,intent.book,intent.access,vault,intent.configuration?{populateId:'configuration-v1:'+digest(serialize(intent.configuration)),populate:storage=>populateCreationConfiguration(storage,this.project,intent.configuration,{commandId:command.id,projectId:this.project.projectId,notebookId:intent.labBookId,slot:'configuration',withConfigurationSource:this.withConfigurationSource,check})}:{});
+    await check();await this.project.requireStorageKey();const root=storageCreationPath(this.project.root,intent.directory),storage=await initializeLabBookLocation(root,intent.labBookId,intent.book,intent.access,vault,populate?{populateId:populate.id,populate:populate.run}:intent.configuration?{populateId:'configuration-v1:'+digest(serialize(intent.configuration)),populate:storage=>populateCreationConfiguration(storage,this.project,intent.configuration,{commandId:command.id,projectId:this.project.projectId,notebookId:intent.labBookId,slot:'configuration',withConfigurationSource:this.withConfigurationSource,check})}:{});
     await check();
     for(let attempt=0;;attempt++){
      const current=await this.registry.state(intent.labBookId);

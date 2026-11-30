@@ -24,7 +24,13 @@ export class LivePreparations extends LiveMaterialReading{
  async member(store,access,id){valid(uuid(id));const member=await store.member(await store.snapshot(),id);valid(member&&access.notebookIds.includes(member.notebookId),'COLLABORATION_DENIED');return member;}
  path(access,recordId){return prefix+access.principalId+'/'+recordId+'.json';}
  async binding(access,recordId){const raw=await this.workspace.readMetadata(this.path(access,recordId),4096);if(raw===null)return null;const value=JSON.parse(raw);valid(exact(value,['version','workspaceId','principalId','recordId','id','selection','recordedAt'])&&value.version===1&&value.principalId===access.principalId&&value.recordId===recordId&&uuid(value.id),'CATALOGUE_DAMAGED');return value;}
- async checkReferences(store,access,scope,recordId,refs){for await(const ref of refs){valid(ref.workspaceId===scope.workspaceId&&(ref.kind!=='record'||ref.id!==recordId),'COLLABORATION_DENIED');await this.resolve(store,access,ref);}}
+ // Every reference must reach research this lab book holds for a record the room may read; anything else is outside
+ // the shared scope and is refused before the fact is saved.
+ async checkReferences(store,access,scope,recordId,refs){for await(const ref of refs){
+  valid(ref.workspaceId===scope.workspaceId&&(ref.kind!=='record'||ref.id!==recordId),'COLLABORATION_DENIED');
+  if(ref.kind!=='record'){const head=await this.materials.current(ref.id),member=head?await store.member(await store.snapshot(),head.recordId):null;valid(member&&access.notebookIds.includes(member.notebookId),'COLLABORATION_DENIED');}
+  await this.resolve(store,access,{kind:ref.kind,id:ref.id,revision:ref.revision});
+ }}
  async dispatch(store,access,scope,operation,data,audit){
   const member=await this.member(store,access,data.recordId),values=new RecordValues(this.workspace),owner=new RecordPreparationDrafts(this.workspace),drafts=new ResearchDrafts(this.workspace);
   if(operation==='attempt-window'){

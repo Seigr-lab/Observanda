@@ -12,11 +12,11 @@ import {Step} from 'prosemirror-transform';
 import {onlineStepBatch} from '../src/web/online-step-batch.js';
 
 test('TLS peers edit shared text simultaneously, retry safely, preserve local changes and enforce revocation',async t=>{
- const f=await collaborationFixture(t),host=await startLiveHost(f.author.workspace,f.author.deviceStore,{host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});t.after(()=>host.close());
+ const f=await collaborationFixture(t),host=await startLiveHost(f.author.workspace,f.author.deviceStore,{stores:f.authorStores,host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});t.after(()=>host.close());
  const card=await host.card(f.grant.id),clients=[new LiveClient(f.member.deviceStore,card),new LiveClient(f.member.deviceStore,card)];t.after(()=>clients.forEach(c=>c.close()));const [a,b]=clients;
- const listing=await a.call('list');assert.equal(listing.records.length,2);assert.ok(!JSON.stringify(listing).includes('Unrelated private'));
- await assert.rejects(a.call('read',{recordId:f.book.entries[2].id}),{code:'COLLABORATION_DENIED'});
- const recordId=f.book.entries[0].id,clientIds=[randomUUID(),randomUUID()],initial=await a.call('document',{recordId,field:'body',clientId:clientIds[0]});
+ const listing=await a.call('list');assert.equal(listing.records.length,3);assert.ok(!JSON.stringify(listing).includes('Unrelated private'));
+ await assert.rejects(a.call('read',{recordId:f.hidden.records[0].id}),{code:'COLLABORATION_DENIED'});
+ const recordId=f.author.records[0].id,clientIds=[randomUUID(),randomUUID()],initial=await a.call('document',{recordId,field:'body',clientId:clientIds[0]});
  let states=clientIds.map(clientID=>EditorState.create({schema,doc:schema.nodeFromJSON(initial.document),plugins:[collab({version:initial.version,clientID})]}));
  states[0]=states[0].apply(states[0].tr.insertText('Alice ',1));states[1]=states[1].apply(states[1].tr.insertText('Bob ',1));
  const send=async(i)=>{const pending=sendableSteps(states[i]);const result=await clients[i].call(pending?'steps':'document',{recordId,field:'body',clientId:clientIds[i],epoch:initial.epoch,version:getVersion(states[i]),...(pending?{steps:pending.steps.map(s=>s.toJSON())}:{})});assert.equal(result.reset,false);states[i]=states[i].apply(receiveTransaction(states[i],result.steps.map(s=>Step.fromJSON(schema,s)),result.clients));return result;};
@@ -33,8 +33,8 @@ test('TLS peers edit shared text simultaneously, retry safely, preserve local ch
  const command={recordId,id:randomUUID(),changes:[{field:'title',before:saved.title,value:'Shared result'}]};await a.call('fields',command);await a.call('fields',command);await assert.rejects(a.call('fields',{...command,changes:[{...command.changes[0],value:'Replay attack'}]}),{code:'CONFLICT'});
  await assert.rejects(b.call('fields',{...command,id:randomUUID()}),{code:'RECORD_CHANGED'});
  const comment={recordId,id:randomUUID(),text:'Check these observations'};await a.call('comment',comment);await a.call('comment',comment);assert.equal((await b.call('comments',{recordId})).items.length,1);
- const latest=(await a.call('read',{recordId})).record;await new ResearchRecords(f.author.workspace,{}).save({workspaceId:f.book.id,changes:[{id:recordId,expectedRevision:recordRevision(latest),record:{...latest,body:'Ordinary editor changed this'}}]});
+ const latest=(await a.call('read',{recordId})).record;await new ResearchRecords(f.author.book.storage,{}).save({workspaceId:f.author.book.workspaceId,changes:[{id:recordId,expectedRevision:recordRevision(latest),record:{...latest,body:'Ordinary editor changed this'}}]});
  const reset=await a.call('document',{recordId,field:'body',clientId:clientIds[0],version:getVersion(states[0]),epoch:initial.epoch});assert.equal(reset.reset,true);assert.notEqual(reset.epoch,initial.epoch);
- const {generation,...grant}=f.grant;void generation;await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.book.id,expectedRevision:1,active:false});
+ const {generation,...grant}=f.grant;void generation;await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.workspaceId,expectedRevision:1,active:false});
  for(const op of ['list','read','document','comment'])await assert.rejects(a.call(op,{recordId,field:'body',clientId:clientIds[0],...comment}),{code:'COLLABORATION_DENIED'});
 });

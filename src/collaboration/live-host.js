@@ -26,9 +26,10 @@ async function* livePieces(chunks){
 }
 const liveStream=(chunks,res)=>pipeline(Readable.from(livePieces(chunks)),res);
 
-export async function startLiveHost(workspace,device,{host='0.0.0.0',port=0,advertise}){
+// `stores.forward` opens the shared lab books with the session that started hosting (see LiveResearch).
+export async function startLiveHost(workspace,device,{host='0.0.0.0',port=0,advertise,stores=null}){
  valid(['0.0.0.0','127.0.0.1','::','::1'].includes(host)&&Number.isInteger(port)&&port>=0&&port<=65535);
- const endpoint=liveEndpoint(advertise),identity=new OrganizationIdentity(device),research=new LiveResearch(workspace),authority=await research.access.organizations.load(),actor=research.access.organizations.principal(authority,await identity.public());
+ const endpoint=liveEndpoint(advertise),identity=new OrganizationIdentity(device),research=new LiveResearch(workspace,{forward:stores?.forward??null}),authority=await research.access.organizations.load(),actor=research.access.organizations.principal(authority,await identity.public());
  valid(authority.memberships.some(m=>m.active&&m.role==='administrator'&&m.principalId===actor),'COLLABORATION_DENIED');
  const certificate=await liveCertificate(workspace),instance=randomBytes(24).toString('hex'),admission=new LiveAdmission(instance),ingress=new LiveIngress(),pending=new Set(),sockets=new Set();let closing=false,checking=0,issuing=0;
  const server=https.createServer({...certificate,minVersion:'TLSv1.3'},async(req,res)=>{
@@ -73,7 +74,7 @@ export async function startLiveHost(workspace,device,{host='0.0.0.0',port=0,adve
     try{return await research.figure(signed.identity,command.scope,command.data,{signal:controller.signal,exporting:true,download:async({name,contentType,chunks})=>{res.writeHead(200,{'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name)});await liveStream(chunks,res);}});}finally{res.off('close',abort);}
    }
    if(command.operation==='file'){
-    const file=await research.file(signed.identity,command.scope,command.data);res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Length':contentSize(file.content),'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name)});await liveStream(contentStream(file.content),res);return;
+    await research.file(signed.identity,command.scope,command.data,async file=>{res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Length':contentSize(file.content),'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name)});await liveStream(contentStream(file.content),res);});return;
    }
    return json(await research.dispatch(signed.identity,command.scope,command.operation,command.data));
    });

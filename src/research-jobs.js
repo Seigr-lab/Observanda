@@ -6,7 +6,8 @@ import {ResearchMaterials} from './research-materials.js';
 import {AppError} from './errors.js';
 import {authorizeLive,liveRecord} from './collaboration/live-access.js';
 import {auditLive} from './collaboration/live-audit.js';
-export function researchJobDefinitions(workspace,queue,{comparisonAccess}={}){
+// `liveAuthority` is the workspace holding organizations and grants when a lab book runs evidence returned in a live room.
+export function researchJobDefinitions(workspace,queue,{comparisonAccess,liveAuthority=workspace}={}){
  const materials=new ResearchMaterials(workspace),attempts=new Map(),profileAttempts=new Map();
  const checkpoint=(job,options)=>options.write??(fn=>queue().checkpoint(job.id,job.lease.token,fn));
  return {'dataset.exchange':datasetExchangeJob(materials,queue,comparisonAccess),'analysis.compare':{
@@ -53,7 +54,7 @@ export function researchJobDefinitions(workspace,queue,{comparisonAccess}={}){
  },'evidence.finalize':{
   authorize:async job=>{
    const session=await materials.importState(job.input.importId);if(session.batchId||session.id!==job.id||session.recordId!==job.scope||session.size!==job.input.size)throw new AppError('JOB_CHANGED');await materials.assertOwner(job.scope);
-   if(session.live){const access=await authorizeLive(workspace,session.live.identity,session.live.scope,{write:true});await workspace.catalogue(store=>liveRecord(store,access,job.scope));}
+   if(session.live){const access=await authorizeLive(liveAuthority,session.live.identity,session.live.scope,{write:true});await workspace.catalogue(store=>liveRecord(store,access,job.scope));}
   },
   prepare:async(job,options)=>{
    // Only the current lease may discard unpublished files left by a lost process.
@@ -65,7 +66,7 @@ export function researchJobDefinitions(workspace,queue,{comparisonAccess}={}){
   commit:async(job,prepared)=>{
    const session=await materials.importState(job.input.importId),ref=await materials.commitImport(job.input.importId,prepared);
    if(session.live&&!session.completed){
-    const access=await authorizeLive(workspace,session.live.identity,session.live.scope,{write:true});
+    const access=await authorizeLive(liveAuthority,session.live.identity,session.live.scope,{write:true});
     await auditLive(workspace,access,job.scope,'evidence',{reference:ref,name:session.name,size:session.size,sha256:prepared.sha256});
     await workspace.removeMetadata(session.live.pendingFile);
    }

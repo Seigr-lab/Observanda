@@ -8,15 +8,15 @@ import {liveCertificate} from '../src/collaboration/live-certificate.js';
 import {startServer} from '../src/server.js';
 
 test('an accepted signed peer cannot render a crafted record or active files at the local origin',async t=>{
- const f=await collaborationFixture(t),record=structuredClone(f.book.entries[0]),revision='a'.repeat(64),malicious=Buffer.from('<script>parent.compromised=true</script>');
+ const f=await collaborationFixture(t),record=structuredClone(f.author.records[0]),revision='a'.repeat(64),malicious=Buffer.from('<script>parent.compromised=true</script>');
  let type='text/html';record.attachments=[{id:randomUUID(),kind:'iframe',caption:'',alt:'',transcript:'',share:false}];
  const host=https.createServer({...await liveCertificate(f.author.workspace),minVersion:'TLSv1.3'},async(req,res)=>{
   let body='';for await(const chunk of req)body+=chunk;const request=JSON.parse(body),operation=request.value?.operation;
   if(operation==='file'||operation==='figure-export'){res.writeHead(200,{'Content-Type':type,'Content-Length':malicious.length,'Content-Disposition':'inline; filename="attack.html"'});res.end(malicious);return;}
-  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url==='/challenge'?{instance:'a'.repeat(48),nonce:'b'.repeat(64)}:operation==='read'?{record,revision,workspaceId:f.book.id,role:'reader'}:{records:[],notebooks:[],role:'reader',next:null}));
+  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url==='/challenge'?{instance:'a'.repeat(48),nonce:'b'.repeat(64)}:operation==='read'?{record,revision,workspaceId:f.author.book.workspaceId,role:'reader'}:{records:[],notebooks:[],role:'reader',next:null}));
  });
  await new Promise(resolve=>host.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{host.closeAllConnections();host.close(resolve);}));
- const certificate=await liveCertificate(f.author.workspace),card=await f.a.identity.sign({kind:'observanda.live.v1',workspaceId:f.book.id,organizationId:f.org.id,grantId:f.grant.id,endpoint:'https://127.0.0.1:'+host.address().port,certificate:certificate.cert,title:'Synthetic peer'});
+ const certificate=await liveCertificate(f.author.workspace),card=await f.a.identity.sign({kind:'observanda.live.v1',workspaceId:f.workspaceId,organizationId:f.org.id,grantId:f.grant.id,endpoint:'https://127.0.0.1:'+host.address().port,certificate:certificate.cert,title:'Synthetic peer'});
  const app=await startServer({root:f.member.workspace.root,port:0,headless:true,deviceStore:f.member.deviceStore,preferencesFile:path.join(f.directory,'peer-content.prefs')});t.after(()=>app.close());
  const session=await fetch(app.origin+'/api/session',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:JSON.stringify({token:app.launchToken})}),cookie=session.headers.get('x-observanda-session').split(';')[0],headers={Origin:app.origin,'Content-Type':'application/json','X-Observanda-Session':cookie};
  const storage=await(await fetch(app.origin+'/api/storage',{headers})).json(),workspaceId=(await f.member.workspace.outline()).metadata.id;

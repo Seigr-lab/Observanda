@@ -20,7 +20,7 @@ test('ordinary installations host shared books and simultaneously edit text with
   const [download]=await Promise.all([owner.waitForEvent('download'),owner.getByRole('button',{name:'Download connection card',exact:true}).click()]);const stream=await download.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);const card=Buffer.concat(chunks);
   for(const page of [a,b]){
    await page.getByRole('button',{name:'Connect to an installation',exact:true}).click();const d=page.locator('#dialog');await d.getByLabel('Connection card',{exact:true}).setInputFiles({name:'test.observanda-online',mimeType:'application/json',buffer:card});await expect(d.locator('[data-online-fingerprint]')).toContainText('Owner’s identity');await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Connect to an installation',exact:true}).click();await expect(d).not.toBeVisible();
-   await page.getByRole('button',{name:'Open shared books',exact:true}).click();await page.locator('[data-online-record]').selectOption(f.book.entries[0].id);await expect(page.getByRole('textbox',{name:'Shared writing area',exact:true})).toBeVisible();
+   await page.getByRole('button',{name:'Open shared books',exact:true}).click();await page.locator('[data-online-record]').selectOption(f.author.records[0].id);await expect(page.getByRole('textbox',{name:'Shared writing area',exact:true})).toBeVisible();
   }
   const editA=a.getByRole('textbox',{name:'Shared writing area',exact:true}),editB=b.getByRole('textbox',{name:'Shared writing area',exact:true});
   await Promise.all([editA.press('Home').then(()=>editA.pressSequentially('Alpha ')),editB.press('Home').then(()=>editB.pressSequentially('Beta '))]);
@@ -37,17 +37,17 @@ test('ordinary installations host shared books and simultaneously edit text with
   await a.getByRole('button',{name:'Save record details',exact:true}).click();await expect(a.getByRole('button',{name:'Retry pending request',exact:true})).toBeVisible();await expect(a.getByLabel('Record title',{exact:true})).toHaveAttribute('readonly','');
   await a.getByRole('button',{name:'Retry pending request',exact:true}).click();await expect(a.locator('.online-record>h3')).toHaveText('A shared result');await expect(a.getByRole('button',{name:'Save record details',exact:true})).toBeVisible();await a.unroute('**/api/live/request');
   await owner.getByRole('button',{name:'Stop hosting',exact:true}).click();await editA.press('End');await editA.pressSequentially(' Retained offline text');await expect(a.locator('[data-live-status]')).toContainText('Connection interrupted');
-  const draft=await a.evaluate(async({workspaceId,recordId})=>{const s=await (await fetch('/api/live/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workspaceId})})).json(),connectionId=s.connections[0].id;return (await fetch('/api/live/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workspaceId,recordId,connectionId,clientId:sessionStorage.getItem('observanda.live.client.'+connectionId),field:'body'})})).json();},{workspaceId:(await f.member.workspace.outline()).metadata.id,recordId:f.book.entries[0].id});
+  const draft=await a.evaluate(async({workspaceId,recordId})=>{const s=await (await fetch('/api/live/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workspaceId})})).json(),connectionId=s.connections[0].id;return (await fetch('/api/live/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workspaceId,recordId,connectionId,clientId:sessionStorage.getItem('observanda.live.client.'+connectionId),field:'body'})})).json();},{workspaceId:(await f.member.workspace.outline()).metadata.id,recordId:f.author.records[0].id});
   expect(JSON.stringify(draft)).toContain('Retained offline text');
   // A retained offline draft must survive a role change while disconnected.
   const {generation,...grant}=f.grant;void generation;
-  await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.book.id,expectedRevision:1,role:'reader'});
+  await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.workspaceId,expectedRevision:1,role:'reader'});
   await owner.getByRole('button',{name:'Start hosting',exact:true}).click();await dialog.getByLabel('This computer’s network address',{exact:true}).fill('127.0.0.1');
   await dialog.getByLabel('Listening port',{exact:true}).fill(new URL(JSON.parse(card).value.endpoint).port);await dialog.getByRole('button',{name:'Start hosting',exact:true}).click();await expect(dialog).not.toBeVisible();
   await expect(a.locator('[data-live-status]')).toContainText('Your access changed');await expect(editA).toHaveCount(0);await expect(a.locator('[data-live-recovery]')).toContainText('Retained offline text');
   await expect(b.locator('[data-live-status]')).toContainText('Your access changed');
-  const denied=(await f.author.workspace.read()).book.entries.find(r=>r.id===f.book.entries[0].id);expect(JSON.stringify(denied.body)).not.toContain('Retained offline text');
-  await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.book.id,expectedRevision:2,role:'editor'});
+  const denied=(await f.author.book.storage.read()).book.entries.find(r=>r.id===f.author.records[0].id);expect(JSON.stringify(denied.body)).not.toContain('Retained offline text');
+  await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.workspaceId,expectedRevision:2,role:'editor'});
   for(const page of [a,b])await page.getByRole('button',{name:'Review latest shared version',exact:true}).click();
   await a.getByRole('button',{name:'Replace shared text with this retained version',exact:true}).click();await expect(editB).toContainText('Retained offline text');
   await expect(a.locator('[data-live-status]')).toHaveText('All text changes are saved on the host.');

@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {digest} from '../src/storage.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {ExchangeParts} from '../src/collaboration/exchange-parts.js';
 import {clearVault} from '../src/encryption.js';
@@ -17,7 +17,7 @@ import {writeExchange,readExchange} from '../src/collaboration/exchange-stream.j
 // cleanup under test owns only the staged part files.
 async function fixture(t){
  const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-parts-cleanup-'));
- const {workspace,vault}=await encryptedFixture(directory,sampleNotebook());
+ const {workspace,vault}=await encryptedFixture(directory,createNotebook('Exchange workspace'));
  t.after(async()=>{await clearVault(vault);assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-parts-cleanup-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const parts=owned(workspace);
  return {workspace,parts,directory,staging:path.join(workspace.root,parts.prefix)};

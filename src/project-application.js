@@ -116,9 +116,14 @@ export class ProjectApplication{
  constructor(workspace,{deviceStore,authenticate,publisherOptions,workspaceLocations,publicationConversion}={}){
   this.publicationConversion=publicationConversion;
   this.workspace=workspace;this.deviceStore=deviceStore;this.authenticate=authenticate??((root,access,username,password,recovery)=>verifyAccess(access,username,password,{deviceStore,recovery}));
-  this.importAccess=new ProjectImportAccess(this);this.recordTransfers=new RecordOwnerTransferApplication(this);this.bookConversions=new BookConversionApplication(this);this.inventoryConnections=new InventoryWorkspaceConnections(this,workspaceLocations);this.moveTargets=new ProjectWorkspaceTargets(this,workspaceLocations);this.workspaceMoves=new ProjectWorkspaceMoveApplication(this);this.renames=new ProjectRenameApplication(this);this.bookPlacements=new LabBookReparentApplication(this);this.sessions=new WeakMap();this.calendars=new ProjectCalendars();this.jobs=new ProjectJobs({publisherOptions,publicationFiles:publicationConversion?.files});this.credentials=new Set();this.deviceGrants=new WeakMap();this.active=new Map();this.closed=false;this.recordCollections=new RecordCollectionPages();this.dashboardCollections=new RecordCollectionPages({max:256,maxBytes:16*1024*1024,reuse:true});
+  this.importAccess=new ProjectImportAccess(this);this.recordTransfers=new RecordOwnerTransferApplication(this);this.bookConversions=new BookConversionApplication(this);this.inventoryConnections=new InventoryWorkspaceConnections(this,workspaceLocations);this.moveTargets=new ProjectWorkspaceTargets(this,workspaceLocations);this.workspaceMoves=new ProjectWorkspaceMoveApplication(this);this.renames=new ProjectRenameApplication(this);this.bookPlacements=new LabBookReparentApplication(this);this.sessions=new WeakMap();this.calendars=new ProjectCalendars();this.jobs=new ProjectJobs({publisherOptions,publicationFiles:publicationConversion?.files,liveAuthority:workspace});this.credentials=new Set();this.deviceGrants=new WeakMap();this.active=new Map();this.closed=false;this.recordCollections=new RecordCollectionPages();this.dashboardCollections=new RecordCollectionPages({max:256,maxBytes:16*1024*1024,reuse:true});
  }
  async recoverProjectRename(client,projectId,options){return this.renames.recover(client,projectId,options);}
+ // A project's store opened for writing by a workspace operation, with the same authorization as the project's own
+ // write routes (a shared lab book copy creates its lab books in a project the person chose).
+ writeProject(client,projectId,operation,{check=async()=>{}}={}){
+  return this.tracked(async()=>{const owner=new ProjectSessionOwner(this,client,projectId,{check});try{const router=await owner.router();return await router.withProject(projectId,storage=>withQueryCacheScope(this,client,[owner.sessionEntry],()=>operation(storage)),{action:'write'});}finally{await owner.close();}},projectId);
+ }
  async registry(){
   if(this.closed)throw new AppError('ACCESS_LOCKED');
   if(this.registryOwner)return this.registryOwner;

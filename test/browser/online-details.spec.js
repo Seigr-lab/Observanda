@@ -8,10 +8,10 @@ import {navigate,preferences} from './preferences-helper.js';
 
 test('shared record details retain drafts, expose same-field conflicts and retry an acknowledged mutation after a lost response',async({browser})=>{
  test.setTimeout(180000);const cleanup=[],apps=[],contexts=[],errors=[],f=await liveCreationFixture({after:fn=>cleanup.push(fn)});
- const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});
+ const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{stores:f.authorStores,host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});
  try{
   const signed=await host.card(f.grant.id),card=Buffer.from(JSON.stringify(signed)),pages=[],client=new LiveClient(f.member.deviceStore,signed);cleanup.push(()=>client.close());
-  const created=await client.call('create',creationCommand(await client.call('creation',{notebookId:f.book.notebooks[0].id}))),recordId=created.record.id;
+  const created=await client.call('create',creationCommand(await client.call('creation',{notebookId:f.author.book.id}))),recordId=created.record.id;
   for(let i=0;i<2;i++){
    const app=await startServer({root:f.member.workspace.root,port:0,headless:true,deviceStore:f.member.deviceStore,preferencesFile:path.join(f.directory,'details-'+i+'.prefs')});apps.push(app);
    const context=await browser.newContext();contexts.push(context);const page=await context.newPage();pages.push(page);page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);

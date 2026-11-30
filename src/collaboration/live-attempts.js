@@ -20,7 +20,7 @@ export class LiveAttempts extends LiveMaterialReading{
   if(ref.kind==='record'){
    valid(ref.id!==source.id);document=await this.readRecord(store,access,ref.id);valid(recordRevision(document)===ref.revision,'RECORD_CHANGED');await this.materials.retainRecord(document);
   }else{
-   const head=await this.materials.current(ref.id);valid(head&&head.kind===ref.kind&&head.revision===ref.revision,'MATERIAL_CHANGED');document=await this.resolve(store,access,ref);
+   const head=await this.materials.current(ref.id);valid(head,'COLLABORATION_DENIED');valid(head.kind===ref.kind&&head.revision===ref.revision,'MATERIAL_CHANGED');document=await this.resolve(store,access,ref);
   }
   return {reference:{workspaceId:scope.workspaceId,...ref,label:document.title}};
  }

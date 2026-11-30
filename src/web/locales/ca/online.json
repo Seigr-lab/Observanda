@@ -1,4 +1,5 @@
 {
+  "unavailableBooks": "Ara no es poden obrir alguns llibres de laboratori compartits. El propietari els ha de desbloquejar a la instal·lació que els allotja.",
   "attemptMoreMaterials": "Més materials de recerca",
   "title": "Col·laboració en línia",
   "intro": "Cada instal·lació d'Observanda pot allotjar els seus propis llibres compartits. Connecta-t'hi directament a través de la xarxa o d'una VPN; la instal·lació amfitriona ha de continuar oberta i desbloquejada.",

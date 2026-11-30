@@ -62,11 +62,11 @@ test('portable recovery restores both keys, preserves former identities and reje
 test('recovering a member identity retains current scoped permission and never overrides revocation or unlocks the workspace',async t=>{
  const f=await collaborationFixture(t),replacement=new TestDeviceStore({file:path.join(f.directory,'replacement-key')}),source=new CollaborationRecovery(f.member.deviceStore),target=new CollaborationRecovery(replacement),backup=await source.backup(password,password),state=await target.state();
  await target.restore(backup.file,password,state.etag,backup.identity.id);
- const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});t.after(()=>host.close());const client=new LiveClient(replacement,await host.card(f.grant.id));t.after(()=>client.close());
- const before=await f.author.workspace.read(),authority=await f.state();assert.equal((await client.call('list')).records.length,2);
- await assert.rejects(client.call('read',{recordId:f.book.entries[2].id}),{code:'COLLABORATION_DENIED'});
+ const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{stores:f.authorStores,host:'127.0.0.1',advertise:'https://127.0.0.1',port:0});t.after(()=>host.close());const client=new LiveClient(replacement,await host.card(f.grant.id));t.after(()=>client.close());
+ const before=await f.author.workspace.read(),authority=await f.state();assert.equal((await client.call('list')).records.length,3);
+ await assert.rejects(client.call('read',{recordId:f.hidden.records[0].id}),{code:'COLLABORATION_DENIED'});
  await assert.rejects(new Workspace(f.author.workspace.root).outline(),{code:'ACCESS_LOCKED'});
  assert.deepEqual(await f.author.workspace.read(),before);assert.deepEqual(await f.state(),authority);
- const {generation,...grant}=f.grant;void generation;await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.book.id,expectedRevision:1,active:false});
+ const {generation,...grant}=f.grant;void generation;await f.sa.access.saveLocal(await f.a.identity.public(),{...grant,workspaceId:f.workspaceId,expectedRevision:1,active:false});
  await target.restore(backup.file,password,state.etag,backup.identity.id);await assert.rejects(client.call('list'),{code:'COLLABORATION_DENIED'});
 });

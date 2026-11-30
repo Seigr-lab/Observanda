@@ -8,8 +8,8 @@ import {startServer} from '../../src/server.js';
 import {navigate,preferences} from './preferences-helper.js';
 
 test('shared research links retain inspected methods, preserve local writing, expose conflicts and settle lost responses',async({browser})=>{
- test.setTimeout(180000);const cleanup=[],errors=[],f=await collaborationFixture({after:fn=>cleanup.push(fn)}),{book}=await f.author.workspace.read(),source=book.entries[0],method=book.entries[1];
- const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{host:'127.0.0.1',advertise:'https://127.0.0.1',port:0}),signed=await host.card(f.grant.id),client=new LiveClient(f.member.deviceStore,signed);
+ test.setTimeout(180000);const cleanup=[],errors=[],f=await collaborationFixture({after:fn=>cleanup.push(fn)}),{book}=await f.author.book.storage.read(),source=book.entries[0],method=book.entries[1];
+ const host=await startLiveHost(f.author.workspace,f.author.deviceStore,{stores:f.authorStores,host:'127.0.0.1',advertise:'https://127.0.0.1',port:0}),signed=await host.card(f.grant.id),client=new LiveClient(f.member.deviceStore,signed);
  const app=await startServer({root:f.member.workspace.root,port:0,headless:true,deviceStore:f.member.deviceStore,preferencesFile:path.join(f.directory,'links.prefs')}),context=await browser.newContext(),page=await context.newPage();
  try{
   page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);
@@ -25,7 +25,7 @@ test('shared research links retain inspected methods, preserve local writing, ex
   await expect(form.getByRole('button',{name:'Save research link',exact:true})).toBeEnabled();
   await form.getByRole('button',{name:'Save research link',exact:true}).click();await expect(form).toBeHidden();await expect(links.locator('[data-link-list]')).toContainText('Uses method');
   const link=(await client.call('links',{recordId:source.id})).relations.find(r=>r.role==='uses-method');expect(link).toBeTruthy();
-  await f.author.workspace.update(book=>{book.entries.find(r=>r.id===method.id).body='New instructions that must not replace the retained method';return book;});
+  await f.author.book.storage.update(book=>{book.entries.find(r=>r.id===method.id).body='New instructions that must not replace the retained method';return book;});
   await links.getByRole('button',{name:'Read linked record',exact:true}).click();await expect(links.locator('[data-link-view]')).toContainText(link.target.revision);await expect(links.locator('[data-link-view]')).not.toContainText('New instructions');await expect(details.getByLabel('Outcome',{exact:true})).toHaveValue('Unsaved local assessment');
   await links.getByRole('button',{name:'Edit link',exact:true}).click();await form.getByLabel('Relationship',{exact:true}).selectOption('Builds on');
   await client.call('link-write',{recordId:source.id,id:randomUUID(),linkId:link.id,before:link,value:{type:'Supports',role:'uses-method',target:{id:method.id,revision:link.target.revision}}});
@@ -40,7 +40,7 @@ test('shared research links retain inspected methods, preserve local writing, ex
   await details.getByRole('button',{name:'Discard detail changes',exact:true}).click();
   // A target changed after selection must be inspected again, not silently pinned.
   await links.getByRole('button',{name:'Add research link',exact:true}).click();await form.getByLabel('Relationship purpose',{exact:true}).selectOption('compares');await form.getByLabel('Linked record',{exact:true}).selectOption(method.id);
-  await f.author.workspace.update(book=>{book.entries.find(r=>r.id===method.id).title='Current reviewed method';return book;});
+  await f.author.book.storage.update(book=>{book.entries.find(r=>r.id===method.id).title='Current reviewed method';return book;});
   await form.getByRole('button',{name:'Save research link',exact:true}).click();await expect(page.locator('#notice')).toContainText('The link or selected record changed before saving');await expect(form).toBeVisible();
   await form.getByRole('button',{name:'Inspect selected record',exact:true}).click();await expect(links.locator('[data-link-view]')).toContainText('Current reviewed method');await form.getByRole('button',{name:'Save research link',exact:true}).click();await expect(form).toBeHidden();await expect(links.locator('[data-link-list] li')).toHaveCount(2);
   await page.setViewportSize({width:800,height:600});await links.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('shared-methods-narrow.png')});

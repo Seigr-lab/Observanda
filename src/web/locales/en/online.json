@@ -1,4 +1,5 @@
 {
+ "unavailableBooks":"Some shared lab books cannot be opened now. The owner needs to unlock them on the hosting installation.",
  "attemptMoreMaterials":"More research materials",
  "title":"Online collaboration",
  "intro":"Each Observanda installation can host its own shared books. Connect directly over your network or VPN; the hosting installation must stay open and unlocked.",

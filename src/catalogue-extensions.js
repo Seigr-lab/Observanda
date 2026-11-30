@@ -3,4 +3,7 @@
 // never renamed, reused or removed, because stored catalogues refer to it.
 // Any later change to a format stored in a workspace, in a file or in the
 // database, admits a feature here first (see stored-format.js).
-export const CATALOGUE_EXTENSION_FEATURES=[];
+export const CATALOGUE_EXTENSION_FEATURES=[
+ // Shared lab books: a workspace's working routes and a lab book's shared base, working state and applied markers.
+ 'sharedLabBooks',
+];

@@ -109,7 +109,7 @@ test('every retained request boundary validates preview language before entering
  const owners=[
   language=>retainedFigureRequest({workspace:{},readSnapshot:stop},{...common,language,workspaceId:id(10),recordId:id(11),figureId:id(1)}),
   language=>new RecordFigureDrafts(workspace).read({...common,language,id:id(12),workspaceId:id(10),expectedRevision:revision,selection:{}}),
-  language=>liveFigure({workspace},null,null,{...common,language,recordId:id(11),figureId:id(1),revision}),
+  language=>liveFigure({locate:stop},null,null,{...common,language,recordId:id(11),figureId:id(1),revision}),
   language=>sharedReviewFigure({workspace},{...common,language,workspaceId:id(10),reviewId:id(12),recordId:id(11),figureId:id(1),version:'incoming',revision}),
   language=>Reviews.prototype.figureOperation.call({active:stop},'figure',{...common,language,workspaceId:id(10),id:id(12),recordId:id(11),recordRevision:revision,figureId:id(1)},null,{})
  ];

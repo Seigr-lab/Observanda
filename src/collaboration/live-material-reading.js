@@ -10,6 +10,8 @@ export class LiveMaterialReading{
   valid(materialRef(ref));const workspaceId=(await store.snapshot()).metadata.id;
   valid(ref.workspaceId===undefined||ref.workspaceId===workspaceId,'COLLABORATION_DENIED');
   if(ref.kind==='record')await this.readRecord(store,access,ref.id);
+  // Material this lab book does not hold is outside the shared scope.
+  else valid(await this.materials.current(ref.id),'COLLABORATION_DENIED');
   const document=await this.materials.read(ref);
   if(ref.kind==='record')valid(access.notebookIds.includes(document.notebookId),'COLLABORATION_DENIED');
   else await this.readRecord(store,access,document.recordId);

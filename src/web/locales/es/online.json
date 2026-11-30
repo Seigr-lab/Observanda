@@ -1,4 +1,5 @@
 {
+  "unavailableBooks": "Ahora no se pueden abrir algunos cuadernos de laboratorio compartidos. El propietario debe desbloquearlos en la instalación que los aloja.",
   "attemptMoreMaterials": "Más materiales de investigación",
   "title": "Colaboración en línea",
   "intro": "Cada instalación de Observanda puede alojar sus propios cuadernos compartidos. Conecta directamente a través de tu red o VPN; la instalación anfitriona debe permanecer abierta y desbloqueada.",

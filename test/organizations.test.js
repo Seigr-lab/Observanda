@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {OrganizationIdentity} from '../src/collaboration/identity.js';
 import {Organizations} from '../src/collaboration/organizations.js';
@@ -17,7 +17,7 @@ import {readAccess} from '../src/access.js';
 async function fixture(t){
   const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-organizations-')),devices=[];
   t.after(async()=>{for(const f of devices)await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:5});});
-  for(const name of ['author','member','other'])devices.push(await encryptedFixture(path.join(directory,name),sampleNotebook()));
+  for(const name of ['author','member','other'])devices.push(await encryptedFixture(path.join(directory,name),createNotebook('Organization workspace')));
   const identities=devices.map(f=>new OrganizationIdentity(f.deviceStore)),keys=await Promise.all(identities.map(i=>i.public())),service=new Organizations(devices[0].workspace);
   const state=()=>service.load(),run=async(who,operation,payload,options={})=>{
     const s=await state(),command=await identities[who].sign({authorityId:s.authorityId,id:randomUUID(),issuedAt:new Date().toISOString(),expectedRevision:s.revision,operation,payload,...options});return {command,result:await service.execute(command)};
