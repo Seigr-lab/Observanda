@@ -2,11 +2,9 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {LocalExport} from '../../src/local-export.js';
-import {clearVault} from '../../src/encryption.js';
 import {websiteLibraryState,websiteWithRecords} from './website-preparation-helper.js';
 import {navigate} from './preferences-helper.js';
 import {publishPanel} from './website-site-menu-helper.js';
@@ -17,7 +15,7 @@ import {publishPanel} from './website-site-menu-helper.js';
 async function signedIn(page,app,f,{website=true}={}){
  await page.goto(app.url);await page.getByRole('button',{name:'Menu',exact:true}).waitFor({state:'visible'});
  await expect.poll(async()=>await websiteLibraryState(f.workspace),{timeout:60000}).toBe('ready');
- if(!website)return null;const {book}=await f.workspace.read();return websiteWithRecords(f.workspace,book,book.entries.filter(entry=>entry.share));
+ if(!website)return null;const book={id:f.book.workspaceId,notebooks:[{id:f.book.id,projectId:f.project.id}]};return websiteWithRecords(f.workspace,book,f.records.filter(entry=>entry.share));
 }
 async function folderExport(page){
  await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
@@ -29,9 +27,9 @@ const confirm=panel=>panel.getByLabel('I have reviewed this pinned edition and a
 const control=(panel,name)=>panel.getByRole('button',{name,exact:true});
 
 test('Publishing exports through folder review, preserves existing pages, and invalidates confirmation when the folder changes',async({page})=>{
- test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-ui-')),destination=path.join(directory,'site'),book=sampleNotebook();book.entries[1].share=false;book.entries[1].title='PRIVATE_EXPORT_SENTINEL';
- const f=await encryptedFixture(directory,book);await mkdir(destination);await writeFile(path.join(destination,'unrelated.html'),'Unrelated page');
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),folderPicker:{capabilities:async()=>({mode:'native'}),choose:async()=>({folder:destination})}}),requests=[];
+ test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-ui-')),destination=path.join(directory,'site');
+ const f=await labBookWorkspace(directory,{records:id=>{const list=sampleRecords(id);list[1].share=false;list[1].title='PRIVATE_EXPORT_SENTINEL';return list;}});await mkdir(destination);await writeFile(path.join(destination,'unrelated.html'),'Unrelated page');
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),folderPicker:{capabilities:async()=>({mode:'native'}),choose:async()=>({folder:destination})}}),requests=[];
  page.on('request',request=>{if(request.url().includes('/api/workspace/read/page'))requests.push(request.url());});
  try{
   await signedIn(page,app,f);const panel=await folderExport(page),folder=panel.getByLabel('Destination folder',{exact:true}),write=control(panel,'Write reviewed files');
@@ -51,13 +49,13 @@ test('Publishing exports through folder review, preserves existing pages, and in
   await expect(page.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await expect(folder).toHaveValue(destination,{timeout:60000});
   await expect(panel.getByText('Conflicts: 0',{exact:true})).toBeVisible({timeout:60000});await expect(panel.getByText(/^Unchanged: \d+$/)).toBeVisible();await expect(panel.getByText(/^Add: \d+$/)).toHaveCount(0);await expect(panel.getByText('No completed publication recorded',{exact:true})).toHaveCount(0);
   expect(await readFile(path.join(destination,'unrelated.html'),'utf8')).toBe('Unrelated page');
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('folder choice returns to the export and file review pages remain bounded',async({page})=>{
- test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-folder-ui-')),destination=path.join(directory,'site'),chosen=path.join(destination,'lab-book'),book=sampleNotebook();
- const f=await encryptedFixture(directory,book);await mkdir(chosen,{recursive:true});let choices=0;
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),folderPicker:{capabilities:async()=>({mode:'native'}),choose:async()=>++choices===1?{cancelled:true}:{cancelled:false,folder:chosen}}});
+ test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-folder-ui-')),destination=path.join(directory,'site'),chosen=path.join(destination,'lab-book');
+ const f=await labBookWorkspace(directory);await mkdir(chosen,{recursive:true});let choices=0;
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),folderPicker:{capabilities:async()=>({mode:'native'}),choose:async()=>++choices===1?{cancelled:true}:{cancelled:false,folder:chosen}}});
  try{
   // A large website: fifty published pages beside the placed records.
   let {store,siteId,revision}=await signedIn(page,app,f);
@@ -70,12 +68,12 @@ test('folder choice returns to the export and file review pages remain bounded',
   await control(panel,'Review file changes').click();await expect(rows).toHaveCount(6,{timeout:60000});await expect(panel.getByText(/^Files 1.6 of \d+$/)).toBeVisible();
   await control(panel,'Next files').click();await expect(panel.getByText(/^Files 7.12 of \d+$/)).toBeVisible();expect(await rows.count()).toBeLessThanOrEqual(6);
   await control(panel,'Previous files').click();await expect(panel.getByText(/^Files 1.6 of \d+$/)).toBeVisible();await expect(rows).toHaveCount(6);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('an interrupted export reopens after server restart, finishes from its journal and exposes later manual conflicts',async({page})=>{
- test.setTimeout(240000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-recovery-ui-')),destination=path.join(directory,'site'),f=await encryptedFixture(directory,sampleNotebook());await mkdir(destination);
- const options={root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')};let app=await startServer(options),once=true;const original=LocalExport.prototype.apply;
+ test.setTimeout(240000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-recovery-ui-')),destination=path.join(directory,'site'),f=await labBookWorkspace(directory);await mkdir(destination);
+ const options={root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')};let app=await startServer(options),once=true;const original=LocalExport.prototype.apply;
  LocalExport.prototype.apply=function(command){this.checkpoint=async stage=>{if(stage==='installed'&&once){once=false;throw Error('Interrupted file switch');}};return original.call(this,command);};
  try{
   await signedIn(page,app,f);let panel=await folderExport(page);
@@ -89,12 +87,12 @@ test('an interrupted export reopens after server restart, finishes from its jour
   await writeFile(path.join(destination,'index.html'),'Manual homepage');await control(panel,'Review file changes').click();await expect(panel.getByText('Conflicts: 1',{exact:true})).toBeVisible({timeout:60000});
   // A conflicting review offers no approval or write; the manual page stays.
   await expect(confirm(panel)).toHaveCount(0);await expect(control(panel,'Write reviewed files')).toHaveCount(0);expect(await readFile(path.join(destination,'index.html'),'utf8')).toBe('Manual homepage');
- }finally{LocalExport.prototype.apply=original;await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{LocalExport.prototype.apply=original;await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
 test('a delayed file review holds the editor until it arrives and a later review of the folder remains available',async({page})=>{
- test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-late-ui-')),destination=path.join(directory,'site'),f=await encryptedFixture(directory,sampleNotebook());await mkdir(destination);
- const app=await startServer({root:f.workspace.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});let release;const waiting=new Promise(resolve=>release=resolve);let reached;const ready=new Promise(resolve=>reached=resolve);
+ test.setTimeout(150000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-export-late-ui-')),destination=path.join(directory,'site'),f=await labBookWorkspace(directory);await mkdir(destination);
+ const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});let release;const waiting=new Promise(resolve=>release=resolve);let reached;const ready=new Promise(resolve=>reached=resolve);
  try{
   await signedIn(page,app,f);let panel=await folderExport(page);await panel.getByLabel('Destination folder',{exact:true}).fill(destination);
   await page.context().route('**/api/website-files/folder/plan',async route=>{const response=await route.fetch();reached();await waiting;await route.fulfill({response});});
@@ -105,5 +103,5 @@ test('a delayed file review holds the editor until it arrives and a later review
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();await expect(panel).toHaveCount(0);
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();panel=page.locator('[data-folder-review-panel]');await panel.getByLabel('Destination folder',{exact:true}).fill(destination);
   await control(panel,'Review file changes').click();await expect(control(panel,'Write reviewed files')).toBeDisabled({timeout:60000});await expect(confirm(panel)).not.toBeChecked();await expect(panel.getByLabel('Destination folder',{exact:true})).toHaveValue(destination);
- }finally{release();await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{release();await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });

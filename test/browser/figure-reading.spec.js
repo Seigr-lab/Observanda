@@ -2,24 +2,21 @@ import {test,expect} from '@playwright/test';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {createFigure} from '../../src/web/figure-model.js';
 import {createComposition} from '../../src/web/figure-composition.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {convertPublicationRecord} from '../../src/publication-conversion-render.js';
 import {routeRecordCopy} from './record-copy-page.js';
 
-function fixtureBook(){
- const book=upgradeNotebook(sampleNotebook()),record=book.entries[0],plot=createFigure();
- // The workspace folder is named workspace; a matching title means opening it changes nothing.
- book.title='workspace';
+// The workspace folder is named workspace; a matching title means opening it changes nothing.
+const fixtureOptions={workspaceTitle:'workspace',records:fixtureRecords};
+function fixtureRecords(id){
+ const record=sampleRecords(id)[0],plot=createFigure();
  plot.title='Close measurements';plot.x.label='Elapsed ratio';plot.y.label='Response ratio';plot.x.min=plot.y.min=1;plot.x.max=plot.y.max=1.000000004;
  plot.series[0].points=[{x:1,y:1,error:null},{x:1.000000002,y:1.000000002,error:1e-10},{x:1.000000004,y:1.000000004,error:null}];
  const panels=createComposition([plot,plot]);panels.title='Linked response comparison';panels.layout.linkX=panels.layout.linkY=true;
- record.figures=[plot,panels];record.sections=[];record.attachments=[];record.relations=[];record.share=true;book.entries=[record];return {book,record};
+ record.figures=[plot,panels];record.sections=[];record.attachments=[];record.relations=[];record.share=true;return [record];
 }
 const noOverflow=page=>expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 async function inspect(page,root,{image=false,keyboard=false}={}){
@@ -42,20 +39,20 @@ async function inspect(page,root,{image=false,keyboard=false}={}){
 }
 
 test('record and lab-book readers enlarge precise figures without entering editing or writing records',async({page},info)=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-reading-')),{book,record}=fixtureBook(),f=await encryptedFixture(directory,book),before=await f.workspace.read(),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[],writes=[];
- page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(new URL(request.url()).pathname==='/api/research/records/save')writes.push(request.url());});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-reading-')),f=await labBookWorkspace(directory,fixtureOptions),record=f.records[0],before=await f.book.storage.read(),app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')}),errors=[],writes=[];
+ page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(new URL(request.url()).pathname.endsWith('/research/records/save'))writes.push(request.url());});
  try{
-  await page.setViewportSize({width:800,height:600});await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',record.id);
+  await page.setViewportSize({width:800,height:600});await page.goto(app.url);await page.evaluate(({project,book,id})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id+'/read',{project:f.project.id,book:f.book.id,id:record.id});
   const reader=page.locator('.record-reader');await expect(reader.locator('.figure-reading-view')).toHaveCount(2);await inspect(page,reader);
   const toggle=reader.getByRole('checkbox',{name:'Enlarge figure',exact:true}).first();await toggle.check();await toggle.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('precise-figure-reading-narrow.png')});
   await page.emulateMedia({media:'print'});await expect(toggle).not.toBeVisible();await noOverflow(page);await page.emulateMedia({media:'screen'});
-  await page.evaluate(id=>location.hash='#/notebooks/'+id+'/read',record.notebookId);const records=page.locator('[data-reading-record]');await expect(records).toHaveCount(1);await inspect(page,records);
-  await expect(page.locator('[contenteditable=true]')).toHaveCount(0);expect((await f.workspace.read()).etag).toBe(before.etag);expect(writes).toEqual([]);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+  await page.evaluate(({project,book})=>location.hash='#/owners/'+project+'/books/'+book+'/notebooks/'+book+'/read',{project:f.project.id,book:f.book.id});const records=page.locator('[data-reading-record]');await expect(records).toHaveCount(1);await inspect(page,records);
+  await expect(page.locator('[contenteditable=true]')).toHaveCount(0);expect((await f.book.storage.read()).etag).toBe(before.etag);expect(writes).toEqual([]);expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 
 test('scientific figures on a website copy can be inspected at native size with JavaScript disabled',async({browser},info)=>{
- const {book,record}=fixtureBook(),copy=await convertPublicationRecord({},book,record);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-copy-')),f=await labBookWorkspace(directory,fixtureOptions),record=(await f.book.storage.read()).book.entries.find(e=>e.id===f.records[0].id),copy=await convertPublicationRecord(f.book.storage,(await f.book.storage.read()).book,record);await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});
  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}}),page=await context.newPage();
  try{
   await page.goto(await routeRecordCopy(page.context(),'https://figure-reading.test',copy));await inspect(page,page.locator('.record-page'),{image:true,keyboard:true});
@@ -64,11 +61,11 @@ test('scientific figures on a website copy can be inspected at native size with 
 });
 
 test('historical comparisons keep each figure revision bound to its own clipping geometry',async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-history-')),{book,record}=fixtureBook(),f=await encryptedFixture(directory,book);
- const saved=await f.workspace.read();saved.book.entries[0].figures[0].style={fontSize:24};await f.workspace.save(saved.book,saved.etag);
- const before=await f.workspace.read(),app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-figure-history-')),f=await labBookWorkspace(directory,fixtureOptions),record=f.records[0];
+ const saved=await f.book.storage.read();saved.book.entries[0].figures[0].style={fontSize:24};await f.book.storage.save(saved.book,saved.etag);
+ const before=await f.book.storage.read(),app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences')});
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id+'/read',record.id);await expect(page.locator('.record-reader .figure-reading-view')).toHaveCount(2);
+  await page.goto(app.url);await page.evaluate(({project,book,id})=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id+'/read',{project:f.project.id,book:f.book.id,id:record.id});await expect(page.locator('.record-reader .figure-reading-view')).toHaveCount(2);
   await page.getByRole('button',{name:'History',exact:true}).click();const dialog=page.locator('#dialog');await dialog.getByRole('button',{name:'Review version',exact:true}).click();
   await dialog.getByText('Compare with current saved version',{exact:true}).click();
   const clips=await dialog.locator('.figure-series-graphic').evaluateAll(nodes=>nodes.map(node=>{
@@ -80,6 +77,6 @@ test('historical comparisons keep each figure revision bound to its own clipping
   const revisions=dialog.locator('article.record-revision');await expect(revisions.locator('.figure-reading-view .figure-value-tick').first()).toBeVisible();
   const sizes=await revisions.evaluateAll(nodes=>nodes.map(node=>node.querySelector('.figure-reading-view .figure-value-tick')?.getAttribute('font-size')));
   expect(sizes).toContain('12');expect(sizes).toContain('24');
-  expect((await f.workspace.read()).etag).toBe(before.etag);
- }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+  expect((await f.book.storage.read()).etag).toBe(before.etag);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
