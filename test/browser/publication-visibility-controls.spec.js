@@ -3,25 +3,23 @@ import {mkdir,mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../../src/sample.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
+import {LabBookSettings} from '../../src/lab-book-settings.js';
 import {testServer} from '../device-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {WebsiteFileStore} from '../../src/website-file-store.js';
 import {newRecordOpened,setNewRecordTitle,saveNewRecord,saveRecordValue} from './record-editing-helper.js';
 import {revealInEditor} from './record-editor-helper.js';
 
 test('book, entry and section controls update an existing website placement and independently grant PDF parts',async({page})=>{
  test.setTimeout(240000);page.setDefaultTimeout(20000);await page.setViewportSize({width:1600,height:1000});
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-publication-controls-')),book=sampleNotebook(),record=book.entries[2],notebook=book.notebooks[0],section={id:randomUUID(),title:'Dilution series',body:'The calibration used a 1:10 dilution.',share:false};
- notebook.title='Spectroscopy lab book';record.title='Absorbance calibration';record.sections=[section];record.body='Peak absorbance was measured at 595 nm.';book.entries=[record];
- const fixture=await encryptedFixture(directory,book),app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-publication-controls-')),section={id:randomUUID(),title:'Dilution series',body:'The calibration used a 1:10 dilution.',share:false};
+ const fixture=await labBookWorkspace(directory,{bookTitle:'Spectroscopy lab book',records:id=>[{...sampleRecords(id)[2],title:'Absorbance calibration',sections:[section],body:'Peak absorbance was measured at 595 nm.'}]}),record=fixture.records[0],notebook=fixture.book,app=await testServer({root:fixture.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
  const dialog=page.getByRole('dialog'),files=new WebsiteFileStore(fixture.workspace),proof=process.env.OBSERVANDA_VISIBILITY_PROOF;
  async function capture(view,name){if(proof){await mkdir(proof,{recursive:true});await view.screenshot({path:path.join(proof,name+'.png')});}}
  const save=async()=>{await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();};
  const edit=async name=>{await page.locator('[data-record-publication] [data-value-field="'+name+'"]').click();await expect(dialog).toBeVisible();};
  const bookSetting=async(website,pdf)=>{
-  await page.goto(app.origin+'/#/projects/'+notebook.projectId);
+  await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/projects/'+fixture.project.id);
   await page.locator('.project-notebook').filter({hasText:notebook.title}).getByRole('button',{name:'Lab book settings',exact:true}).click();
   await dialog.locator('[name="publication"]').setChecked(website);await dialog.locator('[name="pdfPublication"]').setChecked(pdf);
   await capture(page,'lab-book-visibility');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible();
@@ -30,7 +28,7 @@ test('book, entry and section controls update an existing website placement and 
  const openSection=async()=>{await page.locator('[data-action="writing-edit"][data-section="'+section.id+'"]').click();await expect(dialog).toBeVisible();};
  try{
   await page.goto(app.url);await bookSetting(true,true);
-  const entryURL=app.origin+'/#/records/'+record.id;
+  const entryURL=app.origin+'/#/owners/'+fixture.project.id+'/books/'+fixture.book.id+'/records/'+record.id;
   await page.goto(entryURL+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   // The parts control is a labelled row of its own, not a stray Edit button.
   await expect(page.locator('[data-record-publication] dl > div').filter({has:page.locator('[data-value-field="publication"]')}).locator('dt')).toHaveText('Entry parts');
@@ -46,7 +44,7 @@ test('book, entry and section controls update an existing website placement and 
   await entrySetting('sharePdf',true);await entrySetting('share',true);
   await expect(page.locator('[data-record-publication]')).toContainText('Available for publication');await capture(page,'entry-visibility');
   await openSection();await dialog.locator('[data-writing-share-pdf]').check();await expect(dialog.locator('[data-writing-share]')).not.toBeChecked();await capture(page,'section-visibility');await save();
-  const find=async target=>files.getSource((await files.sourceForRecord({workspaceId:book.id,recordId:record.id,target})).id,{target});
+  const find=async target=>files.getSource((await files.sourceForRecord({workspaceId:fixture.book.workspaceId,recordId:record.id,target})).id,{target});
   const pdf=await files.pdfSource((await find('pdf')).id),website=await find('website');expect(pdf.parts.body).toBeNull();expect(pdf.parts.sections[0].id).toBe(section.id);
   expect(website.html).toContain('Peak absorbance was measured at 595 nm.');expect(website.html).not.toContain('The calibration used a 1:10 dilution.');
   // Begin with a pre-existing saved placement; every change to its permissions
@@ -66,16 +64,18 @@ test('book, entry and section controls update an existing website placement and 
   await bookSetting(true,true);await expect(placement).toContainText(section.body,{timeout:20000});
   const updatedPdf=await files.pdfSource((await find('pdf')).id);expect(updatedPdf.parts.body).toBeNull();expect(updatedPdf.parts.sections).toHaveLength(0);
   await expect(editor.frameLocator('#website-files-canvas').getByText('Authored introduction.',{exact:true})).toBeVisible();await editor.close();
- }finally{await app.close();await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
+ }finally{await app.close();await fixture.close();await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
 });
 
 test('new entry authors choose both outputs for writing, media and entry parts before the first save',async({page})=>{
  test.setTimeout(150000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-new-entry-privacy-')),book=sampleNotebook(),notebook=book.notebooks[0];
- notebook.sharePdf=true;
- const fixture=await encryptedFixture(directory,book),app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-new-entry-privacy-'));
+ const fixture=await labBookWorkspace(directory),notebook=fixture.book;
+ // The lab book allows PDF publication of its records.
+ const lab=(await notebook.storage.outline()).metadata.notebooks[0];await new LabBookSettings(fixture.project.storage).save(notebook.storage,{id:randomUUID(),etag:(await notebook.storage.outline()).etag,book:{id:notebook.id,projectId:fixture.project.id,title:lab.title,configuration:lab.configuration??{profiles:[],sections:[]},sharePdf:true}});
+ const app=await testServer({root:fixture.root,deviceStore:fixture.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/notebooks/'+notebook.id);
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+fixture.project.id+'/books/'+notebook.id+'/notebooks/'+notebook.id);
   await page.getByRole('button',{name:'New record',exact:true}).click();await page.getByRole('button',{name:'Create free-form note',exact:true}).click();
   // The new record is written on the record page: each choice is made in its own dialog and written into the draft.
   const recordId=await newRecordOpened(page);await setNewRecordTitle(page,'New visibility decisions');
@@ -88,9 +88,9 @@ test('new entry authors choose both outputs for writing, media and entry parts b
   const media=page.locator('main [data-record-media]');await expect(media).toHaveCount(1,{timeout:20000});await media.locator('[data-value-field^="media:"]').click();
   const details=page.getByRole('dialog',{name:'Edit media details',exact:true});await details.locator('[data-media-detail="sharePdf"]').check();await expect(details.locator('[data-media-detail="share"]')).not.toBeChecked();await saveRecordValue(details);
   await saveNewRecord(page);await expect(page.locator('.record-editing h1')).toHaveText('New visibility decisions',{timeout:20000});
-  const saved=(await fixture.workspace.read()).book.entries.find(item=>item.id===recordId);
+  const saved=(await fixture.book.storage.read()).book.entries.find(item=>item.id===recordId);
   expect(saved).toMatchObject({share:true,sharePdf:true,publication:{pdf:{body:false},website:{body:true}}});
   expect(saved.sections.at(-1)).toMatchObject({title:'Calibration detail',share:false,sharePdf:true});expect(saved.attachments.at(-1)).toMatchObject({share:false,sharePdf:true});
   await page.reload();await expect(page.locator('.record-editing [data-record-publication]')).toContainText('Available for publication');
- }finally{await app.close();await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
+ }finally{await app.close();await fixture.close();await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
 });
