@@ -82,16 +82,20 @@ export function retainedFigureEditor({root,figure,request,change,downloadURL,ado
  async function apply(){
   if(mutation){await mutate(mutation.operation);return;}if(!pending)return;if(!loaded)throw Error(text('changed'));
   if(creating){const value=await readRetainedAnnotation(root,{id:creating,header,plotId,call});await mutate({type:'append',collection:'annotations',plotId,value});return;}
-  const definition=properties.find(p=>p.path===property),node=root.querySelector('[data-fe-value]'),exact=definition.type==='number'&&node?exactFigureNumber(node):null;if(node?.getAttribute('aria-invalid')==='true')throw Error(node.validationMessage);if(!node?.reportValidity())throw Error(text('invalidValue'));
+  const definition=properties.find(p=>p.path===property),node=root.querySelector('[data-fe-value]'),exact=definition.type==='number'&&node?exactFigureNumber(node):null;if(node?.getAttribute('aria-invalid')==='true')throw Error(t('measurements','plotPrecision'));if(!node?.reportValidity())throw Error(text('invalidValue'));
   if(definition.type==='target'){const {seriesId,pointIndex}=await readRetainedCalloutTarget(root,{plotId,call});await mutate({type:'patch',...selected(),patch:{seriesId,pointIndex}});}
   else if(definition.type==='text'){textLimit=Math.max(4096,node.value.length);await mutate(part==='points'&&get(value(),property)===null?{type:'patch',...selected(),patch:{[property]:node.value}}:{type:'text',...selected(),field:textField(),offset:textOffset,remove:textLength,text:node.value});}
   else {const raw=definition.type==='boolean'?node.checked:definition.type==='number'?exact:node.value;if(definition.type==='number'&&raw!==null&&!Number.isFinite(raw))throw Error(text('invalidValue'));await mutate(part==='thresholds'?{...retainedThresholdScalar(header,position,property,raw),...selected()}:{type:'patch',...selected(),patch:authoring&&property==='markerArea'?{markerArea:raw?defaultMarkerArea():null}:patch(property,raw)});}
  }
+ // A refused removal returns its button to the unconfirmed label, so a later click asks again.
+ async function confirmed(node,label,remove){try{await remove();}catch(error){delete node.dataset.confirm;node.textContent=label;throw error;}}
  async function act(action){
   if(loading)return;if(pending&&!['apply','reset','reload','preview'].includes(action))throw Error(text('applyFirst'));return run(async()=>{
    if(action==='apply'){await apply();await load();return;}
    if(action==='reset'){creating=null;setPending(false);if(reconcile())await load();else await fields();return;}
    if(action==='reload'){if(mutation)await mutate(mutation.operation);else reconcile();await load();return;}
+   // A refused change may follow a restarted draft (after Preview finished it); later selections read that draft.
+   reconcile();
    if(action==='text-next'){textHistory.push(textOffset);textOffset=textNext;await fields();return;}
    if(action==='text-previous'){textOffset=textHistory.pop()??0;await fields();return;}
    if(action==='preview'){if(authoring){await apply();const finished=await authoring.finish({signal:controller.signal},queuedChange);guard();if(!validRetainedFigure(finished?.value?.value)||typeof finished.revision!=='string')throw Error(text('invalidReply'));figure=finished.value.value;ref={revision:finished.revision};if(!loaded)await load();}reader?.dispose();reader=retainedFigureReader({root:root.querySelector('[data-fe-preview]'),request:(body,options)=>authoring?authoring.read(body,options):request({ref,...body},options),...(authoring?{}:{downloadURL:(format,revision)=>downloadURL(ref,format,revision)})});await reader.ready;return;}
@@ -99,8 +103,8 @@ export function retainedFigureEditor({root,figure,request,change,downloadURL,ado
    else if(action==='panel'){const next=Number(root.querySelector('[data-fe-panel]').value)-1;if(!Number.isSafeInteger(next)||next<0||next>=panelCount)throw Error(text('rangeError'));panelPosition=next;position=0;}
    else if(['position','previous','next'].includes(action)){const next=action==='position'?Number(root.querySelector('[data-fe-position]').value)-1:position+(action==='next'?1:-1);if(!Number.isSafeInteger(next)||next<0||next>=count)throw Error(text('rangeError'));position=next;}
    else if(action==='threshold-add'){const operation={...retainedThresholdInsert(header,position,t('figureHeatmap','newBand')),...selected()};await mutate(operation);position=operation.index;}
-   else if(action==='threshold-remove'){const node=root.querySelector('[data-fe="threshold-remove"]');if(node.dataset.confirm!=='true'){node.dataset.confirm='true';node.textContent=text('confirmRemove');return;}await mutate({...retainedThresholdRemoval(header,position),...selected()});}
-   else if(action==='remove'){const node=root.querySelector('[data-fe="remove"]');if(node.dataset.confirm!=='true'){node.dataset.confirm='true';node.textContent=text('confirmRemove');return;}await mutate({type:'remove',...selected()});}
+   else if(action==='threshold-remove'){const node=root.querySelector('[data-fe="threshold-remove"]');if(node.dataset.confirm!=='true'){node.dataset.confirm='true';node.textContent=text('confirmRemove');return;}await confirmed(node,t('figureHeatmap','remove'),()=>mutate({...retainedThresholdRemoval(header,position),...selected()}));}
+   else if(action==='remove'){const node=root.querySelector('[data-fe="remove"]');if(node.dataset.confirm!=='true'){node.dataset.confirm='true';node.textContent=text('confirmRemove');return;}await confirmed(node,text('remove'),()=>mutate({type:'remove',...selected()}));}
    else if(action.startsWith('move-')){const direction=action==='move-earlier'?-1:1;await mutate({type:'move',...selected(),direction});}
    else if(action==='add'){
     const manual=authoring?authoredFigureAddition(part,{plotId,seriesId}):null;if(manual){await mutate(manual);if(part==='panels')panelPosition=position;await load();return;}
@@ -112,7 +116,7 @@ export function retainedFigureEditor({root,figure,request,change,downloadURL,ado
   });
  }
  const click=event=>{const node=event.target.closest('[data-fe]');if(!node||!root.contains(node)||node.disabled)return;event.preventDefault();event.stopPropagation();void act(node.dataset.fe).catch(report);};
- const input=event=>{const node=event.target;if(node.hasAttribute('data-fe-value')){event.stopPropagation();if(node.type==='number')exactFigureNumber(node);if(!loading&&loaded){if(creating&&['kind','axis'].includes(node.dataset.feKey))updateRetainedAnnotationCreation(root,header);if(pending)notifyPending(true);else setPending(true);}} };
+ const input=event=>{const node=event.target;if(node.hasAttribute('data-fe-value')){event.stopPropagation();if(node.type==='number'){const status=root.querySelector('[data-fe-status]'),message=t('measurements','plotPrecision');exactFigureNumber(node);if(status&&node.getAttribute('aria-invalid')==='true')status.textContent=message;else if(status?.textContent===message&&!root.querySelector('[data-fe-value][aria-invalid="true"]'))status.textContent='';}if(!loading&&loaded){if(creating&&['kind','axis'].includes(node.dataset.feKey))updateRetainedAnnotationCreation(root,header);if(pending)notifyPending(true);else setPending(true);}} };
  const choose=async event=>{const node=event.target;if(!node.matches('[data-fe-part],[data-fe-property]')||loading)return;event.stopPropagation();const old=node.hasAttribute('data-fe-part')?part:property;if(pending){node.value=old;report(Error(text('applyFirst')));return;}try{await run(async()=>{if(node.hasAttribute('data-fe-part')){part=node.value;position=0;property='';}else property=node.value;textOffset=0;textHistory=[];await load();});}catch(error){report(error);}};
  root.addEventListener('click',click);root.addEventListener('input',input);root.addEventListener('change',choose);
  const ready=run(load).catch(report);

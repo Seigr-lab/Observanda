@@ -16,7 +16,7 @@ export function exactFigureNumber(node){
  node.setCustomValidity(exact?'':t('measurements','plotPrecision'));if(exact)node.removeAttribute('aria-invalid');else node.setAttribute('aria-invalid','true');return value;
 }
 const number=(root,key)=>{const value=exactFigureNumber(get(root,key));if(get(root,key).getAttribute('aria-invalid')==='true')throw Error(t('measurements','plotPrecision'));if(value===null)throw Error(annotation('annotationInvalid'));return value;};
-const validate=root=>{const nodes=[...root.querySelectorAll('[data-fe-value]')].filter(node=>!node.disabled);for(const node of nodes)if(node.type==='number')exactFigureNumber(node);if(nodes.some(node=>node.getAttribute('aria-invalid')==='true'))throw Error(t('measurements','plotPrecision'));for(const node of nodes)if(!node.reportValidity())throw Error(annotation('annotationInvalid'));};
+const validate=root=>{const nodes=[...root.querySelectorAll('[data-fe-value]')].filter(node=>!node.closest('[hidden]'));for(const node of nodes)if(node.type==='number')exactFigureNumber(node);if(nodes.some(node=>node.getAttribute('aria-invalid')==='true'))throw Error(t('measurements','plotPrecision'));for(const node of nodes)if(!node.reportValidity())throw Error(annotation('annotationInvalid'));};
 export function retainedCalloutTargetControls({seriesPosition=0,pointPosition=0}={}){
  return numeric('seriesPosition',observation('series'),seriesPosition+1,'min="1" step="1"')+numeric('pointPosition',observation('pointIndex'),pointPosition+1,'min="1" step="1"');
 }

@@ -20,6 +20,9 @@ export async function retainedFigureWindow(reader,window,{signal}={}){
  const display=Object.create(reader);
  display.header=async()=>({...short(opened),domains:{...opened.domains,...(heatmap?{categoryCount:categories.length,visibleSeriesCount:series.filter(item=>seriesStyle(item.value).visible).length}:{})}});
  display.items=async function*(selection){
+  // Annotations are presentation members, not observations: the window draws all of them, and a
+  // callout finds its own measurement through the authorized reader whatever page is shown.
+  if(selection.collection==='annotations'&&!heatmap){yield* reader.items(selection);return;}
   const values=selection.collection==='series'?series:selection.collection==='points'?(points.get(selection.seriesId)??[]):selection.collection==='categories'?categories:selection.collection==='ticks'?ticks:selection.collection==='annotations'?[]:null;
   if(values===null)throw new Error('Unsupported retained display collection');
   for(let i=0;i<values.length;i++){signal?.throwIfAborted();yield {...short(values[i]),...(heatmap&&selection.collection==='categories'?{windowPosition:i}:{})};}

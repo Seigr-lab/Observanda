@@ -32,6 +32,13 @@ test('SVG retains every panel and long label with linked domains and source anno
  const svg=await output(await retained(d,f));assert.equal((svg.match(/class="figure-panel" /g)??[]).length,9);assert.equal((svg.match(/class="figure-observation-anchor"/g)??[]).length,9);assert.match(svg,/Source observation 8/);assert.match(svg,/unicode \u03bb\ud83d\ude00/);assert.doesNotMatch(svg,/\ufffd/);
 });
 
+test('a display window draws every annotation of its plot, with callouts on their own measurement',async()=>{
+ const d=fixture(),f=createFigure();f.kind='scatter';f.series[0].points=Array.from({length:40},(_,i)=>({x:i,y:i*2,error:null}));
+ f.annotations=[{id:randomUUID(),kind:'region',label:'Acceptance window',color:'#92549f',opacity:.15,xLower:2,xUpper:8,yLower:4,yUpper:16},{id:randomUUID(),kind:'callout',label:'Investigate response',color:'#92549f',opacity:.15,seriesId:f.series[0].id,pointIndex:35,dx:24,dy:-36}];
+ const reader=await retained(d,f);let svg='';for await(const chunk of retainedFigureSVG(reader,{window:{plotId:f.id,seriesOffset:0,seriesLimit:1,pointOffset:0,pointLimit:32}}))svg+=chunk;
+ assert.equal((svg.match(/class="figure-xy-region"/g)??[]).length,1);assert.match(svg,/class="figure-observation-anchor"[^>]*data-point-index="35"/);assert.match(svg,/Investigate response/);assert.equal(/NaN|Infinity|undefined/.test(svg),false);
+});
+
 test('retained count markers keep visible extrema examples and the zero-count explanation',async()=>{
  const d=fixture(),f=createFigure();f.kind='scatter';f.markerArea={unitArea:24,label:'Observed counts'};f.series[0].points=[{x:1,y:3,error:null,count:0},{x:2,y:4,error:null,count:2},{x:3,y:5,error:null,count:7}];
  const svg=await output(await retained(d,f));assert.equal((svg.match(/class="figure-count-example"/g)??[]).length,2);assert.match(svg,/data-area="48"/);assert.match(svg,/data-area="168"/);assert.match(svg,/class="figure-zero-count"/);const legend=/<g class="figure-marker-size-legend">(.*?)<\/g>/s.exec(svg)?.[1]??'';assert.match(legend,/Observed counts/);assert.match(legend,/Area = count × 24 square SVG units/);assert.equal((legend.match(/class="figure-count-example"/g)??[]).length,2);assert.match(legend,/class="figure-zero-count"/);

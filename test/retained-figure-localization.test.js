@@ -17,9 +17,9 @@ const revision='a'.repeat(64);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const prepare=locale=>prepareLanguage(locale,{fetcher:async url=>({ok:true,json:async()=>JSON.parse(await readFile(url,'utf8'))})});
 const baseline=[
-  "c2c4a2c3a0aae8e93fd4522ccbdd0b0004ec13525c0f720b1b7dca8576734128",
+  "28f2d224f2719acc882fd21e047d5da656ada99befe4be705e9b0f6e85698b74",
   "8961a1344482477a1a73274e394ee8dd7f07a0af053f1bf39aa72d68cc7d66d3",
-  "0d45960544bbec7620ffaaca9242055b1832562bf0617e8a7c4a3c2087b31f8f"
+  "e553147c399ba3298d02fc75dfb6e87023663de6b78f387d5e30c312b7e54ab3"
 ];
 import {RetainedFigureDocuments} from '../src/retained-figure-document.js';
 import {createFigure} from '../src/web/figure-model.js';
