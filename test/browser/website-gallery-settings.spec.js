@@ -50,12 +50,13 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   // A style and its parts.
   await setting('Style').selectOption({label:'Masonry wall'});await expect(gallery).toHaveClass(/gallery-layout-masonry/);
   await expect.poll(()=>gallery.evaluate(node=>node.ownerDocument.defaultView.getComputedStyle(node).columnCount)).toBe('3');
-  // As many columns as fit, with large pictures: the columns follow the picture size.
-  await setting('Columns').selectOption({label:'As many as fit'});await setting('Picture size').selectOption({label:'Large'});
+  // As many columns as fit, with large pictures: the columns follow the picture size, set under Sizes.
+  await setting('Columns').selectOption({label:'As many as fit'});await settings.getByText('Sizes',{exact:true}).click();await setting('Picture size').selectOption({label:'Large'});
   await expect(gallery).toHaveClass(/gallery-columns-auto/);await expect(gallery).toHaveClass(/gallery-size-large/);await expect(setting('Style')).toHaveValue('');
   await expect.poll(()=>gallery.evaluate(node=>node.ownerDocument.defaultView.getComputedStyle(node).columnWidth)).toBe('352px');
   await setting('Corners').selectOption({label:'Very round'});await expect(gallery).toHaveClass(/gallery-corners-round/);
   // A click that does nothing: the pictures are no longer links, and the viewer choice waits.
+  await settings.getByText('Clicking and the viewer',{exact:true}).click();
   await setting('When a visitor clicks a picture').selectOption({label:'Nothing happens'});
   await expect(gallery.locator('a[data-gallery-image][href]')).toHaveCount(0);await expect(setting('The viewer shows the pictures')).toBeDisabled();
   await expect(settings.getByText('Used when a click opens the viewer.',{exact:true})).toBeVisible();

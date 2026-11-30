@@ -55,6 +55,13 @@
 .website-gallery-settings details>label { margin-block-start:var(--ui-space-3) }
 .website-gallery-settings summary { cursor:pointer; font-weight:600 }
 .website-gallery-settings>.button { justify-self:start }
+/* A size or place in numbers, with its unit beside it; and the collage's arrangements as a row of buttons. */
+.website-gallery-number { display:flex; align-items:center; gap:var(--ui-space-2); font-weight:400 }
+.website-gallery-number input { flex:1; min-width:0; box-sizing:border-box }
+.website-gallery-unit { color:var(--ui-muted) }
+.website-gallery-arrange { display:flex; flex-wrap:wrap; gap:var(--ui-space-2) }
+.website-gallery-arrange p { flex-basis:100%; margin:0; color:var(--ui-muted) }
+.website-gallery-picture-own { display:grid; gap:var(--ui-space-2) }
 /* The gallery's pictures, edited in place: a preview beside each picture's fields and actions. */
 .website-gallery-settings .website-gallery-drop { display:grid; gap:var(--ui-space-2); padding:var(--ui-space-3); border:2px dashed var(--ui-border); border-radius:var(--ui-radius); font-weight:600 }
 .website-gallery-settings .website-gallery-drop input { font-weight:400; max-width:100% }

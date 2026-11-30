@@ -193,7 +193,13 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
   const rich=websiteRichText({document,host,t,listen,make,beforeChange,change,safeRange:range=>safeRange(range,body)});
   const tableHost=make('div');
   // A rule a tool needs goes into the site's stylesheet once, and into the page shown here.
-  const addCSS=rule=>{if(!getCSS().includes(rule))persistStyle(getCSS()+'\n'+rule,savedStyle.textContent+'\n'+rule);};
+  // A tool may give several rules at once, and earlier versions of its rules that it replaces.
+  const addCSS=(rule,{replaces=[]}={})=>{
+    let css=getCSS(),canvas=savedStyle.textContent;
+    for(const stale of replaces)if(stale&&css.includes(stale)){css=css.replace(stale,'');canvas=canvas.replace(stale,'');}
+    const missing=(Array.isArray(rule)?rule:[rule]).filter(text=>text&&!css.includes(text)).map(text=>'\n'+text).join('');
+    if(missing||css!==getCSS())persistStyle(css+missing,canvas+missing);
+  };
   const table=websiteTableTools({document,inspector:tableHost,translate:t,beforeChange,changed:change,addCSS});
   // The selected part's properties in three tabs: what it says, how it looks, where it sits.
   const tabList=make('div');tabList.className='inspector-tabs';tabList.setAttribute('role','tablist');tabList.setAttribute('aria-label',t('inspectorTabs'));

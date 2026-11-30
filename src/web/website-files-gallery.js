@@ -1,9 +1,9 @@
 import {PDF_IMAGE_MAX_BYTES,PDF_IMAGE_MAX_PIXELS} from './pdf-image-model.js';
 import {publicationText} from './publication-messages.js';
-import {galleryGridCSS} from './website-gallery-grid.js';
-import {galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookCSS,galleryLookFields,readGalleryColumns,applyGalleryColumns} from './website-gallery-look.js';
+import {galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookFields,readGalleryColumns,applyGalleryColumns} from './website-gallery-look.js';
+import {galleryRules,staleGalleryRules} from './website-gallery-settings.js';
 import {imageResourceURLs,displayWidths} from './website-image-candidates.js';
-import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,imageFrameCSS,previewImageFrame,showOriginalImage} from './website-image-frame.js';
+import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,previewImageFrame,showOriginalImage} from './website-image-frame.js';
 
 const selector='.site-gallery,[data-image-gallery]';
 const protectedContent='[data-observanda-source],[data-observanda-link],[data-website-feed],[data-website-source-gallery],[data-website-instance],[data-website-region]';
@@ -81,9 +81,11 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   doc=read();const node=nodePath?.split('/').reduce((n,i)=>n?.children[Number(i)],doc.body);
   const target=node?.closest(selector)??node?.querySelector(selector);index=Math.max(0,galleryList(doc).indexOf(target));offset=0;
  }
+ // The gallery's rules go into the site's stylesheet once; earlier versions of them are replaced.
  function layoutCSS(){
-  const css=getCSS(),has=rules=>css.includes(rules.trim()),next=css+(has(galleryGridCSS)?'':galleryGridCSS)+(has(imageFrameCSS)?'':imageFrameCSS)+(has(galleryLookCSS)?'':galleryLookCSS);
-  if(next!==css)setCSS(next);
+  let css=getCSS();for(const stale of staleGalleryRules)css=css.replace(stale,'');
+  const next=css+galleryRules(grid()).filter(rule=>!css.includes(rule)).map(rule=>'\n'+rule).join('');
+  if(next!==getCSS())setCSS(next);
  }
  function create({single=false,place=null}={}){
   const section=doc.createElement('section'),heading=doc.createElement('h2'),node=doc.createElement('div');

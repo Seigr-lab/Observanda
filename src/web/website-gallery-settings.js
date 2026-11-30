@@ -1,19 +1,26 @@
-import {galleryLookFields,galleryPresetOf,galleryPresets,readGalleryLook,applyGalleryLook,readGalleryColumns,applyGalleryColumns,galleryLookCSS} from './website-gallery-look.js';
+import {galleryLookFields,galleryPresetOf,galleryPresets,readGalleryLook,applyGalleryLook,readGalleryColumns,applyGalleryColumns,galleryLookCSS,galleryLookApplies,galleryNumberApplies,readNumber,applyNumber,galleryValueRules,readPictureChoice,applyPictureChoice,applyPictureRatio,arrangeCollage,collageHasPlace} from './website-gallery-look.js';
+import {earlierGalleryLookCSS} from './website-gallery-look-earlier.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
 import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,imageFrameCSS,previewImageFrame} from './website-image-frame.js';
 import {publicationText} from './publication-messages.js';
 
 // Everything about an image gallery is edited in one place, the Content tab of Edit
-// section: its style and look, columns, picture size, what a click on a picture does,
-// how the viewer shows the pictures, and the pictures themselves (add, remove, order,
-// describe, caption, frame). Every change is made in the page being edited, so the page
-// follows at once without reloading.
+// section: its style, layout, sizes and look, what a click on a picture does, how the
+// viewer shows the pictures, and the pictures themselves (add, remove, order, describe,
+// caption, frame, and each one's own effect, outline, tile, place and turn). Every
+// change is made in the page being edited, so the page follows at once without reloading.
 const galleries='.site-gallery,[data-image-gallery]';
 const managed='[data-observanda-source],[data-observanda-link],[data-website-feed],[data-website-source-gallery],[data-website-instance],[data-website-region]';
 const pictureTypes='image/png,image/jpeg,image/webp,image/gif,image/avif';
 export const galleryClickChoices=['viewer','picture','none'];
 export const galleryViewerChoices=['steps','slideshow'];
+// How the viewer shows the pictures, and how a carousel moves. The first value of each is the default,
+// kept without an attribute so galleries made before these choices are unchanged.
+export const galleryViewerOptions={backdrop:['dark','light','page','blur'],transition:['none','fade','slide','zoom'],thumbnails:['off','on'],interval:['5','3','8','12'],download:['on','off'],loop:['off','on'],size:['window','full']};
+export const galleryCarouselOptions={play:['off','3','5','8','12'],dots:['on','off']};
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const attribute=(group,name)=>'data-'+group+'-'+name;
+const remembered={key:null,open:new Set()};
 
 // The gallery a selected part stands for: the gallery itself, the one it sits in, or the
 // only one inside it. Galleries kept up to date from lab books have their own chooser.
@@ -26,6 +33,16 @@ const labBookGallery=node=>node?.closest('[data-website-source-gallery]')??(node
 export const readGalleryClick=gallery=>galleryClickChoices.includes(gallery.dataset.galleryClick)?gallery.dataset.galleryClick:'viewer';
 export const readGalleryViewer=gallery=>galleryViewerChoices.includes(gallery.dataset.galleryViewer)?gallery.dataset.galleryViewer:'steps';
 const pictures=gallery=>[...gallery.children].filter(node=>node.matches('figure')&&node.querySelector('img'));
+export function readGalleryOption(gallery,group,name){
+ const choices=(group==='viewer'?galleryViewerOptions:galleryCarouselOptions)[name],value=gallery.getAttribute(attribute(group,name));
+ return choices.includes(value)?value:choices[0];
+}
+export function applyGalleryOption(gallery,group,name,value){
+ const choices=(group==='viewer'?galleryViewerOptions:galleryCarouselOptions)[name];if(!choices?.includes(value))return;
+ if(value===choices[0])gallery.removeAttribute(attribute(group,name));else gallery.setAttribute(attribute(group,name),value);
+ if(group==='carousel'&&name==='play'&&value!=='off')playLabels(gallery);
+}
+function playLabels(gallery){gallery.dataset.play??=publicationText('galleryPlay');gallery.dataset.pause??=publicationText('galleryPause');}
 
 // A click opens the viewer (the default), the picture on its own, or nothing: then the
 // pictures are no longer links, and their addresses are kept to make them links again.
@@ -47,25 +64,43 @@ export function applyGalleryClick(gallery,value){
 export function applyGalleryViewer(gallery,value){
  if(!galleryViewerChoices.includes(value))return;
  if(value==='steps')delete gallery.dataset.galleryViewer;
- else{gallery.dataset.galleryViewer=value;gallery.dataset.play??=publicationText('galleryPlay');gallery.dataset.pause??=publicationText('galleryPause');}
+ else{gallery.dataset.galleryViewer=value;playLabels(gallery);}
 }
+// The rules every gallery needs in the site's stylesheet: earlier versions of the look are replaced.
+export function galleryRules(gallery){return [galleryGridCSS.trim(),galleryLookCSS.trim(),imageFrameCSS.trim(),...(gallery?galleryValueRules(gallery):[])];}
+export const staleGalleryRules=earlierGalleryLookCSS.map(text=>text.trim());
 
 // pictures: {add(document,files) → figures, prepare(document,gallery)} from the gallery tool,
 // which keeps new pictures' copies with the site until it is saved.
 export function websiteGallerySettings({host,t,make,listen,beforeChange,change,addCSS,pictures:store}){
  const section=make('section');section.className='website-gallery-settings';section.hidden=true;section.dataset.websiteGallerySettings='';
  host.prepend(section);
- let gallery=null,source=null,dragged=null,busy=false;
- const fields=galleryLookFields(t);
- const ensureRules=()=>{addCSS(galleryGridCSS.trim());addCSS(galleryLookCSS.trim());addCSS(imageFrameCSS.trim());};
+ let gallery=null,source=null,dragged=null,busy=false,detachCanvas=null;
+ const fields=galleryLookFields(t),open=remembered.open;
+ const ensureRules=()=>{
+  if(gallery&&readGalleryLook(gallery.className).layout==='justified')for(const figure of pictures(gallery))applyPictureRatio(figure);
+  addCSS(galleryRules(gallery),{replaces:staleGalleryRules});
+ };
  function select(label,name,options,value,help=''){
   const wrap=make('label',label),control=make('select');control.dataset.gallerySetting=name;control.setAttribute('aria-label',label);
   for(const [key,text] of options){const option=make('option',text);option.value=key;option.selected=key===value;control.append(option);}
   wrap.append(control);if(help){const note=make('small',help);wrap.append(note);}
   return wrap;
  }
+ // A number in pixels or percent; left empty, the gallery chooses for itself.
+ function number(label,dataset,spec,value,help=''){
+  const wrap=make('label',label),control=make('input');control.type='number';control.min=String(spec.min);control.max=String(spec.max);control.step=String(spec.step);
+  control.value=value===null?'':String(value);control.placeholder=t('galleryNumberAuto');Object.assign(control.dataset,dataset);control.setAttribute('aria-label',label+(spec.unit?' ('+spec.unit+')':''));
+  const unit=make('span',spec.unit);unit.className='website-gallery-unit';const row=make('span');row.className='website-gallery-number';row.append(control,unit);wrap.append(row);
+  if(help){const note=make('small',help);wrap.append(note);}
+  return wrap;
+ }
+ function group(key,title,children,startOpen=false){
+  const details=make('details'),summary=make('summary',title);details.dataset.galleryGroup=key;details.append(summary,...children);details.open=open.has(key)||startOpen;
+  return details;
+ }
  function button(text,action,extra={}){const node=make('button',text);node.type='button';node.className='button';node.dataset.galleryPicture=action;Object.assign(node.dataset,extra);return node;}
- function pictureRow(figure,index,count){
+ function pictureRow(figure,index,count,layout){
   const image=figure.querySelector('img'),link=image.closest('a'),decorative=image.getAttribute('role')==='presentation';
   const row=make('li');row.className='website-gallery-picture';row.dataset.pictureIndex=String(index);row.draggable=true;
   const thumb=make('img');thumb.alt='';thumb.src=image.currentSrc||image.src;previewImageFrame(thumb,readImageFrame(image.className));
@@ -76,12 +111,27 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
   else fieldsBox.append(text(t('altText'),'alt',image.alt));
   fieldsBox.append(text(t('caption'),'caption',figure.querySelector('figcaption')?.textContent??''));
   const frame=make('div');frame.innerHTML=imageFrameControls(readImageFrame(image.className),t,escape);fieldsBox.append(frame);
+  // This picture's own effect, outline and tile, and its place in a collage.
+  const own=[];
+  for(const field of fields.picture){
+   if(field.name==='tile'&&!['grid','mosaic','featured'].includes(layout))continue;
+   const choice=select(field.label,field.name,field.options,readPictureChoice(figure,field.name));choice.querySelector('select').dataset.pictureChoice=field.name;delete choice.querySelector('select').dataset.gallerySetting;own.push(choice);
+  }
+  for(const field of fields.pictureNumbers){
+   if(field.name!=='r'&&layout!=='collage')continue;
+   own.push(number(field.label,{pictureNumber:field.name},field,readNumber(figure,'picture',field.name)));
+  }
+  const details=make('details'),summary=make('summary',t('pictureOwnLook'));details.className='website-gallery-picture-own';details.append(summary,...own);
+  details.open=open.has('picture-'+index);details.dataset.galleryGroup='picture-'+index;fieldsBox.append(details);
   const actions=make('div');actions.className='website-gallery-picture-actions';
   const up=button(t('up'),'up'),down=button(t('down'),'down'),remove=button(t('remove'),'remove');up.disabled=index===0;down.disabled=index===count-1;
   actions.append(up,down,remove);
   row.append(thumb,fieldsBox,actions);return row;
  }
+ const part=name=>fields.parts.find(field=>field.part===name);
  function paint(){
+  // The groups open now are kept open: the toggle event of a group opened just before a change may not have arrived yet.
+  for(const details of section.querySelectorAll('details[data-gallery-group]')){if(details.open)open.add(details.dataset.galleryGroup);else open.delete(details.dataset.galleryGroup);}
   section.replaceChildren();section.hidden=!gallery&&!source;
   if(source){
    section.append(make('h3',t('gallerySettings')),make('p',t('galleryFromLabBooks')));
@@ -89,34 +139,63 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
    return;
   }
   if(!gallery)return;
-  const look=readGalleryLook(gallery.className),preset=galleryPresetOf(look),click=readGalleryClick(gallery);
+  const look=readGalleryLook(gallery.className),preset=galleryPresetOf(look),click=readGalleryClick(gallery),layout=look.layout;
+  const choice=name=>{const field=part(name);return select(field.label,name,field.options,look[name]);};
   section.append(make('h3',t('gallerySettings')));
   section.append(select(fields.preset.label,'preset',[...(preset?[]:[['',fields.preset.custom]]),...fields.preset.options],preset??''));
-  section.append(select(fields.columns.label,'columns',fields.columns.options,readGalleryColumns(gallery.className)));
-  const size=fields.parts.find(field=>field.part==='size');section.append(select(size.label,'size',size.options,look.size));
-  section.append(select(t('galleryClick'),'click',galleryClickChoices.map(key=>[key,t('galleryClick_'+key)]),click));
+  // The layout and what belongs to it.
+  // The layout's name in the list, and what it does in a line below it.
+  section.append(select(part('layout').label,'layout',part('layout').options,layout,t('galleryLayoutHelp_'+layout)));
+  if(galleryLookApplies('pattern',layout))section.append(choice('pattern'));
+  if(layout!=='collage')section.append(select(fields.columns.label,'columns',fields.columns.options,readGalleryColumns(gallery.className),layout==='carousel'?t('galleryColumnsCarousel'):''));
+  if(galleryLookApplies('box',layout))section.append(choice('box'));
+  if(layout==='collage'){
+   const arrange=make('div');arrange.className='website-gallery-arrange';arrange.append(make('p',t('collageHelp')));
+   for(const [key,label] of fields.arrangements){const node=make('button',label);node.type='button';node.className='button';node.dataset.galleryArrange=key;arrange.append(node);}
+   section.append(arrange);
+  }
+  // Sizes in pixels: each may be left to the gallery.
+  const sizes=[choice('size')];
+  for(const field of fields.numbers)if(galleryNumberApplies(field.name,layout))sizes.push(number(field.label,{galleryNumber:field.name},field,readNumber(gallery,'gallery',field.name),field.help));
+  sizes.push(choice('align'));
+  section.append(group('sizes',t('gallerySizes'),sizes,fields.numbers.some(field=>readNumber(gallery,'gallery',field.name)!==null)));
+  // The look of each picture, its colours and its effects.
+  const adjust=['shape','mask','corners','frame','gap','outline'].filter(name=>galleryLookApplies(name,layout)).map(choice);
+  section.append(group('look',t('galleryLookAdjust'),adjust,!preset));
+  section.append(group('effects',t('galleryEffects'),['filter','hover','reveal','captions'].map(choice),!preset));
+  // What a click does and how the viewer shows the pictures; how a carousel moves.
+  const viewing=[select(t('galleryClick'),'click',galleryClickChoices.map(key=>[key,t('galleryClick_'+key)]),click)];
   const viewer=select(t('galleryViewer'),'viewer',galleryViewerChoices.map(key=>[key,t('galleryViewer_'+key)]),readGalleryViewer(gallery),click==='viewer'?'':t('galleryViewerUnused'));
-  viewer.querySelector('select').disabled=click!=='viewer';section.append(viewer);
-  const more=make('details'),summary=make('summary',t('galleryLookAdjust'));more.append(summary);more.open=!preset;
-  for(const field of fields.parts)if(field.part!=='size')more.append(select(field.label,field.part,field.options,look[field.part]));
-  section.append(more);
+  viewer.querySelector('select').disabled=click!=='viewer';viewing.push(viewer);
+  for(const [name,values] of Object.entries(galleryViewerOptions)){
+   if(name==='interval'&&readGalleryViewer(gallery)!=='slideshow')continue;
+   const control=select(t('galleryViewerOption_'+name),'viewer:'+name,values.map(value=>[value,t('galleryViewerOption_'+name+'_'+value)]),readGalleryOption(gallery,'viewer',name));
+   control.querySelector('select').disabled=click!=='viewer';viewing.push(control);
+  }
+  if(layout==='carousel')for(const [name,values] of Object.entries(galleryCarouselOptions))
+   viewing.push(select(t('galleryCarousel_'+name),'carousel:'+name,values.map(value=>[value,t('galleryCarousel_'+name+'_'+value)]),readGalleryOption(gallery,'carousel',name)));
+  section.append(group('viewer',t('galleryViewing'),viewing));
   // The pictures: added from files, then described, captioned, framed, ordered or removed.
   const items=pictures(gallery),heading=make('h3',t('galleryPictures',{count:items.length}));heading.dataset.galleryPicturesHeading='';section.append(heading);
   const drop=make('label',t('addImages'));drop.className='website-gallery-drop';const input=make('input');input.type='file';input.multiple=true;input.accept=pictureTypes;input.dataset.galleryAdd='';drop.append(input);
   if(busy){const status=make('p',t('galleryAdding'));status.setAttribute('role','status');section.append(status);}
   section.append(drop);
   if(!items.length){section.append(make('p',t('galleryNoPictures')));return;}
-  const list=make('ol');list.className='website-gallery-pictures';items.forEach((figure,index)=>list.append(pictureRow(figure,index,items.length)));section.append(list);
+  const list=make('ol');list.className='website-gallery-pictures';items.forEach((figure,index)=>list.append(pictureRow(figure,index,items.length,layout)));section.append(list);
  }
  function at(control){const row=control.closest('[data-picture-index]');return row?pictures(gallery)[Number(row.dataset.pictureIndex)]:null;}
- // After a change the list is drawn again; the control that was used keeps the focus.
- function repaint(focus){const open=section.querySelector('details')?.open;paint();const details=section.querySelector('details');if(details&&open)details.open=true;if(focus)section.querySelector(focus)?.focus();}
+ // After a change the panel is drawn again; open groups stay open and the control that was used keeps the focus.
+ function repaint(focus){paint();if(focus)section.querySelector(focus)?.focus();}
+ listen(section,'toggle',event=>{const key=event.target.dataset?.galleryGroup;if(!key)return;if(event.target.open)open.add(key);else open.delete(key);},{capture:true});
  async function addPictures(files){
   const chosen=[...files].filter(file=>pictureTypes.split(',').includes(file.type));if(!chosen.length||!gallery?.isConnected||busy)return;
   const target=gallery;busy=true;repaint();
   try{
    const figures=await store.add(target.ownerDocument,chosen);if(!target.isConnected)return;
-   beforeChange();target.append(...figures);store.prepare(target.ownerDocument,target);applyGalleryClick(target,readGalleryClick(target));ensureRules();change();
+   beforeChange();target.append(...figures);store.prepare(target.ownerDocument,target);applyGalleryClick(target,readGalleryClick(target));
+   // New pictures in a collage are placed with the others, not on top of each other.
+   if(readGalleryLook(target.className).layout==='collage')arrangeCollage(target,'scatter');
+   ensureRules();change();
   }finally{busy=false;repaint('[data-gallery-add]');}
  }
  function move(figure,before){beforeChange();if(before)before.before(figure);else gallery.append(figure);change();}
@@ -124,24 +203,44 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
   const control=event.target;
   if(control.matches('[data-gallery-add]')){const files=[...control.files];control.value='';void addPictures(files);return;}
   if(control.matches('[data-picture-field],[data-image-frame]'))return;
+  if(!gallery?.isConnected)return;
+  const row='[data-picture-index="'+control.closest('[data-picture-index]')?.dataset.pictureIndex+'"] ';
   if(control.matches('[data-gallery-setting="purpose"]')){
    const figure=at(control);if(!figure)return;const image=figure.querySelector('img'),decorative=control.value==='decorative';
    beforeChange();image.setAttribute('role',decorative?'presentation':'img');if(decorative)image.alt='';change();
-   repaint('[data-picture-index="'+control.closest('[data-picture-index]').dataset.pictureIndex+'"] [data-gallery-setting="purpose"]');return;
+   repaint(row+'[data-gallery-setting="purpose"]');return;
   }
-  const setting=control.closest('[data-gallery-setting]');if(!setting||!gallery?.isConnected||!setting.value)return;
+  if(control.matches('[data-picture-choice]')){
+   const figure=at(control);if(!figure)return;beforeChange();applyPictureChoice(figure,control.dataset.pictureChoice,control.value);ensureRules();change();
+   repaint(row+'[data-picture-choice="'+control.dataset.pictureChoice+'"]');return;
+  }
+  if(control.matches('[data-picture-number],[data-gallery-number]')){
+   const figure=control.dataset.pictureNumber?at(control):gallery,kind=control.dataset.pictureNumber?'picture':'gallery',name=control.dataset.pictureNumber??control.dataset.galleryNumber;if(!figure)return;
+   beforeChange();applyNumber(figure,kind,name,control.value);ensureRules();change();
+   repaint(kind==='picture'?row+'[data-picture-number="'+name+'"]':'[data-gallery-number="'+name+'"]');return;
+  }
+  const setting=control.closest('[data-gallery-setting]');if(!setting||!setting.value)return;
   const name=setting.dataset.gallerySetting,value=setting.value;
   beforeChange();
   if(name==='columns')applyGalleryColumns(gallery,value);
   else if(name==='click')applyGalleryClick(gallery,value);
   else if(name==='viewer')applyGalleryViewer(gallery,value);
-  else applyGalleryLook(gallery,name==='preset'?galleryPresets[value]:{...readGalleryLook(gallery.className),[name]:value});
-  ensureRules();change();repaint('[data-gallery-setting="'+name+'"]');
+  else if(name.includes(':')){const [group,option]=name.split(':');applyGalleryOption(gallery,group,option,value);}
+  else{
+   const before=readGalleryLook(gallery.className).layout;
+   applyGalleryLook(gallery,name==='preset'?galleryPresets[value]:{...readGalleryLook(gallery.className),[name]:value});
+   const after=readGalleryLook(gallery.className).layout;
+   // A gallery becoming a collage has its pictures placed for it; each can then be moved.
+   if(after==='collage'&&before!=='collage'&&!pictures(gallery).every(collageHasPlace))arrangeCollage(gallery,'scatter');
+   if(after==='carousel'&&gallery.dataset.galleryClick===undefined)playLabels(gallery);
+  }
+  ensureRules();change();bindCanvas();repaint('[data-gallery-setting="'+name+'"]');
  });
  // Typing in a picture's fields changes the page as you type.
  let typing=null;
  listen(section,'input',event=>{
   const control=event.target,figure=at(control);if(!figure)return;
+  if(control.matches('[data-picture-number]'))return;
   const image=figure.querySelector('img');
   if(typing!==control){beforeChange();typing=control;}
   if(control.matches('[data-image-frame]')){
@@ -159,6 +258,8 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
  });
  listen(section,'focusout',event=>{if(event.target===typing)typing=null;});
  listen(section,'click',event=>{
+  const arrange=event.target.closest('[data-gallery-arrange]');
+  if(arrange&&gallery?.isConnected){beforeChange();arrangeCollage(gallery,arrange.dataset.galleryArrange);ensureRules();change();repaint('[data-gallery-arrange="'+arrange.dataset.galleryArrange+'"]');return;}
   const control=event.target.closest('[data-gallery-picture]');if(!control||!gallery)return;
   const figure=at(control),items=pictures(gallery),index=items.indexOf(figure);if(!figure)return;
   const action=control.dataset.galleryPicture;
@@ -181,8 +282,49 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
   // Dropped on a later picture it goes after that picture; on an earlier one, before it.
   move(items[from],from<to?items[to+1]??null:items[to]);repaint();
  });
+ // In a collage each picture is moved by dragging it on the page; with Shift held, dragging
+ // sideways makes it wider or narrower, and with Alt held it turns.
+ function bindCanvas(){
+  detachCanvas?.();detachCanvas=null;
+  if(!gallery?.isConnected||readGalleryLook(gallery.className).layout!=='collage')return;
+  const target=gallery,view=target.ownerDocument.defaultView;let drag=null;
+  const down=event=>{
+   const figure=event.target.closest?.('figure');if(event.button!==0||!figure||figure.parentElement!==target)return;
+   event.preventDefault();
+   const box=target.getBoundingClientRect();
+   drag={figure,box,startX:event.clientX,startY:event.clientY,x:readNumber(figure,'picture','x')??0,y:readNumber(figure,'picture','y')??0,w:readNumber(figure,'picture','w')??32,r:readNumber(figure,'picture','r')??0,mode:event.shiftKey?'size':event.altKey?'turn':'move',moved:false};
+   figure.setPointerCapture?.(event.pointerId);
+  };
+  const values=event=>{
+   const dx=(event.clientX-drag.startX)/drag.box.width*100,dy=(event.clientY-drag.startY)/drag.box.height*100;
+   if(drag.mode==='size')return {w:Math.round(drag.w+dx)};
+   if(drag.mode==='turn')return {r:Math.round(drag.r+dx*1.8)};
+   return {x:Math.round(drag.x+dx),y:Math.round(drag.y+dy)};
+  };
+  const moveTo=event=>{
+   if(!drag)return;const next=values(event);drag.moved||=Math.abs(event.clientX-drag.startX)+Math.abs(event.clientY-drag.startY)>3;if(!drag.moved)return;
+   // While dragging the page shows the change directly; the classes are written when the picture is let go.
+   const style=drag.figure.style;if(next.x!==undefined){style.insetInlineStart=next.x+'%';style.insetBlockStart=next.y+'%';}if(next.w!==undefined)style.inlineSize=next.w+'%';if(next.r!==undefined)style.rotate=next.r+'deg';
+  };
+  const up=event=>{
+   if(!drag)return;const current=drag;drag=null;
+   const style=current.figure.style;style.removeProperty('inset-inline-start');style.removeProperty('inset-block-start');style.removeProperty('inline-size');style.removeProperty('rotate');
+   if(!current.figure.getAttribute('style'))current.figure.removeAttribute('style');
+   if(!current.moved)return;
+   drag=current;const next=values(event);drag=null;
+   beforeChange();for(const [name,value] of Object.entries(next))applyNumber(current.figure,'picture',name,value);ensureRules();change();repaint();
+  };
+  target.addEventListener('pointerdown',down);view.addEventListener('pointermove',moveTo);view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+  target.addEventListener('dragstart',prevent);
+  detachCanvas=()=>{target.removeEventListener('pointerdown',down);view.removeEventListener('pointermove',moveTo);view.removeEventListener('pointerup',up);view.removeEventListener('pointercancel',up);target.removeEventListener('dragstart',prevent);};
+ }
+ function prevent(event){event.preventDefault();}
+ // A gallery is known by its place among the page's galleries: the page may be shown from a new address after a change.
+ function galleryKey(node){return node?[...node.ownerDocument.querySelectorAll(galleries)].indexOf(node):null;}
  return {
-  select(node){gallery=selectedGallery(node);source=gallery?null:labBookGallery(node);paint();},
+  // The page and this panel are made again after changes, so the same gallery comes back as a new
+  // element: its open groups are remembered until another gallery is chosen.
+  select(node){const next=selectedGallery(node);if(next&&galleryKey(next)!==remembered.key){open.clear();remembered.key=galleryKey(next);}gallery=next;source=gallery?null:labBookGallery(node);paint();bindCanvas();},
   // With a gallery selected, Edit section starts with its settings; an empty gallery with adding pictures.
   focusFirst(){if(section.hidden)return false;const first=gallery&&!pictures(gallery).length?section.querySelector('[data-gallery-add]'):section.querySelector('select,button');first?.focus();return Boolean(first);}
  };

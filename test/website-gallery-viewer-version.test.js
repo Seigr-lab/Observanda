@@ -15,9 +15,9 @@ import {encryptedFixture} from './browser/encrypted-fixture.js';
 
 // The gallery viewer script as sites were saved with it before the slideshow: the same
 // function written by the earlier release, reproduced from its fingerprint check.
-const earlierScript=async()=>{
+const earlierScript=async(commit='83a8a3b4')=>{
  const {execFileSync}=await import('node:child_process');
- const source=execFileSync('git',['show','83a8a3b4:src/web/public-gallery.js'],{encoding:'utf8'});
+ const source=execFileSync('git',['show',commit+':src/web/public-gallery.js'],{encoding:'utf8'});
  const body=source.slice(source.indexOf('function enhancePublicGalleries'));
  return '('+body.trimEnd()+')(document);\n';
 };
@@ -31,6 +31,10 @@ test('a site saved with an earlier gallery viewer still saves, and the save brin
  assert.notEqual(earlier,PUBLIC_GALLERY_SCRIPT);
  assert.equal(createHash('sha256').update(earlier).digest('hex'),'8585fc2a6f84873793097fad0260039ea137543bd7b94feb7daec44f3b4a5b9c');
  assert.equal(knownPublicGalleryScript(earlier),true);assert.equal(knownPublicGalleryScript(earlier.replaceAll('\n','\r\n')),true);
+ // The version before carousels, spotlights and the viewer's choices is recognized as well.
+ const beforeCarousel=await earlierScript('677fc6c9');
+ assert.equal(createHash('sha256').update(beforeCarousel).digest('hex'),'b15eab8a2265891ef6eb6831737d367e73396598fa8505faa8170d85cbfa5ea3');
+ assert.notEqual(beforeCarousel,PUBLIC_GALLERY_SCRIPT);assert.equal(knownPublicGalleryScript(beforeCarousel),true);
  // Any other script under the viewer's name is still refused.
  assert.equal(knownPublicGalleryScript(earlier+'fetch(location.href);'),false);assert.equal(knownPublicGalleryScript('alert(1)'),false);
  const store=new WebsiteFileStore(workspace),id=randomUUID();
