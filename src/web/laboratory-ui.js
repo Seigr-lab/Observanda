@@ -11,7 +11,7 @@ import {sampleAnalysisAction} from './sample-analysis-labels.js';
 import {sampleRunInputsUI} from './sample-run-inputs-ui.js';
 import {qualityText,retainedQualityText} from './modules/resource-quality-presentation.js';
 const tr=(key,values)=>t('sampleAnalysis',key,values);
-export function laboratoryUI({state,api,esc,field,option,showDialog,render,notify}){
+export function laboratoryUI({state,api,esc,field,option,showDialog,render,notify,access}){
  const scope=()=>researchContext(state);let owner=scope(),selected=null,sampleChoice=null,opening=0,selectionController=null,timer=null,pending=null;
  const label=status=>tr({'draft':'statusDraft','in review':'statusReview','approved':'statusApproved','rejected':'statusRejected','archived':'statusArchived'}[status]);
  const flag=result=>{const {flag}=sampleInterval(result);return flag&&flag!=='noInterval'?tr(flag):'';};
@@ -36,7 +36,7 @@ export function laboratoryUI({state,api,esc,field,option,showDialog,render,notif
   const input=(key,attrs='')=>`<input name="${key}" ${attrs} value="${esc(r[key]??'')}">`;
   return `<div class="form-grid">${field(esc(tr('method')),input('method','required maxlength="160"'))}${field(esc(tr('analyte')),input('analyte','required maxlength="160"'))}${field(esc(tr('resultType')),`<select name="kind">${option('numeric',tr('numeric'),r.kind??'numeric')}${option('text',tr('text'),r.kind??'numeric')}</select>`)}${sampleNumericFields(r,{esc,field,option,tr})}${field(esc(tr('unit')),input('unit','maxlength="80"'))}</div>${field(esc(tr('notes')),`<textarea name="notes" maxlength="2000" rows="3">${esc(r.notes??'')}</textarea>` )}${sampleSourceFields(r.provenance,{esc,tr,editable:true})}`;
  }
- function bindSources(){const form=document.querySelector('#dialog form');if(form?.querySelector('[data-lab-sources]'))bindSampleSources(form,{state,api,esc,field,tr,scope});}
+ function bindSources(){const form=document.querySelector('#dialog form');if(form?.querySelector('[data-lab-sources]'))bindSampleSources(form,{state,api,esc,field,tr,scope,access});}
  function form(title,id,body,save,attrs=''){showDialog(`<form id="${id}" data-etag="${main.page?.etag??''}" ${attrs}><h2 id="dialog-title">${esc(title)}</h2>${body}<div class="dialog-actions">${button('cancel','close-dialog')}<button class="button primary">${esc(tr(save))}</button></div></form>`);bindSources();}
  async function readSelected(id,kind,etag=main.page?.etag??null){
   selectionController?.abort();selectionController=new AbortController();const n=++opening,context=scope();

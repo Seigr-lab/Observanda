@@ -3,6 +3,7 @@ import {sampleSourceRoles} from './sample-result-references.js';
 import {updateSampleNumericFields} from './sample-result-entry.js';
 import {NUMBER_REPRESENTATIONS} from './numeral-context.js';
 import {sampleScalarLimit} from './sample-result-format.js';
+import {t} from './i18n/index.js';
 
 const labels = {method:'methodRecord',calibration:'calibrationSource',evidence:'supportingEvidence',reading:'readingSource'};
 
@@ -15,7 +16,7 @@ export function sampleSourceFields(provenance = {}, {esc,tr,editable}) {
     </details>`;
 }
 
-export function bindSampleSources(form,{state,api,esc,field,tr,scope}) {
+export function bindSampleSources(form,{state,api,esc,field,tr,scope,access=operation=>operation()}) {
   const root = form.querySelector('[data-lab-sources]'), dialog = form.closest('dialog');
   const context = scope(), workspaceId = state.book.id, editable = root.hasAttribute('data-editable');
   const list = root.querySelector('[data-lab-source-list]'), host = root.querySelector('[data-lab-source-picker]');
@@ -25,12 +26,26 @@ export function bindSampleSources(form,{state,api,esc,field,tr,scope}) {
     if (!root.isConnected || !dialog.open || state.page!=='laboratory' || state.access?.locked ||
         state.storageUnavailable || scope()!==context || state.book.id!==workspaceId) throw new DOMException('','AbortError');
   };
-  const call = (name,data,options) => api('/api/research/materials/'+name,data,{...options,adopt:false});
+  // Sources are chosen from one location at a time: this owner, or a lab book or
+  // project chosen with the linked-work picker. A chosen location stays for the
+  // next source of this result; each saved reference names the store holding it.
+  let location=null,linked=null,onLinked=null;
+  const ownerOf=item=>item.labBookId?{projectId:item.projectId,labBookId:item.labBookId}:item.projectId??null;
+  const call = (name,data,options) => location?access(()=>api('/api/research/materials/'+name,data,{...options,adopt:false,owner:location.owner})):api('/api/research/materials/'+name,data,{...options,adopt:false});
+  async function references() {
+    if(!linked){
+      const [{moduleReferencePicker},{moduleReferenceClient}]=await Promise.all([import('./modules/reference-picker.js'),import('./modules/reference-client.js')]);
+      const active=()=>root.isConnected&&dialog.open&&state.page==='laboratory'&&scope()===context,draft={};
+      linked=moduleReferencePicker({state,esc,field,current:()=>active()?draft:null,typeLabel:()=>t('moduleReferenceTargets','record'),onChoose:(item,options)=>onLinked(item,options),
+        client:moduleReferenceClient({state,api,access,active,identity:()=>'laboratory'})});
+    }
+    return linked;
+  }
   const btn = (action,label,attrs='') => `<button type="button" class="button" data-source-action="${action}" ${attrs}>${esc(label)}</button>`;
   const address = source => source.ref.revision.slice(0,12)+(source.cell?' · '+tr('cellAddress',{page:source.cell.page+1,row:source.cell.row+1,column:source.cell.column+1}):'');
-  let picker,records,controller,request=0,activeRole,sourceKind,ref,columns;
+  let picker,controller,request=0,activeRole,sourceKind,ref,columns;
   function close() {
-    request++; controller?.abort(); records?.stop(); picker?.dispose(); picker=null;
+    request++; controller?.abort(); linked?.stop(); picker?.dispose(); picker=null;
     host.replaceChildren(); error.textContent=''; activeRole=null;
   }
   function draw() {
@@ -74,20 +89,22 @@ export function bindSampleSources(form,{state,api,esc,field,tr,scope}) {
   async function choose(role,kind) {
     close();activeRole=role;sourceKind=kind;const token=request;
     if(kind==='record'){
-      const {researchTargetPicker}=await import('./research-target-picker.js');
+      const records=await references();
       guard();if(token!==request)return;
-      records=researchTargetPicker({state,api,esc,field,active:()=>state.page==='laboratory',excludeId:()=>null});
-      records.open({root:host,recordsOnly:true,title:tr(labels[role]),onCancel:close,
-        onChoose:async(item,{signal,stillCurrent})=>{
-          const pinned=await call('pin',{id:item.id,expectedRevision:item.revision},{signal});
-          if(stillCurrent())await resolve(role,{ref:materialReference(pinned)},true);
-        }});
+      // The chosen record's current revision is pinned in the store that holds it.
+      onLinked=async(item,{stillCurrent,location:chosen})=>{
+        const owner=ownerOf(item.owner),pinned=await access(()=>api('/api/research/materials/pin',{id:item.reference.id},{adopt:false,owner}));
+        if(!stillCurrent())return;
+        location={workspaceId:item.owner.workspaceId,owner,label:chosen.label};
+        await resolve(role,{ref:materialReference(pinned)},true);
+      };
+      records.open({title:tr(labels[role]),types:['record'],source:location,returnFocus:()=>list.querySelector(`[data-source-role="${role}"] button`)});
       return;
     }
     const {materialSourcePicker}=await import('./material-source-picker.js');
     guard();if(token!==request)return;
-    host.innerHTML=`<div data-material-picker><input type="hidden" data-value></div>${btn('accept',tr(kind==='dataset'?'browseColumns':'useSource'))}${btn('cancel',tr('cancel'))}<div data-cell-picker></div>`;
-    picker=materialSourcePicker({root:host.firstElementChild,call,esc,field,guard,recordId:null,scope:'all',kind,
+    host.innerHTML=`<p data-source-location>${esc(tr('sourceLocation',{name:location?.label??state.book.title}))} ${btn('location',t('moduleReferenceTargets','changeLocation'))}</p><div data-material-picker><input type="hidden" data-value></div>${btn('accept',tr(kind==='dataset'?'browseColumns':'useSource'))}${btn('cancel',tr('cancel'))}<div data-cell-picker></div>`;
+    picker=materialSourcePicker({root:host.querySelector('[data-material-picker]'),call,esc,field,guard,recordId:null,scope:'all',kind,
       label:tr(kind==='dataset'?'chooseCell':kind==='analysis'?'chooseMeasurement':'chooseMaterial'),id:'sample-analysis-source',optional:true});
     host.querySelector('[data-scope]').closest('.field').hidden=true;
     await picker.ready;
@@ -130,10 +147,19 @@ export function bindSampleSources(form,{state,api,esc,field,tr,scope}) {
     if(action==='inspect'){await resolve(role,sources[role],false);return;}
     if(!editable)return;
     if(action==='unlink'){replace(role,null);return;}
+    if(action==='location'){
+      const role=activeRole,kind=sourceKind,locations=await references();guard();
+      locations.open({title:t('moduleReferenceTargets','changeLocation'),types:[],returnFocus:()=>host.querySelector('[data-source-action="location"]'),onLocation:item=>{
+        location={workspaceId:item.workspaceId,owner:ownerOf(item),label:item.label};
+        // The redraw replaces the location button: continue at the new location's choices.
+        return choose(role,kind).then(()=>(host.querySelector('[data-material-picker] [data-choices] select')??host.querySelector('[data-source-action="location"]'))?.focus()).catch(showError);
+      }});
+      return;
+    }
     if(action.startsWith('choose-')){await choose(role,{'choose-cell':'dataset','choose-measurement':'analysis','choose-record':'record','choose-material':null}[action]);return;}
     if(action==='accept'){
       const value=picker.values()[0];if(!value)throw Error(tr('selectSourceFirst'));
-      ref=materialReference({...value,workspaceId:value.workspaceId??workspaceId});
+      ref=materialReference({...value,workspaceId:value.workspaceId??location?.workspaceId??workspaceId});
       if(sourceKind==='dataset')await browse('schema');else await resolve(activeRole,{ref},true);
     }else if(action==='columns'||action==='rows')await browse(action==='columns'?'schema':'rows',Number(button.dataset.offset));
     else if(action==='use-cell'){

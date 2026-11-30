@@ -121,6 +121,7 @@
   "supportingEvidence": "Evidència de suport",
   "readingSource": "Font del resultat numèric",
   "chooseSource": "Tria la font",
+  "sourceLocation": "Ubicació: {name}",
   "inspectSource": "Consulta la revisió desada",
   "unlinkSource": "Desvincula la font",
   "chooseMeasurement": "Tria una mesura",

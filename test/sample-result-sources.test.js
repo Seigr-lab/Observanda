@@ -4,10 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {upgradeNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {Laboratory} from '../src/laboratory.js';
 import {SampleAnalysisReader} from '../src/sample-analysis-reader.js';
@@ -15,11 +12,12 @@ import {materialReference} from '../src/web/material-reference.js';
 import {defaultDatasetResourcePolicy} from '../src/web/dataset-resource-policy.js';
 
 test('a result binds one retained cell or measurement and its supporting revisions through review and historical export',async t=>{
-  const directory=await mkdtemp(path.join(tmpdir(),'observanda-result-pins-')),book=upgradeNotebook(sampleNotebook());
-  const {workspace,vault}=await encryptedFixture(directory,book);
-  t.after(async()=>{await clearVault(vault);await rm(directory,{recursive:true,force:true});});
+  const directory=await mkdtemp(path.join(tmpdir(),'observanda-result-pins-'));
+  // The lab book's own Laboratory binds sources held in that same lab book store.
+  const f=await labBookWorkspace(directory),workspace=f.book.storage;
+  t.after(async()=>{await f.close();await rm(directory,{recursive:true,force:true});});
   const materials=new ResearchMaterials(workspace),lab=new Laboratory(workspace),reader=new SampleAnalysisReader(lab);
-  const recordId=book.entries[0].id,workspaceId=book.id;
+  const recordId=f.records[0].id,workspaceId=f.book.workspaceId;
   const pinned=value=>materialReference({...value,workspaceId});
   const upload=async(name,bytes)=>{
     const input=await materials.startImport({recordId,name,size:bytes.length});

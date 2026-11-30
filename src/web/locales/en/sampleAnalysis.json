@@ -121,6 +121,7 @@
   "supportingEvidence": "Supporting evidence",
   "readingSource": "Source of the numeric result",
   "chooseSource": "Choose source",
+  "sourceLocation": "Location: {name}",
   "inspectSource": "Inspect saved revision",
   "unlinkSource": "Unlink source",
   "chooseMeasurement": "Choose measurement",

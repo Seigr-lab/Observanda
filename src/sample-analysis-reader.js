@@ -10,14 +10,14 @@ const etagValid=value=>value===null||value==='new'||revisionId(value);
 const views=['samples','analyses','review','archive','all','events'];
 export class SampleAnalysisReader{
  constructor(laboratory){this.laboratory=laboratory;}
- async resultSource(command,{signal}={}){
+ async resultSource(command,{signal,referenceAccess}={}){
   if(!command||Object.keys(command).length!==3||!researchId(command.workspaceId))invalid();
   const workspace=this.laboratory.workspace;
   const read=async()=>{
    signal?.throwIfAborted();
    const current=await workspace.catalogue(async store=>(await store.snapshot()).metadata.id);
    if(current!==command.workspaceId)throw new AppError('WORKSPACE_CHANGED');
-   return resolveSampleSource(workspace,command.role,command.source,{signal});
+   return resolveSampleSource(workspace,command.role,command.source,{signal,referenceAccess});
   };
   return workspace.withCatalogueConnections?workspace.withCatalogueConnections(read):read();
  }

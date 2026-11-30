@@ -27,9 +27,9 @@ export class Laboratory {
       return {lab,etag:source.etag,recordRevisions:revisions?recordRevisions(lab):{}};
     });
   }
-  async change(command,{compact=false,commandId=null,signal,check}={}) {
+  async change(command,{compact=false,commandId=null,signal,check,referenceAccess}={}) {
     if(commandId!==null&&!id(commandId))fail();
-    const verifyResult = result => verifySampleResultSources(this.workspace,result,{signal});
+    const verifyResult = result => verifySampleResultSources(this.workspace,result,{signal,referenceAccess});
     const domain=await sampleAnalysisDomain(this.workspace);
     const hasRunInputs=command.action==='create-analysis'&&Object.hasOwn(command.analysis??{},'runInputs');
     return sampleAnalysisTransaction(this.workspace,domain,async(store,inventory)=>{

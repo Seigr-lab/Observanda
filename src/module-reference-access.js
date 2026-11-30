@@ -68,6 +68,9 @@ export async function moduleReferenceAccess(application,client,workspaceId,{scop
     return record&&notebook?{...record,workspaceId:canonical.workspaceId,projectId:notebook.projectId}:null;
    });}catch(error){if(['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED','LAB_BOOK_DELETED'].includes(error.code))return null;throw error;}
   },
+  // The store a retained address names, for readers that open their own
+  // transactions there (research materials and pinned record revisions).
+  async useStore(namespaceId,consume){signal?.throwIfAborted();return reader.useStorage(await locate(namespaceId),storage=>consume(storage));},
   async verify(){await reader.verify();if(await registry.version()!==directory.revision)throw new AppError('CONFLICT');signal?.throwIfAborted();},
   close:()=>reader.close()
  };

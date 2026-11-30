@@ -9,11 +9,11 @@ export function sampleAnalysisRequest(route,method='POST'){
  const operation=route==='/api/laboratory'&&method==='GET'?'read':method==='POST'?{'/api/laboratory/read/query':'query','/api/laboratory/read/selected':'selected','/api/laboratory/read/result-source':'resultSource','/api/laboratory/change':'change'}[route]:null;
  return operation?{sampleAnalysis:operation,method,write:operation==='change',limit:1024*1024}:null;
 }
-export async function executeSampleAnalysisRequest(storage,selected,data,{signal,check,query={},binary}={}){
+export async function executeSampleAnalysisRequest(storage,selected,data,{signal,check,query={},binary,referenceAccess}={}){
  signal?.throwIfAborted();await check?.();const service=new Laboratory(storage),operation=selected.sampleAnalysis;
- if(['query','selected','resultSource'].includes(operation))return new SampleAnalysisReader(service)[operation](data,{signal});
+ if(['query','selected','resultSource'].includes(operation))return new SampleAnalysisReader(service)[operation](data,{signal,referenceAccess});
  if(operation==='read')return service.read();
- if(operation==='change'){const {commandId,...command}=data;return service.change(command,{compact:query.compact==='1',commandId:commandId??null,signal,check});}
+ if(operation==='change'){const {commandId,...command}=data;return service.change(command,{compact:query.compact==='1',commandId:commandId??null,signal,check,referenceAccess});}
  if(!['report','issued'].includes(operation)||!binary)throw new AppError('INVALID');
  const content=await service.report(selected.recordId,query.revision??null,[storage.root,os.homedir(),os.hostname()],{retained:operation==='issued'});await check?.();
  return binary({content:Buffer.from(content),mime:'text/html; charset=utf-8'});

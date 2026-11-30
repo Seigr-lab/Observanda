@@ -179,7 +179,8 @@ export class ResearchMaterials {
   const ref=await new RetainedRecordDocuments(this.workspace).pinLocked(id);return {kind:ref.kind,id:ref.id,revision:ref.revision};
  }
  async pinRecord(id,expectedRevision){
-  if(!revisionId(expectedRevision))fail('MATERIAL_INVALID');
+  // Without an expected revision the record's current saved revision is pinned.
+  if(expectedRevision!==undefined&&!revisionId(expectedRevision))fail('MATERIAL_INVALID');
   return this.workspace.withLock(()=>new RetainedRecordDocuments(this.workspace).pinLocked(id,expectedRevision));
  }
  async read(ref){

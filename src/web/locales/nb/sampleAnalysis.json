@@ -121,6 +121,7 @@
   "supportingEvidence": "Dokumentasjon",
   "readingSource": "Kilde til tallresultatet",
   "chooseSource": "Velg kilde",
+  "sourceLocation": "Plassering: {name}",
   "inspectSource": "Vis lagret revisjon",
   "unlinkSource": "Fjern kobling",
   "chooseMeasurement": "Velg måling",

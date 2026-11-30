@@ -43,7 +43,9 @@ export function moduleReferencePicker({state,client,esc,field,current,onChoose,t
    const item=s.page?.items[Number(node.dataset.index)];if(!item)return;s.mode='owners';s.projectId=item.projectId;s.query='';s.page=null;s.dialog.querySelector('[data-reference-search]').value='';await load({unlock:true});return;
   }
   if(command==='owner'){
-   const item=s.page?.items[Number(node.dataset.index)];if(!item)return;s.mode='items';s.sourceId=item.workspaceId;s.ownerLabel=[...item.ancestors,item.label].join(' / ');s.query='';s.page=null;s.dialog.querySelector('[data-reference-search]').value='';await load({unlock:true});return;
+   const item=s.page?.items[Number(node.dataset.index)];if(!item)return;
+   if(s.onLocation){stop();await s.onLocation({workspaceId:item.workspaceId,projectId:item.projectId,labBookId:item.labBookId,label:[...item.ancestors,item.label].join(' / ')});return;}
+   s.mode='items';s.sourceId=item.workspaceId;s.ownerLabel=[...item.ancestors,item.label].join(' / ');s.query='';s.page=null;s.dialog.querySelector('[data-reference-search]').value='';await load({unlock:true});return;
   }
   if(command==='retry'){await load({...s.attempt,unlock:locked(s.error)});return;}
   if(s.busy)return;
@@ -57,17 +59,19 @@ export function moduleReferencePicker({state,client,esc,field,current,onChoose,t
    try{
     const resolved=await client.resolve(item.reference,{signal:request.signal,unlock:true});
     if(!valid(s)||s.request!==request)return;
-    await onChoose(resolved,{draft:s.draft,stillCurrent:()=>valid(s)&&s.request===request});
+    await onChoose(resolved,{draft:s.draft,stillCurrent:()=>valid(s)&&s.request===request,location:{workspaceId:s.sourceId,label:s.ownerLabel}});
     if(valid(s))stop();
    }catch(error){if(valid(s)&&s.request===request&&!request.signal.aborted)s.error=error.name==='AbortError'?{code:'ACCESS_CANCELLED',message:tr('cancelled')}:error;}
    finally{if(valid(s)&&s.request===request){s.busy=false;paint();}}
   }
  }
  // returnFocus finds the control to focus after closing when a redraw replaced the one that opened the picker.
- function open({title,types,kind='',returnFocus=null}){
+ // source ({workspaceId,label}) starts in a location chosen earlier; onLocation lists only
+ // locations and hands the chosen one to the caller instead of its items.
+ function open({title,types,kind='',returnFocus=null,source=null,onLocation=null}){
   stop();const draft=current();if(!draft)return;
   const dialog=document.createElement('dialog');dialog.dataset.moduleReferencePicker='';dialog.setAttribute('aria-labelledby','module-reference-title');
-  session={draft,dialog,origin:document.activeElement,returnFocus,context:state.storage?.contextId,workspaceId:state.book.id,sourceId:state.book.id,ownerLabel:state.book.title,types,kind,mode:'items',projectId:null,query:'',page:null,error:null,busy:false,request:null};
+  session={draft,dialog,origin:document.activeElement,returnFocus,onLocation,context:state.storage?.contextId,workspaceId:state.book.id,sourceId:source?.workspaceId??state.book.id,ownerLabel:source?.label??state.book.title,types,kind,mode:onLocation?'owners':'items',projectId:null,query:'',page:null,error:null,busy:false,request:null};
   dialog.innerHTML='<h2 id="module-reference-title">'+esc(title)+'</h2><p data-reference-location></p>'+field(esc(tr('search')),'<input type="search" data-reference-search maxlength="160" aria-label="'+esc(tr('search'))+'">')+'<div data-reference-kind-field>'+field(esc(tr('kind')),'<select data-reference-kind><option value="">'+esc(tr('allKinds'))+'</option>'+types.map(type=>'<option value="'+esc(type)+'">'+esc(typeLabel(type))+'</option>').join('')+'</select>')+'</div><div data-reference-content></div><div class="dialog-actions">'+button(tr('cancel'),'cancel')+'</div>';
   dialog.querySelector('[data-reference-kind]').value=kind;
   dialog.addEventListener('click',event=>{const node=event.target.closest('[data-reference-command]');if(node){event.stopPropagation();void command(node);}});

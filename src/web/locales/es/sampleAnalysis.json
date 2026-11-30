@@ -121,6 +121,7 @@
   "supportingEvidence": "Evidencia de respaldo",
   "readingSource": "Fuente del resultado numérico",
   "chooseSource": "Elegir fuente",
+  "sourceLocation": "Ubicación: {name}",
   "inspectSource": "Consultar revisión guardada",
   "unlinkSource": "Desvincular fuente",
   "chooseMeasurement": "Elegir medición",

@@ -4,17 +4,13 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
-import {queryFixture} from '../record-query-fixture.js';
 import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
-import {upgradeNotebook} from '../../src/model.js';
 import {Laboratory} from '../../src/laboratory.js';
 import {AppError} from '../../src/errors.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
-import {encryptedFixture} from './encrypted-fixture.js';
 import {defaultDashboard,createPanel} from '../../src/web/dashboard-model.js';
 import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {navigate} from './preferences-helper.js';
@@ -54,11 +50,12 @@ for(const count of [42,420])test('sample review, amendment and dashboard cards d
  }finally{Laboratory.prototype.change=change;ResearchCatalogue.prototype.read=read;ResearchCatalogue.prototype.record=record;await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
-test('choose retained scientific sources and keep their exact reading when reopening the sample result',async({page})=>{
+test('choose retained scientific sources kept in a lab book and keep their exact reading when reopening the sample result',async({page})=>{
  test.setTimeout(120000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-lab-source-ui-')),book=upgradeNotebook(queryFixture());
- const recordId=book.entries[0].id;book.entries[0].title='Calibration procedure';
- const f=await encryptedFixture(directory,book),materials=new ResearchMaterials(f.workspace);
+ // The record and its materials live in a lab book; the workspace Laboratory keeps the samples.
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-lab-source-ui-'));
+ const f=await labBookWorkspace(directory,{records:id=>{const list=sampleRecords(id);list[0]={...list[0],title:'Calibration procedure'};return list;}});
+ const recordId=f.records[0].id,materials=new ResearchMaterials(f.book.storage);
  let app;
  try{
   const settings=defaultDashboard();settings.enabledModules.push('laboratory');
@@ -69,28 +66,37 @@ test('choose retained scientific sources and keep their exact reading when reope
   const dataset=await materials.dataset({recordId,title:'Retained sensor dataset',artifact,columns});
   const lab=new Laboratory(f.workspace);
   await lab.change({etag:'new',action:'create-sample',sample:{code:'S1',material:'Sample',source:'',receivedOn:'2026-01-01',collectedOn:'2026-01-01'}},{compact:true});
-  app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+  app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
   await page.goto(app.url);await page.getByRole('button',{name:'Dashboard',exact:true}).waitFor();
   await page.evaluate(()=>location.hash='#/laboratory/samples');
   await page.getByRole('button',{name:'Record analysis',exact:true}).click();
-  const dialog=page.getByRole('dialog');
+  const dialog=page.locator('#dialog'),linked=page.locator('[data-module-reference-picker]');
   await dialog.getByLabel('Analysis code',{exact:true}).fill('Bound result');
   await dialog.getByLabel('Method / version',{exact:true}).fill('Method v1');
   await dialog.getByLabel('Analyte',{exact:true}).fill('Signal');
   await dialog.locator('[data-lab-sources] > summary').click();
-  const method=dialog.getByRole('group',{name:'Method record',exact:true});
-  await method.getByRole('button',{name:'Choose source'}).click();
-  await dialog.getByRole('button',{name:/Calibration procedure/}).click();
-  await expect(method).toContainText('Calibration procedure');
+  // The material picker reaches the lab book through Choose another location.
   const calibration=dialog.getByRole('group',{name:'Calibration',exact:true});
   await calibration.getByRole('button',{name:'Choose research material'}).click();
+  await dialog.getByRole('button',{name:'Choose another location',exact:true}).click();
+  await linked.getByRole('button',{name:'Lab books',exact:true}).click();await linked.getByRole('button',{name:'Choose Field journal',exact:true}).click();
+  await expect(linked).toHaveCount(0);await expect(dialog.locator('[data-source-location]')).toContainText('Field journal');
   const material=dialog.locator('[data-material-picker] [data-choices] select');
   const calibrationOption=material.locator('option').filter({hasText:'readings.csv'});
   await expect(calibrationOption).toHaveCount(1);await material.selectOption(await calibrationOption.getAttribute('value'));
   await dialog.getByRole('button',{name:'Use selected source'}).click();await expect(calibration).toContainText('readings.csv');
+  // The record picker starts in the chosen lab book.
+  const method=dialog.getByRole('group',{name:'Method record',exact:true});
+  await method.getByRole('button',{name:'Choose source'}).click();
+  await expect(linked.locator('[data-reference-location]')).toContainText('Field journal');
+  await linked.getByRole('button',{name:'Calibration procedure',exact:true}).click();
+  await expect(linked).toHaveCount(0);await expect(method).toContainText('Calibration procedure');
+  // Another location can be chosen inside the record picker too.
   const evidence=dialog.getByRole('group',{name:'Supporting evidence',exact:true});
   await evidence.getByRole('button',{name:'Choose lab-book entry'}).click();
-  await dialog.getByRole('button',{name:/Calibration procedure/}).click();await expect(evidence).toContainText('Calibration procedure');
+  await linked.getByRole('button',{name:'Choose another location',exact:true}).click();
+  await linked.getByRole('button',{name:'Lab books',exact:true}).click();await linked.getByRole('button',{name:'Choose Field journal',exact:true}).click();
+  await linked.getByRole('button',{name:'Calibration procedure',exact:true}).click();await expect(evidence).toContainText('Calibration procedure');
   await dialog.getByRole('button',{name:'Choose dataset cell'}).click();
   const picker=dialog.locator('[data-material-picker]');
   await expect(picker.locator('[data-choices] option').filter({hasText:'Retained sensor dataset'})).toHaveCount(1);
@@ -114,5 +120,5 @@ test('choose retained scientific sources and keep their exact reading when reope
   await expect(dialog.getByLabel('Result value',{exact:true})).toBeEditable();
   await dialog.getByLabel('Unit (required for numeric results)').fill('V');await dialog.getByLabel('Result value',{exact:true}).fill('0.2');
   await dialog.getByRole('button',{name:'Save result',exact:true}).click();await expect(dialog).not.toBeVisible();
- }finally{await app?.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app?.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });

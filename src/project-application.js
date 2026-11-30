@@ -348,7 +348,7 @@ export class ProjectApplication{
      }
      if(selected.maintenance){const jobs=await this.jobs.owner(session,storage,owner.etag,assertCurrent);return executeInventoryMaintenance(jobs.storage,jobs,selected.maintenance,data);}
      if(selected.pdf){const service=['export-start','export-resume'].includes(selected.pdf)?(await this.jobs.owner(session,storage,owner.etag,assertCurrent)).pdfs:null;return executePdfRequest(storage,selected,data,{signal,check:assertCurrent,binary,exportService:service,publicationFiles:this.publicationConversion?.files,publicationConversion:this.publicationConversion,sourceReader:publicationSourceFactory(this,client,storage,{scope:selected.projectId,check:assertCurrent})});}
-     if(selected.sampleAnalysis)return executeSampleAnalysisRequest(storage,selected,data,{signal,check:assertCurrent,query,binary});
+     if(selected.sampleAnalysis)return executeSampleAnalysisRequest(storage,selected,data,{signal,check:assertCurrent,query,binary,referenceAccess:moduleReferenceFactory(this,client,{scope:selected.projectId,check:assertCurrent})});
      if(selected.review)return executeReviewRequest(storage,this.deviceStore,selected.review,data,{signal,download,stream,check:assertCurrent});
      if(selected.starter)return executeRecordStarterRequest(storage,selected,data,{signal,binary});
      if(selected.asset)return executeProjectAsset(storage,selected,data,{signal,stream,query,contentLength,binary,jobs:()=>this.jobs.owner(session,storage,owner.etag,assertCurrent)});

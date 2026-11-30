@@ -21,6 +21,7 @@ import {TestDeviceStore} from './device-fixture.js';
 import {defaultStructuredCalculationPolicy} from '../src/web/tools/calculation-policy.js';
 import {blankBOM,bomLine} from '../src/web/modules/bom-model.js';
 import {recordRevision} from '../src/research.js';
+import {ResearchMaterials} from '../src/research-materials.js';
 async function result(response,status=200){const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value;}
 const calculation=(workspaceId,id,name,links=[])=>({workspaceId,commandId:randomUUID(),action:'calculation.save',payload:{id,expectedRevision:null,data:{name,links,engine:4,policy:defaultStructuredCalculationPolicy(),mode:'expression',angle:'rad',expression:'2+3',digits:'',fromBase:10,toBase:16}}});
 async function fixture(t){
@@ -117,4 +118,35 @@ test('a BOM in a workspace or project tool pins a lab book record through refere
  await result(await f.call(f.own+'/access/unlock',{}));
  await result(await f.call(f.own+'/storage/delete',{id:randomUUID(),expectedName:f.a.directory}));
  const removed=await result(await f.call(f.base+'/modules/command',bom(f.project.namespaceId,randomUUID())),422);assert.equal(removed.details[0].field,'Choose a saved record for this BOM');
+});
+test('a workspace or project Laboratory result binds a record, material and dataset cell kept in a lab book and refuses unavailable ones',{timeout:180000},async t=>{
+ const f=await fixture(t),record={...sampleRecords()[0],id:randomUUID(),notebookId:f.a.labBookId,title:'Calibration procedure'};
+ await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
+ const materials=new ResearchMaterials(f.selected),bytes=Buffer.from('Reading\n0.1\n0'),upload=await materials.startImport({name:'readings.csv',recordId:record.id,size:bytes.length});
+ await materials.appendImport(upload.id,0,[bytes]);const artifact=await materials.finishImport(upload.id);
+ const dataset=await materials.dataset({recordId:record.id,title:'Retained sensor dataset',artifact,columns:[{name:'Reading',representation:'radix-fraction',radix:6,unit:'',missing:[],time:{kind:'none',reference:'',resolution:'',uncertainty:''}}]});
+ // A chosen record is pinned at its current revision in the lab book that holds it.
+ const pinned=await result(await f.call(f.own+'/research/materials/pin',{id:record.id}));assert.equal(pinned.workspaceId,f.a.namespaceId);assert.equal(pinned.kind,'record');
+ const ref=value=>({workspaceId:f.a.namespaceId,kind:value.kind,id:value.id,revision:value.revision}),exact={spelling:'0.1',representation:'radix-fraction',radix:6,precision:'exact'},bounds={spelling:'1/6',representation:'rational',radix:10,precision:'exact'};
+ const provenance={method:{ref:ref(pinned)},calibration:{ref:ref(artifact)},evidence:{ref:ref(pinned)},reading:{ref:ref(dataset),cell:{page:0,row:0,column:0}}};
+ const resultValue={method:'Instrument method',analyte:'Signal',numericVersion:2,kind:'numeric',value:exact,unit:'',lower:bounds,upper:bounds,notes:'',provenance};
+ const refused=async(response,code)=>{const value=await response.json();assert.notEqual(response.status,200,JSON.stringify(value));assert.equal(value.code,code,JSON.stringify(value));};
+ for(const [prefix,workspaceId] of [['/api/laboratory',f.initial.id],[f.base+'/laboratory',f.project.namespaceId]]){
+  const read=(role,source)=>f.call(prefix+'/read/result-source',{workspaceId,role,source});
+  assert.equal((await result(await read('method',provenance.method))).title,'Calibration procedure');
+  assert.equal((await result(await read('calibration',provenance.calibration))).title,'readings.csv');
+  assert.deepEqual(await result(await read('reading',provenance.reading)),{title:'Retained sensor dataset',unit:'',value:exact});
+  // Saving rechecks every source in the lab book; the saved reference keeps the lab book's store.
+  const sample=await result(await f.call(prefix+'/change?compact=1',{etag:'new',action:'create-sample',sample:{code:'S1',material:'Sample',source:'',receivedOn:'2026-01-01',collectedOn:'2026-01-01'}}));
+  const analysis={code:'R1',sampleId:sample.selectedId,result:resultValue};
+  await refused(await f.call(prefix+'/change?compact=1',{etag:sample.etag,action:'create-analysis',analysis:{...analysis,result:{...resultValue,value:{...exact,spelling:'0'}}}}),'LAB_INVALID');
+  const saved=await result(await f.call(prefix+'/change?compact=1',{etag:sample.etag,action:'create-analysis',analysis}));
+  const selected=await result(await f.call(prefix+'/read/selected',{workspaceId,kind:'analysis',id:saved.selectedId,etag:saved.etag}));
+  assert.deepEqual(selected.record.result.provenance,provenance);
+ }
+ await result(await f.call(f.own+'/access/lock',{}));
+ await result(await f.call('/api/laboratory/read/result-source',{workspaceId:f.initial.id,role:'method',source:provenance.method}),401);
+ await result(await f.call(f.own+'/access/unlock',{}));
+ await result(await f.call(f.own+'/storage/delete',{id:randomUUID(),expectedName:f.a.directory}));
+ await refused(await f.call('/api/laboratory/read/result-source',{workspaceId:f.initial.id,role:'calibration',source:provenance.calibration}),'MATERIAL_MISSING');
 });

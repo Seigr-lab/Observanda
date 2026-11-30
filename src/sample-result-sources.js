@@ -6,12 +6,36 @@ import {hasApproximateComputation} from './web/measurement-computation.js';
 import {validSampleSource, validSampleSources} from './web/sample-result-references.js';
 import {sampleInterval} from './web/sample-result-numerics.js';
 import {sampleScalarLimit} from './web/sample-result-format.js';
+import {workspaceReferenceNamespaceMatches} from './research-reference-namespace.js';
 
 const invalid = () => { throw new AppError('LAB_INVALID'); };
 
-export async function resolveSampleSource(workspace, role, source, {signal} = {}) {
-  if (!validSampleSource(role,source)) invalid();
-  signal?.throwIfAborted();
+const gone = ['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED','LAB_BOOK_DELETED'];
+// A source's reference names the store that holds it. A source in another store
+// (a lab book) is read there through the request's reference access, which opens
+// that store with the person's own grant; nothing is copied into this owner.
+function sampleSourceReader(workspace, {signal, referenceAccess} = {}) {
+  let access = null;
+  return {
+    async resolve(role, source) {
+      if (!validSampleSource(role,source)) invalid();
+      signal?.throwIfAborted();
+      // Without reference access only this owner's own sources can be read.
+      if (!referenceAccess || await workspaceReferenceNamespaceMatches(workspace,source.ref)) return readSampleSource(workspace,role,source,{signal});
+      access ??= await referenceAccess((await workspace.outline()).metadata.id,{signal});
+      try { return await access.useStore(source.ref.workspaceId,storage=>readSampleSource(storage,role,source,{signal})); }
+      catch (error) { if (gone.includes(error.code)) throw new AppError('MATERIAL_MISSING'); throw error; }
+    },
+    close: async () => { await access?.close(); }
+  };
+}
+
+export async function resolveSampleSource(workspace, role, source, options = {}) {
+  const reader = sampleSourceReader(workspace,options);
+  try { return await reader.resolve(role,source); } finally { await reader.close(); }
+}
+
+async function readSampleSource(workspace, role, source, {signal} = {}) {
   const {ref,cell} = source, materials = new ResearchMaterials(workspace);
   if (role !== 'reading') {
     const {items:[item]}=await materials.describeReferences({items:[ref]});
@@ -52,16 +76,18 @@ export async function resolveSampleSource(workspace, role, source, {signal} = {}
 export async function verifySampleResultSources(workspace, result, options) {
   if (!result || result.provenance === undefined) return;
   if (!validSampleSources(result.provenance)) invalid();
-  const {reading,...references}=result.provenance,checked=new Set();
+  const {reading,...references}=result.provenance,checked=new Set(),reader=sampleSourceReader(workspace,options);
+  try{
   if(reading){
-    const resolved=await resolveSampleSource(workspace,'reading',reading,options);
+    const resolved=await reader.resolve('reading',reading);
     if(result.kind!=='numeric' || result.unit!==resolved.unit ||
        Object.keys(resolved.value).some(key=>resolved.value[key]!==result.value?.[key]))invalid();
     checked.add(materialReferenceKey(reading.ref));
   }
   for (const [role,source] of Object.entries(references)) {
     const key=materialReferenceKey(source.ref);
-    if(!checked.has(key))await resolveSampleSource(workspace,role,source,options);
+    if(!checked.has(key))await reader.resolve(role,source);
     checked.add(key);
   }
+  }finally{await reader.close();}
 }

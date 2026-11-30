@@ -496,7 +496,7 @@ const recordViews=recordViewsUI({state,api,esc,field,showDialog,notify,snapshot:
 }});
 
 const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
-const labUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'laboratory'),handles:name=>name==='laboratory-samples'||name.startsWith('lab-'),load:()=>import('./laboratory-ui.js').then(m=>m.laboratoryUI({state,api,esc,field,option,showDialog,render,notify}))});
+const labUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'laboratory'),handles:name=>name==='laboratory-samples'||name.startsWith('lab-'),load:()=>import('./laboratory-ui.js').then(m=>m.laboratoryUI({state,api,esc,field,option,showDialog,render,notify,access:operation=>withProjectAccess(operation)}))});
 const publishUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'publishing'),handles:name=>name.startsWith('github-')||name.startsWith('server-login')||name==='publish-disconnect',load:()=>import('./integrations-ui.js').then(m=>m.integrationsUI({state,api,esc,field,option,render,notify}))});
 const help=helpUI({state,esc,render}),taskHelp=contextualHelp({esc});
 let toolOrigin=null;
