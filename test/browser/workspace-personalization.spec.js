@@ -4,13 +4,11 @@ import {mkdtemp,readFile,rm,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {testServer as startServer} from '../device-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 
 let app,parent,preferencesFile,fixture;
 test.beforeEach(async()=>{parent=await mkdtemp(path.join(os.tmpdir(),'observanda-personalization-'));preferencesFile=path.join(parent,'settings','preferences.json');app=null;fixture=null;});
-test.afterEach(async()=>{await app?.close();if(fixture)await clearVault(fixture.vault);await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+test.afterEach(async()=>{await app?.close();if(fixture)await fixture.close();await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
 const size=locator=>locator.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
 async function range(locator,value){await locator.evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},String(value));}
 async function noOverflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
@@ -28,14 +26,13 @@ async function setupWorkspace(page,{type,label,name,folder}){
 }
 
 test('app text scales menus, fields, dialogs and tables independently of website themes, persists and reflows on phones',async({page})=>{
-  const book=sampleNotebook();book.entries[0].body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Unstyled record prose. '},{type:'text',text:'Authored size',marks:[{type:'text_size',attrs:{size:32}}]}]}]};
-  fixture=await encryptedFixture(path.join(parent,'personal'),book);
-  app=await startServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,port:0,preferencesFile});
+  fixture=await labBookWorkspace(path.join(parent,'personal'),{records:id=>{const list=sampleRecords(id);list[0].body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Unstyled record prose. '},{type:'text',text:'Authored size',marks:[{type:'text_size',attrs:{size:32}}]}]}]};return list;}});
+  app=await startServer({root:fixture.root,deviceStore:fixture.deviceStore,port:0,preferencesFile});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(app.url);
   const initialTextSize=await size(page.locator('html')),initialMenuSize=await navSize(page,'Dashboard');
   // Opening names the workspace after its folder; the research is compared from here on.
-  const original=JSON.stringify((await fixture.workspace.read()).book);
+  const original=JSON.stringify((await fixture.book.storage.read()).book);
   expect(initialTextSize).toBeGreaterThanOrEqual(17);
   // Navigation has its own type scale; the preference must enlarge it proportionally.
   const enlargedMenuSize=initialMenuSize*24/initialTextSize;
@@ -52,7 +49,7 @@ test('app text scales menus, fields, dialogs and tables independently of website
   expect(await size(prose)).toBe(24);
   expect(await size(prose.locator('.rt-size-32'))).toBe(32);
   // App text never changes the workspace's research.
-  expect(JSON.stringify((await fixture.workspace.read()).book)).toBe(original);
+  expect(JSON.stringify((await fixture.book.storage.read()).book)).toBe(original);
   await preferences(page,'App appearance');
   await expect(page.locator('main').getByRole('slider',{name:/App text size/})).toHaveValue('24');
   await page.reload();expect(await navSize(page,'Dashboard')).toBeCloseTo(enlargedMenuSize,1);
@@ -87,10 +84,9 @@ test('setup and settings accept personal, organizational and custom identities a
 });
 
 test('new workspaces and the recent list keep personal and laboratory data separate without losing text preferences',async({page})=>{
-  const personal=sampleNotebook();personal.title='Personal fieldwork';
-  fixture=await encryptedFixture(path.join(parent,'personal'),personal);const root=fixture.workspace.root;
+  fixture=await labBookWorkspace(path.join(parent,'personal'),{workspaceTitle:'Personal fieldwork'});const root=fixture.root;
   app=await startServer({root,deviceStore:fixture.deviceStore,port:0,preferencesFile});
-  await page.goto(app.url);await expect(page.locator('.workspace-name')).toBeVisible();const original=JSON.stringify((await fixture.workspace.read()).book);const title=await page.locator('.workspace-name').innerText();
+  await page.goto(app.url);await expect(page.locator('.workspace-name')).toBeVisible();const original=JSON.stringify((await fixture.book.storage.read()).book);const title=await page.locator('.workspace-name').innerText();
   await preferences(page,'App appearance');
   await range(page.locator('main').getByRole('slider',{name:/App text size/}),21);await page.locator('main').getByRole('button',{name:'Save app settings',exact:true}).click();await expect(page.locator('main [data-interface-status]')).toContainText('Saved on this computer');
   const preservedNavigationSize=await navSize(page,'Projects');
@@ -101,14 +97,14 @@ test('new workspaces and the recent list keep personal and laboratory data separ
   await page.getByRole('button',{name:'Workspaces',exact:true}).click();await page.getByRole('button',{name:'New workspace',exact:true}).click();
   const lab=await setupWorkspace(page,{type:'laboratory',name:'Materials lab',folder:path.join(parent,'laboratory')});
   await editWorkspace(page);await expect(page.getByLabel('Workspace type')).toHaveValue('laboratory');
-  expect(JSON.stringify((await fixture.workspace.read()).book)).toBe(original);
+  // Only the open workspace runs its database; the personal lab book is checked once it is reopened.
   expect(await navSize(page,'Projects')).toBe(preservedNavigationSize);
   await page.getByRole('button',{name:'Workspaces',exact:true}).click();
   await page.getByRole('button',{name:'Open '+title,exact:true}).click();
   await expect(page.getByLabel('Workspace folder')).toHaveValue(root);
   await page.getByRole('dialog',{name:'Open an existing workspace'}).getByRole('button',{name:'Open workspace',exact:true}).click();
   await expect(page.locator('.workspace-name')).toHaveText(title);
-  expect(JSON.stringify((await fixture.workspace.read()).book)).toBe(original);
+  expect(JSON.stringify((await fixture.book.storage.read()).book)).toBe(original);
   expect(await navSize(page,'Projects')).toBe(preservedNavigationSize);
   const settings=JSON.parse(await readFile(preferencesFile,'utf8'));expect(settings.interface.fontSize).toBe(21);expect(settings.recent.map(item=>item.path)).toEqual([root,lab]);
 });
