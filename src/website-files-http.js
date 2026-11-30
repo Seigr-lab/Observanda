@@ -32,7 +32,7 @@ import {componentOperation} from './website-component-storage.js';
 import {regionOperation} from './website-region-storage.js';
 import {validateWebsiteLibraryRows,websiteLibraryFacets} from './website-file-library.js';
 import {websiteSourceUsage,websitesUsingSource,changeWebsitePlacement,placementPresentationOptions,setPlacementPresentation,previewPlacementPresentation} from './website-file-placements.js';
-import {listGalleryItems,openGalleryImage,readSourceGallery,saveSourceGallery} from './website-source-gallery.js';
+import {listGalleryItems,openGalleryImage,readSourceGallery,saveSourceGallery,saveSourceGalleryLook} from './website-source-gallery.js';
 import {websitePictureUpload} from './website-picture-upload.js';
 import {importStaticWebsite,readWebsiteFolder,readWebsiteImportUpload,readWebsiteZip} from './website-import.js';
 import {listWebsiteDownloads,readDownloadUpload,removeWebsiteDownload,saveWebsiteDownload} from './website-downloads.js';
@@ -57,7 +57,7 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 
 const prefix='/api/website-files/';
-const writes=new Set(['create','import/folder','downloads/remove','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','import/folder','downloads/remove','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -378,6 +378,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation.startsWith('library/saved-searches/')){json(await savedWebsiteSearches(store,operation.slice('library/saved-searches/'.length),{...options,siteId,signal}));return true;}
   if(operation==='gallery/source-read'){json(await readSourceGallery(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='gallery/source-save'){json(await saveSourceGallery(store,siteId,{...options,expectedRevision,signal}));return true;}
+  if(operation==='gallery/source-look'){json(await saveSourceGalleryLook(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='folder/chooser'||operation==='folder/choose'){
    if(Object.keys(options).some(key=>key!=='path')||options.path!==undefined&&typeof options.path!=='string')throw new AppError('INVALID');
    if(operation==='folder/chooser'){json(folderPicker?await folderPicker.capabilities():{mode:'server'});return true;}

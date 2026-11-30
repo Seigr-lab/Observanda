@@ -98,7 +98,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const remoteRequest=(operation,data,options={})=>remoteProgressRequest(request,operation,data,{signal:controller?.signal,t,tr,...options});
  const draftPage=()=>opened?.site.pages.find(page=>page.path===opened.path)?.draft===true;
  let nextSite=null,preparationTimer=null,missingSite=false;
- let requestedSite=null,openPublishing=false,running=null;
+ let requestedSite=null,openPublishing=false,running=null,lookSaves=Promise.resolve();
  const connectionState={get storage(){return session?{contextId:session.contextId}:null;},publishing:{}};
  const github=githubConnectionUI({state:connectionState,api:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),endpoint:'/api/website-files/connection/',esc,field:(label,control)=>'<label>'+esc(label)+' '+control+'</label>',notify,temporaryCredentials:false,onConnectionChange:()=>{plan=null;document.querySelector('[data-website-files-review]')?.remove();}});
  async function showDestination(){await save();remoteEdition='website';destination=await request('destination',{siteId:siteId()});destinationDirty=false;form=null;mode='destination';render();if(destination.config.kind==='github'){await github.refresh();await repository.refresh();render();}}
@@ -1026,7 +1026,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    editWebsiteCanvas(doc);
    components.bindCanvas(doc);library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    const inspector=document.querySelector('[data-website-visual-inspector]');
-   visual=bindWebsiteVisual({document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid)},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
+   visual=bindWebsiteVisual({document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
+    // A lab book gallery's look is saved by the service, which writes its markup; the page then follows.
+    // Quick changes wait for each other: a save starting while another task runs would otherwise be skipped.
+    saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
     menuTarget:menuCanvasTarget,openMenu:nav=>void run(()=>openMenu(nav.dataset.websiteMenuId??null)),
    getWidth:viewport.width,previewWidth:viewport.previewWidth,getRanges:()=>opened.site.breakpoints??defaultBreakpoints(),manageRanges:()=>void run(manageBreakpoints).catch(()=>{}),
    beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasURL(opened.site.cssPath),getViewport:viewport.breakpoint,onSelect:item=>{

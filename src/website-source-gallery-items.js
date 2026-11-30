@@ -5,6 +5,8 @@ import {attr,descendants,words} from './website-migration-views.js';
 import {researchId} from './web/research-reference.js';
 import {imageCandidates,mapImageCandidates} from './web/website-image-candidates.js';
 import {defaultImageFrame,imageFrameClasses} from './web/website-image-frame.js';
+import {galleryClassAllowed,pictureClassAllowed,galleryAttributeAllowed} from './web/website-gallery-look.js';
+import {publicationText} from './web/publication-messages.js';
 
 export const itemKey='data-observanda-gallery-item',galleryKey='data-website-source-gallery';
 export const galleryAsset=name=>typeof name==='string'&&/^assets\/[a-f0-9]{64}\.(png|svg)$/.test(name);
@@ -55,13 +57,47 @@ export function galleryOverrides(node){
  return {altOverride:attr(node,'data-observanda-alt-override')===undefined?null:attr(image??{},'alt')??'',
   captionOverride:attr(node,'data-observanda-caption-override')===undefined?null:words(caption??{})};
 }
-export function renderGalleryItem(item,sourceId,sourceRevision,page,{slotId,altOverride,captionOverride,frame=defaultImageFrame()}){
+// A lab book gallery takes the same looks as a page gallery: its classes and viewer choices are on its
+// grid, each picture's own classes are kept with its slot, and the viewer's labels are written here.
+const labelNames=['viewer','previous','next','close','download','position','zoom','play','pause'];
+export const emptyGalleryLook=()=>({classes:[],attributes:{}});
+export function sourceGalleryLook(grid){
+ const classes=(attr(grid??{},'class')??'').split(/\s+/).filter(token=>token&&galleryClassAllowed(token)&&!/^gallery-columns-[1-6]$/.test(token));
+ const attributes={};for(const {name,value} of grid?.attrs??[])if(galleryAttributeAllowed(name,value))attributes[name]=value;
+ return {classes,attributes};
+}
+export function validGalleryLook(look){
+ if(!look||typeof look!=='object'||!Array.isArray(look.classes)||look.classes.length>60||!look.attributes||typeof look.attributes!=='object'||Array.isArray(look.attributes))throw new AppError('INVALID');
+ const classes=[...new Set(look.classes)];
+ if(classes.some(token=>typeof token!=='string'||!galleryClassAllowed(token)||/^gallery-columns-[1-6]$/.test(token)))throw new AppError('INVALID');
+ const attributes=Object.entries(look.attributes);if(attributes.length>20||attributes.some(([name,value])=>!galleryAttributeAllowed(name,value)))throw new AppError('INVALID');
+ return {classes,attributes:Object.fromEntries(attributes)};
+}
+export function validPictureLook(classes){
+ if(!Array.isArray(classes)||classes.length>12||classes.some(token=>typeof token!=='string'||!pictureClassAllowed(token)||token.startsWith('gp-ar-')))throw new AppError('INVALID');
+ return [...new Set(classes)];
+}
+export function sourceGridTag(columns,look){
+ const classes=['website-source-grid','site-gallery',...(look.classes.includes('gallery-columns-auto')?[]:['gallery-columns-'+columns]),...look.classes];
+ const labels=labelNames.map(name=>' data-'+name+'="'+escaped(publicationText('gallery'+name[0].toUpperCase()+name.slice(1),{current:'{current}',total:'{total}'}))+'"').join('');
+ return '<div class="'+classes.join(' ')+'" data-columns="'+columns+'" data-image-gallery'+labels+Object.entries(look.attributes).map(([name,value])=>' '+name+'="'+escaped(value)+'"').join('')+'>';
+}
+export const galleryClick=look=>look.attributes['data-gallery-click']??'viewer';
+// Each picture is a link to its image unless the gallery's click does nothing.
+function pictureLink(href,click){return '<a'+(click==='none'?'':' href="'+href+'"')+' data-gallery-image'+(click==='viewer'?' aria-haspopup="dialog"':'')+'>';}
+// The picture's shape is kept on it too, for layouts that size pictures by it.
+function figureClasses(item,look=[]){
+ const known=/^[1-9]\d*$/.test(item.width)&&/^[1-9]\d*$/.test(item.height);
+ return [...look,...(known?['gp-ar-'+Math.min(1000,Math.max(10,Math.round(Number(item.width)/Number(item.height)*100)))]:[])];
+}
+export function renderGalleryItem(item,sourceId,sourceRevision,page,{slotId,altOverride,captionOverride,frame=defaultImageFrame(),look=[],click='viewer'}){
  if(!researchId(slotId))throw new AppError('FORMAT');
  const href=escaped(path.posix.relative(path.posix.dirname(page),item.asset));
  const flags=(altOverride!=null?' data-observanda-alt-override=""':'')+(captionOverride!=null?' data-observanda-caption-override=""':''),caption=captionOverride??item.caption;
  const responsive=item.srcset?' srcset="'+escaped(mapImageCandidates(item.srcset,url=>path.posix.relative(path.posix.dirname(page),url)))+'" sizes="auto, 100vw"':'';
  const dimensions=/^[1-9]\d*$/.test(item.width)&&/^[1-9]\d*$/.test(item.height)?' width="'+item.width+'" height="'+item.height+'"':'';
- return '<figure data-website-source-slot="'+slotId+'" data-observanda-source="'+sourceId+'" data-observanda-source-revision="'+sourceRevision+'" '+itemKey+'="'+item.key+'" data-observanda-gallery-asset="'+item.asset+'"'+flags+'><a href="'+href+'"><img loading="lazy" src="'+href+'"'+responsive+dimensions+' class="'+imageFrameClasses(frame).join(' ')+'" alt="'+escaped(altOverride??item.alt)+'"></a>'+(caption?'<figcaption>'+escaped(caption)+'</figcaption>':'')+'</figure>';
+ const classes=figureClasses(item,look);
+ return '<figure'+(classes.length?' class="'+classes.join(' ')+'"':'')+' data-website-source-slot="'+slotId+'" data-observanda-source="'+sourceId+'" data-observanda-source-revision="'+sourceRevision+'" '+itemKey+'="'+item.key+'" data-observanda-gallery-asset="'+item.asset+'"'+flags+'>'+pictureLink(href,click)+'<img loading="lazy" src="'+href+'"'+responsive+dimensions+' class="'+imageFrameClasses(frame).join(' ')+'" alt="'+escaped(altOverride??item.alt)+'"></a>'+(caption?'<figcaption>'+escaped(caption)+'</figcaption>':'')+'</figure>';
 }
 export function galleryItemPlacement(node){
  const key=attr(node,itemKey),asset=attr(node,'data-observanda-gallery-asset');
@@ -82,7 +118,8 @@ export function refreshSourceGalleries(html,page,id,revision,items){
  for(const node of descendants(document))if(attr(node,galleryKey)!==undefined)containers.set(attr(node,galleryKey),node);
  const next=groups.map(group=>{
   if(!group.slots.some(slot=>slot.sourceId===id))return group;
-  const grid=containers.get(group.id)?.childNodes.find(n=>attr(n,'class')==='website-source-grid'),loc=grid?.sourceCodeLocation;
+  const grid=containers.get(group.id)?.childNodes.find(n=>(attr(n,'class')??'').split(/\s+/).includes('website-source-grid')),loc=grid?.sourceCodeLocation;
+  const click=galleryClick(sourceGalleryLook(grid));
   if(!loc?.endTag)throw new AppError('FORMAT');
   const figures=new Map(grid.childNodes.filter(n=>n.tagName).map(n=>[attr(n,'data-website-source-slot'),n])),markup=[];
   const slots=group.slots.map(slot=>{
@@ -93,7 +130,7 @@ export function refreshSourceGalleries(html,page,id,revision,items){
     return slot;
    }
    const item=items?.get(slot.key);
-   if(item)markup.push(renderGalleryItem(item,id,revision,page.path,{slotId:slot.slotId,frame:slot.frame,...(before?galleryOverrides(before):{})}));
+   if(item)markup.push(renderGalleryItem(item,id,revision,page.path,{slotId:slot.slotId,frame:slot.frame,look:slot.look,click,...(before?galleryOverrides(before):{})}));
    return {...slot,revision,unavailable:!item};
   });
   patches.push({start:loc.startTag.endOffset,end:loc.endTag.startOffset,text:markup.join('')});

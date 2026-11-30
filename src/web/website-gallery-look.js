@@ -288,3 +288,27 @@ export function galleryLookFields(t){
  };
 }
 export {hasPlace as collageHasPlace};
+
+// What a click on a picture does, how the viewer shows the pictures, and how a carousel moves.
+// The first value of each is the default, kept without an attribute.
+export const galleryClickChoices=['viewer','picture','none'];
+export const galleryViewerChoices=['steps','slideshow'];
+export const galleryViewerOptions={backdrop:['dark','light','page','blur'],transition:['none','fade','slide','zoom'],thumbnails:['off','on'],interval:['5','3','8','12'],download:['on','off'],loop:['off','on'],size:['window','full']};
+export const galleryCarouselOptions={play:['off','3','5','8','12'],dots:['on','off']};
+// The classes and attributes a gallery's look may use, for galleries whose markup the service writes.
+export function galleryClassAllowed(token){
+ const match=lookPattern.exec(token);if(match)return galleryLookOptions[match[1]].includes(match[2]);
+ if(/^gallery-columns-(?:[1-6]|auto)$/.test(token))return true;
+ return token.startsWith('gallery-')&&galleryValueRule(token)!==null;
+}
+export function pictureClassAllowed(token){
+ const match=/^gp-(filter|mask|tile)-([a-z]+)$/.exec(token);if(match)return pictureOptions[match[1]].includes(match[2])&&match[2]!==pictureOptions[match[1]][0];
+ return token.startsWith('gp-')&&galleryValueRule(token)!==null;
+}
+export function galleryAttributeAllowed(name,value){
+ if(name==='data-gallery-click')return galleryClickChoices.slice(1).includes(value);
+ if(name==='data-gallery-viewer')return galleryViewerChoices.slice(1).includes(value);
+ const match=/^data-(viewer|carousel)-([a-z]+)$/.exec(name);if(!match)return false;
+ const choices=(match[1]==='viewer'?galleryViewerOptions:galleryCarouselOptions)[match[2]];
+ return Boolean(choices)&&choices.slice(1).includes(value);
+}

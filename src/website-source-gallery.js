@@ -4,10 +4,14 @@ import {parse} from 'parse5';
 import {AppError} from './errors.js';
 import {WebsiteFileContent} from './website-file-store.js';
 import {escapeWebsiteText,websiteSourcePlacements,websiteInsertionOffset} from './website-file-html.js';
-import {validateWebsiteHTML,websiteFileName} from './website-file-policy.js';
+import {validateWebsiteHTML,validateWebsiteCSS,websiteFileName} from './website-file-policy.js';
 import {attr,descendants,words} from './website-migration-views.js';
 import {researchId} from './web/research-reference.js';
-import {sourceGalleryItems,galleryKey,itemKey,galleryPart,galleryOverrides,renderGalleryItem} from './website-source-gallery-items.js';
+import {sourceGalleryItems,galleryKey,itemKey,galleryPart,galleryOverrides,renderGalleryItem,sourceGalleryLook,validGalleryLook,validPictureLook,sourceGridTag,galleryClick,emptyGalleryLook} from './website-source-gallery-items.js';
+import {attachGalleryViewer,canonicalGalleryFile} from './website-gallery-support.js';
+import {galleryLookCSS,galleryValueRule} from './web/website-gallery-look.js';
+import {earlierGalleryLookCSS} from './web/website-gallery-look-earlier.js';
+import {pageStylesheet} from './website-page-style.js';
 import {imageFrameCSS,validImageFrame} from './web/website-image-frame.js';
 import {imageCandidates} from './web/website-image-candidates.js';
 
@@ -122,7 +126,7 @@ export function readSourceGallery(store,siteId,options){
    items.push({slotId:slot.slotId,...publicItem(current.source,item),...galleryOverrides(figure),...(slot.frame?{frame:slot.frame}:{})});
   }
   await store.current(siteId,manifest.revision);
-  return {galleryId:options.galleryId,heading:words(gallery.head),columns:gallery.columns,items};
+  return {galleryId:options.galleryId,heading:words(gallery.head),columns:gallery.columns,look:sourceGalleryLook(gallery.grid),items};
  },{signal:options.signal});
 }
 export function saveSourceGallery(store,siteId,options){
@@ -132,6 +136,8 @@ export function saveSourceGallery(store,siteId,options){
   const {manifest,page,document,gallery,html:original}=await pageData(store,siteId,options);
   const oldGroup=page.sourceGalleries?.find(g=>g.id===galleryId);if(gallery&&!oldGroup)throw new AppError('FORMAT');
   const remaining=new Map(oldGroup?.slots.map(slot=>[slot.slotId,slot])??[]),slots=[];
+  // Choosing other figures keeps the gallery's look and each kept picture's own look.
+  const look=gallery?sourceGalleryLook(gallery.grid):emptyGalleryLook(),click=galleryClick(look);
   const sources=new Map(),rendered=[];let imageBytes=0;
   for(const row of items){
    signal?.throwIfAborted();
@@ -149,15 +155,16 @@ export function saveSourceGallery(store,siteId,options){
    const item=current.items.get(row.key);if(!item)throw new AppError('NOT_FOUND');
    if(row.altOverride!=null&&(typeof row.altOverride!=='string'||row.altOverride.length>1500)||row.captionOverride!=null&&(typeof row.captionOverride!=='string'||row.captionOverride.length>4000))throw new AppError('INVALID');
    if(row.frame!==undefined&&!validImageFrame(row.frame))throw new AppError('INVALID');
-   const slotId=previous?.slotId??randomUUID();slots.push({slotId,sourceId:row.sourceId,revision:row.sourceRevision,key:row.key,unavailable:false,...(row.frame?{frame:row.frame}:{})});
-   const markup=renderGalleryItem(item,row.sourceId,row.sourceRevision,page.path,{...row,slotId});
+   const slotId=previous?.slotId??randomUUID();slots.push({slotId,sourceId:row.sourceId,revision:row.sourceRevision,key:row.key,unavailable:false,...(row.frame?{frame:row.frame}:{}),...(previous?.look?.length?{look:previous.look}:{})});
+   const markup=renderGalleryItem(item,row.sourceId,row.sourceRevision,page.path,{...row,slotId,look:previous?.look,click});
    imageBytes+=Buffer.byteLength(markup);if(imageBytes>16*1024*1024)throw new AppError('LIMIT');rendered.push(markup);
   }
   const id=galleryId??randomUUID();
-  const markup=items.length?'<section '+galleryKey+'="'+id+'"><h2>'+escapeWebsiteText(heading.trim())+'</h2><div class="website-source-grid" data-columns="'+columns+'">'+rendered.join('')+'</div></section>':'';
+  const markup=items.length?'<section '+galleryKey+'="'+id+'"><h2>'+escapeWebsiteText(heading.trim())+'</h2>'+sourceGridTag(columns,look)+rendered.join('')+'</div></section>':'';
   const loc=gallery?.node.sourceCodeLocation,at=loc?.startOffset??websiteInsertionOffset(document,position);
   let html=original.slice(0,at)+markup+original.slice(loc?.endOffset??at);
   const members=manifest.files.filter(f=>f.name!==page.path),href=path.posix.relative(path.posix.dirname(page.path),styleName);
+  if(items.length)html=await withViewer(store,siteId,html,page,members,signal);
   const nodes=[...descendants(document)],hasGallery=items.length>0||nodes.some(n=>attr(n,galleryKey)!==undefined&&n!==gallery?.node);
   const hasLink=nodes.some(n=>n.tagName==='link'&&attr(n,'rel')==='stylesheet'&&attr(n,'href')===href);
   if(hasGallery&&!hasLink){
@@ -180,6 +187,69 @@ export function saveSourceGallery(store,siteId,options){
   const refs=[...new Map(pages.flatMap(p=>p.placements.map(({id,revision})=>[id,{id,revision}]))).values()];
   if(html===original&&JSON.stringify(oldGroup?.slots)===JSON.stringify(slots))return store.present(manifest,page.path,{signal});
   members.push(await store.siteFile(siteId,page.path,html,{signal,draft:page.draft}));
+  const files=await store.siteAssets(members,refs,pages);
+  return store.present(await store.commit({...manifest,files,pages,sources:refs},{signal}),page.path,{signal});
+ },{write:true,signal});
+}
+
+// The gallery's viewer works on the published page: its script and stylesheet are linked and kept with the site.
+async function withViewer(store,siteId,html,page,members,signal){
+ const next=attachGalleryViewer(html,page.path);
+ for(const name of ['public-gallery.js','public-gallery.css']){
+  const existing=members.find(file=>file.name===name);
+  if(existing){if(existing.sourceId||existing.draft&&!page.draft)throw new AppError('CONFLICT');continue;}
+  members.push(await canonicalGalleryFile(store,siteId,name,signal));
+ }
+ return next;
+}
+// The look's rules go into the page's stylesheet once, with a rule for each number it uses; earlier versions are replaced.
+function withLookRules(css,classes){
+ let next=css;for(const stale of earlierGalleryLookCSS)next=next.replace(stale.trim(),'');
+ const rules=[galleryLookCSS.trim(),...classes.map(galleryValueRule).filter(Boolean)];
+ return next+rules.filter(rule=>!next.includes(rule)).map(rule=>'\n'+rule).join('');
+}
+const pictureLinkTag=(href,click)=>'<a'+(click==='none'?'':' href="'+href.replace(/"/g,'&quot;')+'"')+' data-gallery-image'+(click==='viewer'?' aria-haspopup="dialog"':'')+'>';
+// A lab book gallery's look: its layout, sizes, effects and viewer, and each picture's own look.
+// The figures stay as the lab books give them; only their classes, links and the viewer change.
+export async function saveSourceGalleryLook(store,siteId,options){
+ const {galleryId,columns,pictures={},signal}=options,look=validGalleryLook(options.look);
+ if(!Number.isInteger(columns)||columns<1||columns>6||!pictures||typeof pictures!=='object'||Array.isArray(pictures)||Object.keys(pictures).length>2000)throw new AppError('INVALID');
+ const own=new Map(Object.entries(pictures).map(([slotId,classes])=>[slotId,validPictureLook(classes)]));
+ return store.scope(async()=>{
+  const {manifest,page,html:original,gallery}=await pageData(store,siteId,options);
+  if(!gallery)throw new AppError('INVALID');
+  const group=page.sourceGalleries?.find(g=>g.id===galleryId);if(!group)throw new AppError('FORMAT');
+  for(const slotId of own.keys())if(!group.slots.some(slot=>slot.slotId===slotId&&!slot.unavailable))throw new AppError('CONFLICT');
+  const slots=group.slots.map(slot=>{if(!own.has(slot.slotId))return slot;const next={...slot};if(own.get(slot.slotId).length)next.look=own.get(slot.slotId);else delete next.look;return next;});
+  const click=galleryClick(look),grid=gallery.grid.sourceCodeLocation.startTag,edits=[{start:grid.startOffset,end:grid.endOffset,text:sourceGridTag(columns,look)}];
+  for(const figure of gallery.grid.childNodes.filter(n=>n.tagName)){
+   const slot=slots.find(row=>row.slotId===attr(figure,'data-website-source-slot')),link=figure.childNodes.find(n=>n.tagName==='a');
+   if(figure.tagName!=='figure'||!slot||!link)throw new AppError('FORMAT');
+   // The picture's shape class, written when it was placed, is kept beside its own look.
+   const shape=(attr(figure,'class')??'').split(/\s+/).filter(token=>token.startsWith('gp-ar-')),classes=[...(slot.look??[]),...shape],tag=figure.sourceCodeLocation.startTag;
+   const opening=original.slice(tag.startOffset,tag.endOffset).replace(/^<figure(?:\s+class="[^"]*")?/,'<figure'+(classes.length?' class="'+classes.join(' ')+'"':''));
+   edits.push({start:tag.startOffset,end:tag.endOffset,text:opening});
+   const at=link.sourceCodeLocation.startTag;
+   edits.push({start:at.startOffset,end:at.endOffset,text:pictureLinkTag(path.posix.relative(path.posix.dirname(page.path),attr(figure,'data-observanda-gallery-asset')),click)});
+  }
+  let html=original;for(const edit of edits.sort((a,b)=>b.start-a.start))html=html.slice(0,edit.start)+edit.text+html.slice(edit.end);
+  const members=manifest.files.filter(f=>f.name!==page.path);
+  html=await withViewer(store,siteId,html,page,members,signal);
+  // The look's rules go into the page's own stylesheet, which the page links.
+  const cssName=pageStylesheet(manifest,page),sheet=members.find(file=>file.name===cssName),before=sheet?await store.readText(sheet,{signal}):'';
+  const css=withLookRules(before,[...look.classes,...slots.flatMap(slot=>slot.look??[])]);
+  validateWebsiteCSS(css,{file:cssName});
+  if(!sheet||css!==before){if(sheet)members.splice(members.indexOf(sheet),1);members.push(await store.siteFile(siteId,cssName,css,{signal,draft:sheet?Boolean(sheet.draft):Boolean(page.draft)}));}
+  const href=path.posix.relative(path.posix.dirname(page.path),cssName);
+  if(![...descendants(parse(html))].some(n=>n.tagName==='link'&&attr(n,'rel')==='stylesheet'&&attr(n,'href')===href)){
+   const at=html.search(/<\/head>/i);if(at<0)throw new AppError('FORMAT');html=html.slice(0,at)+'<link rel="stylesheet" href="'+href+'">'+html.slice(at);
+  }
+  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(members)});
+  if(html===original&&css===before&&JSON.stringify(group.slots)===JSON.stringify(slots))return store.present(manifest,page.path,{signal});
+  const placements=websiteSourcePlacements(html,page.placements),groups=(page.sourceGalleries??[]).map(g=>g.id===galleryId?{...g,slots}:g);
+  const pages=manifest.pages.map(p=>p===page?{...p,placements,sourceGalleries:groups}:p);
+  members.push(await store.siteFile(siteId,page.path,html,{signal,draft:page.draft}));
+  const refs=[...new Map(pages.flatMap(p=>p.placements.map(({id,revision})=>[id,{id,revision}]))).values()];
   const files=await store.siteAssets(members,refs,pages);
   return store.present(await store.commit({...manifest,files,pages,sources:refs},{signal}),page.path,{signal});
  },{write:true,signal});

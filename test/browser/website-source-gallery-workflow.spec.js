@@ -198,6 +198,20 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
    expect(await original.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];})).toEqual([1600,900]);await page.keyboard.press('Escape');
    await firstSlot.locator('[data-figure-text="caption"]').fill(caption);await action(page,'figures-apply').click();
    await expect(canvas.getByRole('img',{name:alt,exact:true})).toBeVisible();await expect(canvas.getByText(caption,{exact:true})).toBeVisible();
+   // The lab book gallery takes a look in its Edit section, as a page gallery does: a style, a viewer choice and one picture's own colours.
+   const placed=canvas.locator('[data-website-source-gallery]').filter({hasText:galleryName}).first();
+   await placed.hover();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();
+   const look=page.locator('[data-website-gallery-settings]');
+   await look.getByLabel('Style',{exact:true}).selectOption({label:'Masonry wall'});
+   await expect(placed.locator('.website-source-grid')).toHaveClass(/gallery-layout-masonry/);
+   await expect.poll(()=>placed.locator('.website-source-grid').evaluate(node=>node.ownerDocument.defaultView.getComputedStyle(node).display)).toBe('block');
+   await look.getByText('Clicking and the viewer',{exact:true}).click();await look.getByLabel('Behind the viewer',{exact:true}).selectOption({label:'The page, blurred'});
+   await expect(placed.locator('.website-source-grid')).toHaveAttribute('data-viewer-backdrop','blur');
+   const own=look.locator('.website-gallery-picture').nth(1);await expect(look.locator('.website-gallery-picture')).toHaveCount(3);
+   await own.getByText("This picture's own look and place",{exact:true}).click();await own.getByLabel('Colours',{exact:true}).selectOption({label:'Greyscale'});
+   await expect(placed.locator('figure').nth(1)).toHaveClass(/gp-filter-grey/);
+   await expect.poll(()=>placed.locator('figure img').nth(1).evaluate(img=>img.ownerDocument.defaultView.getComputedStyle(img).filter)).toBe('grayscale(1)');
+   await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
    await action(page,'preview').click();const preview=page.frameLocator('#website-files-preview');
    await expect(preview.getByRole('heading',{name:galleryName})).toBeVisible();await expect(preview.getByRole('img',{name:'Authored field map'})).toBeVisible();
    await publish(page,output);
@@ -210,6 +224,11 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
   for(const name of links){const bytes=await readFile(path.join(output,name));expect(name).toContain(digest(bytes));}
   assetName=links[0];
   expect(await readFile(path.join(output,assetName))).toEqual((await evidence.get(photo.id)).bytes);
+  // Published, the gallery keeps its look and opens its pictures in its own viewer.
+  await expect(publicPage.locator('[data-website-source-gallery] .website-source-grid')).toHaveClass(/gallery-layout-masonry/);
+  await publicFigures.nth(2).locator('img').click();const viewer=publicPage.getByRole('dialog',{name:'Image gallery'});
+  await expect(viewer).toBeVisible();await expect(viewer).toHaveClass(/public-gallery-backdrop-blur/);await expect(viewer).toContainText('Image 3 of 3');
+  await viewer.getByRole('button',{name:'Close gallery',exact:true}).click();
   const publishedPhoto=publicFigures.first().locator('img');await expect(publishedPhoto).toHaveCSS('object-fit','cover');await expect(publishedPhoto).toHaveCSS('object-position','75% 50%');
   const candidates=await publishedPhoto.evaluate(img=>img.srcset.split(',').map(token=>{const [url,width]=token.trim().split(/\s+/);return {name:new URL(url,document.baseURI).pathname.slice(1),width:Number.parseInt(width)};}));
   photoAssets=candidates.map(c=>c.name);expect(candidates.map(c=>c.width)).toEqual([320,640,960,1440,1600]);expect(photoAssets.at(-1)).toBe(assetName);

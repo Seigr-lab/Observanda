@@ -8,7 +8,7 @@ import {Workspace} from '../src/storage.js';
 import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {contentBuffer} from '../src/file-content.js';
-import {listGalleryItems,openGalleryImage,saveSourceGallery,readSourceGallery} from '../src/website-source-gallery.js';
+import {listGalleryItems,openGalleryImage,saveSourceGallery,readSourceGallery,saveSourceGalleryLook} from '../src/website-source-gallery.js';
 import {convertPublicationRecord} from '../src/publication-conversion-render.js';
 import {createFigure,validFigure} from '../src/web/figure-model.js';
 import {selectionBook} from './publication-selection-fixture.js';
@@ -72,13 +72,32 @@ test('a saved mixed gallery exports only its ordered visual assets, follows chan
  await assert.rejects(store.file(site,other.path),{code:'NOT_FOUND'});
  const read=()=>readSourceGallery(store,site,{path:page,expectedRevision:opened.site.revision,galleryId:id});
  const initial=await read();assert.deepEqual(initial.items.map(row=>row.sourceId),[a,b]);assert.equal(initial.items[0].previewUrl,list.items[0].previewUrl);
+ // The gallery takes a look like a page gallery: layout, numbers, colours and the viewer, and each picture its own look.
+ // The service writes the markup, the viewer's files and the look's rules into the page's stylesheet.
+ const look=(extra={})=>saveSourceGalleryLook(store,site,{path:page,expectedRevision:opened.site.revision,galleryId:id,columns:3,look:{classes:['gallery-layout-collage','gallery-filter-sepia','gallery-row-260'],attributes:{'data-viewer-backdrop':'blur','data-gallery-click':'none'}},pictures:{[initial.items[0].slotId]:['gp-x-10','gp-r-m5','gp-filter-grey']},...extra});
+ await assert.rejects(look({look:{classes:['gallery-layout-unknown'],attributes:{}}}),{code:'INVALID'});
+ await assert.rejects(look({look:{classes:[],attributes:{onclick:'x'}}}),{code:'INVALID'});
+ await assert.rejects(look({pictures:{[initial.items[0].slotId]:['gp-x-999']}}),{code:'INVALID'});
+ opened=await look();
+ const grid=()=>/<div class="([^"]*website-source-grid[^"]*)"[^>]*>/.exec(opened.html);
+ assert.match(grid()[1],/site-gallery gallery-columns-3 gallery-layout-collage gallery-filter-sepia gallery-row-260/);
+ assert.match(grid()[0],/data-image-gallery/);assert.match(grid()[0],/data-viewer-backdrop="blur"/);assert.match(grid()[0],/data-previous="Previous image"/);
+ assert.match(opened.html,/<figure class="gp-x-10 gp-r-m5 gp-filter-grey[^"]*" data-website-source-slot="/);
+ assert.doesNotMatch(opened.html,/<a href="[^"]*" data-gallery-image/);assert.match(opened.html,/<a data-gallery-image>/);
+ assert.match(opened.html,/public-gallery\.js/);assert.ok((await store.export(site)).files.has('public-gallery.js'));
+ assert.ok(opened.css.includes('.site-gallery.gallery-row-260{--gallery-row-set:260px}'));assert.ok(opened.css.includes('.site-gallery>figure.gp-r-m5{--gp-r:-5deg}'));assert.ok(opened.css.includes('.site-gallery.gallery-layout-collage{'));
+ assert.deepEqual((await read()).look,{classes:['gallery-layout-collage','gallery-filter-sepia','gallery-row-260'],attributes:{'data-viewer-backdrop':'blur','data-gallery-click':'none'}});
  const previous=opened.site.revision;
  opened=await save([initial.items[1],{...initial.items[0],altOverride:'Local perspective',captionOverride:'Specialist field caption'}],{columns:2});
  assert.equal((await read()).columns,2);assert.match(opened.html,/Specialist field caption/);
+ // Choosing figures again keeps the gallery's look and the kept pictures' own looks.
+ assert.match(grid()[1],/gallery-columns-2 gallery-layout-collage/);assert.match(opened.html,/<figure class="gp-x-10 gp-r-m5 gp-filter-grey/);
  await assert.rejects(save([photoRow()],{expectedRevision:previous}),{code:'CONFLICT'});
  await assert.rejects(store.save(site,{...opened,expectedRevision:opened.site.revision,html:opened.html.replace('Specialist field caption','Unowned caption')}),{code:'CONFLICT'});
  srcA=await put(a,first(true,'Revised observation'),[photo,other]);opened=await store.open(site,{path:page});
  assert.deepEqual((await read()).items.map(row=>row.caption),['Conductivity by tide','Revised observation']);assert.match(opened.html,/Local perspective/);
+ // A lab book update keeps them too.
+ assert.match(opened.html,/<figure class="gp-x-10 gp-r-m5 gp-filter-grey[^"]*" data-website-source-slot="[^"]+"[^>]*><a data-gallery-image>/);
  const fenced=await store.beginSourceUpdate({sourceId:a});
  await assert.rejects(openGalleryImage(store,a,srcA.revision,photoRow().key),{code:'CONFLICT'});
  await assert.rejects(contentBuffer(preview.content),{code:'CONFLICT'});await assert.rejects(store.export(site),{code:'CONFLICT'});
