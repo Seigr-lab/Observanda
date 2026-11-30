@@ -35,7 +35,7 @@ export class ProjectModuleCommands{
   if(command.workspaceId!==this.namespaceId)throw new AppError('WORKSPACE_CHANGED');
   let bomResources=null;
   let references=null;const referenceOwner=async()=>references??=await referenceAccess(this.namespaceId,{signal});
-  const externalReference=referenceAccess?async ref=>(await referenceOwner()).validate(ref):null,referencedRecord=referenceAccess?async ref=>(await referenceOwner()).recordSummary(ref):null;
+  const externalReference=referenceAccess?async ref=>(await referenceOwner()).validate(ref):null,referencedRecord=referenceAccess?async ref=>(await referenceOwner()).recordSummary(ref):null,referenceStore=referenceAccess?async(namespaceId,consume)=>(await referenceOwner()).useStore(namespaceId,consume):null;
   try{
   if(['bom.reserve','bom.finish','bom.cancel'].includes(command.action)){const result=await executeInventoryOperation(this.storage,this.namespaceId,command,{sourceAccess:inventorySourceAccess,referencedRecord,check:async()=>{await check?.();await references?.verify();},signal});if(result)return result;}
   const plan=moduleCommandPlan(command),participants=[...plan.read,...plan.write].sort(),fingerprint=moduleCommandFingerprint(command),owner=workspaceModules(this.storage);
@@ -55,7 +55,7 @@ export class ProjectModuleCommands{
    if(command.action==='bom.save')await assertNoPendingBOM(context,command.payload.id);
    const snapshot=await research.snapshot(),book=snapshot.metadata;
    const lookup=async(id,summary)=>{requireValue(uuid(id),'Record identity');const member=await research.member(snapshot,id);return summary?materialRecordSummary(research,member):Boolean(member);};
-   const event=await prepareModuleCommand(owner,federation,federation.head,{book,hasRecord:id=>lookup(id,false),recordSummary:id=>lookup(id,true),externalReference,referencedRecord,taskPrerequisites,bomResources},command,fingerprint);
+   const event=await prepareModuleCommand(owner,federation,federation.head,{book,hasRecord:id=>lookup(id,false),recordSummary:id=>lookup(id,true),externalReference,referencedRecord,referenceStore,taskPrerequisites,bomResources},command,fingerprint);
    return writeProjectModuleEvent({owner,identities,federation,plan,command,fingerprint,event});
   },{write:plan.write,signal,consistent:true,check:current});}catch(error){if(!['40001','40P01'].includes(error.code)||attempt>=2)throw error;signal?.throwIfAborted();}
   };

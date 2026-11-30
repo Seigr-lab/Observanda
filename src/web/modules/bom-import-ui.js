@@ -4,13 +4,24 @@ import {TABLE_DELIMITERS} from '../tabular-data.js';
 import {BOM_COLUMNS,suggestedBOMMapping,mapBOMTable} from './bom-import-model.js';
 import {bomLine} from './bom-model.js';
 import {t} from '../i18n/index.js';
+import {moduleReferenceClient} from './reference-client.js';
 import {moduleErrorMessage,moduleErrorDetail,bomImportColumns} from './module-validation-presentation.js';
 
 // Import is a separate review dialog. The BOM stays untouched until confirmation.
 export async function openBOMImport(c){
- const {state,api,esc,field,showDialog}=c.services,draft=c.current,context=state.storage.contextId,recordId=draft.data.recordId;
+ const {state,api,researchApi,access=operation=>operation(),esc,field,showDialog}=c.services,draft=c.current,context=state.storage.contextId,recordId=draft.data.recordId;
  if(!recordId)throw Error(m('chooseBomRecord'));
  if(draft.data.status!=='draft'||draft.data.lines.length||draft.data.source)throw Error(m('emptyDraftBom'));
+ // The original file is one of the pinned record's materials, listed and read in
+ // the store the BOM's record link names: this tool's own, or the record's lab book.
+ const link=draft.data.links.find(value=>value?.type==='record'&&value.id===recordId)??{workspaceId:state.book.id,type:'record',id:recordId};
+ let call=(name,data,options)=>api('/api/research/materials/'+name,data,options),readSource=(data,options)=>api('/api/modules/bom-source',data,options);
+ if(link.workspaceId!==state.book.id){
+  const {owner:found}=await moduleReferenceClient({state,api,access,identity:()=>JSON.stringify([state.modulePath,draft.id])}).resolve(link);
+  if(c.current!==draft||draft.data.recordId!==recordId||state.storage.contextId!==context)throw Error(m('bomChanged'));
+  const owner=found.labBookId?{projectId:found.projectId,labBookId:found.labBookId}:found.projectId,held=(route,data,options)=>access(()=>researchApi(route,data,{...options,adopt:false,owner}));
+  call=(name,data,options)=>held('/api/research/materials/'+name,data,options);readSource=(data,options)=>held('/api/modules/bom-source',data,options);
+ }
  let loaded=null,preview=null,picker=null,request=null,disposed=false;
  const guard=()=>{if(disposed||state.storage.contextId!==context||c.current!==draft||draft.data.recordId!==recordId||draft.data.status!=='draft'||draft.data.lines.length||draft.data.source)throw Error(m('bomChanged'));};
  showDialog('<div class="bom-import"><h2 id="dialog-title">'+esc(m('importBill'))+'</h2><form id="bom-import-form">'+
@@ -55,7 +66,7 @@ export async function openBOMImport(c){
   clear();load.disabled=true;request=new AbortController();const active=request;
   try{
    guard();const artifact=picker.values()[0];message.textContent=m('readingOriginal');
-   const result=await api('/api/modules/bom-source',{artifact,delimiter:root.querySelector('[data-bom-delimiter]').value},{signal:active.signal});
+   const result=await readSource({artifact,delimiter:root.querySelector('[data-bom-delimiter]').value},{signal:active.signal});
    guard();if(request!==active||active.signal.aborted)return;loaded=result;
    const suggested=suggestedBOMMapping(loaded.table),columns=bomImportColumns(loaded.table).map(col=>[col.index,col.label]);
    mappingRoot.innerHTML='<h3>'+esc(m('mapColumns'))+'</h3><div class="form-grid">'+BOM_COLUMNS.map(([key])=>select(key,m(({references:'references',value:'valueDescription',quantity:'quantityPerBuild',footprint:'footprintPackage',partNumber:'manufacturerPart',unit:'unit',dnp:'dnp',exclude:'excludeFromBom',notes:'notes'})[key]),suggested[key]??'',[['',key==='unit'?m('useItems'):key==='dnp'?m('allPopulated'):key==='exclude'?m('excludeNone'):m('notMapped')],...columns])).join('')+
@@ -77,6 +88,6 @@ export async function openBOMImport(c){
   }catch(e){report(e);}
  });
  load.disabled=true;
- picker=materialSourcePicker({root:root.querySelector('[data-bom-source]'),call:(name,data,options)=>api('/api/research/materials/'+name,data,options),esc,field,label:m('originalBomFile'),id:'bom-source-select',recordId,kind:'artifact',guard});
+ picker=materialSourcePicker({root:root.querySelector('[data-bom-source]'),call,esc,field,label:m('originalBomFile'),id:'bom-source-select',recordId,kind:'artifact',guard});
  await picker.ready;if(!disposed)load.disabled=false;
 }

@@ -80,7 +80,12 @@ export const bomDefinitions={
    const data={...p.data,projectId:record.projectId,recordTitle:record.title,recordRevision:record.revision,links:[{workspaceId:record.workspaceId,type:'record',id:record.id}]};
    validateBOM(data);
    if(old?.data.source)requireValue(JSON.stringify(old.data.source)===JSON.stringify(data.source),'The original BOM source is fixed; create a new BOM for a different source');
-   else if(data.source)await verifyBOMSource(tx.workspace,data.source);
+   else if(data.source){
+    // The original file is one of the pinned record's materials, read in the
+    // store the BOM's record link names: this tool's own, or the record's lab book.
+    if(record.workspaceId===tx.book.id)await verifyBOMSource(tx.workspace,data.source);
+    else{requireValue(!!tx.referenceStore,'Choose a saved record for this BOM','MODULE_REFERENCE');await tx.referenceStore(record.workspaceId,storage=>verifyBOMSource(storage,data.source));}
+   }
    for(const line of data.lines){
     const reference=bomResourceReference(line,tx.book.id),local=localBOMResource(line,tx.book.id);
     if(reference&&!local){

@@ -22,6 +22,7 @@ import {defaultStructuredCalculationPolicy} from '../src/web/tools/calculation-p
 import {blankBOM,bomLine} from '../src/web/modules/bom-model.js';
 import {recordRevision} from '../src/research.js';
 import {ResearchMaterials} from '../src/research-materials.js';
+import {suggestedBOMMapping,mapBOMTable} from '../src/web/modules/bom-import-model.js';
 async function result(response,status=200){const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value;}
 const calculation=(workspaceId,id,name,links=[])=>({workspaceId,commandId:randomUUID(),action:'calculation.save',payload:{id,expectedRevision:null,data:{name,links,engine:4,policy:defaultStructuredCalculationPolicy(),mode:'expression',angle:'rad',expression:'2+3',digits:'',fromBase:10,toBase:16}}});
 async function fixture(t){
@@ -149,4 +150,23 @@ test('a workspace or project Laboratory result binds a record, material and data
  await result(await f.call(f.own+'/access/unlock',{}));
  await result(await f.call(f.own+'/storage/delete',{id:randomUUID(),expectedName:f.a.directory}));
  await refused(await f.call('/api/laboratory/read/result-source',{workspaceId:f.initial.id,role:'calibration',source:provenance.calibration}),'MATERIAL_MISSING');
+});
+test('a BOM in a workspace or project tool imports its original from a file kept in the record\'s lab book and refuses a changed or missing one',{timeout:180000},async t=>{
+ const f=await fixture(t),record={...sampleRecords()[0],id:randomUUID(),notebookId:f.a.labBookId,title:'Board build'},ref={workspaceId:f.a.namespaceId,type:'record',id:record.id};
+ await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
+ const materials=new ResearchMaterials(f.selected),bytes=Buffer.from('Reference,Value,Qty\n"R1,R2",4k7,2\nU1,TL072,1\n'),upload=await materials.startImport({name:'board-bom.csv',recordId:record.id,size:bytes.length});
+ await materials.appendImport(upload.id,0,[bytes]);const artifact=await materials.finishImport(upload.id),file={kind:'artifact',id:artifact.id,revision:artifact.revision};
+ // The import reads the file in the lab book that holds the record; the tools' own stores do not hold it.
+ const read=await result(await f.call(f.own+'/modules/bom-source',{artifact:file}));assert.equal(read.name,'board-bom.csv');
+ for(const route of ['/api/modules/bom-source',f.base+'/modules/bom-source'])assert.notEqual((await f.call(route,{artifact:file})).status,200);
+ const {table,...meta}=read,mapping=suggestedBOMMapping(table),lines=mapBOMTable(table,mapping).lines.map(({row,...line})=>({...bomLine(),...line}));
+ const source={version:1,...meta,delimiter:table.delimiter,mapping,referenceSeparator:','};
+ const bom=(workspaceId,value)=>({workspaceId,commandId:randomUUID(),action:'bom.save',payload:{id:randomUUID(),expectedRevision:null,data:{...blankBOM(),title:'Imported build',recordId:ref.id,lines,links:[ref],source:value}}});
+ for(const [route,workspaceId] of [['/api/modules/command',f.initial.id],[f.base+'/modules/command',f.project.namespaceId]]){
+  // Saving verifies the original in the record's lab book through the request's reference access.
+  const command=bom(workspaceId,source),saved=(await result(await f.call(route,command))).entities.find(e=>e.id===command.payload.id).data;
+  assert.deepEqual(saved.source,source);assert.deepEqual(saved.links,[ref]);assert.deepEqual(saved.lines.map(l=>l.references),['R1, R2','U1']);
+  const changed=await result(await f.call(route,bom(workspaceId,{...source,sha256:'0'.repeat(64)})),422);assert.equal(changed.code,'MODULE_INVALID');
+  assert.notEqual((await f.call(route,bom(workspaceId,{...source,artifact:{...file,id:randomUUID()}}))).status,200);
+ }
 });
