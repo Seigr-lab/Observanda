@@ -3,10 +3,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
@@ -15,22 +12,21 @@ import {startServer} from '../../src/server.js';
 import {WorkspaceWebsitePreparation} from '../../src/workspace-website-preparation.js';
 
 async function fixture(page,count=42,{websites=[]}={}){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-ui-')),book=upgradeNotebook(sampleNotebook()),seed=book.entries[0];
- book.entries=Array.from({length:count},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Study '+i,body:'Private detailed notes '+i,sections:[],attachments:[],figures:[],relations:[],contributors:[{id:randomUUID(),name:'Artist '+i,role:'Performer'}]}));
- const f=await encryptedFixture(directory,book),settings=defaultDashboard();settings.views[0].panels=[];settings.shortcuts=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-ui-'));
+ const f=await labBookWorkspace(directory,{records:id=>{const seed=sampleRecords(id)[0];return Array.from({length:count},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Study '+i,body:'Private detailed notes '+i,sections:[],attachments:[],figures:[],relations:[],contributors:[{id:randomUUID(),name:'Artist '+i,role:'Performer'}]}));}}),settings=defaultDashboard();settings.views[0].panels=[];settings.shortcuts=[];
  await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
  // Websites made in the website editor, as an author makes them.
  for(const name of websites)await new WebsiteFileStore(f.workspace).create({name});
  // Opening a workspace discovers the shared records for websites, reading them once.
  // That background job has its own specs; hold it here so the counter measures only the dashboard.
  const prepare=WorkspaceWebsitePreparation.prototype.start;WorkspaceWebsitePreparation.prototype.start=function(){};
- const app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),requests=[],bodies=[],errors=[];
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),requests=[],bodies=[],errors=[];
  const original=ResearchCatalogue.prototype.record;ResearchCatalogue.prototype.record=function(id,...args){bodies.push(id);return original.call(this,id,...args);};
  page.on('request',request=>{if(request.url().includes('/api/workspace/read/')||request.url().includes('/dashboard-collection/'))requests.push({url:request.url(),data:request.postDataJSON()});});page.on('pageerror',error=>errors.push(error.message));
  await page.goto(app.url);
  // Adding cards is part of the dashboard's Customize dashboard disclosure.
  await page.locator('details[data-disclosure="dashboard-customization"] > summary').click();await page.getByRole('button',{name:'+ Add cards',exact:true}).click();
- return {...f,book,app,requests,bodies,errors,close:async()=>{ResearchCatalogue.prototype.record=original;WorkspaceWebsitePreparation.prototype.start=prepare;await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}};
+ return {...f,app,requests,bodies,errors,close:async()=>{ResearchCatalogue.prototype.record=original;WorkspaceWebsitePreparation.prototype.start=prepare;await app.close();await f.close();await rm(directory,{recursive:true,force:true});}};
 }
 for(const count of [42,420])test('card search, paging, pinning and restoration stay scoped with '+count+' records',async({page},testInfo)=>{
  test.setTimeout(90000);const f=await fixture(page,count);
@@ -44,7 +40,7 @@ for(const count of [42,420])test('card search, paging, pinning and restoration s
   if(count===42){await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('card-library-narrow.png')});}
   expect(f.bodies).toEqual([]);await library.getByRole('button',{name:'Pin Artist '+(count-1),exact:true}).click();
   await library.locator('[data-action="dashboard-add"]').click();const card=page.locator('.desk-card');await expect(card).toContainText('Artist '+(count-1));
-  expect(f.bodies.every(id=>id===f.book.entries.at(-1).id)).toBe(true);
+  expect(f.bodies.every(id=>id===f.records.at(-1).id)).toBe(true);
   await card.locator('[data-action="dashboard-close"]').click();await page.getByRole('button',{name:'Restore cards',exact:true}).click();await library.locator('[data-action="dashboard-add"]').click();await expect(card).toContainText('Artist '+(count-1));
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);expect(f.errors).toEqual([]);
  }finally{await f.close();}

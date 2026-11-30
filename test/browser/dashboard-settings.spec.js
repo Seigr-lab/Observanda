@@ -2,8 +2,7 @@ import {test,expect} from '@playwright/test';
 import {workDirectory} from '../../scripts/work-directory.js';
 import {mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {defaultDashboard,createPanel} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
@@ -34,18 +33,19 @@ async function loaded(page){
 const settingsSave=request=>request.method()==='POST'&&/\/api\/dashboard(\/pending)?$/.test(new URL(request.url()).pathname);
 async function openFixture(page,layout,many=false){
  const directory=await mkdtemp(path.join(await workDirectory('test-work'),'card-settings-'));
- const book=sampleNotebook();book.title='Example workspace';book.projects[0].title='Example project';book.notebooks[0].title='Research records';
- book.entries=book.entries.slice(0,1);
- book.entries[0].title='Comparing observations across different light conditions, materials and repeated measurements over time';
- if(many)for(let i=0;i<8;i++)book.entries.push({...structuredClone(book.entries[0]),id:crypto.randomUUID()});
- const preferences=path.join(directory,'preferences.json'),{workspace,deviceStore}=await encryptedFixture(directory,book),root=workspace.root;
+ const preferences=path.join(directory,'preferences.json'),f=await labBookWorkspace(directory,{workspaceTitle:'Example workspace',projectTitle:'Example project',bookTitle:'Research records',records:id=>{
+  const list=sampleRecords(id).slice(0,1);
+  list[0].title='Comparing observations across different light conditions, materials and repeated measurements over time';
+  if(many)for(let i=0;i<8;i++)list.push({...structuredClone(list[0]),id:crypto.randomUUID()});
+  return list;
+ }}),{workspace,deviceStore}=f,root=f.root;
  const settings=defaultDashboard(),projects=createPanel('projects','projects',4),records=createPanel('records','records',8);
  projects.column=0;records.column=layout==='stacked'?0:4;
  settings.views[0].panels=[projects,records];
  await writeWorkspaceDashboard(workspace,settings,(await readWorkspaceDashboard(workspace)).etag);
  const app=await startServer({root,port:0,preferencesFile:preferences,deviceStore});
  await page.goto(app.url);await page.locator('.desk-desktop[data-placed]').waitFor();await loaded(page);await settled(page);
- return {app,directory,workspace};
+ return {app,directory,workspace,f};
 }
 async function rememberNodes(page){
  await page.evaluate(()=>{
@@ -70,7 +70,7 @@ async function bounded(page,uncovered=false){
 for(const layout of ['stacked','side-by-side']){
  test('card settings preserve '+layout+' card geometry, live nodes and scroll context',async({page})=>{
   await page.setViewportSize({width:1834,height:900});
-  const {app,directory}=await openFixture(page,layout);
+  const {app,directory,f}=await openFixture(page,layout);
   const writes=[],errors=[];
   page.on('request',req=>{if(settingsSave(req))writes.push(req);});
   page.on('pageerror',error=>errors.push(error.message));
@@ -106,11 +106,11 @@ for(const layout of ['stacked','side-by-side']){
    await expect(page.locator('.desk-inspector')).toHaveCount(0);await unchanged(page,before);
    expect(writes).toHaveLength(0);expect(errors).toEqual([]);
    console.log('Visual review:',directory);
-  }finally{await app.close();}
+  }finally{await app.close();await f.close();}
  });
 }
 test('settings retain a scrolled desktop on narrow screens; deliberate edits still persist',async({page})=>{
- const {app,directory,workspace}=await openFixture(page,'stacked',true);
+ const {app,directory,workspace,f}=await openFixture(page,'stacked',true);
  try{
   await page.setViewportSize({width:600,height:800});await settled(page);
   await page.evaluate(()=>scrollTo(0,100));await settled(page);
@@ -139,5 +139,5 @@ test('settings retain a scrolled desktop on narrow screens; deliberate edits sti
   const width=await page.locator('[data-desk-card="projects"]').evaluate(node=>node.getBoundingClientRect().width);
   await page.getByRole('slider',{name:'Card width',exact:true}).fill('6');await settled(page);
   expect(await page.locator('[data-desk-card="projects"]').evaluate(node=>node.getBoundingClientRect().width)).toBeGreaterThan(width);
- }finally{await app.close();}
+ }finally{await app.close();await f.close();}
 });
