@@ -35,6 +35,9 @@ test('a site saved with an earlier gallery viewer still saves, and the save brin
  const beforeCarousel=await earlierScript('677fc6c9');
  assert.equal(createHash('sha256').update(beforeCarousel).digest('hex'),'b15eab8a2265891ef6eb6831737d367e73396598fa8505faa8170d85cbfa5ea3');
  assert.notEqual(beforeCarousel,PUBLIC_GALLERY_SCRIPT);assert.equal(knownPublicGalleryScript(beforeCarousel),true);
+ // So is the first version with them, which left the closed viewer's empty picture in the page.
+ const firstCarousel=await earlierScript('9bbbb360');
+ assert.equal(createHash('sha256').update(firstCarousel).digest('hex'),'d3deacef03c054d3ea80dac5921ff9fd510edfc25a009f40168c79c6adf6ea7a');assert.equal(knownPublicGalleryScript(firstCarousel),true);
  // Any other script under the viewer's name is still refused.
  assert.equal(knownPublicGalleryScript(earlier+'fetch(location.href);'),false);assert.equal(knownPublicGalleryScript('alert(1)'),false);
  const store=new WebsiteFileStore(workspace),id=randomUUID();

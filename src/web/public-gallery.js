@@ -16,7 +16,7 @@ export function enhancePublicGalleries(doc){
  const element=(tag,className)=>{const el=doc.createElement(tag);el.className=className;return el;};
  function fit(){frame.classList.remove('gallery-actual-size');zoom.setAttribute('aria-pressed','false');frame.scrollTop=frame.scrollLeft=0;}
  function show(value,direction=0){
-  index=value;const link=items[index],image=link.querySelector('img');fit();
+  index=value;const link=items[index],image=link.querySelector('img');fit();if(!picture.isConnected)frame.append(picture);
   picture.alt=image.alt;picture.src=link.href;
   // The chosen transition plays again for every new picture.
   if(options.transition!=='none'&&!still()){picture.classList.remove('public-gallery-enter');picture.style.setProperty('--gallery-from',direction<0?'-1':'1');void picture.offsetWidth;picture.classList.add('public-gallery-enter');}
@@ -38,7 +38,7 @@ export function enhancePublicGalleries(doc){
   dialog.append(bar,frame,caption,position,thumbs);doc.body.append(dialog);
   thumbs.addEventListener('click',event=>{const thumb=event.target.closest('button[data-index]');if(!thumb)return;stop();const target=Number(thumb.dataset.index);show(target,target<index?-1:1);});
   dialog.addEventListener('keydown',event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'&&!previous.disabled){event.preventDefault();stop();step(-1);}if(event.key==='ArrowRight'&&!next.disabled){event.preventDefault();stop();step(1);}});
-  dialog.addEventListener('close',()=>{stop();picture.removeAttribute('src');items=[];thumbs.replaceChildren();opener?.focus({preventScroll:true});opener=null;});
+  dialog.addEventListener('close',()=>{stop();picture.removeAttribute('src');picture.remove();items=[];thumbs.replaceChildren();opener?.focus({preventScroll:true});opener=null;});
   return true;
  }
  // Spotlight: choosing a small picture shows it large; the large one opens the viewer.
