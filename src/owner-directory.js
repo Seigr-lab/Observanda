@@ -58,19 +58,16 @@ export class NativeOwnerDirectory{
   const items=[];for(;position<end&&items.length<limit;position++){signal?.throwIfAborted();const selected=await this.index.entryAt({root},position),row=await this.row(selected.revision);if(this.keys(head,row)[index]!==selected.id)damaged();items.push({key:selected.id,...this.decoded(row)});}
   return {items,total:end-start,next:position<end?items.at(-1)?.key??null:null};
  }
- // legacy may be a function: projects missing from the directory are then read
- // only when a parent is not found. known is the row of id already read from head.
- async ancestors(head,id,{legacy=[],known}={}){
-  let inherited=Array.isArray(legacy)?legacy:null;
+ // known is the row of id already read from head.
+ async ancestors(head,id,{known}={}){
   const result=[],seen=new Set();for(let next=id;next!==null;){
    if(seen.has(next))throw new AppError('FORMAT');seen.add(next);const row=next===id&&known!==undefined?known:await this.find(head,next);
-   if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry??(inherited??=await legacy()).find(value=>value.projectId===next);
+   if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry;
    if(!entry)throw new AppError('NOT_FOUND');result.push(entry);next=entry.parentId;
   }return result;
  }
- async hierarchy(head,entries,{legacy=[],signal}={}){
+ async hierarchy(head,entries,{signal}={}){
   if(this.kind!=='projects')return;
-  const inherited=new Map(legacy.map(entry=>[entry.projectId,entry]));
   // Keep exact traversal state in encrypted temporary storage. A long chain is
   // resolved once, without an owner-count JS set or quadratic ancestry walks.
   return withScratch(async resolved=>{
@@ -78,14 +75,14 @@ export class NativeOwnerDirectory{
     signal?.throwIfAborted();if(entry.parentId===null)continue;walk++;let id=entry.projectId;
     while(id!==null){
      const known=await resolved.get(id);if(known?.done)break;if(known?.walk===walk)throw new AppError('FORMAT');
-     const row=await this.find(head,id);if(row&&row.state!=='active')throw new AppError('FORMAT');const value=row?.entry??inherited.get(id);if(!value)throw new AppError('NOT_FOUND');
+     const row=await this.find(head,id);if(row&&row.state!=='active')throw new AppError('FORMAT');const value=row?.entry;if(!value)throw new AppError('NOT_FOUND');
      await resolved.put(id,{walk,parentId:value.parentId});id=value.parentId;
     }
     id=entry.projectId;while(id!==null){const value=await resolved.get(id);if(value?.done)break;if(!value)throw new AppError('FORMAT');await resolved.put(id,{done:true});id=value.parentId;}
    }
   },{signal});
  }
- async applyBatch(head,changes,{legacy=[],signal,validateRelations=true}={}){
+ async applyBatch(head,changes,{signal,validateRelations=true}={}){
   if(!changes?.[Symbol.iterator]&&!changes?.[Symbol.asyncIterator])throw new AppError('INVALID');
   return withScratch(async staged=>{
    const next=structuredClone(head);let count=0;
@@ -103,14 +100,14 @@ export class NativeOwnerDirectory{
     if(++count%128===0){await this.index.flushRoots(Object.values(next.roots));await this.blocks.flush();this.index.pruneRoots([...Object.values(next.roots),next.receipt.original]);}
    }
    if(validateRelations&&this.kind==='projects'){
-    const active=async function*(){for await(const {row} of staged.items())if(row?.state==='active')yield row.entry;};await this.hierarchy(next,active(),{legacy,signal});
+    const active=async function*(){for await(const {row} of staged.items())if(row?.state==='active')yield row.entry;};await this.hierarchy(next,active(),{signal});
     for await(const {id,row} of staged.items())if(row?.state!=='active'&&(await this.page(next,{index:'parent',prefix:id+':',limit:1,signal})).total)throw new AppError('CONFLICT');
    }
    this.index.pruneRoots([...Object.values(next.roots),next.receipt.original]);return next;
   },{signal});
  }
- async apply(head,changes,{legacy=[],signal,validateRelations=true}={}){
-  if(!Array.isArray(changes))throw new AppError('INVALID');if(changes.length>128)return this.applyBatch(head,changes,{legacy,signal,validateRelations});
+ async apply(head,changes,{signal,validateRelations=true}={}){
+  if(!Array.isArray(changes))throw new AppError('INVALID');if(changes.length>128)return this.applyBatch(head,changes,{signal,validateRelations});
   const next=structuredClone(head),ids=new Set(),prepared=[];
   for(const change of changes){
    signal?.throwIfAborted();let row=null,id;
@@ -123,7 +120,7 @@ export class NativeOwnerDirectory{
    if(!row)continue;signal?.throwIfAborted();const revision=await this.blocks.put('row',row);
    for(const [index,key] of Object.entries(this.keys(next,row))){if(await this.index.find({root:next.roots[index]},key))throw new AppError('EXISTS');next.roots[index]=await this.index.change(next.roots[index],key,revision);}
   }
-  if(validateRelations&&this.kind==='projects')for(const {row} of prepared)if(row?.state==='active')await this.ancestors(next,row.entry.projectId,{legacy});
+  if(validateRelations&&this.kind==='projects')for(const {row} of prepared)if(row?.state==='active')await this.ancestors(next,row.entry.projectId);
   // Removing or retiring a parent cannot silently orphan native children.
   if(validateRelations&&this.kind==='projects')for(const {id,row} of prepared)if(row?.state!=='active'){
    const children=await this.page(next,{index:'parent',prefix:id+':',limit:1,signal});if(children.total)throw new AppError('CONFLICT');
@@ -131,7 +128,7 @@ export class NativeOwnerDirectory{
   this.index.pruneRoots([...Object.values(next.roots),next.receipt.original]);return next;
  }
  // New directories record that no earlier registry file was converted.
- async initialize({entries,aliases=null,legacy=[],signal}){
+ async initialize({entries,aliases=null,signal}){
   if(!entries?.[Symbol.asyncIterator]&&!entries?.[Symbol.iterator])throw new AppError('INVALID');
   await requireOwnerDirectories(this.store.db);
   let head={version:1,kind:this.kind,ownerId:this.ownerId,namePolicy:process.platform==='win32'||process.platform==='darwin'?'folded':'exact',receipt:{legacyDigest:'new',original:null},aliases,roots:Object.fromEntries(OWNER_DIRECTORY_INDEXES.map(name=>[name,null]))};
@@ -142,7 +139,7 @@ export class NativeOwnerDirectory{
    for(const [index,key] of Object.entries(this.keys(head,row))){if(await this.index.find({root:head.roots[index]},key))throw new AppError('FORMAT');head.roots[index]=await this.index.change(head.roots[index],key,revision);}
    if((head.roots.identity?.count??0)%64===0){await this.index.flushRoots(Object.values(head.roots));await this.blocks.flush();}
   }
-  if(this.kind==='projects'){const entries=async function*(rows){for await(const {entry} of rows)yield entry;};await this.hierarchy(head,entries(this.rows(head,{index:'active',signal})),{legacy,signal});}
+  if(this.kind==='projects'){const entries=async function*(rows){for await(const {entry} of rows)yield entry;};await this.hierarchy(head,entries(this.rows(head,{index:'active',signal})),{signal});}
   return this.publish(head,{signal});
  }
  async publish(head,{signal}={}){
@@ -150,14 +147,14 @@ export class NativeOwnerDirectory{
   await this.index.flushRoots([...Object.values(head.roots),head.receipt.original],{signal});await this.blocks.flush();
   await this.store.db.run('INSERT INTO state VALUES ($1,$2) ON CONFLICT(slot) DO UPDATE SET payload=excluded.payload',OWNER_DIRECTORY_HEAD,this.store.encode('state',OWNER_DIRECTORY_HEAD,head));return {value:head,revision:hash(head)};
  }
- async verify(head,{signal,legacy=[]}={}){
+ async verify(head,{signal}={}){
   if(!validOwnerDirectoryHead(head))damaged();const counts=Object.fromEntries(OWNER_DIRECTORY_INDEXES.map(name=>[name,0]));
   for await(const {node} of this.index.nodes(head.roots.identity,{signal}))if(node.entries)for(const selected of node.entries){
    signal?.throwIfAborted();const row=await this.row(selected.revision),keys=this.keys(head,row);if(keys.identity!==selected.id||row.entry.namespaceId===head.ownerId||row.state==='relocated'&&row.entry[this.kind==='projects'?'workspaceId':'projectId']===head.ownerId)damaged();
    for(const [index,key] of Object.entries(keys)){counts[index]++;if((await this.index.find({root:head.roots[index]},key))?.revision!==selected.revision)damaged();}
   }
   for(const index of OWNER_DIRECTORY_INDEXES){if((head.roots[index]?.count??0)!==counts[index])damaged();for await(const ignored of this.index.nodes(head.roots[index],{signal}))signal?.throwIfAborted();}
-  if(this.kind==='projects')try{const entries=async function*(rows){for await(const {entry} of rows)yield entry;};await this.hierarchy(head,entries(this.rows(head,{index:'active',signal})),{legacy,signal});}catch(error){signal?.throwIfAborted();damaged();}
+  if(this.kind==='projects')try{const entries=async function*(rows){for await(const {entry} of rows)yield entry;};await this.hierarchy(head,entries(this.rows(head,{index:'active',signal})),{signal});}catch(error){signal?.throwIfAborted();damaged();}
   const original=createHash('sha256');let count=0;for await(const row of this.index.entries({root:head.receipt.original})){
    signal?.throwIfAborted();if(row.id!==ordinal(count++))damaged();const value=await this.blocks.read('original',row.revision);
    if(!value||Object.keys(value).join()!=='base64'||typeof value.base64!=='string')damaged();const bytes=Buffer.from(value.base64,'base64');if(!bytes.length||bytes.length>32768||bytes.toString('base64')!==value.base64)damaged();original.update(bytes);
@@ -172,7 +169,7 @@ export async function verifyOwnerDirectories(store,{signal}={}){
  const row=await store.db.get('SELECT payload FROM state WHERE slot=$1',OWNER_DIRECTORY_HEAD),required=catalogueRequiresOwnerDirectories(await catalogueFormat(store.db));
  if(!row){if(required||await cataloguePrefixExists(store.db,'state',OWNER_DIRECTORY_PREFIX))damaged();return;}
  const head=store.decode('state',OWNER_DIRECTORY_HEAD,row.payload);if(!required||!validOwnerDirectoryHead(head))damaged();
- const metadata=(await store.snapshot()).metadata,kind=store.workspace.projectId?'books':'projects',ownerId=store.workspace.projectId??metadata.id;
+ const kind=store.workspace.projectId?'books':'projects',ownerId=store.workspace.projectId??(await store.snapshot()).metadata.id;
  if(store.workspace.labBookId||head.kind!==kind||head.ownerId!==ownerId)damaged();
- await new NativeOwnerDirectory(store,{kind,ownerId}).verify(head,{signal,legacy:metadata.projects.map(value=>({projectId:value.id,parentId:value.parentId??null}))});
+ await new NativeOwnerDirectory(store,{kind,ownerId}).verify(head,{signal});
 }

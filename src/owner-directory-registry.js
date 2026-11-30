@@ -8,7 +8,6 @@ import {ownerDirectoryEntryId,ownerDirectoryKeys,ownerDirectoryRow} from './owne
 const exact=(a,b)=>serialize(a)===serialize(b);
 export class OwnerDirectoryRegistry{
  constructor(options){Object.assign(this,options);this.access=new OwnerDirectoryAccess(options);}
- async legacyProjects(store){if(this.kind!=='projects')return [];const metadata=store?(await store.snapshot()).metadata:(await this.storage.outline()).metadata;if(metadata.id!==this.ownerId)throw new AppError('WORKSPACE_CHANGED');return metadata.projects.map(value=>({projectId:value.id,parentId:value.parentId??null,summary:{title:value.title,description:value.description??'',kind:value.kind??'Project',templateName:value.labBookTemplate?.name??null},legacy:true}));}
  legacyView(current){
   const kind=this.kind,root=this.storage.root,namePolicy=process.platform==='win32'||process.platform==='darwin'?'folded':'exact';
   const rows=[...current.value[kind==='projects'?'projects':'books'].map(entry=>({state:'active',entry:{...entry,...(kind==='projects'?{summary:entry.summary??null}:{})}})),...(current.value.deleted??[]).map(entry=>({state:'deleted',entry})),...(current.value.relocated??[]).map(entry=>({state:'relocated',entry}))];
@@ -18,15 +17,14 @@ export class OwnerDirectoryRegistry{
    async *entries({index='active',after=null,prefix=''}={}){for(const row of rows.filter(row=>keys(row)[index]!==undefined).sort((a,b)=>keys(a)[index]<keys(b)[index]?-1:1)){const key=keys(row)[index];if((after===null||key>after)&&key.startsWith(prefix))yield {key,...row};}},
    async page({index='active',after=null,offset=0,limit=50,prefix=''}={}){const all=await Array.fromAsync(view.entries({index,prefix})),eligible=all.filter(row=>after===null||row.key>after),items=eligible.slice(offset,offset+limit);return {items,total:all.length,next:eligible.length>offset+limit?items.at(-1)?.key??null:null};},
   };
-  view.ancestors=async(id,{known}={})=>{let legacy=null;const result=[],seen=new Set();for(let next=id;next!==null;){if(seen.has(next))throw new AppError('FORMAT');seen.add(next);const row=next===id&&known!==undefined?known:await view.get(next);if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry??(legacy??=await this.legacyProjects()).find(value=>value.projectId===next);if(!entry)throw new AppError('NOT_FOUND');result.push(entry);next=entry.parentId;}return result;};return view;
+  view.ancestors=async(id,{known}={})=>{const result=[],seen=new Set();for(let next=id;next!==null;){if(seen.has(next))throw new AppError('FORMAT');seen.add(next);const row=next===id&&known!==undefined?known:await view.get(next);if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry;if(!entry)throw new AppError('NOT_FOUND');result.push(entry);next=entry.parentId;}return result;};return view;
  }
- inspect(operation,{legacy=false}={}){return this.access.read(async current=>{
+ inspect(operation){return this.access.read(async current=>{
   let view;if(current.legacy)view=this.legacyView(current.legacy);else{const {directory,value,revision}=current;
    view={nameKey:name=>value.namePolicy==='folded'?name.normalize('NFC').toLowerCase():name,revision,aliases:value.aliases,count:value.roots.active?.count??0,native:true,
     get:(id,options)=>directory.find(value,id,options),page:options=>directory.page(value,options),entries:options=>directory.rows(value,{index:'active',...options}),
-    ancestors:async(id,{known}={})=>directory.ancestors(value,id,{legacy:()=>this.legacyProjects(directory.store),known})};
+    ancestors:async(id,{known}={})=>directory.ancestors(value,id,{known})};
   }
-  view.legacy=[];if(legacy)for(const entry of await this.legacyProjects(current.directory?.store))if(!await view.get(entry.projectId))view.legacy.push(entry);
   return operation(view);
  });}
  version(){return this.access.revision();}
@@ -55,13 +53,13 @@ export class OwnerDirectoryRegistry{
  }
  applyBatch(expected,changes,{aliases,checkpoint,check,signal}={}){
   return this.access.write(expected,async(directory,head,revision,store)=>{
-   await check?.(directory,head,store);const next=await directory.applyBatch(head,changes,{legacy:await this.legacyProjects(store),signal});if(aliases!==undefined)next.aliases=aliases;
+   await check?.(directory,head,store);const next=await directory.applyBatch(head,changes,{signal});if(aliases!==undefined)next.aliases=aliases;
    const saved=await directory.publish(next,{signal});return {revision:saved.revision};
   },{checkpoint});
  }
  apply(expected,changes,{aliases,checkpoint,check}={}){
   return this.access.write(expected,async(directory,head,revision,store)=>{
-   await check?.(directory,head,store);const next=await directory.apply(head,changes,{legacy:await this.legacyProjects(store)});if(aliases!==undefined)next.aliases=aliases;
+   await check?.(directory,head,store);const next=await directory.apply(head,changes);if(aliases!==undefined)next.aliases=aliases;
    const saved=await directory.publish(next);return {revision:saved.revision};
   },{checkpoint});
  }

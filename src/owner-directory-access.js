@@ -59,8 +59,7 @@ export class OwnerDirectoryAccess{
     const candidate=await this.transaction(async store=>{
      const directory=new NativeOwnerDirectory(store,{kind:this.kind,ownerId:this.ownerId}),prior=await directory.head();
      if(prior&&prior.value.receipt.legacyDigest==='new')return prior;
-     const metadata=(await store.snapshot()).metadata,legacy=metadata.projects.map(value=>({projectId:value.id,parentId:value.parentId??null}));
-     return directory.initialize({entries:[],legacy});
+     return directory.initialize({entries:[]});
     });
     await checkpoint('candidate');const marker=ownerDirectoryMarker(this.kind,this.ownerId,receipt(candidate.value));
     await this.storage.writeFile(this.file,serialize(marker));await checkpoint('marker');envelope={marker};base=candidate;

@@ -20,7 +20,6 @@ test('departed project identities cannot alias live owners, deletion, hierarchy 
  for(const edit of [v=>v.relocated.push({...relocated}),v=>v.relocated[0].workspaceId=workspaceId,v=>v.projects[0].parentId=relocated.projectId,v=>v.relocated[0].root=path.resolve('private'),v=>v.relocated=null]){
   const invalid=structuredClone(value);edit(invalid);assert.throws(()=>registry.validate(invalid),{code:'FORMAT'});
  }
- assert.throws(()=>registry.validate(value,{legacyProjects:[{id:randomUUID(),parentId:relocated.projectId}]}),{code:'FORMAT'});
  const returned=structuredClone(value);assert.throws(()=>acceptRelocatedProject(returned,{...relocated,vaultId:randomUUID()}),{code:'DATABASE_LOCATION'});assert.equal(returned.relocated.length,1);
  acceptRelocatedProject(returned,relocated);assert.deepEqual(returned.relocated,[]);
  for(const paths of [path.win32,path.posix]){
@@ -44,8 +43,6 @@ test('a whole project departure is atomic, repeatable and reference-safe without
   await assert.rejects(registry.locate(entry.projectId),check);await assert.rejects(registry.namespace(entry.namespaceId),check);
  }
  for(const book of f.books){await assert.rejects(addresses.locate(book.namespaceId),{code:'PROJECT_MOVED'});assert.deepEqual(await new LabBookStorage(book.root,book.labBookId,book.key).read(),book.before);}
- const outline=(await f.workspace.outline()).metadata,legacy={...outline,projects:entries.map(entry=>({id:entry.projectId,title:path.basename(entry.root),parentId:entry.parentId}))};
- assert.deepEqual((await registry.hierarchy(after.value,legacy)).map(entry=>entry.projectId),[sibling.projectId]);
  assert.equal((await recordProjectDeparture(new ProjectRegistry(f.workspace,registry.workspaceId),entries,command)).revision,after.revision);
  await assert.rejects(recordProjectDeparture(registry,entries,{...command,operationId:randomUUID()}),{code:'CONFLICT'});
  // The registry file is now a marker for the catalogue directory: read the

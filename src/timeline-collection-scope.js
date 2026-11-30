@@ -24,7 +24,7 @@ export async function timelineCollectionScope(registry,{workspaceId,scope,query}
   if(book&&book.labBookId===ref.id&&available.has(book.projectId)){namespaces.add(ref.workspaceId);visitedProjects.add(book.projectId);}
  }
  const selection={scopeMode:unfiltered?'all':'selected',projectIds:[...visitedProjects].filter(id=>id!==null),includeWorkspace:!scope&&(unfiltered||visitedProjects.has(null)),notebookMode:'all'};
- return {directory,projects,found,selection,includeOwner:owner=>unfiltered||projects.has(owner.projectId)||owner.projectId===null&&[...projects].some(id=>all.find(p=>p.projectId===id)?.legacy)||namespaces.has(owner.workspaceId),
+ return {directory,projects,found,selection,includeOwner:owner=>unfiltered||projects.has(owner.projectId)||namespaces.has(owner.workspaceId),
   books(metadata){return new Set(metadata.notebooks.filter(book=>{
    const selected=query.books.filter(value=>{const ref=timelineSource(value,workspaceId);return ref.workspaceId===metadata.id&&ref.id===book.id;});
    for(const value of selected)found.add('books/'+value);

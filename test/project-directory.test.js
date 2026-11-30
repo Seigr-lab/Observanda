@@ -29,8 +29,8 @@ test('directory hierarchy validation visits a deep project chain once and still 
  for(const entry of value.projects){const parent=entry.parentId;Object.defineProperty(entry,'parentId',{enumerable:true,configurable:true,get(){reads++;return parent;}});}
  registry.validate(value);assert.ok(reads<=projects.length*5,String(reads));
  const broken=structuredClone(value);broken.projects.at(-1).parentId=broken.projects[0].projectId;assert.throws(()=>registry.validate(broken),{code:'FORMAT'});
- // A missing parent is refused once the workspace's own project list is known.
- broken.projects.at(-1).parentId=randomUUID();assert.throws(()=>registry.validate(broken,{legacyProjects:[]}),{code:'FORMAT'});
+ // A missing parent is refused.
+ broken.projects.at(-1).parentId=randomUUID();assert.throws(()=>registry.validate(broken),{code:'FORMAT'});
 });
 
 

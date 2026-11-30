@@ -12,10 +12,10 @@ const request=overrides=>({kind:'book-parents',exclude:null,query:'',offset:0,li
 const deferred=()=>{let resolve,reject;return {promise:new Promise((a,b)=>{resolve=a;reject=b;}),resolve,reject};};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function indexedRegistry(projects,{revision='first',onRead=()=>{},stats={}}={}){
- const active=projects.filter(entry=>!entry.legacy),inline=projects.filter(entry=>entry.legacy),byId=new Map(projects.map(entry=>[entry.projectId,entry]));
+ const active=projects,byId=new Map(projects.map(entry=>[entry.projectId,entry]));
  const entries=index=>active.filter(entry=>index!=='template'||entry.summary?.templateName).map(entry=>({state:'active',entry,key:index==='parent'?(entry.parentId??'root')+':'+entry.projectId:ownerDirectorySortKey(index==='template'?entry.summary.templateName:entry.summary?.title??entry.projectId,entry.projectId)})).sort((a,b)=>a.key<b.key?-1:1);
- return {read(){assert.fail('Whole registry read');},directory(){assert.fail('Whole directory read');},inspect:async(use,{legacy=false}={})=>{
-  onRead();return use({revision,legacy:legacy?inline:[],get:async id=>byId.has(id)?{state:'active',entry:byId.get(id)}:null,
+ return {read(){assert.fail('Whole registry read');},directory(){assert.fail('Whole directory read');},inspect:async use=>{
+  onRead();return use({revision,get:async id=>byId.has(id)?{state:'active',entry:byId.get(id)}:null,
    async page({index='label',offset=0,limit=50,prefix=''}){stats.pages=(stats.pages??0)+1;const all=entries(index).filter(row=>row.key.startsWith(prefix));return {items:all.slice(offset,offset+limit),total:all.length,next:null};},
    async *entries({index,prefix=''}){for(const row of entries(index).filter(row=>row.key.startsWith(prefix))){stats.streamed=(stats.streamed??0)+1;yield row;}},
    async ancestors(id){stats.ancestors=(stats.ancestors??0)+1;const result=[],seen=new Set();for(let entry=byId.get(id);entry;entry=byId.get(entry.parentId)){if(seen.has(entry.projectId))throw {code:'FORMAT'};seen.add(entry.projectId);result.push(entry);}if(!result.length)throw {code:'NOT_FOUND'};return result;}
@@ -53,13 +53,12 @@ test('directory pagination retries a changed index and retains chosen summaries 
 });
 
 
-test('record destinations include legacy ownership and readable ancestry without storage paths',async()=>{
- const parent=row('Ecology'),other=row('Astronomy'),a=row('Field work',parent.projectId),b=row('Field work',other.projectId),legacy={...row('Archive'),legacy:true},projects=[parent,other,a,b,legacy];
+test('record destinations include readable ancestry without storage paths',async()=>{
+ const parent=row('Ecology'),other=row('Astronomy'),a=row('Field work',parent.projectId),b=row('Field work',other.projectId),projects=[parent,other,a,b];
  const registry=indexedRegistry(projects,{revision:'r'});
  const result=await query(registry,request({kind:'record-parents',query:'ecology'}));
  assert.deepEqual(result.projects.map(p=>p.projectId),[parent.projectId,a.projectId]);
- assert.deepEqual(result.projects[1],{projectId:a.projectId,parentId:parent.projectId,summary:a.summary,ancestors:['Ecology'],legacy:false});
- const archived=await query(registry,request({kind:'record-parents',query:'Archive'}));assert.equal(archived.projects[0].legacy,true);
+ assert.deepEqual(result.projects[1],{projectId:a.projectId,parentId:parent.projectId,summary:a.summary,ancestors:['Ecology']});
  assert.equal(JSON.stringify(result).includes('Private root'),false);
 });
 
@@ -72,11 +71,10 @@ test('ordinary project and template pages seek the index without traversing unre
 });
 
 test('nested listing counts only registered direct children and binds the complete ancestry revision',async()=>{
- const root={...row('Historical parent'),legacy:true},parent=row('Parent',root.projectId),child=row('Child',parent.projectId),other=row('Other'),stats={},registry=indexedRegistry([root,parent,child,other],{stats});
+ const root=row('Grandparent'),parent=row('Parent',root.projectId),child=row('Child',parent.projectId),other=row('Other'),stats={},registry=indexedRegistry([root,parent,child,other],{stats});
  const page=await projectDirectoryPage(registry,{offset:0,limit:10,revision:null,parentId:parent.projectId});assert.deepEqual(page.projects,[child]);assert.deepEqual(page.ancestors,[root,parent]);assert.equal(page.total,1);assert.equal(stats.streamed,undefined);
  await assert.rejects(projectDirectoryPage(registry,{offset:0,limit:10,revision:'changed',parentId:parent.projectId}),{code:'CONFLICT'});
- const choices=await query(registry,request({kind:'record-parents'}));assert.equal(choices.total,4);assert.equal(choices.projects.find(entry=>entry.projectId===root.projectId).legacy,true);
- const bookParents=await query(registry,request({kind:'book-parents'}));assert.equal(bookParents.total,3);assert.equal(bookParents.projects.some(entry=>entry.projectId===root.projectId),false);
+ const choices=await query(registry,request({kind:'record-parents'}));assert.equal(choices.total,4);assert.deepEqual(choices.projects.find(entry=>entry.projectId===child.projectId).ancestors,['Grandparent','Parent']);
 });
 
 // Record destinations show their project path, so the whole list and every page follow path order in

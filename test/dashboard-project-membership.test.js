@@ -37,27 +37,26 @@ test('project cards and discovery resolve a retained workspace entry to its dedi
 });
 
 test('project cards use current membership and book owners, including deletions and cross-workspace relocation',async t=>{
- const workspaceId=randomUUID(),projectId=randomUUID(),namespaceId=randomUUID(),legacyId=randomUUID(),deletedId=randomUUID(),movedId=randomUUID(),foreignId=randomUUID();
+ const workspaceId=randomUUID(),projectId=randomUUID(),namespaceId=randomUUID(),strayId=randomUUID(),deletedId=randomUUID(),movedId=randomUUID(),foreignId=randomUUID();
  const entry={projectId,namespaceId,vaultId:randomUUID(),parentId:null,root:path.join(os.tmpdir(),'registered-project'),summary:null};
- const metadata={id:workspaceId,projects:[projectId,legacyId,deletedId,movedId].map(id=>({id,title:'Same project name'})),notebooks:[]};
+ const metadata={id:workspaceId,projects:[],notebooks:[]};
  const directory={version:7,workspaceId,projects:[entry],aliases:null,deleted:[{projectId:deletedId,namespaceId:randomUUID(),vaultId:randomUUID(),operationId:randomUUID()}],relocated:[{projectId:movedId,namespaceId:randomUUID(),vaultId:randomUUID(),operationId:randomUUID(),workspaceId:randomUUID()}]};
- const hierarchy=await new ProjectRegistry({root:os.tmpdir()},workspaceId).hierarchy(directory,metadata);
+ const hierarchy=directory.projects;
  const dedicated={labBookId:randomUUID(),namespaceId:randomUUID(),vaultId:randomUUID(),directory:'Dedicated observations'},removed={labBookId:randomUUID()},moved={labBookId:randomUUID()},local={id:randomUUID(),title:'Local observations',projectId};
  const bookDirectory={books:[dedicated],deleted:[removed],relocated:[moved]};
  // Project cards read the indexed book directory: each retained book identity, active or not, masks its inline copy.
  const bookRows=new Map([...bookDirectory.books.map(entry=>[entry.labBookId,{state:'active',entry}]),...bookDirectory.deleted.map(entry=>[entry.labBookId,{state:'deleted',entry}]),...bookDirectory.relocated.map(entry=>[entry.labBookId,{state:'relocated',entry}])]);
  const bookView={revision:'b'.repeat(64),count:bookDirectory.books.length,get:async id=>bookRows.get(id)??null,page:async()=>({items:bookDirectory.books.map(entry=>({entry})),total:bookDirectory.books.length,next:null})};
  t.mock.method(LabBookRegistry.prototype,'inspect',async operation=>operation(bookView));
- const projectMetadata={id:namespaceId,projects:[{id:projectId,title:'Same project name'},{id:foreignId,title:'Unrelated workspace project'},{id:legacyId,title:'Incorrect owner copy'}],notebooks:[...bookDirectory.books,...bookDirectory.deleted,...bookDirectory.relocated].map(book=>({id:book.labBookId,title:'Retained book entry',projectId})).concat(local)};
+ const projectMetadata={id:namespaceId,projects:[{id:projectId,title:'Same project name'},{id:foreignId,title:'Unrelated workspace project'},{id:strayId,title:'Incorrect owner copy'}],notebooks:[...bookDirectory.books,...bookDirectory.deleted,...bookDirectory.relocated].map(book=>({id:book.labBookId,title:'Retained book entry',projectId})).concat(local)};
  const storage=(value,owner={})=>({root:os.tmpdir(),...owner,catalogue:read=>read({head:async()=> 'a'.repeat(64),snapshot:async()=>({metadata:value})})});
  const visit=async(consume,{selection})=>{const selected=projectCollectionScope(hierarchy,{selection});await consume(storage(metadata),{workspaceId,projectId:null},selected);await consume(storage(projectMetadata,{projectId}),{workspaceId:namespaceId,projectId},selected);};
  const pages=new RecordCollectionPages(),client={},command={workspaceId,etag:'a'.repeat(64),provider:'projects',config:defaultPanelConfig(),options:{},key:null,limit:1,cursor:null};
  try{
-  const first=await dashboardCollectionStructure(pages,client,command,{visit}),second=await dashboardCollectionStructure(pages,client,{...command,cursor:first.nextCursor},{visit}),rows=[...first.items,...second.items];
-  assert.equal(first.total,2);assert.equal(second.nextCursor,null);assert.deepEqual(new Set(rows.map(item=>item.data.id)),new Set([projectId,legacyId]));
-  assert.equal(rows.find(item=>item.data.id===legacyId).action.data.workspaceId,workspaceId);
-  const row=rows.find(item=>item.data.id===projectId);assert.equal(row.action.data.workspaceId,namespaceId);assert.equal(row.data.notebookTotal,2);
+  const first=await dashboardCollectionStructure(pages,client,command,{visit});
+  assert.equal(first.total,1);assert.equal(first.nextCursor,null);assert.deepEqual(first.items.map(item=>item.data.id),[projectId]);
+  const row=first.items[0];assert.equal(row.action.data.workspaceId,namespaceId);assert.equal(row.data.notebookTotal,2);
   assert.deepEqual(new Set(row.data.notebooks.map(book=>book.id)),new Set([local.id,dedicated.labBookId]));assert.equal(row.data.notebooks.find(book=>book.id===dedicated.labBookId).route.workspaceId,dedicated.namespaceId);
-  const discovery=await dashboardCollectionStructure(pages,client,{...command,limit:10},{visit,discovery:{offset:0}});assert.equal(discovery.total,2);
+  const discovery=await dashboardCollectionStructure(pages,client,{...command,limit:10},{visit,discovery:{offset:0}});assert.equal(discovery.total,1);
  }finally{pages.clear();}
 });

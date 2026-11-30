@@ -4,11 +4,11 @@ const empty=()=>({prefix:'',matched:false,present:false});
 // snapshot. Completed summaries and pending child links keep both the walk and
 // unwind independent of hierarchy depth in memory. No ancestry survives it.
 export function projectChoiceAncestry(view,work,{query='',normalize=value=>value,signal,check=()=>{}}={}){
- const hot=new Map(),legacy=new Map((view.legacy??[]).map(entry=>[entry.projectId,entry])),width=Math.max(0,query.length-1);
+ const hot=new Map(),width=Math.max(0,query.length-1);
  const admit=()=>{check();signal?.throwIfAborted();};
  const remember=(id,value)=>{hot.delete(id);hot.set(id,value);if(hot.size>256)hot.delete(hot.keys().next().value);return value;};
  const get=async id=>{admit();if(hot.has(id))return remember(id,hot.get(id));const value=await work.get(id);return value?.state==='complete'?remember(id,value):value;};
- const entryFor=async id=>{admit();const row=await view.get(id);admit();if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry??legacy.get(id);if(!entry)throw new AppError('NOT_FOUND');return entry;};
+ const entryFor=async id=>{admit();const row=await view.get(id);admit();if(row&&row.state!=='active')throw new AppError('FORMAT');const entry=row?.entry;if(!entry)throw new AppError('NOT_FOUND');return entry;};
  // External database services have no local disk authority. Exact traversal
  // remains bounded in memory there; no client pathname is treated as a server
  // volume, and Brent's cycle check needs no depth-sized visited set.

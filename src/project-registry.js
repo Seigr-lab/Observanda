@@ -4,7 +4,6 @@ import {resolveRecordOwnerReference} from './record-owner-provenance.js';
 import {LabBookDirectory} from './lab-book-directory.js';
 import {projectRenameLocation} from './project-rename-receipt.js';
 import {projectRegistryLocationKey} from './project-registry-locations.js';
-import {detachLegacyProjectChildren,legacyProjectChildren} from './project-retirement-children.js';
 import {projectHierarchyLock} from './project-hierarchy-authority.js';
 import {validTableRef} from './retained-table-index.js';
 import {validProjectReferenceTarget} from './project-reference-target.js';
@@ -12,7 +11,6 @@ import {validProjectReferenceTarget} from './project-reference-target.js';
 // Steady directory edits do not revise research or open sibling databases.
 import path from 'node:path';
 import {realpath} from 'node:fs/promises';
-import {digest,serialize} from './storage.js';
 import {catalogueBinding} from './postgres-activation.js';
 import {requireAccess} from './access.js';
 import {researchId} from './web/research-reference.js';
@@ -23,7 +21,7 @@ const summaryOf=project=>({title:project.title,description:project.description??
 const validSummary=value=>value===null||exact(value,['title','description','kind','templateName'])&&(value.templateName===null||typeof value.templateName==='string'&&value.templateName.length<=160)&&['title','description','kind'].every(key=>typeof value[key]==='string'&&value[key].length<=({title:160,description:1500,kind:80})[key]);
 export class ProjectRegistry{
  constructor(workspace,workspaceId){if(workspace.projectId||workspace.labBookId||!researchId(workspaceId))throw new AppError('INVALID');this.workspace=workspace;this.workspaceId=workspaceId;this.file=path.join(workspace.root,'.observanda','project-registry.observanda');this.directoryOwner=new OwnerDirectoryRegistry({storage:workspace,kind:'projects',ownerId:workspaceId,file:this.file,empty:()=>({version:1,workspaceId,projects:[]}),validate:value=>this.validate(value)});}
- validate(value,{legacyProjects=null}={}){
+ validate(value){
   if(!exact(value,value?.version===7?['version','workspaceId','projects','deleted','aliases','relocated']:['version','workspaceId','projects'])||![1,7].includes(value.version)||value.version===1&&value.projects?.length!==0||value.workspaceId!==this.workspaceId||!Array.isArray(value.projects))throw new AppError('FORMAT');
   if(value.version===7&&!validTableRef(value.aliases))throw new AppError('FORMAT');
   const byId=new Map(),roots=new Set(),namespaces=new Set(),vaults=new Set();
@@ -45,9 +43,8 @@ export class ProjectRegistry{
     byId.set(entry.projectId,null);namespaces.add(entry.namespaceId);vaults.add(entry.vaultId);
    }
   }
-  if(value.version===7)for(const project of legacyProjects??[]){if(!byId.has(project.id))byId.set(project.id,{projectId:project.id,parentId:project.parentId??null});}
   const resolved=new Set();
-  for(const entry of [...byId.values()].filter(Boolean)){const seen=new Set();let id=entry.projectId;while(id!==null&&!resolved.has(id)){if(value.version===7&&legacyProjects===null&&!byId.has(id))break;if(seen.has(id)||!byId.get(id))throw new AppError('FORMAT');seen.add(id);id=byId.get(id).parentId;}for(const id of seen)resolved.add(id);}
+  for(const entry of [...byId.values()].filter(Boolean)){const seen=new Set();let id=entry.projectId;while(id!==null&&!resolved.has(id)){if(seen.has(id)||!byId.get(id))throw new AppError('FORMAT');seen.add(id);id=byId.get(id).parentId;}for(const id of seen)resolved.add(id);}
   return value;
  }
  inspect(operation,options){return this.directoryOwner.inspect(operation,options);}
@@ -56,21 +53,13 @@ export class ProjectRegistry{
  apply(expected,changes,options){return this.directoryOwner.apply(expected,changes,options);}
  applyBatch(expected,changes,options){return this.directoryOwner.applyBatch(expected,changes,options);}
  locationKey(root){return projectRegistryLocationKey(root,this.workspace.root);}
- async read({metadata=null}={}){const current=await this.directoryOwner.read();if(metadata){if(metadata.id!==this.workspaceId)throw new AppError('WORKSPACE_CHANGED');this.validate(current.value,{legacyProjects:metadata.projects});}return current;}
- change(expected,edit,{retiring=null,checkpoint}={}){
+ read(){return this.directoryOwner.read();}
+ change(expected,edit,{checkpoint}={}){
   return this.directoryOwner.change(expected,edit,{checkpoint,validate:async(before,after,store)=>{
    await projectHierarchyLock(store.db);const metadata=(await store.snapshot()).metadata;if(metadata.id!==this.workspaceId)throw new AppError('WORKSPACE_CHANGED');
-   if(retiring&&legacyProjectChildren(before,metadata,retiring).length)throw new AppError('CONFLICT');this.validate(after,{legacyProjects:metadata.projects});
   }});
  }
- async hierarchy(value,metadata=null){metadata??=(await this.workspace.outline()).metadata;if(metadata.id!==this.workspaceId)throw new AppError('WORKSPACE_CHANGED');this.validate(value,{legacyProjects:metadata.projects});const owned=new Set([...value.projects,...(value.deleted??[]),...(value.relocated??[])].map(item=>item.projectId));return [...value.projects,...metadata.projects.filter(item=>!owned.has(item.id)).map(item=>({projectId:item.id,parentId:item.parentId??null,summary:summaryOf(item),legacy:true}))];}
- async directory(){
-  for(let attempt=0;;attempt++){
-   const current=await this.read(),projects=await this.hierarchy(current.value);
-   if((await this.read()).revision!==current.revision){if(attempt>=7)throw new AppError('CONFLICT');continue;}
-   return {...current,projects,revision:digest(serialize({registry:current.revision,legacy:projects.filter(item=>item.legacy)}))};
-  }
- }
+ async directory(){const current=await this.read();return {...current,projects:current.value.projects};}
  async assertRoot(root,{existing=false,parentId,excludeRoots=[],transfer=false}={}){
   if(!Array.isArray(excludeRoots)||excludeRoots.some(value=>typeof value!=='string'||path.resolve(value)!==value||!insideProjectRoot(root,value)))throw new AppError('STORAGE_PATH');
   return this.inspect(async view=>{
@@ -119,9 +108,9 @@ export class ProjectRegistry{
   for(let attempt=0;;attempt++){
    const current=await this.state(entry.projectId);if(current.state==='deleted'){if(current.entry.operationId!==operationId||current.entry.namespaceId!==entry.namespaceId||current.entry.vaultId!==entry.vaultId)throw new AppError('CONFLICT');return;}
    if(current.state!=='active'||['root','vaultId','namespaceId'].some(key=>current.entry[key]!==entry[key]))throw new AppError('CONFLICT');
-   try{await detachLegacyProjectChildren(this,entry);return await this.inspect(async view=>{
+   try{return await this.inspect(async view=>{
     if(view.revision!==current.revision)throw new AppError('CONFLICT');const changes=async function*(){for await(const child of view.entries({index:'parent',prefix:entry.projectId+':'}))yield {state:'active',entry:{...child.entry,parentId:null}};yield {state:'deleted',entry:{projectId:entry.projectId,namespaceId:entry.namespaceId,vaultId:entry.vaultId,operationId}};};
-    return this.applyBatch(current.revision,changes(),{check:async(directory,head,store)=>{const metadata=(await store.snapshot()).metadata;for(const child of metadata.projects)if(child.parentId===entry.projectId&&!await directory.find(head,child.id))throw new AppError('CONFLICT');}});
+    return this.applyBatch(current.revision,changes());
    });}catch(error){if(error.code!=='CONFLICT'||attempt>=7)throw error;}
   }
  }
