@@ -8,7 +8,8 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {MediaStore} from '../../src/media.js';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
-import {StructureCommands} from '../../src/structure-commands.js';
+import {LabBookSettings} from '../../src/lab-book-settings.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {sampleNotebook} from '../../src/sample.js';
 import {upgradeNotebook} from '../../src/model.js';
 import {encryptedFixture} from './encrypted-fixture.js';
@@ -36,15 +37,46 @@ async function fixture(page,{count=45,cards=null,prepare=async()=>{},decorate=()
  page.on('request',r=>{if(r.url().includes('/api/workspace/read/')||r.url().includes('/dashboard-collection/'))requests.push({url:r.url(),data:r.postDataJSON()});});
  return {book,ws,app,requests,errors,bodies,async close(){ResearchCatalogue.prototype.record=record;await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}};
 }
+// The same records in real lab books: `count` records in lab book "Field journal" of project "Patterns in the everyday",
+// and one more lab book of that project per title in `books` (`f.labBooks`, first is f.book). `each(record,i,f)` may change a
+// record or move it to another lab book (notebookId). Each lab book defines the record types its records use, on top of
+// `configuration` for the first one; records are saved through the product in batches of 40. `prepare(f)` runs before the cards are saved.
+async function bookFixture(page,{count=45,cards=null,books=[],configuration=null,each=()=>{},prepare=async()=>{}}={}){
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-read-ui-')),preferencesFile=path.join(directory,'preferences.json');
+ const f=await labBookWorkspace(directory,{records:null}),labBooks=f.close,seed=sampleRecords(f.book.id)[0];f.labBooks=[f.book];
+ try{
+  for(const title of books)f.labBooks.push(await f.addLabBook(f.project,title));
+  f.records=Array.from({length:count},(_,i)=>({...structuredClone(seed),id:randomUUID(),notebookId:f.book.id,
+   title:'Take '+i,updatedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString(),tags:[i%2?'studio':'field'],share:false,body:'Original '+i,sections:[],figures:[],attachments:[],relations:[]}));
+  if(count)f.records[0].template={id:randomUUID(),profileId:null,label:'Retired material study',description:'Preserved on the original record',fields:[],values:{}};
+  f.records.forEach((record,i)=>each(record,i,f));
+  for(const book of f.labBooks){
+   const records=f.records.filter(r=>r.notebookId===book.id),types=[...new Map(records.filter(r=>r.template).map(r=>[r.template.id,r.template])).values()].map(({values:_values,...type},n)=>({...structuredClone(type),key:'type-'+n,enabled:true}));
+   const base=structuredClone(book===f.book&&configuration||{profiles:[],sections:[]}),known=new Set(base.profiles.map(p=>p.id));
+   for(const id of new Set(types.map(s=>s.profileId).filter(Boolean)))if(!known.has(id))base.profiles.push({id,version:1,enabled:true});
+   book.configuration={profiles:base.profiles,sections:[...base.sections,...types]};
+   if(book.configuration.sections.length)await new LabBookSettings(f.project.storage).save(book.storage,{id:randomUUID(),etag:(await book.storage.outline()).etag,book:{id:book.id,projectId:f.project.id,title:book.title,configuration:book.configuration}});
+   for(let offset=0;offset<records.length;offset+=40)await new ResearchRecords(book.storage,{}).save({workspaceId:book.workspaceId,changes:records.slice(offset,offset+40).map(record=>({id:record.id,expectedRevision:null,record}))},{receipt:true});
+  }
+  await prepare(f);
+  if(cards){const settings=defaultDashboard();settings.views[0].panels=cards;await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);}
+ }catch(error){await labBooks().catch(()=>{});await rm(directory,{recursive:true,force:true});throw error;}
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile}),requests=[],errors=[],bodies=[];
+ const record=ResearchCatalogue.prototype.record;
+ ResearchCatalogue.prototype.record=function(id,...args){bodies.push(id);return record.call(this,id,...args);};
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('request',r=>{if(r.url().includes('/workspace/read/')||r.url().includes('/dashboard-collection/'))requests.push({url:r.url(),data:r.postDataJSON()});});
+ return Object.assign(f,{ws:f.workspace,app,requests,errors,bodies,async close(){ResearchCatalogue.prototype.record=record;await app.close();await labBooks();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:200});}});
+}
 const card=(page,id)=>page.locator('[data-desk-card="'+id+'"]');
 
 test('lab-book type and workspace-count cards stay on metadata and selected pages',async({page})=>{
  test.setTimeout(120000);
  const provider='laboratory-research-development-records',profile={...createPanel(provider,'profile'),moduleId:'laboratory-research-development',source:{provider,key:null}},info={...createPanel('workspace','info'),fields:['entries']};
- const f=await fixture(page,{count:650,decorate:book=>{
-  book.notebooks[0].configuration=starterTemplate('research-development').configuration;
-  book.entries.forEach((r,i)=>{r.template={id:randomUUID(),profileId:'research-development',label:'Study',description:'',fields:[],values:{}};});
- },prepare:async ws=>{const settings=defaultDashboard();settings.enabledModules.push('laboratory-research-development');settings.views[0].panels=[profile,info];await writeWorkspaceDashboard(ws,settings,(await readWorkspaceDashboard(ws)).etag);}});
+ // One record type of the lab type, shared by every record (the lab book must define it).
+ const study={id:randomUUID(),profileId:'research-development',label:'Study',description:'',fields:[],values:{}};
+ const f=await bookFixture(page,{count:650,configuration:starterTemplate('research-development').configuration,each:r=>{r.template=structuredClone(study);},
+  prepare:async({workspace:ws})=>{const settings=defaultDashboard();settings.enabledModules.push('laboratory-research-development');settings.views[0].panels=[profile,info];await writeWorkspaceDashboard(ws,settings,(await readWorkspaceDashboard(ws)).etag);}});
  const original=ResearchCatalogue.prototype.read;
  try{
   ResearchCatalogue.prototype.read=()=>{throw Error('Full workspace for a lab-book type card');};
@@ -118,10 +150,10 @@ test('project pages keep accurate lab-book counts and scoped recent records with
 
 test('figure and media cards render retained content without loading the entire workspace',async({page})=>{
  test.setTimeout(60000);
- const f=await fixture(page,{count:12,cards:[createPanel('figures','plots'),createPanel('media','photos')],prepare:async(ws,vault,book)=>{
-  const asset=await new MediaStore(ws.root,vault).import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="teal"/></svg>'),'image');
-  const record=book.entries.at(-1),figure={...sampleNotebook().entries[0].figures[0],title:'Retained measurements'};
-  await new ResearchRecords(ws,new MediaStore(ws.root,vault)).save({workspaceId:book.id,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,figures:[figure],attachments:[{...asset,caption:'Field image',alt:'A teal square',transcript:'',share:false}]}}]},{compact:true});
+ const f=await bookFixture(page,{count:12,cards:[createPanel('figures','plots'),createPanel('media','photos')],prepare:async({book,records})=>{
+  const asset=await new MediaStore(book.storage).import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="teal"/></svg>'),'image');
+  const record=(await book.storage.read()).book.entries.find(e=>e.id===records.at(-1).id),figure={...sampleRecords(book.id)[0].figures[0],title:'Retained measurements'};
+  await new ResearchRecords(book.storage,new MediaStore(book.storage)).save({workspaceId:book.workspaceId,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,figures:[figure],attachments:[{...asset,caption:'Field image',alt:'A teal square',transcript:'',share:false}]}}]},{compact:true});
  }});
  try{
   await page.goto(f.app.url);
@@ -162,8 +194,7 @@ test('dashboard opens without loading every record, shows real lab-book counts, 
 
 test('New record on a records card scoped to one lab book creates in that book; a wider card asks where',async({page})=>{
  test.setTimeout(90000);const scoped=createPanel('records','scoped'),all=createPanel('records','all');scoped.config.title='Recipe card';all.config.title='Every book';
- const f=await fixture(page,{count:12,cards:[scoped,all],decorate:book=>{
-  const recipes={...structuredClone(book.notebooks[0]),id:randomUUID(),title:'Recipe trials'};book.notebooks.push(recipes);
+ const f=await bookFixture(page,{count:12,cards:[scoped,all],books:['Recipe trials'],prepare:async({labBooks:[,recipes]})=>{
   Object.assign(scoped.options,{notebookMode:'selected',notebookIds:[recipes.id]});
  }});
  try{
@@ -174,7 +205,7 @@ test('New record on a records card scoped to one lab book creates in that book; 
   await card(page,'all').getByRole('button',{name:'New record',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Choose a lab book',exact:true})).toBeVisible();
   // The destination chooser lists a project's lab books once its project is chosen.
-  await dialog.getByLabel('Project',{exact:true}).selectOption({label:f.book.projects[0].title});
+  await dialog.getByLabel('Project',{exact:true}).selectOption({label:f.project.title});
   await expect(dialog.getByRole('button',{name:/Recipe trials/})).toBeVisible();await expect(dialog.getByRole('button',{name:/Field journal/})).toBeVisible();
   expect(f.errors).toEqual([]);
  }finally{await f.close();}
@@ -183,7 +214,7 @@ test('New record on a records card scoped to one lab book creates in that book; 
 test('record cards load independent filters, recover errors in place, and keep changed filters after reload',async({page})=>{
  test.setTimeout(90000);const field=createPanel('records','field'),studio=createPanel('records','studio');
  field.config.title='Field takes';field.options.tag='field';studio.config.title='Studio takes';studio.options.tag='studio';
- const f=await fixture(page,{cards:[field,studio]});let fail=true;
+ const f=await bookFixture(page,{cards:[field,studio]});let fail=true;
  try{
   await page.context().route('**/api/projects/dashboard-collection/records',route=>{
    if(fail&&route.request().postDataJSON().options.tag==='field'){fail=false;return route.fulfill({status:503,json:{code:'DATABASE_UNAVAILABLE',message:'Synthetic card interruption'}});}
@@ -212,7 +243,7 @@ test('record cards load independent filters, recover errors in place, and keep c
 });
 
 test('arriving card data preserves a focused numeric field and its selected text',async({page})=>{
- const f=await fixture(page,{cards:[createPanel('records','takes')]});let release;
+ const f=await bookFixture(page,{cards:[createPanel('records','takes')]});let release;
  try{
   await page.goto(f.app.url);await expect(card(page,'takes').locator('.desk-item')).toHaveCount(6);
   let received;const pending=new Promise(resolve=>received=resolve),held=new Promise(resolve=>release=resolve);
@@ -233,7 +264,7 @@ test('arriving card data preserves a focused numeric field and its selected text
 });
 
 test('contributor cards read only their requested items without assembling research',async({page})=>{
- test.setTimeout(90000);const f=await fixture(page,{cards:[createPanel('contributors','credits')]});
+ test.setTimeout(90000);const f=await bookFixture(page,{cards:[createPanel('contributors','credits')]});
  try{
   await page.goto(f.app.url);await expect(card(page,'credits').locator('.desk-item')).toHaveCount(6);
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.bodies.length).toBeLessThanOrEqual(7);
@@ -242,7 +273,7 @@ test('contributor cards read only their requested items without assembling resea
 });
 
 test('locking the metadata dashboard keeps device-access controls usable without loading protected records',async({page})=>{
- test.setTimeout(60000);const f=await fixture(page);
+ test.setTimeout(60000);const f=await bookFixture(page);
  try{
   await page.goto(f.app.url);await expect(card(page,'recent').locator('.desk-item')).toHaveCount(6);
   await page.getByRole('button',{name:'Lock workspace',exact:true}).click();
@@ -257,7 +288,7 @@ test('locking the metadata dashboard keeps device-access controls usable without
 });
 
 test('record lists query summaries, retain historical type choices, and open selected editing without full bodies',async({page})=>{
- test.setTimeout(90000);const f=await fixture(page,{count:420,cards:[],decorate:book=>{book.entries[0].template.profileId='computer-it';}});
+ test.setTimeout(90000);const f=await bookFixture(page,{count:420,cards:[],each:(record,i)=>{if(!i)record.template.profileId='computer-it';}});
  try{
   await page.goto(f.app.url);await page.evaluate(()=>location.hash='#/records');await expect(page.locator('#record-count')).toHaveText('420');
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.bodies).toHaveLength(0);
@@ -273,7 +304,7 @@ test('record lists query summaries, retain historical type choices, and open sel
 });
 
 test('card paging replaces its visible items, retains keyboard focus and retries a lost page response',async({page},testInfo)=>{
- test.setTimeout(90000);const f=await fixture(page,{count:45,cards:[createPanel('contributors','credits')]});let fail=true;
+ test.setTimeout(90000);const f=await bookFixture(page,{count:45,cards:[createPanel('contributors','credits')]});let fail=true;
  try{
   await page.context().route('**/api/projects/dashboard-collection/records',route=>{if(fail&&route.request().postDataJSON().cursor){fail=false;return route.fulfill({status:503,json:{code:'DATABASE_UNAVAILABLE',message:'Synthetic page interruption'}});}return route.continue();});
   await page.goto(f.app.url);const credits=card(page,'credits');await expect(credits.locator('.desk-item')).toHaveCount(6);await expect(credits).toContainText('Items 1–6 of 45');
@@ -293,11 +324,9 @@ test('card paging replaces its visible items, retains keyboard focus and retries
 
 test('record-type choices are on demand, bounded, searchable, scoped and retained across errors and reload',async({page},testInfo)=>{
  test.setTimeout(90000);
- const panel=createPanel('records','types'),f=await fixture(page,{count:65,cards:[panel],decorate:book=>{
-  book.notebooks.push({...structuredClone(book.notebooks[0]),id:randomUUID(),title:'Other records'});
-  book.entries.forEach((record,i)=>{record.notebookId=book.notebooks[i%2].id;record.template={id:randomUUID(),profileId:null,label:'Type '+String(i).padStart(2,'0'),description:'',fields:[],values:{}};});
-  panel.options.recordType='template:'+book.entries[64].template.id;
- }});
+ const panel=createPanel('records','types'),f=await bookFixture(page,{count:65,cards:[panel],books:['Other records'],each:(record,i,{labBooks})=>{
+  record.notebookId=labBooks[i%2].id;record.template={id:randomUUID(),profileId:null,label:'Type '+String(i).padStart(2,'0'),description:'',fields:[],values:{}};
+ },prepare:async({records})=>{panel.options.recordType='template:'+records[64].template.id;}});
  let fail=true,release,started;
  try{
   await page.context().route('**/api/projects/dashboard-collection/types',async route=>{
@@ -331,12 +360,12 @@ test('record-type choices are on demand, bounded, searchable, scoped and retaine
   await expect(select.locator('option:checked')).toHaveText('Type 64');
   await select.selectOption({label:'Type 44'});await expect(card(page,'types').getByRole('button',{name:'Take 44',exact:true})).toBeVisible();
   await inspector.getByLabel('Lab books',{exact:true}).selectOption('selected');
-  await inspector.locator('[data-desk-option="notebookIds"][value="'+f.book.notebooks[1].id+'"]').check();
+  await inspector.locator('[data-desk-option="notebookIds"][value="'+f.labBooks[1].id+'"]').check();
   await expect(select.locator('option:checked')).toHaveText('Unavailable in this scope');
   await expect(card(page,'types')).toContainText('No items match this card.');
   await inspector.getByLabel('Lab books',{exact:true}).selectOption('all');
   await expect(select.locator('option:checked')).toHaveText('Type 44');
-  await expect.poll(async()=>{const response=await sessionRequest(page,'get',f.app.origin+'/api/dashboard');return (await response.json()).settings.views[0].panels[0].options.recordType;}).toBe('template:'+f.book.entries[44].template.id);
+  await expect.poll(async()=>{const response=await sessionRequest(page,'get',f.app.origin+'/api/dashboard');return (await response.json()).settings.views[0].panels[0].options.recordType;}).toBe('template:'+f.records[44].template.id);
   await page.reload();await expect(card(page,'types').getByRole('button',{name:'Take 44',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Settings for Recent records',exact:true}).click();await expect(select.locator('option:checked')).toHaveText('Type 44');
   await page.setViewportSize({width:800,height:600});
@@ -353,8 +382,8 @@ test('record-type choices are on demand, bounded, searchable, scoped and retaine
 });
 
 test('record type finder pages without accumulating options and saved views resolve retained type labels',async({page},testInfo)=>{
- test.setTimeout(90000);const f=await fixture(page,{count:65,cards:[],decorate:book=>{
-  book.entries.forEach((record,i)=>{record.template={id:randomUUID(),profileId:null,label:'Type '+String(i).padStart(2,'0'),description:'',fields:[],values:{}};});
+ test.setTimeout(90000);const f=await bookFixture(page,{count:65,cards:[],each:(record,i)=>{
+  record.template={id:randomUUID(),profileId:null,label:'Type '+String(i).padStart(2,'0'),description:'',fields:[],values:{}};
  }});
  let fail=false,release,started;
  try{
@@ -390,7 +419,7 @@ test('record type finder pages without accumulating options and saved views reso
   await page.reload();await expect(page.locator('#record-count')).toHaveText('1');await expect(select.locator('option:checked')).toHaveText('Type 64');
   await page.getByRole('button',{name:'Find record type',exact:true}).click();await dialog.getByLabel('Search record types',{exact:true}).fill('Type 40');
   await expect(dialog.locator('.record-type-options button')).toHaveCount(1);await expect(dialog.getByRole('button',{name:'Type 40',exact:true})).toBeVisible();
-  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(select).toHaveValue('template:'+f.book.entries[64].template.id);
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(select).toHaveValue('template:'+f.records[64].template.id);
   await expect(page.getByRole('button',{name:'Find record type',exact:true})).toBeFocused();
   await page.getByRole('button',{name:'Find record type',exact:true}).click();
   const waiting=new Promise(resolve=>{started=resolve;});await dialog.getByLabel('Search record types',{exact:true}).fill('delayed');await waiting;
@@ -398,12 +427,14 @@ test('record type finder pages without accumulating options and saved views reso
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await aborted;release();release=null;
   expect(f.bodies).toHaveLength(0);
   // A refresh can advance the list's snapshot while the outline is unchanged.
-  const original=f.book.entries[64],notebook=f.book.notebooks.find(n=>n.id===original.notebookId),{values,...schema}=original.template;void values;
-  const configuration=structuredClone(notebook.configuration??{profiles:[],sections:[]});
-  configuration.sections.push({...schema,key:'renamed-type',label:'Revised type label',enabled:true});
-  await new StructureCommands(f.ws).execute('structure',{etag:await f.ws.catalogue(s=>s.head()),change:{kind:'notebook',value:{...notebook,configuration}},response:'outline'});
-  const created={...original,id:randomUUID(),title:'New record after template rename',template:{...original.template,label:'Revised type label'}};
-  await new ResearchRecords(f.ws,{}).save({workspaceId:f.book.id,changes:[{id:created.id,expectedRevision:null,record:created}]},{compact:true});
+  // The lab book renames the record type through its own settings; a new record uses the new label.
+  const original=f.records[64],notebook=f.labBooks.find(n=>n.id===original.notebookId);
+  const configuration=structuredClone(notebook.configuration);
+  configuration.sections=configuration.sections.map(section=>section.id===original.template.id?{...section,label:'Revised type label'}:section);
+  await new LabBookSettings(f.project.storage).save(notebook.storage,{id:randomUUID(),etag:(await notebook.storage.outline()).etag,book:{id:notebook.id,projectId:f.project.id,title:notebook.title,configuration}});
+  // The type's label comes from its most recent record, so the new record is the newest.
+  const created={...original,id:randomUUID(),title:'New record after template rename',updatedAt:new Date().toISOString(),template:{...original.template,label:'Revised type label'}};
+  await new ResearchRecords(notebook.storage,{}).save({workspaceId:notebook.workspaceId,changes:[{id:created.id,expectedRevision:null,record:created}]},{compact:true});
   f.bodies.length=0;
   await page.getByRole('button',{name:'Refresh records',exact:true}).click();
   await expect(select.locator('option:checked')).toHaveText('Revised type label');

@@ -10,7 +10,9 @@ export function recordTypeFilter({state,api,esc,showDialog,snapshot,choose}){
  let key='',result=null,pending=null,error=false,modal=null,timer=null;
  const dialog=()=>document.querySelector('#dialog');
  const command=()=>{const q=viewQuery(state);return {workspaceId:state.book.id,etag:recordTypeSource(state,api,snapshot).etag,projectId:q.projectId,notebookId:q.notebookId,selected:q.filter,search:'',cursor:null,limit:25};};
- const identity=()=>JSON.stringify([state.storage?.contextId,command()]);
+ // The list's own snapshot is part of the key: a project collection keeps its outline etag when only its lab
+ // books change, and a refreshed list must not keep the type labels of the earlier one.
+ const identity=()=>JSON.stringify([state.storage?.contextId,command(),snapshot()]);
  const button=(label,action,extra='')=>`<button type="button" class="button" data-action="record-type-${action}" ${extra}>${esc(text(label))}</button>`;
  function cancel(){clearTimeout(timer);pending?.abort();pending=null;}
  function stop(){cancel();key='';result=null;error=false;if(modal){modal=null;dialog().close();}}
