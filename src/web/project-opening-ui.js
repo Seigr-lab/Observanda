@@ -43,7 +43,7 @@ export function projectOpeningUI({state,api,esc,field,refreshDirectory,enterProj
      let response;
      try{response=await api('/api/projects/open/access/'+method,command,{adopt:false,view});}
      catch(error){
-      if(method!=='submit'||!['CONFLICT',undefined].includes(error.code)||error.name==='AbortError')throw error;
+      if(method!=='submit'||!['CONFLICT','SERVICE_UNREACHABLE',undefined].includes(error.code)||error.name==='AbortError')throw error;
       // Acceptance can precede a lost response; the client-bound cursor tells
       // us which owner comes next without retaining earlier passwords.
       response=await api('/api/projects/open/access/page',{id:attempt.id,session:command.session},{adopt:false,view});
