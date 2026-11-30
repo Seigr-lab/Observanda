@@ -10,7 +10,6 @@
   "sourceHint": "Si no hay selección, se incluyen todos los cuadernos de laboratorio. Los proyectos y cuadernos individuales seleccionados se combinan sin duplicar registros.",
   "projects": "Proyectos",
   "books": "Cuadernos de laboratorio",
-  "descendants": "Incluir subproyectos",
   "branches": "Ramas",
   "density": "Espaciado",
   "comfortable": "Cómodo",

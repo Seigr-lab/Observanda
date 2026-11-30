@@ -84,7 +84,7 @@ export function registerResearchData(registry,{section='all'}={}){
   views:[{id:'overview',label:dt("labBooks"),render:({item,esc})=>`<div class="desk-notebooks">${item.data.notebooks.map(n=>`<button class="desk-button desk-link" ${notebookAttrs(n,esc)}>${esc(n.title)}</button>`).join('')}${item.data.notebookTotal>item.data.notebooks.length?`<button class="desk-button desk-link" data-action="open-project" data-id="${esc(item.data.id)}">${esc(t('dashboardChoices','allBooks'))}</button>`:''}</div>`}],
   items:(c,loaded,options={})=>c.book.projects.map(p=>({key:p.id,title:p.title,data:{...p,notebooks:notebookDirectory(c.book,p.id,{counts:c.notebookCounts})},action:{name:'open-project',id:p.id}}))});
  add({id:'notebooks',label:dt("labBooks"),icon:'projects',scope:'notebooks',directory:true,defaultFields:[],
-  items:(c,loaded,options={})=>notebookDirectory(c.book,null,{recursive:true,counts:c.notebookCounts}).map(n=>({key:n.id,title:n.title,subtitle:locationName(c.sourceBook??c.book,n.projectIds[0]),data:n,action:notebookAction(n)}))});
+  items:(c,loaded,options={})=>notebookDirectory(c.book,null,{counts:c.notebookCounts}).map(n=>({key:n.id,title:n.title,subtitle:locationName(c.sourceBook??c.book,n.projectIds[0]),data:n,action:notebookAction(n)}))});
  add({id:'sections',label:dt("recordSections"),scope:'research',defaultFields:['body'],items:c=>nested(c,'sections')});
  add({id:'contributors',label:dt("contributorCredits"),icon:'contributors',scope:'research',defaultFields:['role'],items:c=>nested(c,'contributors')});
  add({id:'relations',label:dt("researchLinks"),scope:'research',defaultFields:['type','target'],items:c=>nested(c,'relations')});

@@ -24,7 +24,7 @@ export async function recordCollectionTypes(pages,client,command,{scope,visit,si
   seen.add(owner.workspaceId);snapshots[owner.workspaceId]=snapshotId;const snapshot=await store.snapshot(snapshotId);
   if(snapshot.metadata.id!==owner.workspaceId)throw new AppError('DATABASE_LOCATION');
   if(typeof localProjectId==='string'&&!snapshot.metadata.projects.some(p=>p.id===localProjectId))throw new AppError('RECORD_VIEW_SCOPE');
-  const books=selection?snapshot.metadata.notebooks.filter(n=>localProjectId.projectIds.has(n.projectId??null)&&(!localProjectId.notebookIds||localProjectId.notebookIds.has(n.id))):notebooksIn(snapshot.metadata,localProjectId,{recursive:true});
+  const books=selection?snapshot.metadata.notebooks.filter(n=>localProjectId.projectIds.has(n.projectId??null)&&(!localProjectId.notebookIds||localProjectId.notebookIds.has(n.id))):notebooksIn(snapshot.metadata,localProjectId);
   const ids=new Set(books.filter(n=>!notebookId||n.id===notebookId).map(n=>n.id));
   for await(const type of new RecordTypeIndex(store).types(snapshot,ids,{signal}))add({value:'template:'+type.id,label:type.label});
  }),{workspaceId,scope,query:viewQuery({project:projectId,notebook:notebookId}),selection,signal});

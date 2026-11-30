@@ -21,7 +21,8 @@ test('projects never adopt tools implicitly; choices are independent of ancestor
  for(const p of next.projects)assert.deepEqual(locationTools(settings,next,p.id),[]);
  const chosen=choose(next,'resources',[child.id]);
  assert.equal(projectUsesTool(chosen,parent.id,'resources'),false);
- assert.equal(projectToolScope(chosen,parent.id,'resources'),'overview');
+ assert.equal(projectToolScope(chosen,null,'resources'),'overview');
+ assert.equal(projectToolScope(chosen,parent.id,'resources'),null,'A project shows only its own tools, whatever is nested in it');
  assert.equal(projectToolScope(chosen,child.id,'resources'),'own');
  assert.equal(projectToolScope(chosen,other.id,'resources'),null);
  assert.deepEqual(locationTools(settings,chosen,child.id).map(m=>m.id),['resources']);
@@ -64,8 +65,8 @@ test('combined calendars include only selected project sources and preserve even
  const data=localCalendar(book,entities);
  assert.equal(visibleCalendar(book,data).events.length,0);
  const chosen=choose(book,'planning',[child.id]);
- assert.equal(visibleCalendar(chosen,data,{projectId:parent.id}).events.length,1);
- assert.equal(visibleCalendar(chosen,data,{projectId:parent.id,recursive:false}).events.length,0);
+ assert.equal(visibleCalendar(chosen,data,{projectId:child.id}).events.length,1);
+ assert.equal(visibleCalendar(chosen,data,{projectId:parent.id}).events.length,0);
  assert.equal(visibleCalendar(choose(chosen,'planning',[]),data).events.length,0);
  assert.equal(data.events.length,1);
 });

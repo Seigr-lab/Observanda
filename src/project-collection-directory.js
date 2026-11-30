@@ -16,7 +16,6 @@ export function withProjectCollectionDirectory(registry,{workspaceId,query,scope
    if(scope&&!await below(entry,scope))return false;
    if(!selection)return !chosen||registered&&await below(entry,chosen);
    if(selection.scopeMode==='all'||selected.has(entry.projectId))return true;
-   if(selection.includeDescendants)for(const parent of selected.keys())if(await below(entry,parent))return true;
    return false;
   };
   const notebookIds=selection?.notebookMode==='selected'?new Set(selection.notebookIds):null;
@@ -31,7 +30,7 @@ export function withProjectCollectionDirectory(registry,{workspaceId,query,scope
     const ids=new Map();for(const namespaceId of namespaces){signal?.throwIfAborted();const row=await view.get(namespaceId,{index:'namespace'});if(row?.state==='active')ids.set(row.entry.projectId,row.entry);else if(namespaceId!==registry.workspaceId){const book=await new LabBookDirectory(registry).read(namespaceId);if(book){const entry=await active(book.projectId);if(entry)ids.set(entry.projectId,entry);}}}
     for(const entry of [...ids.values()].sort((a,b)=>a.namespaceId<b.namespaceId?-1:1))if(await accepts(entry))yield entry;return;
    }
-   if(selection&&selection.scopeMode!=='all'&&!selection.includeDescendants){for(const entry of [...selected.values()].filter(value=>!value.legacy).sort((a,b)=>a.namespaceId<b.namespaceId?-1:1))if(await accepts(entry))yield entry;return;}
+   if(selection&&selection.scopeMode!=='all'){for(const entry of [...selected.values()].filter(value=>!value.legacy).sort((a,b)=>a.namespaceId<b.namespaceId?-1:1))if(await accepts(entry))yield entry;return;}
    for await(const row of view.entries({index:'namespace',signal})){signal?.throwIfAborted();if(row.state==='active'&&await accepts(row.entry))yield row.entry;}
   }};
   return consume(directory);

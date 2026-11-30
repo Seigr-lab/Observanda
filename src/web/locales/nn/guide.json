@@ -595,7 +595,7 @@
           "id": "sources",
           "title": "Vel kjelder og filter",
           "paragraphs": [
-            "Slå på {ui:timeline.label} i Innstillingar → Modular, og opprett deretter ei tidslinje. Kombiner prosjekt og enkelte labbøker i {ui:timeline.sources}. {ui:timeline.descendants} styrer om underprosjekta til eit prosjekt er tekne med. Overlappande utval lagar ikkje duplikat av oppføringar. Utan valde kjelder inneheld visinga alle labbøker.",
+            "Slå på {ui:timeline.label} i Innstillingar → Modular, og opprett deretter ei tidslinje. Kombiner prosjekt og enkelte labbøker i {ui:timeline.sources}. Overlappande utval lagar ikkje duplikat av oppføringar. Utan valde kjelder inneheld visinga alle labbøker.",
             "Filtrer etter tittel eller emneknagg, status og datoområde for oppføringar. Månads-, års- og områdedatoar overlappar den valde perioden; ukjende datoar blir viste sist og utelatne av eit datoområde. {ui:timeline.ordering} Lagre visinga for å opne innstillingane hennar på nytt; dette endrar ikkje oppføringane."
           ]
         },

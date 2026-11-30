@@ -10,7 +10,6 @@
   "sourceHint": "No selection includes all lab books. Selected projects and individual lab books are combined without duplicate records.",
   "projects": "Projects",
   "books": "Lab books",
-  "descendants": "Include subprojects",
   "branches": "Branches",
   "density": "Spacing",
   "comfortable": "Comfortable",

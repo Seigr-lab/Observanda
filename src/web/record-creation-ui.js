@@ -6,7 +6,7 @@ export function recordCreationUI({state,api,notebooks,esc,showDialog,locationNam
  const selected=configurationTypeChoices({state,api,esc,showDialog});
  const text=(key,parameters)=>esc(t('recordAuthoring',key,parameters));
  function choose(preferredNotebook){
-  const choices=notebooks.directory(state.project,{recursive:true}),id=preferredNotebook??(state.notebook!=='all'?state.notebook:null);
+  const choices=notebooks.directory(state.project),id=preferredNotebook??(state.notebook!=='all'?state.notebook:null);
   const notebook=state.book.notebooks.find(n=>n.id===id);
   if(!notebook&&choices.length===1)return choose(choices[0].id);
   const lang=messageLanguage('recordAuthoring');

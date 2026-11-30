@@ -30,7 +30,7 @@ export async function recordCollectionQuery(pages,client,command,{scope,visit,si
    seen.add(owner.workspaceId);snapshots[owner.workspaceId]=snapshotId;changed||=head!==snapshotId;
    const snapshot=await store.snapshot(snapshotId),metadata=snapshot.metadata;if(metadata.id!==owner.workspaceId)throw new AppError('DATABASE_LOCATION');
    if(localProjectId&&!metadata.projects.some(p=>p.id===localProjectId))throw new AppError('RECORD_VIEW_SCOPE');
-   const books=notebooksIn(metadata,localProjectId,{recursive:true}),ids=new Set(books.filter(n=>!query.notebookId||n.id===query.notebookId).map(n=>n.id));
+   const books=notebooksIn(metadata,localProjectId),ids=new Set(books.filter(n=>!query.notebookId||n.id===query.notebookId).map(n=>n.id));
    const owned=(document,updatedAt)=>{const book=books.find(n=>n.id===document.notebookId),project=metadata.projects.find(p=>p.id===book?.projectId);return {...document,...(updatedAt?{updatedAt}:{}),owner:{...owner,projectTitle:owner.projectTitle??project?.title??'',notebookTitle:book?.title??''}};};
    const attach=(document,updatedAt)=>{
     if(document.template?.profileId)domains.add(document.template.profileId);

@@ -1,13 +1,12 @@
 import {balance,add} from './quantities.js';
-import {descendants,locationName} from '../workspace-structure.js';
+import {locationName} from '../workspace-structure.js';
 
 export const stockTracked=data=>['material','software'].includes(data.kind);
 export const assetPlacement=resource=>Object.hasOwn(resource.data,'placementId')?resource.data.placementId:(resource.data.projectId??null);
 export const inventoryLocation=(book,id)=>id?locationName(book,id):book.title+' / Central stock';
 export const inventoryOwner=(book,id)=>id?locationName(book,id):book.title;
-export function inventoryScope(book,projectId=null,recursive=true){
- return projectId?(recursive?descendants(book,projectId):new Set([projectId])):recursive?null:new Set([null]);
-}
+// A chosen location shows its own stock; without one, all stock or only the unallocated stock.
+export const inventoryScope=(book,projectId=null,recursive=true)=>projectId?new Set([projectId]):recursive?null:new Set([null]);
 export function inventoryLocations(entities,resourceId){
  const resource=entities.find(e=>e.type==='resource'&&e.id===resourceId),owner=resource?.data.projectId??null,ids=new Set([owner]);
  for(const {data:d,type} of entities.filter(e=>e.data.resourceId===resourceId)){

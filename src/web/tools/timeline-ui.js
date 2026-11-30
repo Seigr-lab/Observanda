@@ -62,7 +62,7 @@ export async function createTimelineUI(services){
   form(d,c){
    context=c;if(d.expectedRevision===null&&initialSource!==d.id){initialSource=d.id;c.openDisclosure('timeline-sources');}const value=d.data;
    return '<div class="dedicated-tool">'+c.input('name',tr('name'))+'<p>'+esc(tr('ordering'))+'</p><details '+c.disclosure('timeline-sources')+'><summary>'+esc(tr('sources'))+'</summary><p>'+esc(tr('sourceHint'))+'</p><div class="tool-fields">'+(aggregate()?sourceChoices.field('projects')+sourceChoices.field('books'):sources(value,'projects',state.book.projects)+sources(value,'books',state.book.notebooks))+'</div>'+
-    c.check('descendants',tr('descendants'))+'<div class="tool-fields">'+c.select('groupBy',tr('branches'),[['book',tr('books')],['project',tr('projects')]])+
+    '<div class="tool-fields">'+c.select('groupBy',tr('branches'),[['book',tr('books')],['project',tr('projects')]])+
     c.select('density',tr('density'),[['comfortable',tr('comfortable')],['compact',tr('compact')]])+c.input('color',tr('color'),'color')+c.input('from',tr('from'),'date')+c.input('to',tr('to'),'date')+c.input('query',tr('query'),'search','maxlength="200"')+
     c.select('status',tr('status'),[['',tr('allStatuses')],...STATUSES.map(s=>[s,tr(s==='failed'?'failedStatus':s)]),...(!STATUSES.includes(value.status)&&value.status?[[value.status,value.status]]:[])])+'</div>'+c.check('descending',tr('descending'))+'</details>'+result()+c.referenceFields(value.links)+'</div>';
   },

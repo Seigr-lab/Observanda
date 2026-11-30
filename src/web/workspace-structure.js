@@ -9,14 +9,6 @@ export function ancestors(book,id){
  return result;
 }
 export const locationName=(book,id)=>ancestors(book,id).map(p=>p.title).join(' / ');
-export function descendants(book,id){
- const found=new Set(id?[id]:[]),queue=id?[id]:book.projects.filter(p=>!parentOf(p)).map(p=>p.id);
- for(let i=0;i<queue.length;i++){
-  found.add(queue[i]);
-  for(const p of book.projects)if(parentOf(p)===queue[i]&&!found.has(p.id)){found.add(p.id);queue.push(p.id);}
- }
- return found;
-}
 export const childrenOf=(book,id=null)=>book.projects.filter(p=>parentOf(p)===id);
 export function validHierarchy(projects){
  if(!Array.isArray(projects)||projects.some(p=>!p||typeof p!=='object'))return false;
@@ -27,8 +19,5 @@ export function validHierarchy(projects){
   return true;
  });
 }
-export const notebooksIn=(book,id,{recursive=false}={})=>{
- const ids=recursive?descendants(book,id):new Set([id]);
- return book.notebooks.filter(n=>!id||ids.has(n.projectId));
-};
-export const recordsIn=(book,id)=>{const ids=new Set(notebooksIn(book,id,{recursive:true}).map(n=>n.id));return book.entries.filter(e=>ids.has(e.notebookId));};
+export const notebooksIn=(book,id)=>book.notebooks.filter(n=>!id||n.projectId===id);
+export const recordsIn=(book,id)=>{const ids=new Set(notebooksIn(book,id).map(n=>n.id));return book.entries.filter(e=>ids.has(e.notebookId));};

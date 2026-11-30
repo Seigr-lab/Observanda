@@ -42,16 +42,18 @@ function fixture(){
  for(const [projectId,quantity] of [[a.id,'100'],[b.id,'200'],[child.id,'50']])entities.push(entity('stock-transfer',{resourceId:resource.id,fromProjectId:null,toProjectId:projectId,quantity}));
  entities.push(entity('reservation',{resourceId:resource.id,projectId:a.id,quantity:'20',status:'active'}));
  const registry=createDataRegistry();registerResearchData(registry);registerResources(registry);registerPlanning(registry);
- return {book,a,b,c,child,resource,posters,entities,registry,selected:{scopeMode:'selected',projectIds:[a.id,b.id],includeWorkspace:false,includeDescendants:true}};
+ return {book,a,b,c,child,resource,posters,entities,registry,selected:{scopeMode:'selected',projectIds:[a.id,b.id],includeWorkspace:false}};
 }
-test('dashboard selections combine arbitrary projects, descendants and workspace data without duplicates or empty-selection fallback',()=>{
+test('dashboard selections combine arbitrary projects and workspace data without duplicates or empty-selection fallback',()=>{
  const {book,a,b,child,selected}=fixture();
  assert.deepEqual(dashboardScope(book,{...selected,projectIds:[a.id,child.id,b.id]}),new Set([a.id,child.id,b.id]));
  assert.deepEqual(dashboardScope(book,{...selected,projectIds:[]}),new Set());
  assert.deepEqual(dashboardScope(book,{...selected,projectIds:[],includeWorkspace:true}),new Set([null]));
  assert.equal(dashboardBooks(book,{...selected,projectIds:[],includeWorkspace:true}).length,1);
- assert.deepEqual(dashboardScope(book,{projectId:a.id}),new Set([a.id,child.id]));
- assert.deepEqual(dashboardScope(book,{}, {projectId:a.id}),new Set([a.id,child.id]));
+ // A project nested by an earlier release is shown on its own, also for a saved includeDescendants.
+ assert.deepEqual(dashboardScope(book,{projectId:a.id}),new Set([a.id]));
+ assert.deepEqual(dashboardScope(book,{}, {projectId:a.id}),new Set([a.id]));
+ assert.deepEqual(dashboardScope(book,{...selected,includeDescendants:true}),new Set([a.id,b.id]));
  assert.equal(dashboardScope(book).size,5);
  assert.throws(()=>dashboardScope(book,{...selected,projectIds:[randomUUID()]}),/unavailable/);
  assert.doesNotThrow(()=>dashboardBookSettings({book},{...selected,projectIds:[randomUUID()]}));
@@ -117,7 +119,7 @@ test('inventory comparisons use direct holdings, deduplicate overlapping scopes 
  await assert.rejects(inventoryRows(s,{resourceMode:'selected',resourceIds:[randomUUID()]}),{code:'NOT_FOUND'});
 });
 test('inventory table keeps exact decimals, escapes names and updates from ledger; graph IDs belong to each card',async()=>{
- const s=fixture(),p=s.registry.get('resources'),options={...s.selected,resourceMode:'selected',resourceIds:[s.resource.id]};
+ const s=fixture(),p=s.registry.get('resources'),options={...s.selected,projectIds:[s.a.id,s.child.id,s.b.id],resourceMode:'selected',resourceIds:[s.resource.id]};
  s.entities.push({id:randomUUID(),type:'movement',data:{resourceId:s.resource.id,projectId:s.a.id,delta:'0.000000000000000001'}});
  const item=(await inventoryRows(s,options))[0];
  assert.equal(item.data.physical,'350.000000000000000001');
@@ -150,7 +152,7 @@ test('duplicate project names do not merge plotted holdings and individual asset
  const s=fixture();s.b.title=s.a.title;
  const asset={id:randomUUID(),type:'resource',data:{name:'Synthesizer',kind:'object',projectId:null,placementId:s.b.id,status:'available',unit:''}};
  s.entities.push(asset);
- const items=await inventoryRows(s,s.selected);
+ const items=await inventoryRows(s,{...s.selected,projectIds:[s.a.id,s.child.id,s.b.id]});
  const stock=items.find(i=>i.key===s.resource.id),figure=inventoryComparisonFigure(stock);
  assert.equal(new Set(figure.series[0].points.map(p=>p.x)).size,3);
  const synth=items.find(i=>i.key===asset.id);

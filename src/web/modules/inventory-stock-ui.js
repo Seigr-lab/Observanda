@@ -17,7 +17,7 @@ const stockTotals=rows=>rows.reduce((sum,row)=>({physical:add(sum.physical,row.p
 
 export function inventoryScopeControl(c){
  const {book}=c.services.state,{esc}=c;
- return `<div class="operations-scope"><label>${esc(m('inventoryLocation'))}<select data-operation-scope><option value="">${esc(m('allInventory',{name:book.title}))}</option>${book.projects.filter(p=>projectToolScope(book,p.id,'resources')).map(p=>`<option value="${p.id}" ${p.id===c.scopeId?'selected':''}>${esc(inventoryLocation(book,p.id))}</option>`).join('')}</select></label><label class="checkbox"><input type="checkbox" data-operation-descendants ${c.recursive?'checked':''}>${esc(c.scopeId?m('includeLocations'):m('includeAllocations'))}</label></div>`;
+ return `<div class="operations-scope"><label>${esc(m('inventoryLocation'))}<select data-operation-scope><option value="">${esc(m('allInventory',{name:book.title}))}</option>${book.projects.filter(p=>projectToolScope(book,p.id,'resources')).map(p=>`<option value="${p.id}" ${p.id===c.scopeId?'selected':''}>${esc(inventoryLocation(book,p.id))}</option>`).join('')}</select></label>${c.scopeId?'':`<label class="checkbox"><input type="checkbox" data-operation-descendants ${c.recursive?'checked':''}>${esc(m('includeAllocations'))}</label>`}</div>`;
 }
 export function inventoryBreakdown(resource,c){
  const {book}=c.services.state,{esc}=c,rows=(c.inventory?c.inventory.get(resource.id)?.locations??[]:inventoryLocations(c.all(),resource.id)).filter(row=>compare(row.physical,'0')!==0||compare(row.reserved,'0')!==0);

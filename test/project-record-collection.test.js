@@ -49,7 +49,7 @@ test('project collection reads nested owners, authenticates each book and keeps 
   const additional={...record,id:randomUUID(),sections:record.sections.map(section=>({...section,id:randomUUID()})),title:'Additional observation'};await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId:metadata.id,changes:[{id:additional.id,expectedRevision:null,record:additional}]});
   const records=[...first.records];let page=first;while(page.nextCursor){page=await read({...command,cursor:page.nextCursor});records.push(...page.records);}assert.equal(records.length,7);assert.deepEqual(new Set(records.map(r=>r.owner.workspaceId)),new Set([project.journal.namespaceId,child.journal.namespaceId,metadata.id]));
   assert.equal(records.some(r=>r.owner.workspaceId===sibling.journal.namespaceId),false);
-  const cardCommand={workspaceId:root.id,etag:await f.workspace.catalogue(store=>store.head()),provider:'records',config:defaultPanelConfig(),options:{scopeMode:'selected',projectIds:[project.storage.projectId],includeWorkspace:false,includeDescendants:true},limit:3,key:null,cursor:null};
+  const cardCommand={workspaceId:root.id,etag:await f.workspace.catalogue(store=>store.head()),provider:'records',config:defaultPanelConfig(),options:{scopeMode:'selected',projectIds:[project.storage.projectId,child.storage.projectId],includeWorkspace:false},limit:3,key:null,cursor:null};
   const cards=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/records','POST'),data??cardCommand);
   const measured=async(label,operation,max=3)=>{
    const open=f.workspace.openCatalogue;let opened=0,closed=0;const start=performance.now();
@@ -69,7 +69,7 @@ test('project collection reads nested owners, authenticates each book and keeps 
   ResearchCatalogue.prototype.record=()=>{throw Error('Collection read loaded an original record body');};
   const structural=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/structure','POST'),{...cardCommand,...data});
   const projectCards=await measured('project card',()=>structural({provider:'projects'}));assert.equal(projectCards.total,2);assert.ok(projectCards.items.find(item=>item.data.id===project.storage.projectId).data.notebooks.some(book=>book.id===storage.labBookId));
-  const bookCards=await structural({provider:'notebooks',limit:100});assert.equal(bookCards.total,3,'The two lab books of the project and the one of its nested project');assert.equal(bookCards.items.find(item=>item.owner.labBookId===storage.labBookId).data.count,2);
+  const bookCards=await structural({provider:'notebooks',limit:100});assert.equal(bookCards.total,3,'The two lab books of the project and the one of the project nested in it, chosen on its own');assert.equal(bookCards.items.find(item=>item.owner.labBookId===storage.labBookId).data.count,2);
   const workspaceCard=await structural({provider:'workspace',options:{}});assert.equal(workspaceCard.items[0].data.entries,11);
   const choices=data=>application.run(client,projectRequest('/api/projects/dashboard-collection/choices','POST'),{workspaceId:root.id,etag:cardCommand.etag,config:cardCommand.config,options:cardCommand.options,kind:'projects',search:'',limit:2,cursor:null,...data});
   const projectChoices=await choices({});assert.ok(projectChoices.total>2);assert.ok((await choices({cursor:projectChoices.nextCursor})).offset===2);
@@ -83,7 +83,8 @@ test('project collection reads nested owners, authenticates each book and keeps 
   const timeline=data=>application.run(client,projectRequest('/api/projects/timeline-collection/query','POST'),{...timelineCommand,...data});
   const firstTimeline=await timeline({});validateTimelinePage(firstTimeline,{...timelineCommand,collection:true});assert.equal(firstTimeline.total,11);
   const nextTimeline=await timeline({cursor:firstTimeline.nextCursor});assert.deepEqual((await timeline({cursor:nextTimeline.previousCursor})).records,firstTimeline.records);
-  const selectedTimeline=await timeline({query:{...timelineCommand.query,projects:[project.book.id+'/'+project.storage.projectId],books:[metadata.id+'/'+storage.labBookId]},limit:100});assert.equal(selectedTimeline.total,8);assert.equal(selectedTimeline.missingSources,0);
+  const selectedTimeline=await timeline({query:{...timelineCommand.query,projects:[project.book.id+'/'+project.storage.projectId],books:[metadata.id+'/'+storage.labBookId]},limit:100});assert.equal(selectedTimeline.total,5,'A chosen project shows its own records; the project nested in it is shown on its own');assert.equal(selectedTimeline.missingSources,0);
+  const bothTimeline=await timeline({query:{...timelineCommand.query,projects:[project.book.id+'/'+project.storage.projectId,child.book.id+'/'+child.storage.projectId]},limit:100});assert.equal(bothTimeline.total,8);
   const selectedBook=await timeline({query:{...timelineCommand.query,books:[metadata.id+'/'+storage.labBookId]}});assert.equal(selectedBook.total,2);assert.ok(selectedBook.records.every(record=>record.owner.workspaceId===metadata.id));
   const stale=await timeline({query:{...timelineCommand.query,books:[randomUUID()+'/'+randomUUID()]}});assert.equal(stale.total,0);assert.equal(stale.missingSources,1);
   const bookSources=await application.run(client,projectRequest('/api/projects/timeline-collection/choices','POST'),{workspaceId:root.id,kind:'books',selected:[],search:'Observations Book',limit:25,cursor:null});assert.equal(bookSources.items[0].value,metadata.id+'/'+storage.labBookId);

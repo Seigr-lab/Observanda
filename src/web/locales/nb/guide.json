@@ -595,7 +595,7 @@
           "id": "sources",
           "title": "Velg kilder og filtre",
           "paragraphs": [
-            "Aktiver {ui:timeline.label} i Innstillinger → Moduler, og opprett deretter en tidslinje. I {ui:timeline.sources} kombinerer du prosjekter og enkeltstående labbøker. {ui:timeline.descendants} styrer om prosjektets underprosjekter inkluderes. Overlappende valg dupliserer ikke oppføringer. Når ingen kilder er valgt, inkluderer visningen alle labbøker.",
+            "Aktiver {ui:timeline.label} i Innstillinger → Moduler, og opprett deretter en tidslinje. I {ui:timeline.sources} kombinerer du prosjekter og enkeltstående labbøker. Overlappende valg dupliserer ikke oppføringer. Når ingen kilder er valgt, inkluderer visningen alle labbøker.",
             "Filtrer etter tittel eller etikett, status og oppføringens datointervall. Datoer angitt som måned, år eller intervall overlapper den valgte perioden; ukjente datoer vises sist og utelates av et datointervall. {ui:timeline.ordering} Lagre visningen for å kunne åpne innstillingene igjen; dette endrer ikke oppføringene."
           ]
         },

@@ -37,7 +37,7 @@ export class RecordQuery{
    const source=await manifest(anchor.snapshotId),book=source.metadata;
    if(book.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
    if(viewScopeIssue(book,query))throw new AppError('RECORD_VIEW_SCOPE');
-   const notebookIds=new Set(query.notebookId?[query.notebookId]:notebooksIn(book,query.projectId,{recursive:true}).map(n=>n.id));
+   const notebookIds=new Set(query.notebookId?[query.notebookId]:notebooksIn(book,query.projectId).map(n=>n.id));
    if(indexedPage){
     const value=await indexedPage(source,notebookIds,anchor);
     if(value){const {records,counts,domains,total,after,previousAfter}=value,next=anchor.offset+records.length;

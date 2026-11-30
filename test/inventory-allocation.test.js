@@ -76,20 +76,21 @@ test('invalid opening stock or transfers create no partial item or ledger entrie
  await assert.rejects(s.cmd('resource.save',{id,expectedRevision:r.revision,data:{...r.data,projectId:s.a}}));
  assert.deepEqual(await s.store.current(),current);
 });
-test('fractional allocations, descendants and dashboard totals derive from the same ledger even when a project view is disabled',async()=>{
+test('fractional allocations, nested projects and dashboard totals derive from the same ledger even when a project view is disabled',async()=>{
  const s=await setup(),id=await s.create(details({name:'Solder',unit:'g'}),'1.25');
  await s.transfer(id,null,s.nested,'0.2');
  const entities=(await s.store.current()).entities,providers=[];registerResources({register:p=>providers.push(p)});
  const provider=providers.find(p=>p.id==='resources');
  const reader=new InventoryReader(s.ws),read=async(options={})=>provider.items({book:s.book},await provider.load({context:{book:s.book},options,api:(path,command)=>reader.page(command)}));
  assert.equal((await read())[0].data.physical,'1.25');
- assert.equal((await read({projectId:s.b}))[0].data.physical,'0.2');
+ assert.equal((await read({projectId:s.nested}))[0].data.physical,'0.2');
+ assert.equal((await read({projectId:s.b})).length,0,'A project nested by an earlier release is shown on its own');
  assert.equal(inventoryItems(s.book,entities,s.a).filter(e=>e.type==='resource').length,0);
  assert.equal(inventoryQuantity(s.book,entities,id,s.b,false).physical,'0');
  s.book.projects.find(p=>p.id===s.nested).tools=[];
  assert.equal((await read())[0].data.physical,'1.25');
  s.book.projects.find(p=>p.id===s.nested).parentId=s.a;
- assert.equal(inventoryQuantity(s.book,entities,id,s.a).physical,'0.2');assert.equal(inventoryQuantity(s.book,entities,id,s.b).physical,'0');
+ assert.equal(inventoryQuantity(s.book,entities,id,s.a).physical,'0');assert.equal(inventoryQuantity(s.book,entities,id,s.nested).physical,'0.2');
 });
 test('individual equipment changes placement without changing ownership; software licences use allocated stock',async()=>{
  const s=await setup(),id=await s.create(details({name:'Synthesizer',kind:'equipment',unit:'',code:'SYN'}),'0');

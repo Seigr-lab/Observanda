@@ -32,7 +32,7 @@ async function summariesOnly(fn){
 test('timeline uses bounded summary pages for combined sources, filters and uncertain dates at tenfold growth',async t=>{
  for(const count of [42,420]){
   const f=await fixture(t,count),before=JSON.stringify(f.book);
-  for(const settings of [{},{projects:[f.book.projects[0].id],books:[f.book.notebooks[1].id],descendants:false},{projects:[f.book.projects[0].id],descendants:true,from:'2026-06-15',to:'2026-06-30',descending:true},{query:'sound',status:'incomplete'}]){
+  for(const settings of [{},{projects:[f.book.projects[0].id],books:[f.book.notebooks[1].id]},{projects:[f.book.projects[0].id],from:'2026-06-15',to:'2026-06-30',descending:true},{query:'sound',status:'incomplete'}]){
    const query=timelineQuery({...timelineDefaults(),...settings}),expected=timelineRecords(f.book,query),ids=[];let cursor=null,last;
    do{last=await summariesOnly(()=>f.service.list({...f.command,query,cursor}));validateTimelinePage(last,{...f.command,query});assert.equal(last.total,expected.length);assert.ok(last.records.length<=20);assert.ok(last.books.length<=20);assert.ok(last.projects.length<=20);assert.ok(!JSON.stringify(last).includes('PRIVATE_ORIGINAL'));assert.ok(last.records.every(r=>Object.keys(r).sort().join() === 'id,notebookId,occurredOn,status,title'));ids.push(...last.records.map(r=>r.id));cursor=last.nextCursor;}while(cursor);
    assert.deepEqual(ids,expected.map(r=>r.id));

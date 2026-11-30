@@ -61,13 +61,13 @@ export function projectRecordCollection(application,client,check){
         await application.tracked(()=>router.withLabBook(book.labBookId,storage=>{bookAdmitted=true;return withQueryCacheScope(application,client,[access.expected],()=>consume(storage,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title},selectedScope));}),entry.projectId,book.labBookId);
         const assertBook=async()=>{await access.check();if((await readAccess(bookRoot)).etag!==accessEtag)throw access.error(new AppError('ACCESS_LOCKED'));};
         await assertBook();checks.push(assertBook);
-       }catch(error){const failure=access.error(error);if(bookAdmitted||!await unavailable(failure,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId}))throw failure;}finally{await clearVault(vault);}
+       }catch(error){const failure=access.error(error);if(bookAdmitted||!await unavailable(failure,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title}))throw failure;}finally{await clearVault(vault);}
       }
       });
       if(await books.version()!==stamp)throw new AppError('RECORD_QUERY_CURSOR');
       checks.push(async()=>{await current();const fresh=new ProjectSessionOwner(application,client,entry.projectId,{check:current,recoverRenames:false,registry:async()=>locatedOnce(registry)});try{await fresh.use(async parent=>{if(await new LabBookRegistry(parent).version()!==stamp)throw new AppError('RECORD_QUERY_CURSOR');},{locationOnly:true});}finally{await fresh.close();}});
      },{locationOnly:true});
-    }catch(error){if(accessCodes.has(error.code))error.projectId??=entry.projectId;if(admitted||!await unavailable(error,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null}))throw error;}finally{await owner.close();}
+    }catch(error){if(accessCodes.has(error.code))error.projectId??=entry.projectId;if(admitted||!await unavailable(error,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title}))throw error;}finally{await owner.close();}
    },entry.projectId);
   }
   if(await registry.version()!==directory.revision)throw new AppError('RECORD_QUERY_CURSOR');

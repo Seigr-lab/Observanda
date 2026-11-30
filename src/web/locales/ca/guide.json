@@ -595,7 +595,7 @@
           "id": "sources",
           "title": "Tria fonts i filtres",
           "paragraphs": [
-            "Activa {ui:timeline.label} a Preferències → Mòduls i crea una cronologia. A {ui:timeline.sources}, combina els projectes i llibres de laboratori individuals que vulguis. {ui:timeline.descendants} controla si s'inclouen els projectes imbricats d'un projecte. Les seleccions superposades no dupliquen registres. Sense fonts seleccionades, la vista inclou tots els llibres de laboratori.",
+            "Activa {ui:timeline.label} a Preferències → Mòduls i crea una cronologia. A {ui:timeline.sources}, combina els projectes i llibres de laboratori individuals que vulguis. Les seleccions superposades no dupliquen registres. Sense fonts seleccionades, la vista inclou tots els llibres de laboratori.",
             "Filtra per títol o etiqueta, estat i interval de dates del registre. Les dates de mes, any i interval se superposen amb el període seleccionat; les dates desconegudes apareixen al final i s'exclouen quan hi ha un interval de dates. {ui:timeline.ordering} Guarda la vista per tornar a obrir-ne la configuració; això no altera els registres."
           ]
         },

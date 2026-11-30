@@ -27,7 +27,7 @@ async function setup(){
  const save=(type,id,data,expectedRevision=null)=>command(type+'.save',{id,data,expectedRevision});
  return {root,book,wing,parent,sibling,vault,workspace,store,command,save};
 }
-test('ownership drives nested inventory, duplicate codes are local, and stock history follows the resource',async()=>{
+test('ownership drives each project inventory, duplicate codes are local, and stock history follows the resource',async()=>{
  const s=await setup(),a=randomUUID(),b=randomUUID();
  await s.save('resource',a,material(s.wing.id));await s.save('resource',b,material(s.sibling.id));
  await s.command('stock.move',{resourceId:a,expectedRevision:1,delta:'2.5',reason:'Receipt',links:[]});
@@ -35,24 +35,22 @@ test('ownership drives nested inventory, duplicate codes are local, and stock hi
  await assert.rejects(s.save('resource',randomUUID(),material(s.wing.id)));
  await assert.rejects(s.save('resource',randomUUID(),{...material(randomUUID()),code:'X'}),{code:'MODULE_REFERENCE'});
  assert.deepEqual(await s.store.current(),before);
- const items=scopedItems(s.book,before.entities,s.parent.id);assert.equal(items.filter(e=>e.type==='resource').length,1);
+ const items=scopedItems(before.entities,s.wing.id);assert.equal(items.filter(e=>e.type==='resource').length,1);
  assert.equal(ownerOf(items.find(e=>e.type==='movement'),before.entities),s.wing.id);
- assert.equal(scopedItems(s.book,before.entities,s.parent.id,false).length,0);
- // Rollups change immediately with a hierarchy edit, without rewriting inventory.
- s.wing.parentId=s.sibling.id;
- assert.equal(scopedItems(s.book,before.entities,s.parent.id).length,0);
- assert.equal(scopedItems(s.book,before.entities,s.sibling.id).filter(e=>e.type==='resource').length,2);
+ // Each project shows its own items only, whatever an earlier release nested it in.
+ assert.equal(scopedItems(before.entities,s.parent.id).length,0);
+ assert.equal(scopedItems(before.entities,s.sibling.id).filter(e=>e.type==='resource').length,1);
  await assertPrivateCatalogue(s.root,'Pigment');
 });
 test('calendar edits are revision guarded, events aggregate through owners and cancelled events disappear',async()=>{
  const s=await setup(),calendar=randomUUID(),id=randomUUID();await s.save('calendar',calendar,cal(s.wing.id));await s.save('event',id,event(calendar));
  let snapshot=await s.store.current(),data=localCalendar(s.book,snapshot.entities);
- assert.equal(visibleCalendar(s.book,data,{projectId:s.parent.id,from:'2026-10-01',to:'2026-11-01'}).events.length,1);
+ assert.equal(visibleCalendar(s.book,data,{projectId:s.wing.id,from:'2026-10-01',to:'2026-11-01'}).events.length,1);
  assert.equal(visibleCalendar(s.book,data,{projectId:s.sibling.id}).events.length,0);
  assert.equal(visibleCalendar(s.book,data,{hidden:new Set([calendar])}).events.length,0);
  await s.save('calendar',calendar,{...cal(s.sibling.id),name:'New owner'},1);
  snapshot=await s.store.current();data=localCalendar(s.book,snapshot.entities);
- assert.equal(visibleCalendar(s.book,data,{projectId:s.parent.id}).events.length,0);
+ assert.equal(visibleCalendar(s.book,data,{projectId:s.wing.id}).events.length,0);
  await assert.rejects(s.save('event',id,event(calendar),0),{code:'MODULE_CHANGED'});
  await assert.rejects(s.save('event',randomUUID(),event(randomUUID())),{code:'MODULE_REFERENCE'});
  await s.save('event',id,{...event(calendar),status:'cancelled'},1);
@@ -65,7 +63,7 @@ test('task deadlines and bookings share the calendar while booking conflicts spa
  await assert.rejects(s.save('booking',randomUUID(),{...booking,projectId:s.wing.id}),{code:'BOOKING_CONFLICT'});
  await s.save('task',randomUUID(),{projectId:s.wing.id,title:'Prepare',description:'',status:'todo',priority:'normal',dueOn:'2026-10-01',assignees:[],checklist:[],dependencies:[],links:[]});
  const data=localCalendar(s.book,(await s.store.current()).entities);
- assert.equal(data.events.length,2);assert.equal(visibleCalendar(s.book,data,{projectId:s.parent.id}).events[0].type,'task');
+ assert.equal(data.events.length,2);assert.equal(visibleCalendar(s.book,data,{projectId:s.wing.id}).events[0].type,'task');
 });
 const ics=lines=>['BEGIN:VCALENDAR','VERSION:2.0',...lines,'END:VCALENDAR'].join('\r\n');
 test('subscription parser handles quoted text, folded lines, DST, exclusions, moved exceptions and exclusive all-day ends',async()=>{

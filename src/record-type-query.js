@@ -16,7 +16,7 @@ export class RecordTypeQuery{
   const read=async(store,snapshot)=>{
    if(snapshot.metadata.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
    if(viewScopeIssue(snapshot.metadata,{projectId,notebookId}))throw new AppError('RECORD_VIEW_SCOPE');
-   const ids=new Set(notebookId?[notebookId]:notebooksIn(snapshot.metadata,projectId,{recursive:true}).map(n=>n.id));
+   const ids=new Set(notebookId?[notebookId]:notebooksIn(snapshot.metadata,projectId).map(n=>n.id));
    const signature=digest(serialize({workspaceId,etag,projectId,notebookId,selectedValue,search,limit,order:QUERY_ORDER_VERSION}));
    return recordTypePage(store,snapshot,{workspaceId,etag,ids,selectedValue,search,limit,cursor,signature,namespace:'record-types',signal});
   };

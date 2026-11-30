@@ -13,10 +13,11 @@ import {validateNotebook} from '../src/model.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {enableProfile} from '../src/web/laboratory/catalog.js';
 import {validConfiguration,templateFrom} from '../src/web/notebook-schema.js';
-import {ancestors,descendants,recordsIn} from '../src/web/workspace-structure.js';
+import {ancestors,recordsIn} from '../src/web/workspace-structure.js';
 import {notebookDirectory} from '../src/web/laboratory/notebook-model.js';
 import {createDataRegistry} from '../src/web/data-registry.js';
 import {createModuleHost} from '../src/web/feature-modules.js';
+import {labBookContent} from './lab-book-fixture.js';
 // Lab book profile text is a deferred catalogue; these checks read profiles directly.
 import '../src/web/i18n/catalogues/labBookProfiles.js';
 
@@ -27,9 +28,10 @@ test('user-defined structure supports direct lab books, nested projects, moves a
  book=saveStructure(book,{kind:'notebook',value:notebook}).book;
  book.entries.push({...book.entries[0],id:randomUUID(),notebookId:notebook.id,title:'Nested record',sections:[]});
  assert.deepEqual(ancestors(book,child.id).map(p=>p.id),[root.id,child.id]);
- assert.deepEqual([...descendants(book,root.id)],[root.id,child.id]);
  assert.equal(notebookDirectory(book,root.id).length,1);
- assert.equal(recordsIn(book,root.id).length,book.entries.length);
+ // Each project holds its own lab books' records; nested projects are shown on their own.
+ assert.equal(recordsIn(book,root.id).length,book.entries.length-1);
+ assert.equal(recordsIn(book,child.id).length,1);
  assert.throws(()=>saveStructure(book,{kind:'project',value:{...root,parentId:child.id}}),{code:'INVALID'});
  assert.throws(()=>saveStructure(book,{kind:'project',value:{...child,parentId:randomUUID()}}),{code:'INVALID'});
  const moved=saveStructure(book,{kind:'notebook',value:{...notebook,projectId:root.id}}).book;
@@ -63,13 +65,12 @@ test('lab templates create full canonical records and freeze their field definit
  assert.equal(validConfiguration({profiles:[],sections:[null]}),false);
 });
 
-test('domain cards and ordinary research cards read the same record identities within nested scope',async()=>{
- const book=sampleNotebook(),n=book.notebooks[0];n.configuration={profiles:[],sections:[]};enableProfile(n.configuration,'computer-it',true);
+// A lab book store as the app keeps it: its project, the lab book and its records.
+test('domain cards and ordinary research cards read the same record identities within a project scope',async()=>{
+ const book=labBookContent('Field journal'),n=book.notebooks[0];n.configuration={profiles:[],sections:[]};enableProfile(n.configuration,'computer-it',true);
  const e=book.entries[0];e.template=templateFrom(n.configuration.sections[0]);e.template.values={};
  const registry=createDataRegistry(),host=createModuleHost(registry);
  await host.configure(['research','laboratory','laboratory-computer-it']);
- const child={...book.projects[0],id:randomUUID(),parentId:book.projects[0].id,title:'Nested work'};
- book.projects.push(child);n.projectId=child.id;
  const context={book};
  const options={projectId:book.projects[0].id,notebookId:n.id};
  const all=registry.get('records').items(context,null,options);

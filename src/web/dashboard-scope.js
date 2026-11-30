@@ -2,14 +2,15 @@ import './i18n/catalogues/dashboardEditors.js';
 import {dashboardCollection} from './dashboard-collection-client.js';
 import {dashboardScopeChoices} from './dashboard-scope-choices.js';
 import {t} from './i18n/index.js';
-import {descendants,locationName} from './workspace-structure.js';
+import {locationName} from './workspace-structure.js';
 const dt=(key,parameters)=>t('dashboardEditors',key,parameters);
 
 
 // One inclusion contract for dashboard providers. IDs select data, never tools or ownership.
+// Saved `includeDescendants` is accepted and ignored: each project is shown on its own.
 export function dashboardSelection(options={},legacy={}){
  const projectId=options.projectId??legacy.projectId;
- return {scopeMode:options.scopeMode??(projectId?'selected':'all'),projectIds:options.projectIds??(projectId?[projectId]:[]),includeWorkspace:options.includeWorkspace??!projectId,includeDescendants:options.includeDescendants??true};
+ return {scopeMode:options.scopeMode??(projectId?'selected':'all'),projectIds:options.projectIds??(projectId?[projectId]:[]),includeWorkspace:options.includeWorkspace??!projectId};
 }
 export function dashboardScope(book,options={},legacy={}){
  const selection=dashboardSelection(options,legacy),ids=new Set();
@@ -17,7 +18,7 @@ export function dashboardScope(book,options={},legacy={}){
  if(selection.scopeMode==='all')book.projects.forEach(p=>ids.add(p.id));
  else for(const id of selection.projectIds){
   if(!book.projects.some(p=>p.id===id))throw new Error(dt("unavailableProjectSelection"));
-  for(const child of selection.includeDescendants?descendants(book,id):[id])ids.add(child);
+  ids.add(id);
  }
  return ids;
 }

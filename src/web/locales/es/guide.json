@@ -595,7 +595,7 @@
           "id": "sources",
           "title": "Elegir orígenes y filtros",
           "paragraphs": [
-            "Activa {ui:timeline.label} en Preferencias → Módulos y crea una cronología. En {ui:timeline.sources}, combina proyectos y cuadernos individuales. {ui:timeline.descendants} controla si se incluyen los proyectos anidados de un proyecto. Las selecciones solapadas no duplican registros. Sin orígenes seleccionados, la vista incluye todos los cuadernos de laboratorio.",
+            "Activa {ui:timeline.label} en Preferencias → Módulos y crea una cronología. En {ui:timeline.sources}, combina proyectos y cuadernos individuales. Las selecciones solapadas no duplican registros. Sin orígenes seleccionados, la vista incluye todos los cuadernos de laboratorio.",
             "Filtra por título o etiqueta, estado e intervalo de fechas del registro. Las fechas de mes, año e intervalo se solapan con el periodo seleccionado; las fechas desconocidas aparecen al final y quedan excluidas por un intervalo de fechas. {ui:timeline.ordering} Guarda la vista para volver a abrir su configuración; esto no altera los registros."
           ]
         },

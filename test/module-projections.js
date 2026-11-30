@@ -12,8 +12,8 @@ export function localCalendar(book,entities){
  for(const e of entities){const event=calendarEntity(book,e,index,source);if(event)events.push(event);}
  return {sources:[...sources.values()],events};
 }
-export function visibleCalendar(book,data,{projectId=null,recursive=true,hidden=new Set(),from,to}={}){
- const sources=data.sources.filter(s=>projectUsesTool(book,s.projectId,'planning')&&inScope(book,s.projectId,projectId,recursive)),ids=new Set(sources.filter(s=>!hidden.has(s.id)).map(s=>s.id));
+export function visibleCalendar(book,data,{projectId=null,hidden=new Set(),from,to}={}){
+ const sources=data.sources.filter(s=>projectUsesTool(book,s.projectId,'planning')&&inScope(s.projectId,projectId)),ids=new Set(sources.filter(s=>!hidden.has(s.id)).map(s=>s.id));
  return {sources,events:data.events.filter(e=>ids.has(e.sourceId)&&(!from||overlaps(e,from,to))).sort((a,b)=>a.startsAt.localeCompare(b.startsAt)||a.title.localeCompare(b.title))};
 }
 export function toolItems(book,entities,moduleId){

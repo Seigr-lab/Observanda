@@ -1,26 +1,24 @@
 import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {test,expect} from '@playwright/test';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {Workspace} from '../../src/storage.js';
-import {sampleNotebook} from '../../src/sample.js';
 import {workspaceModules} from '../../src/modules/index.js';
+import {ProjectModuleCommands} from '../../src/project-module-commands.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {dashboardSnapshot} from '../../src/preferences.js';
 import {writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {startServer} from '../../src/server.js';
 
 test.use({timezoneId:'Europe/Oslo',locale:'en-GB'});
-test('calendar dates open a scoped day plan and create dated drafts without saving implicitly',async({page})=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-day-')),root=path.join(directory,'workspace'),book=sampleNotebook();
- book.projects[0].tools=['planning','resources'];
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,book);const store=workspaceModules(workspace);
+test('calendar dates open a day plan, create dated drafts without saving implicitly and include project plans on request',async({page})=>{
+ test.setTimeout(90000);
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-day-')),f=await labBookWorkspace(directory,{records:()=>[]});
+ const {workspace,deviceStore,root}=f,book=f.metadata,store=workspaceModules(workspace);
  const save=(type,id,data)=>store.execute({workspaceId:book.id,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision:null,data}});
  const calendar=randomUUID(),otherCalendar=randomUUID(),equipment=randomUUID();
- await save('calendar',calendar,{name:'Studio',projectId:book.projects[0].id,color:'#3958ba',archived:false});
+ await save('calendar',calendar,{name:'Studio',projectId:null,color:'#3958ba',archived:false});
  await save('calendar',otherCalendar,{name:'Gallery',projectId:null,color:'#38786c',archived:false});
  const base={calendarId:calendar,allDay:true,timeZone:'Europe/Oslo',location:'Studio A',notes:'',status:'confirmed'};
  await save('event',randomUUID(),{...base,title:'Installation',startsAt:'2026-10-30',endsAt:'2026-11-02'});
@@ -29,9 +27,14 @@ test('calendar dates open a scoped day plan and create dated drafts without savi
  await save('event',randomUUID(),{...base,title:'Gallery programme',calendarId:otherCalendar,startsAt:'2026-10-31',endsAt:'2026-11-01'});
  await save('event',randomUUID(),{...base,title:'Late session',allDay:false,startsAt:'2026-10-30T23:30:00.000Z',endsAt:'2026-10-31T00:30:00.000Z'});
  await save('event',randomUUID(),{...base,title:'Ends at midnight',allDay:false,startsAt:'2026-10-30T21:00:00.000Z',endsAt:'2026-10-30T23:00:00.000Z'});
- await save('task',randomUUID(),{projectId:book.projects[0].id,title:'Send programme',description:'',status:'todo',priority:'normal',dueOn:'2026-10-31',assignees:[],checklist:[],dependencies:[],links:[]});
- await save('resource',equipment,{projectId:book.projects[0].id,name:'Mixing desk',code:'',kind:'equipment',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Studio A',unit:'',capacity:1,status:'available',links:[]});
- await save('booking',randomUUID(),{projectId:book.projects[0].id,title:'Desk reservation',resourceId:equipment,startsAt:'2026-10-31T09:00:00.000Z',endsAt:'2026-10-31T10:00:00.000Z',timeZone:'Europe/Oslo',places:1,kind:'work',status:'confirmed',notes:'',links:[]});
+ await save('task',randomUUID(),{projectId:null,title:'Send programme',description:'',status:'todo',priority:'normal',dueOn:'2026-10-31',assignees:[],checklist:[],dependencies:[],links:[]});
+ await save('resource',equipment,{projectId:null,name:'Mixing desk',code:'',kind:'equipment',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Studio A',unit:'',capacity:1,status:'available',links:[]});
+ await save('booking',randomUUID(),{projectId:null,title:'Desk reservation',resourceId:equipment,startsAt:'2026-10-31T09:00:00.000Z',endsAt:'2026-10-31T10:00:00.000Z',timeZone:'Europe/Oslo',places:1,kind:'work',status:'confirmed',notes:'',links:[]});
+ // A project keeps its plans in its own store, saved with that store's own module commands.
+ const studio=await f.addProject('Studio project',{tools:['planning']}),studioId=(await studio.storage.outline()).metadata.id,studioCommands=new ProjectModuleCommands(studio.storage,studioId);await studioCommands.initialize();
+ const saveInProject=(type,id,data)=>studioCommands.execute({workspaceId:studioId,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision:null,data}});
+ const projectCalendar=randomUUID();await saveInProject('calendar',projectCalendar,{name:'Rehearsals',projectId:null,color:'#8a4f9e',archived:false});
+ await saveInProject('event',randomUUID(),{...base,calendarId:projectCalendar,title:'Project rehearsal',startsAt:'2026-10-31',endsAt:'2026-11-01'});
  const settings=defaultDashboard(),preferencesFile=path.join(directory,'preferences.json');settings.enabledModules.push('planning','resources');
  await writeWorkspaceDashboard(workspace,settings,dashboardSnapshot(defaultDashboard()).etag);
  const app=await startServer({root,port:0,preferencesFile,deviceStore}),main=page.locator('#main'),errors=[];
@@ -58,7 +61,6 @@ test('calendar dates open a scoped day plan and create dated drafts without savi
   await main.locator('[data-calendar-source="'+otherCalendar+'"]').uncheck();
   await expect(plan).not.toContainText('Gallery programme');
   await expect(page.getByLabel('Date',{exact:true})).toHaveValue('2026-10-31');
-  await page.getByLabel('Show location').selectOption(book.projects[0].id);
   await plan.getByRole('button',{name:/Late session/}).click();
   await expect(page.getByLabel('Event title',{exact:true})).toHaveValue('Late session');
   await main.getByRole('button',{name:'Calendars',exact:true}).click();
@@ -100,6 +102,20 @@ test('calendar dates open a scoped day plan and create dated drafts without savi
   expect(planBox.y).toBeLessThan(sourcesBox.y);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(await page.evaluate(()=>window.keptNavigation===document.querySelector('#main-navigation'))).toBe(true);
+  await page.setViewportSize({width:1280,height:900});
+  // Include projects adds the plans of every project that can be opened; the workspace's own plan stays its own.
+  await main.getByLabel('Include projects',{exact:true}).check();
+  const fromProjects=main.getByRole('region',{name:'From projects',exact:true});
+  await expect(fromProjects.getByRole('heading',{name:'Project rehearsal',exact:true})).toBeVisible();
+  await expect(fromProjects).toContainText('Studio project');
+  await expect(plan).not.toContainText('Project rehearsal');
+  await main.getByLabel('Include projects',{exact:true}).uncheck();
+  await expect(fromProjects).toHaveCount(0);
+  await main.getByLabel('Include projects',{exact:true}).check();
+  await fromProjects.getByRole('button',{name:'Open in project: Project rehearsal',exact:true}).click();
+  await expect(page).toHaveURL(new RegExp('/owners/'+studio.id+'/'));
+  await expect(page.getByLabel('Event title',{exact:true})).toHaveValue('Project rehearsal');
+  await expect(main.getByLabel('Include projects',{exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

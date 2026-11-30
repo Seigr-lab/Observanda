@@ -67,7 +67,7 @@ export async function* moduleQuerySource(c,{workspaceId,type,types,reference,que
      }
     }else if(moduleId||projectId||scope){
      const refs=await fact('references'),parent=refs.ownerId&&await c.member(refs.ownerId),owner=parent?(await c.references(parent)).projectId:refs.projectId;
-     if(moduleId&&!projectUsesTool(c.book,owner,moduleId)||scope&&!scope.has(owner??null)||!inScope(c.book,owner,projectId,recursive))continue;
+     if(moduleId&&!projectUsesTool(c.book,owner,moduleId)||scope&&!scope.has(owner??null)||!inScope(owner,projectId))continue;
     }
     if(reference){
      const refs=await fact('references');let linked=refs.links.some(r=>namespaces.has(r.workspaceId)&&r.type===reference.type&&r.id===reference.id);

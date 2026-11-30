@@ -15,16 +15,16 @@ const point=({id,sourceId,startsAt,title})=>({id,sourceId,startsAt,title});
 const changed=()=>{throw new AppError('CALENDAR_CURSOR');};
 // Streaming reducers retain one agenda page or three events per visible day.
 // Counts include every matching event, including those outside the visible page.
-export async function calendarPage(workspace,service,{workspaceId,from,to,timeZone='UTC',mode='agenda',projectId=null,recursive=true,scopeIds=null,hidden=[],cursor=null,limit=50,key=null,refresh=false,search='',offset=0,sourceCursor=null,sourceSearch=''},{signal,reader=new ModuleReader(workspace),collect,consume}={}){
- if(!uuid(workspaceId)||!date(from)||!date(to)||from>=to||Date.parse(to)-Date.parse(from)>93*86400000||!['agenda','month','discovery'].includes(mode)||!Number.isSafeInteger(limit)||limit<1||limit>50||projectId!==null&&!uuid(projectId)||typeof recursive!=='boolean'||typeof refresh!=='boolean'||!Array.isArray(hidden)||hidden.length>4096||hidden.some(id=>typeof id!=='string'||id.length>256)||scopeIds!==null&&(!Array.isArray(scopeIds)||scopeIds.length>10000||!scopeIds.every(id=>id===null||uuid(id)))||cursor!==null&&(typeof cursor!=='string'||cursor.length>8192)||key!==null&&(typeof key!=='string'||key.length>8192)||typeof search!=='string'||search.length>256||!Number.isSafeInteger(offset)||offset<0||mode!=='discovery'&&offset!==0)throw new AppError('INVALID');
+export async function calendarPage(workspace,service,{workspaceId,from,to,timeZone='UTC',mode='agenda',projectId=null,scopeIds=null,hidden=[],cursor=null,limit=50,key=null,refresh=false,search='',offset=0,sourceCursor=null,sourceSearch=''},{signal,reader=new ModuleReader(workspace),collect,consume}={}){
+ if(!uuid(workspaceId)||!date(from)||!date(to)||from>=to||Date.parse(to)-Date.parse(from)>93*86400000||!['agenda','month','discovery'].includes(mode)||!Number.isSafeInteger(limit)||limit<1||limit>50||projectId!==null&&!uuid(projectId)||typeof refresh!=='boolean'||!Array.isArray(hidden)||hidden.length>4096||hidden.some(id=>typeof id!=='string'||id.length>256)||scopeIds!==null&&(!Array.isArray(scopeIds)||scopeIds.length>10000||!scopeIds.every(id=>id===null||uuid(id)))||cursor!==null&&(typeof cursor!=='string'||cursor.length>8192)||key!==null&&(typeof key!=='string'||key.length>8192)||typeof search!=='string'||search.length>256||!Number.isSafeInteger(offset)||offset<0||mode!=='discovery'&&offset!==0)throw new AppError('INVALID');
  try{new Intl.DateTimeFormat('en',{timeZone});}catch{throw new AppError('INVALID');}
- const queryHash=digest(JSON.stringify({workspaceId,from,to,timeZone,mode,projectId,recursive,scopeIds,hidden,limit,key,search}));
+ const queryHash=digest(JSON.stringify({workspaceId,from,to,timeZone,mode,projectId,scopeIds,hidden,limit,key,search}));
  const {book,anchor,sourcePage}=await reader.context(workspaceId,async c=>{
   let anchor;try{anchor=cursor?c.decode(cursor):{kind:'calendar',workspaceId,queryHash,offset:0};}catch{changed();}
   if(anchor?.kind!=='calendar'||anchor.workspaceId!==workspaceId||anchor.queryHash!==queryHash||!Number.isSafeInteger(anchor.offset)||anchor.offset<0||anchor.offset>0&&(!anchor.after||!['id','sourceId','startsAt','title'].every(k=>typeof anchor.after[k]==='string')))changed();
-  return {book:c.book,anchor,sourcePage:calendarSourcePage(c,{workspaceId,from,to,timeZone,projectId,recursive,scopeIds},{cursor:sourceCursor,search:sourceSearch})};
+  return {book:c.book,anchor,sourcePage:calendarSourcePage(c,{workspaceId,from,to,timeZone,projectId,scopeIds},{cursor:sourceCursor,search:sourceSearch})};
  });
- const hiddenIds=new Set(hidden),scope=scopeIds&&new Set(scopeIds),allowed=e=>projectUsesTool(book,e.projectId,'planning')&&inScope(book,e.projectId,projectId,recursive)&&(!scope||scope.has(e.projectId??null));
+ const hiddenIds=new Set(hidden),scope=scopeIds&&new Set(scopeIds),allowed=e=>projectUsesTool(book,e.projectId,'planning')&&inScope(e.projectId,projectId)&&(!scope||scope.has(e.projectId??null));
  const matches=e=>allowed(e)&&!hiddenIds.has(e.sourceId)&&(!key||e.sourceId+':'+e.id===key)&&(!search||e.title.toLowerCase().includes(search.toLowerCase()));
  if(consume){
   const range={from,to,timeZone},prepared=await service.prepare(workspace,range,{refresh,signal});if(calendarScopeVersion(book)!==prepared.scopeVersion)changed();

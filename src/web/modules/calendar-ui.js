@@ -1,6 +1,6 @@
 import {projectUsesTool} from '../project-tools.js';
 import {parseScope,scopePath,inScope} from './scope.js';
-import {scopeControl,ownerLabel} from './editor-presentation.js';
+import {ownerLabel} from './editor-presentation.js';
 import {localDate,nextDate} from './calendar-model.js';
 import {verifiedCalendarPage} from './calendar-page.js';
 import {t,language} from '../i18n/index.js';
@@ -9,15 +9,16 @@ const tr=(key,values)=>t('calendar',key,values),empty=()=>({sources:[],events:[]
 import {calendarDetails} from './calendar-details.js';
 import {researchId} from '../research-reference.js';
 import {validModuleSummary} from './item-pages.js';
-export function calendarUI(services,editor){
+export function calendarUI(services,editor,projects){
  const {state,api,esc,render,showDialog,notify}=services;
  const details=calendarDetails(services);
- let data=empty(),month=localDate(new Date()).slice(0,7),mode=window.innerWidth<=650?'agenda':'month',recursive=true,hidden=new Set(),error='',loading=false,loadedKey='',loadingKey='',request=0,disposed=false,last=0,timer=null;
+ let data=empty(),month=localDate(new Date()).slice(0,7),mode=window.innerWidth<=650?'agenda':'month',hidden=new Set(),error='',loading=false,loadedKey='',loadingKey='',request=0,disposed=false,last=0,timer=null;
  let selectedDay=localDate(new Date()),focusTarget=null,controller=null,sourceCursor=null,sourceSearch='',searchTimer=null;
  const current=()=>parseScope(state.modulePath);
  const shown=()=>state.page==='module'&&state.moduleId==='planning'&&['','agenda'].includes(current().path);
  const range=()=>{const [y,m]=month.split('-').map(Number);return {from:localDate(new Date(y,m-1,1)),to:localDate(new Date(y,m,1))};};
- const options=()=>({workspaceId:state.book.id,...(mode==='day'?{from:selectedDay,to:nextDate(selectedDay)}:range()),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:mode==='month'?'month':'agenda',projectId:current().projectId,recursive,hidden:[...hidden].sort(),limit:50,sourceCursor,sourceSearch});
+ const shownRange=()=>({...(mode==='day'?{from:selectedDay,to:nextDate(selectedDay)}:range()),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+ const options=()=>({workspaceId:state.book.id,...shownRange(),mode:mode==='month'?'month':'agenda',projectId:current().projectId,hidden:[...hidden].sort(),limit:50,sourceCursor,sourceSearch});
  const queryKey=()=>JSON.stringify(options());
  function controls(label,command,attrs='',primary=false){return `<button type="button" class="button ${primary?'primary':''}" data-action="module-command" data-command="${command}" ${attrs}>${esc(label)}</button>`;}
  async function load(refresh=false,cursor=null){
@@ -79,7 +80,7 @@ export function calendarUI(services,editor){
   const sourceErrorsOutsidePage=(selected.sourceErrors??[]).filter(source=>!selected.sources.some(visible=>visible.id===source.id));
   const sources=selected.sources.map(s=>`<article><label class="checkbox"><input type="checkbox" data-calendar-source="${esc(s.id)}" ${hidden.has(s.id)?'':'checked'}><span class="calendar-dot" data-calendar-colour="${s.color}"></span><strong>${esc(calendarSourceName(s))}</strong></label><small>${esc(calendarSourceOwner(s))}${s.readOnly?' · '+esc(tr('readOnly')):''}</small>${s.error?`<p class="calendar-source-error" role="status">${esc(calendarSourceError(s))}</p>`:s.checkedAt?`<small>${esc(tr('updated',{time:new Date(s.checkedAt).toLocaleTimeString(language())}))}</small>`:''}${s.locked?controls(tr('unlockWorkspace'),'calendar-unlock',`data-id="${s.id}"`):''}</article>`).join('')||'<p>'+esc(tr('noCalendars'))+'</p>';
   const content=mode==='day'?dayView(selected.events):mode==='month'?monthView(selected):`<div class="calendar-agenda">${selected.events.map(e=>`<article><time>${esc(e.allDay?e.startsAt:new Date(e.startsAt).toLocaleDateString(language()))}</time>${eventButton(e)}</article>`).join('')||'<p>'+esc(tr('emptyAgenda'))+'</p>'}</div>`;
-  return `<div class="module-workbench calendar-workbench" data-calendar-view="${mode}"><header class="module-heading"><div><p class="eyebrow">${esc(title)}</p><h1>${esc(tr('heading'))}</h1></div><div class="module-actions">${mode==='day'?'':controls(tr('newEvent'),'calendar-new-event','',true)}${controls(tr('manage'),'calendar-manage')}${controls(tr('refresh'),'calendar-refresh',loading?'disabled':'')}</div></header>${editor.navigation()}${scopeControl(state.book,parsed.projectId,esc,{recursive,moduleId:'planning'})}${toolbar(selected.total)}${error?`<p role="alert" class="module-error">${esc(error)}</p>`:''}${sourceErrorsOutsidePage.map(s=>`<p class="calendar-source-error" role="status">${esc(tr('sourceFailed',{name:calendarSourceName(s),error:calendarSourceError(s)}))}</p>`).join('')}<div class="calendar-layout"><aside class="calendar-sources" aria-label="${esc(tr('sources'))}"><h2>${esc(tr('sources'))}</h2><label class="field">${esc(tr('searchSources'))}<input type="search" data-calendar-source-search value="${esc(sourceSearch)}"></label>${sources}${sourceNavigation(selected)}<div class="module-actions">${controls(tr('addCalendar'),'calendar-add')}${controls(tr('subscribe'),'calendar-subscribe')}${controls(tr('connect'),'calendar-connect')}</div></aside><section class="calendar-content" aria-label="${esc(tr('schedule'))}">${content}${navigation(selected)}</section></div><p class="muted">${esc(tr('timeZone',{zone:Intl.DateTimeFormat().resolvedOptions().timeZone}))}</p></div>`;
+  return `<div class="module-workbench calendar-workbench" data-calendar-view="${mode}"><header class="module-heading"><div><p class="eyebrow">${esc(title)}</p><h1>${esc(tr('heading'))}</h1></div><div class="module-actions">${mode==='day'?'':controls(tr('newEvent'),'calendar-new-event','',true)}${controls(tr('manage'),'calendar-manage')}${controls(tr('refresh'),'calendar-refresh',loading?'disabled':'')}</div></header>${editor.navigation()}${projects.control()}${toolbar(selected.total)}${error?`<p role="alert" class="module-error">${esc(error)}</p>`:''}${sourceErrorsOutsidePage.map(s=>`<p class="calendar-source-error" role="status">${esc(tr('sourceFailed',{name:calendarSourceName(s),error:calendarSourceError(s)}))}</p>`).join('')}<div class="calendar-layout"><aside class="calendar-sources" aria-label="${esc(tr('sources'))}"><h2>${esc(tr('sources'))}</h2><label class="field">${esc(tr('searchSources'))}<input type="search" data-calendar-source-search value="${esc(sourceSearch)}"></label>${sources}${sourceNavigation(selected)}<div class="module-actions">${controls(tr('addCalendar'),'calendar-add')}${controls(tr('subscribe'),'calendar-subscribe')}${controls(tr('connect'),'calendar-connect')}</div></aside><section class="calendar-content" aria-label="${esc(tr('schedule'))}">${content}${navigation(selected)}</section></div>${projects.section('schedule',shownRange())}<p class="muted">${esc(tr('timeZone',{zone:Intl.DateTimeFormat().resolvedOptions().timeZone}))}</p></div>`;
  }
  async function newItem(type,initial={}){open(type);editor.view(state.modulePath);await editor.create(type,initial);}
  return {
@@ -104,9 +105,8 @@ export function calendarUI(services,editor){
   },
   async activate(options){await editor.activate(options);loadedKey='';if(shown())await load();},
   input(el){
+   if(projects.input(el))return true;
    if(!shown())return editor.input(el);
-   if(el.hasAttribute('data-operation-scope')){state.modulePath=scopePath(el.value||null,'agenda');sourceCursor=null;render();return true;}
-   if(el.hasAttribute('data-operation-descendants')){recursive=el.checked;sourceCursor=null;render();return true;}
    if(el.hasAttribute('data-calendar-source-search')){sourceSearch=el.value;sourceCursor=null;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{focusTarget='[data-calendar-source-search]';if(shown())render();},250);return true;}
    if(el.hasAttribute('data-calendar-month')){if(/^\d{4}-\d{2}$/.test(el.value)){month=el.value;loadedKey='';sourceCursor=null;render();}return true;}
    if(el.hasAttribute('data-calendar-date')){openDay(el.value);return true;}
@@ -135,11 +135,11 @@ export function calendarUI(services,editor){
    else if(name==='calendar-tasks')open('task');
    else if(name==='calendar-bookings')open('booking');
    else if(name==='calendar-new-event'){
-    const calendars=data.sources.filter(e=>!e.readOnly&&researchId(e.id)&&projectUsesTool(state.book,e.projectId,'planning')&&inScope(state.book,e.projectId,current().projectId,recursive));
+    const calendars=data.sources.filter(e=>!e.readOnly&&researchId(e.id)&&projectUsesTool(state.book,e.projectId,'planning')&&inScope(e.projectId,current().projectId));
     let preferred=calendars.find(e=>!hidden.has(e.id)&&e.projectId===current().projectId)??calendars.find(e=>!hidden.has(e.id))??calendars[0];
     if(!preferred){
      const workspaceId=state.book.id,path=state.modulePath,context=state.storage?.contextId;
-     const reply=await api('/api/modules/items',{workspaceId,type:'calendar',archived:false,moduleId:'planning',projectId:current().projectId,recursive,limit:1},{adopt:false});
+     const reply=await api('/api/modules/items',{workspaceId,type:'calendar',archived:false,moduleId:'planning',projectId:current().projectId,limit:1},{adopt:false});
      if(disposed||!shown()||state.book.id!==workspaceId||state.modulePath!==path||state.storage?.contextId!==context)return;
      if(reply?.workspaceId!==workspaceId||!Array.isArray(reply.items)||reply.items.length>1||reply.items.some(item=>!validModuleSummary(item)||item.type!=='calendar'))throw Error(tr('invalidPage'));
      preferred=reply.items[0];

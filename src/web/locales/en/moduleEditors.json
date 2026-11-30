@@ -2,10 +2,7 @@
   "ownerLocation": "Owner location",
   "workspaceName": "{name} / Workspace",
   "centralStock": "{name} / Central stock",
-  "allLocations": "{name} / All locations",
   "removedLocation": "Removed location",
-  "showLocation": "Show location",
-  "includeLocations": "Include locations inside",
   "itemName": "item",
   "statusAvailable": "Available",
   "statusHold": "On hold",
@@ -404,5 +401,16 @@
   "chemicalStructures": "Chemical structures",
   "chemicalImports": "Chemical imports",
   "chemicalType": "chemical import",
-  "toolEmpty": "Create a {type} and link it to the work it supports."
+  "toolEmpty": "Create a {type} and link it to the work it supports.",
+  "includeProjects": "Include projects",
+  "projectItemsHeading": "From projects",
+  "projectItemsLoading": "Loading items from projects…",
+  "projectItemsEmpty": "No matching items in your projects.",
+  "projectItemsRange": "{first}–{last} of {total} from projects",
+  "previousProjectItems": "Previous project items",
+  "nextProjectItems": "Next project items",
+  "openInProject": "Open in project",
+  "projectsUnavailable": "Not included until unlocked: {names}",
+  "moreUnavailable": "and {count} more",
+  "projectItemsInvalid": "Items from projects could not be verified. Refresh to try again."
 }

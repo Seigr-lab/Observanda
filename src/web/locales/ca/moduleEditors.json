@@ -2,10 +2,7 @@
   "ownerLocation": "Ubicació propietària",
   "workspaceName": "{name} / Espai de treball",
   "centralStock": "{name} / Estoc central",
-  "allLocations": "{name} / Totes les ubicacions",
   "removedLocation": "Ubicació eliminada",
-  "showLocation": "Mostra la ubicació",
-  "includeLocations": "Inclou les ubicacions internes",
   "itemName": "element",
   "statusAvailable": "Disponible",
   "statusHold": "En espera",
@@ -404,5 +401,16 @@
   "chemicalStructures": "Estructures químiques",
   "chemicalImports": "Importacions químiques",
   "chemicalType": "importació química",
-  "toolEmpty": "Crea un element de tipus {type} i vincula'l al treball que sustenta."
+  "toolEmpty": "Crea un element de tipus {type} i vincula'l al treball que sustenta.",
+  "includeProjects": "Inclou els projectes",
+  "projectItemsHeading": "Dels projectes",
+  "projectItemsLoading": "S'estan carregant els elements dels projectes…",
+  "projectItemsEmpty": "Cap element coincident als teus projectes.",
+  "projectItemsRange": "{first}–{last} de {total} dels projectes",
+  "previousProjectItems": "Elements anteriors dels projectes",
+  "nextProjectItems": "Elements següents dels projectes",
+  "openInProject": "Obre al projecte",
+  "projectsUnavailable": "No s'inclouen fins que es desbloquegin: {names}",
+  "moreUnavailable": "i {count} més",
+  "projectItemsInvalid": "No s'han pogut verificar els elements dels projectes. Actualitza per tornar-ho a provar."
 }

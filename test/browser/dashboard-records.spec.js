@@ -126,33 +126,30 @@ for(const count of [42,420])test('general, module and project preferences save m
 
 test('project pages keep accurate lab-book counts and scoped recent records without assembling the workspace',async({page})=>{
  test.setTimeout(90000);
- const f=await fixture(page,{count:420,cards:[],decorate:book=>{
-  const parent=book.projects[0],child={...structuredClone(parent),id:randomUUID(),parentId:parent.id,title:'Field visits'},other={...structuredClone(parent),id:randomUUID(),title:'Studio'};
-  book.projects.push(child,other);book.notebooks.push(...[child,other].map(p=>({...structuredClone(book.notebooks[0]),id:randomUUID(),projectId:p.id,title:p.title+' records'})));
-  book.entries.forEach((record,i)=>{record.notebookId=book.notebooks[i%3].id;});
+ // Project "Patterns in the everyday" holds two lab books of 140 records each; project "Studio" keeps its own records in its own store.
+ const f=await bookFixture(page,{count:280,cards:[],books:['Field visits records'],each:(record,i,f)=>{if(i%2)record.notebookId=f.labBooks[1].id;},prepare:async f=>{
+  f.studio=await f.addProject('Studio');f.studioBook=await f.addLabBook(f.studio,'Studio records',{records:id=>sampleRecords(id).map((record,i)=>({...record,title:'Studio take '+i}))});
  }});let fail=true;
  try{
-  await page.context().route('**/api/projects/dashboard-collection/records',route=>{if(fail){fail=false;return route.fulfill({status:503,json:{code:'DATABASE_UNAVAILABLE',message:'Synthetic project interruption'}});}return route.continue();});
+  // A project's recent records are read with the record collection query of that project.
+  await page.context().route('**/record-collection/query',route=>{if(fail&&route.request().postDataJSON()?.mode==='recent'){fail=false;return route.fulfill({status:503,json:{code:'DATABASE_UNAVAILABLE',message:'Synthetic project interruption'}});}return route.continue();});
   await page.goto(f.app.url);await page.evaluate(()=>location.hash='#/projects');
-  await expect(page.locator('.project-card')).toHaveCount(2);for(const node of await page.locator('.project-card').all())await expect(node).toContainText('140 records');
-  expect(f.bodies).toHaveLength(0);
-  await page.locator('.project-card').filter({has:page.getByRole('button',{name:f.book.projects[0].title,exact:true})}).getByRole('button',{name:'Open',exact:true}).click();
-  await expect(page.locator('#project-recent-records')).toContainText('Synthetic project interruption');await page.getByRole('button',{name:'Retry recent records',exact:true}).click();
+  await expect(page.locator('.project-card')).toHaveCount(2);expect(f.bodies).toHaveLength(0);
+  await page.locator('.project-card').getByRole('button',{name:f.project.title,exact:true}).click();
+  await expect(page.locator('#project-recent-records')).toContainText('Synthetic project interruption');await page.locator('#project-recent-records').getByRole('button',{name:'Refresh records',exact:true}).click();
   await expect(page.locator('#project-recent-records tbody tr')).toHaveCount(10);
-  await expect(page.locator('.project-notebook')).toContainText('140 records');
-  await expect(page.locator('#project-recent-records').getByRole('button',{name:'Take 418',exact:true})).toBeVisible();
-  await expect(page.locator('#project-recent-records').getByRole('button',{name:'Take 419',exact:true})).toHaveCount(0);
-  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.bodies).toHaveLength(10);
-  await page.locator('.project-card').getByRole('button',{name:'Open',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Field visits',exact:true})).toBeVisible();await expect(page.locator('#project-recent-records tbody tr')).toHaveCount(10);
-  await expect(page.locator('#project-recent-records').getByRole('button',{name:'Take 418',exact:true})).toBeVisible();
-  await expect(page.locator('#project-recent-records').getByRole('button',{name:'Take 417',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'All records here',exact:true}).click();await expect(page.locator('#record-count')).toHaveText('140');
-  const before=f.bodies.length;await page.goBack();await expect(page.locator('#project-recent-records tbody tr')).toHaveCount(10);expect(f.bodies.length-before).toBe(10);
+  await expect(page.locator('.project-notebook')).toHaveCount(2);for(const node of await page.locator('.project-notebook').all())await expect(node).toContainText('140 records');
+  // The seeded takes share one date, so which ten are newest is not defined; every row is one of this project's takes.
+  expect((await page.locator('#project-recent-records tbody tr').getByRole('link').filter({hasText:/^Take \d+$/}).allTextContents()).length).toBe(10);
+  await expect(page.locator('#project-recent-records')).not.toContainText('Studio take');
+  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.bodies.length).toBeLessThanOrEqual(10);
+  // Another project shows its own records only.
+  await page.evaluate(()=>location.hash='#/projects');await page.locator('.project-card').getByRole('button',{name:'Studio',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Studio',exact:true})).toBeVisible();await expect(page.locator('#project-recent-records tbody tr')).toHaveCount(3);
+  await expect(page.locator('#project-recent-records')).toContainText('Studio take 0');await expect(page.locator('#project-recent-records')).not.toContainText('Take 279');
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toHaveLength(0);expect(f.errors).toEqual([]);
  }finally{await f.close();}
 });
-
 test('figure and media cards render retained content without loading the entire workspace',async({page})=>{
  test.setTimeout(60000);
  const f=await bookFixture(page,{count:12,cards:[createPanel('figures','plots'),createPanel('media','photos')],prepare:async({book,records})=>{

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {prepareLanguage,activateLanguage} from '../src/web/i18n/index.js';
 import {validateCatalogue} from '../src/web/i18n/runtime.js';
-import {m,scopeControl,statusLabel} from '../src/web/modules/editor-presentation.js';
+import {m,statusLabel} from '../src/web/modules/editor-presentation.js';
+import {planningProjects} from '../src/web/modules/planning-projects.js';
 import {calendarForm,calendarTypes} from '../src/web/modules/calendar-fields.js';
 import {bomForm,bomStock,newBOM} from '../src/web/modules/bom-ui.js';
 import {bomLine} from '../src/web/modules/bom-model.js';
@@ -45,10 +46,8 @@ test('module editor catalogues and rendered controls switch language without cha
   assert.equal(calendarTypes[0].label,messages.calendars);
   assert.equal(statusLabel('confirmed'),messages.statusConfirmed);
   assert.equal(statusLabel('custom-user-status'),'custom-user-status');
-  for(const scope of [scopeControl(c.services.state.book,null,esc),inventoryScopeControl(c)]){
-   assert.ok(scope.includes('&lt;img src=x&gt;'));
-   assert.ok(!scope.includes('<img'));
-  }
+  const scope=inventoryScopeControl(c);assert.ok(scope.includes('&lt;img src=x&gt;'));assert.ok(!scope.includes('<img'));
+  assert.ok(planningProjects({state:c.services.state,esc,api:null,render:()=>{}}).control().includes(esc(messages.includeProjects)));
   const bom={id:'bom',type:'bom',expectedRevision:1,data:{...newBOM(),title:'User BOM',recordTitle:'<img src=x>',recordRevision:'a'.repeat(64),lines:[{...bomLine(),value:'4k7',references:'R1',quantity:'2',unit:'items'}]}};
   const bomBefore=structuredClone(bom),bc=context(bom),form=bomForm(bom,bc);
   assert.ok(form.includes(esc(messages.billMaterials)));

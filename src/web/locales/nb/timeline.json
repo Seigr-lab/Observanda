@@ -10,7 +10,6 @@
   "sourceHint": "Uten utvalg inkluderes alle labbøker. Valgte prosjekter og enkelte labbøker kombineres uten dupliserte oppføringer.",
   "projects": "Prosjekter",
   "books": "Labbøker",
-  "descendants": "Inkluder underprosjekter",
   "branches": "Grener",
   "density": "Avstand",
   "comfortable": "Romslig",

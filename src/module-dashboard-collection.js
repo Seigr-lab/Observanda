@@ -7,17 +7,18 @@ import {moduleDashboardContract} from './module-dashboard-contract.js';
 import {dashboardSourceIdentity,dashboardSourceKey} from './web/dashboard-source-key.js';
 import {queryResultWindow} from './query-result-window.js';
 import {moduleQueryRevision} from './modules/query-source.js';
+import {unavailableOwners} from './collection-unavailable-owners.js';
 const compare=(a,b)=>{const x=a.title.toLowerCase(),y=b.title.toLowerCase();return x<y?-1:x>y?1:a.key<b.key?-1:a.key>b.key?1:0;};
 const point=row=>({key:row.key,title:row.title});
 const identity=(key,workspaceId)=>{const value=dashboardSourceIdentity(key);return dashboardSourceKey(value.workspaceId??workspaceId,value.key);};
 // Compose authenticated facts first. Only the visible page opens originals,
 // through each owner's domain readers; stock is never merged across owners.
-export async function moduleDashboardCollection(pages,client,command,{scope=null,visit,signal}){
+export async function moduleDashboardCollection(pages,client,command,{scope=null,partial=false,visit,signal}){
  const {source,selection,selected}=moduleDashboardContract(command),{workspaceId,area,type,options,mode,limit,cursor,offset,keys}=command;
- const signature=digest(JSON.stringify({kind:'module-dashboard',scope,...command,cursor:undefined})),session=pages.begin(client,signature,cursor),snapshots={},scopeByOwner=new Map(),seenBooks=new Set(),found=new Set(),present=new Set();
+ const signature=digest(JSON.stringify({kind:'module-dashboard',scope,partial,...command,cursor:undefined})),session=pages.begin(client,signature,cursor),snapshots={},scopeByOwner=new Map(),seenBooks=new Set(),found=new Set(),present=new Set();
  const wanted=keys??selected,identities=wanted&&new Set(wanted.map(key=>identity(key,workspaceId))),pinned=source.key&&identity(command.key,workspaceId);
  const namespaces=pinned?new Set([pinned.split('/')[0]]):identities?new Set([...identities].map(key=>key.split('/')[0])):null;
- const page=summaryPage({offset:session.offset,after:session.after,limit,order:compare,point}),discovered=[];let total=0,scopeProjects={};
+ const page=summaryPage({offset:session.offset,after:session.after,limit,order:compare,point}),discovered=[],unavailable=unavailableOwners(snapshots,session);let total=0,scopeProjects={};
  await visit(async(storage,address,selection)=>new ProjectModuleQueries(storage,address.workspaceId).context(area,type,async(c,reader)=>{
   signal?.throwIfAborted();if(c.book.id!==address.workspaceId)throw new AppError('DATABASE_LOCATION');
   const revision=moduleQueryRevision(c);if(Object.hasOwn(snapshots,address.workspaceId)||session.snapshots&&session.snapshots[address.workspaceId]!==revision)throw new AppError('RECORD_QUERY_CURSOR');snapshots[address.workspaceId]=revision;
@@ -48,13 +49,14 @@ export async function moduleDashboardCollection(pages,client,command,{scope=null
    // Indexed identity reads tell it apart from an item that was removed.
    if(selected)for(const id of localKeys??[]){const key=address.workspaceId+'/'+id;if(found.has(key))continue;signal?.throwIfAborted();const member=await c.member(id);if(member&&(await c.view(member)).type===type)present.add(key);}
   }
- },{signal}),{workspaceId,scope,selection,namespaces,includeOwner:owner=>selection.notebookMode!=='selected'||Boolean(owner.labBookId),signal});
+ },{signal}),{workspaceId,scope,selection,namespaces,includeOwner:owner=>selection.notebookMode!=='selected'||Boolean(owner.labBookId),onUnavailable:partial?unavailable.record:null,signal});
+ const owners=partial?{unavailable:unavailable.list,unavailableTotal:unavailable.total}:{};
  if(session.snapshots&&Object.keys(session.snapshots).some(id=>!Object.hasOwn(snapshots,id)))throw new AppError('RECORD_QUERY_CURSOR');
  if(!namespaces&&selection.notebookMode==='selected'&&selection.notebookIds.some(id=>!seenBooks.has(id)))throw new AppError('RECORD_VIEW_SCOPE');
  // A chosen item is missing only when its owner was read and no longer holds it; an owner the
  // card's scope leaves out (for example no project chosen) was not read, so its items only do not match.
  if(selected&&mode!=='labels'&&[...identities].some(key=>!found.has(key)&&!present.has(key)&&Object.hasOwn(snapshots,key.split('/')[0])))throw new AppError('NOT_FOUND');
- if(mode==='discovery')return {workspaceId,items:discovered.map(row=>({key:row.key,title:row.title,subtitle:[row.owner.projectTitle,row.owner.notebookTitle].filter(Boolean).join(' / ')})),offset,total};
+ if(mode==='discovery')return {workspaceId,items:discovered.map(row=>({key:row.key,title:row.title,subtitle:[row.owner.projectTitle,row.owner.notebookTitle].filter(Boolean).join(' / ')})),offset,total,...owners};
  const result=page.finish(),items=new Map();
  if(mode==='page'&&result.records.length){
   const namespaces=new Set(result.records.map(row=>row.owner.workspaceId));
@@ -66,5 +68,5 @@ export async function moduleDashboardCollection(pages,client,command,{scope=null
   if(items.size!==result.records.length)throw new AppError('RECORD_QUERY_CURSOR');
  }
  const encode=pages.retain(session,snapshots),next=session.offset+result.records.length;
- return {workspaceId,collection:true,scopeProjects,items:result.records.map(row=>mode==='page'?items.get(row.key):{key:row.key,title:row.title,owner:row.owner}),total:result.total,offset:session.offset,cursor:encode(session.offset,session.after),nextCursor:next<result.total?encode(next,result.after):null,previousCursor:session.offset?encode(Math.max(0,session.offset-limit),result.previousAfter):null,...(mode==='labels'?{missing:keys.filter(key=>!found.has(identity(key,workspaceId)))}:{})};
+ return {workspaceId,collection:true,scopeProjects,items:result.records.map(row=>mode==='page'?items.get(row.key):{key:row.key,title:row.title,owner:row.owner}),total:result.total,offset:session.offset,cursor:encode(session.offset,session.after),nextCursor:next<result.total?encode(next,result.after):null,previousCursor:session.offset?encode(Math.max(0,session.offset-limit),result.previousAfter):null,...(mode==='labels'?{missing:keys.filter(key=>!found.has(identity(key,workspaceId)))}:{}),...owners};
 }

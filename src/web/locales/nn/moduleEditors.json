@@ -2,10 +2,7 @@
   "ownerLocation": "Eigarstad",
   "workspaceName": "{name} / Arbeidsområde",
   "centralStock": "{name} / Sentrallager",
-  "allLocations": "{name} / Alle stader",
   "removedLocation": "Fjerna stad",
-  "showLocation": "Vis stad",
-  "includeLocations": "Ta med underordna stader",
   "itemName": "element",
   "statusAvailable": "Tilgjengeleg",
   "statusHold": "På vent",
@@ -404,5 +401,16 @@
   "chemicalStructures": "Kjemiske strukturar",
   "chemicalImports": "Kjemiimportar",
   "chemicalType": "kjemiimport",
-  "toolEmpty": "Opprett eit element av typen {type} og knyt det til arbeidet det støttar."
+  "toolEmpty": "Opprett eit element av typen {type} og knyt det til arbeidet det støttar.",
+  "includeProjects": "Ta med prosjekt",
+  "projectItemsHeading": "Frå prosjekt",
+  "projectItemsLoading": "Lastar element frå prosjekt …",
+  "projectItemsEmpty": "Ingen samsvarande element i prosjekta dine.",
+  "projectItemsRange": "{first}–{last} av {total} frå prosjekt",
+  "previousProjectItems": "Førre prosjektelement",
+  "nextProjectItems": "Neste prosjektelement",
+  "openInProject": "Opne i prosjektet",
+  "projectsUnavailable": "Vert ikkje tekne med før dei er låste opp: {names}",
+  "moreUnavailable": "og {count} til",
+  "projectItemsInvalid": "Elementa frå prosjekta kunne ikkje stadfestast. Oppdater for å prøve igjen."
 }

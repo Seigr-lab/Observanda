@@ -2,10 +2,7 @@
   "ownerLocation": "Ubicación propietaria",
   "workspaceName": "{name} / Espacio de trabajo",
   "centralStock": "{name} / Existencias centrales",
-  "allLocations": "{name} / Todas las ubicaciones",
   "removedLocation": "Ubicación eliminada",
-  "showLocation": "Mostrar ubicación",
-  "includeLocations": "Incluir las ubicaciones internas",
   "itemName": "elemento",
   "statusAvailable": "Disponible",
   "statusHold": "En espera",
@@ -404,5 +401,16 @@
   "chemicalStructures": "Estructuras químicas",
   "chemicalImports": "Importaciones químicas",
   "chemicalType": "importación química",
-  "toolEmpty": "Crea un elemento de tipo {type} y vincúlalo al trabajo al que sirve de apoyo."
+  "toolEmpty": "Crea un elemento de tipo {type} y vincúlalo al trabajo al que sirve de apoyo.",
+  "includeProjects": "Incluir proyectos",
+  "projectItemsHeading": "De los proyectos",
+  "projectItemsLoading": "Cargando elementos de los proyectos…",
+  "projectItemsEmpty": "No hay elementos coincidentes en tus proyectos.",
+  "projectItemsRange": "{first}–{last} de {total} de los proyectos",
+  "previousProjectItems": "Elementos anteriores de los proyectos",
+  "nextProjectItems": "Elementos siguientes de los proyectos",
+  "openInProject": "Abrir en el proyecto",
+  "projectsUnavailable": "No se incluyen hasta desbloquearlos: {names}",
+  "moreUnavailable": "y {count} más",
+  "projectItemsInvalid": "No se pudieron verificar los elementos de los proyectos. Actualiza para volver a intentarlo."
 }

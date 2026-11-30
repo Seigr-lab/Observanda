@@ -519,7 +519,7 @@
           "id": "sources",
           "title": "Choose sources and filters",
           "paragraphs": [
-            "Enable {ui:timeline.label} in Preferences → Modules, then create a timeline. In {ui:timeline.sources}, combine any projects and individual lab books. {ui:timeline.descendants} controls whether a project's nested projects are included. Overlapping selections do not duplicate records. With no sources selected, the view includes all lab books.",
+            "Enable {ui:timeline.label} in Preferences → Modules, then create a timeline. In {ui:timeline.sources}, combine any projects and individual lab books. Overlapping selections do not duplicate records. With no sources selected, the view includes all lab books.",
             "Filter by title or tag, status and record-date range. Month, year and range dates overlap the selected period; unknown dates appear last and are excluded by a date range. {ui:timeline.ordering} Save the view to reopen its settings; this does not alter the records."
           ]
         },

@@ -2,10 +2,7 @@
   "ownerLocation": "Eiersted",
   "workspaceName": "{name} / Arbeidsområde",
   "centralStock": "{name} / Sentrallager",
-  "allLocations": "{name} / Alle steder",
   "removedLocation": "Fjernet sted",
-  "showLocation": "Vis sted",
-  "includeLocations": "Ta med underordnede steder",
   "itemName": "element",
   "statusAvailable": "Tilgjengelig",
   "statusHold": "På vent",
@@ -404,5 +401,16 @@
   "chemicalStructures": "Kjemiske strukturer",
   "chemicalImports": "Kjemiimporter",
   "chemicalType": "kjemiimport",
-  "toolEmpty": "Opprett et element av typen {type} og knytt det til arbeidet det støtter."
+  "toolEmpty": "Opprett et element av typen {type} og knytt det til arbeidet det støtter.",
+  "includeProjects": "Ta med prosjekter",
+  "projectItemsHeading": "Fra prosjekter",
+  "projectItemsLoading": "Laster elementer fra prosjekter …",
+  "projectItemsEmpty": "Ingen samsvarende elementer i prosjektene dine.",
+  "projectItemsRange": "{first}–{last} av {total} fra prosjekter",
+  "previousProjectItems": "Forrige prosjektelementer",
+  "nextProjectItems": "Neste prosjektelementer",
+  "openInProject": "Åpne i prosjektet",
+  "projectsUnavailable": "Tas ikke med før de låses opp: {names}",
+  "moreUnavailable": "og {count} til",
+  "projectItemsInvalid": "Elementene fra prosjektene kunne ikke bekreftes. Oppdater for å prøve igjen."
 }

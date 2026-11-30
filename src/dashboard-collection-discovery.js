@@ -14,7 +14,7 @@ export async function dashboardCollectionDiscovery(pages,client,command,{scope=n
  if(!researchId(workspaceId)||!revisionId(etag)||provider!=='records'&&!Object.hasOwn(researchCardFields,provider)&&!labRecordProvider(provider)&&!dashboardStructureProvider(provider)||typeof search!=='string'||search.length>512||!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>12||cursor!==null&&(typeof cursor!=='string'||cursor.length>4096))throw new AppError('INVALID');
  if(dashboardStructureProvider(provider))return dashboardCollectionStructure(pages,client,{workspaceId,etag,provider,config:defaultPanelConfig(),options:{search},key:null,limit,cursor},{scope,visit,signal,discovery:{offset}});
  const signature=digest(JSON.stringify({kind:'dashboard-discovery',scope,workspaceId,etag,provider,search,limit})),session=pages.begin(client,signature,cursor),snapshots={},items=[];let total=0;
- const selection={scopeMode:'all',projectIds:[],includeWorkspace:true,includeDescendants:true,notebookMode:'all',notebookIds:[]};
+ const selection={scopeMode:'all',projectIds:[],includeWorkspace:true,notebookMode:'all',notebookIds:[]};
  await visit(async(storage,owner)=>storage.catalogue(async store=>{
   signal?.throwIfAborted();const head=session.snapshots?.[owner.workspaceId]??await store.head();
   if(session.snapshots&&!Object.hasOwn(session.snapshots,owner.workspaceId)||Object.hasOwn(snapshots,owner.workspaceId))throw new AppError('RECORD_QUERY_CURSOR');snapshots[owner.workspaceId]=head;

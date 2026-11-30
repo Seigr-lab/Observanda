@@ -10,7 +10,6 @@
   "sourceHint": "Utan utval blir alle labbøker tekne med. Valde prosjekt og enkelte labbøker blir kombinerte utan dupliserte oppføringar.",
   "projects": "Prosjekt",
   "books": "Labbøker",
-  "descendants": "Inkluder underprosjekt",
   "branches": "Greiner",
   "density": "Avstand",
   "comfortable": "Romleg",

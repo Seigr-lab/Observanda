@@ -5,14 +5,16 @@ import {localTaskDependency,taskDependencyReference} from '../task-prerequisite-
 import {proseText} from '../prose-model.js';
 import {calendarTypes,calendarBlank,calendarForm,calendarInput} from './calendar-fields.js';
 import {calendarUI} from './calendar-ui.js';
+import {planningProjects} from './planning-projects.js';
 import {moduleEditor} from './workbench.js';
 import {language as appLanguage} from '../i18n/index.js';
 const taskStatuses=()=>['todo','doing','done','cancelled'].map(id=>[id,statusLabel(id)]);
 const bookingStatuses=()=>['confirmed','cancelled'].map(id=>[id,statusLabel(id)]);
 const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 const localValue=value=>{if(!value)return '';const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
-export async function createPlanningUI(services){let prerequisites;const editor=await moduleEditor(services,{
- setup(c){prerequisites=taskPrerequisitesUI(services,c);},bind(){prerequisites?.bind();},deactivate(){prerequisites?.stop();},dispose(){prerequisites?.stop();},
+export async function createPlanningUI(services){let prerequisites;const projects=planningProjects(services),editor=await moduleEditor(services,{
+ setup(c){prerequisites=taskPrerequisitesUI(services,c);},bind(){prerequisites?.bind();},deactivate(){prerequisites?.stop();projects.stop();},dispose(){prerequisites?.stop();projects.stop();},
+ scopeControl:()=>projects.control(),extraList:(type,c)=>projects.section(type.id,{search:c.listSearch,status:c.listFilter}),
  commandRequest:(run,command)=>prerequisites?prerequisites.commandRequest(run,command):run(),
  saveCommand(d){const data={...d.data};if(d.type==='task')delete data.prerequisiteObservations;return {action:d.type+'.save',payload:{id:d.id,expectedRevision:d.expectedRevision,data}};},
  id:'planning',scoped:true,paged:true,get label(){return m('planning')},
@@ -47,7 +49,7 @@ export async function createPlanningUI(services){let prerequisites;const editor=
   }return false;
  },
  async action(name,node,c){
-  if(await prerequisites?.action(name,node))return;
+  if(projects.action(name)||await prerequisites?.action(name,node))return;
   const d=c.current.data,id=node.dataset.id;
   if(name==='add-check')d.checklist.push({id:crypto.randomUUID(),text:'',done:false});
   else if(name==='remove-check')d.checklist=d.checklist.filter(i=>i.id!==id);
@@ -55,4 +57,4 @@ export async function createPlanningUI(services){let prerequisites;const editor=
   else return;
   c.change();c.draw();
  }
-});return calendarUI(services,editor);}
+});return calendarUI(services,editor,projects);}
