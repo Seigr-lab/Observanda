@@ -112,7 +112,7 @@ test('HTTP creation and authoring select dedicated nested book databases during 
 });
 
 test('book routes exclude structural shortcuts and deny unauthorized owners before lookup',async()=>{
- const id=randomUUID();assert.equal(labBookRequest('lab-books/'+id+'/workspace/structure'),null);assert.equal(labBookRequest('lab-books/'+id+'/workspace/notebook'),null);assert.equal(labBookRequest('lab-books/invalid/research/records/query'),null);
+ const id=randomUUID();assert.equal(labBookRequest('lab-books/'+id+'/workspace/structure'),null);assert.equal(labBookRequest('lab-books/invalid/research/records/query'),null);
  let lookedUp=false;const router=new LabBookRouter({locate:()=>{lookedUp=true;}},{authorize:async()=>false,unlock:async()=>{throw Error('Should not unlock');}});
  await assert.rejects(router.withLabBook(id,()=>{}),{code:'ACCESS_DENIED'});assert.equal(lookedUp,false);
 });

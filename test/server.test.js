@@ -8,7 +8,6 @@ import {testServer as startServer} from './device-fixture.js';
 import { encryptedFixture } from './browser/encrypted-fixture.js';
 import { clearVault } from '../src/encryption.js';
 import { sampleNotebook } from '../src/sample.js';
-import {workspaceRevisions} from './fixtures/workspace-revisions.js';
 
 async function setup(t) {
   const { workspace: ws, vault, deviceStore } = await encryptedFixture(await mkdtemp(path.join(os.tmpdir(), 'observanda-http-')), sampleNotebook());
@@ -34,18 +33,3 @@ test('loopback service requires session, expected Host, and same-origin mutation
   // The workspace's own research file is never served as a static path.
   const traversal = await fetch(app.origin + '/workspace.observanda'); assert.equal(traversal.status, 401);
 });
-
-test('reviewed workspace changes are atomic, retain prior revisions and reject a stale plan',async t=>{
-  const app=await setup(t), original=await app.ws.read(), change={workspaceTitle:original.book.title,workspaceDescription:'Broader context',projectId:original.book.projects[0].id};
-  const plan=await (await app.request('/api/workspace/reorganize/preview',{etag:original.etag,change})).json();
-  assert.equal(plan.summary.projectTitle,original.book.title);assert.equal((await app.ws.read()).etag,original.etag);
-  assert.equal((await app.request('/api/workspace/reorganize',{etag:original.etag,change,reviewed:false})).status,422);
-  const response=await app.request('/api/workspace/reorganize',{etag:original.etag,change,reviewed:true});assert.equal(response.status,200);
-  // A database-backed workspace answers with its outline; the stored book keeps its title and records.
-  const result=await response.json(),saved=await app.ws.read();assert.equal(saved.book.title,original.book.title);assert.deepEqual(saved.book.entries,original.book.entries);assert.equal(saved.etag,result.etag);
-  assert.ok((await workspaceRevisions(app.ws)).some(r=>r.id===original.etag));
-  assert.equal((await app.request('/api/workspace/reorganize',{etag:plan.etag,change,reviewed:true})).status,409);
-  assert.equal((await app.ws.read()).etag,result.etag);
-});
-
-

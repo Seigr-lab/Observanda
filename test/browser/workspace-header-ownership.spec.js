@@ -34,12 +34,9 @@ test('copying workspace details creates a dedicated top-level project without gr
   const entries=(await registry.read()).value.projects;expect(entries).toHaveLength(2);const entry=entries.find(value=>value.projectId!==parentProject.id);expect(entry.parentId).toBe(null);expect(entry.root).toBe(path.join(f.workspace.root,'Copied observations'));expect((await catalogueBinding(entry.root)).placement).toBe('project');
   const key=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:f.deviceStore});vaults.push(key);const storage=new ProjectStorage(entry.root,entry.projectId,key),owned=await storage.outline();
   expect(owned.metadata.projects).toHaveLength(1);expect(owned.metadata.projects[0]).toMatchObject({id:entry.projectId,title:'Copied observations',description:'Source introduction, deliberately edited before creation.',parentId:null});expect(owned.metadata.notebooks).toEqual([]);expect(owned.metadata.id).not.toBe(before.metadata.id);expect(entry.vaultId).not.toBe(f.vault.id);
-  expect(await f.workspace.outline()).toEqual(before);expect(requests.filter(route=>route==='/api/projects/create')).toHaveLength(1);expect(requests.filter(route=>route.startsWith('/api/workspace/reorganize'))).toEqual([]);expect(errors).toEqual([]);
+  expect(await f.workspace.outline()).toEqual(before);expect(requests.filter(route=>route==='/api/projects/create')).toHaveLength(1);expect(errors).toEqual([]);
   const full=await f.workspace.read(),post=(route,data)=>sessionRequest(page,'post',app.origin+route,{headers:{Origin:app.origin},data}),inline={id:randomUUID(),title:'Inline bypass',description:'',share:false,logoId:null};
-  for(const route of ['/api/workspace/structure','/api/workspace/reorganize/preview','/api/workspace/reorganize']){
-   const data=route==='/api/workspace/structure'?{etag:full.etag,change:{kind:'project',value:inline}}:{etag:full.etag,reviewed:true,change:{workspaceTitle:full.book.title,workspaceDescription:'',projectId:'new'}};
-   const response=await post(route,data);expect(response.status()).toBe(422);expect((await response.json()).code).toBe('INVALID');
-  }
+  const response=await post('/api/workspace/structure',{etag:full.etag,change:{kind:'project',value:inline}});expect(response.status()).toBe(422);expect((await response.json()).code).toBe('INVALID');
   const save=metadata=>({workspaceId:full.book.id,baseEtag:full.etag,metadata,projects:[],changes:[],removed:[]});
   expect((await post('/api/workspace/save',save({notebooks:[{id:randomUUID(),projectId:entry.projectId,title:'Unowned book'}]}))).status()).toBe(422);expect(await f.workspace.outline()).toEqual(before);
   const updated=await post('/api/workspace/save',save({description:'Existing workspace metadata remains editable.'}));expect(updated.status()).toBe(200);expect((await f.workspace.outline()).metadata.description).toBe('Existing workspace metadata remains editable.');expect((await post('/api/workspace/save',save({}))).status()).toBe(409);

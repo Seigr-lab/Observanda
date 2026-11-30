@@ -112,10 +112,10 @@ test('metadata settings responses preserve accurate counts without reading recor
 test('moving a lab book reads only its branch, clears publication selections and preserves retained queries and history',async t=>{
  const f=await fixture(t,40),source=f.base.book.notebooks[0],destination=f.base.book.projects[1],entries=f.base.book.entries.slice(0,3);
  const queries=new RecordQuery(f.ws),first=await queries.list({...query(f.base.book.id,source.id),limit:2});
- const {result,loaded}=await bounded(new Set([source.id]),new Set(entries.map(r=>r.id)),()=>f.service.execute('notebook',{etag:f.base.etag,change:{id:source.id,title:'Relocated takes',projectId:destination.id}}));
+ const {result,loaded}=await bounded(new Set([source.id]),new Set(entries.map(r=>r.id)),()=>command(f,f.base,'notebook',{...source,title:'Relocated takes',projectId:destination.id}));
  // Only the legacy patch response reconstructs these three records. The move
  // itself retains their blocks without the former three additional body reads.
- assert.equal(result.moved,true);assert.equal(result.recordPatch.records.length,3);assert.equal(loaded.length,3);
+ assert.equal(result.recordPatch.records.length,3);assert.equal(loaded.length,3);
  const current=await f.ws.read();assert.deepEqual(patch(f.base,result).book,current.book);
  for(const record of current.book.entries.slice(0,3)){assert.equal(record.share,false);assert.equal(record.createdAt,entries.find(r=>r.id===record.id).createdAt);}
  assert.deepEqual(current.book.entries.slice(3),f.base.book.entries.slice(3));
@@ -175,18 +175,6 @@ test('identity collisions, invalid metadata, stale forms and interrupted commits
  assert.equal((await f.ws.outline()).etag,saved.etag);
 });
 
-test('reorganization preview is read-only and counts only selected metadata branches',async t=>{
- const f=await fixture(t),p=f.base.book.projects[0],source=f.base.book.notebooks[0],empty=f.base.book.notebooks[2];
- // Websites own their logos; a reorganization has no logos to copy.
- await assert.rejects(f.service.execute('reorganize',{etag:f.base.etag,change:{workspaceTitle:'Creative research',workspaceDescription:'One workspace',projectId:p.id,copyLogos:true}},{preview:true}),{code:'INVALID'});
- const change={workspaceTitle:'Creative research',workspaceDescription:'One workspace',projectId:p.id};
- const {result:plan}=await bounded(new Set([source.id,empty.id]),new Set(),()=>f.service.execute('reorganize',{etag:f.base.etag,change},{preview:true}));
- assert.equal(plan.summary.records,3);assert.equal(plan.summary.notebooks,2);assert.equal((await f.ws.outline()).etag,f.base.etag);
- await assert.rejects(f.service.execute('reorganize',{etag:plan.etag,change}),{code:'INVALID'});
- const {result}=await bounded(new Set([source.id,empty.id]),new Set(),()=>f.service.execute('reorganize',{etag:plan.etag,change,reviewed:true}));
- assert.deepEqual(patch(f.base,result).book,(await f.ws.read()).book);assert.equal(result.projectId,p.id);
-});
-
 test('ordinary and fresh-key restore preserve structure changes, deleted history and future edits',async t=>{
  const f=await fixture(t,8),source=f.base.book.notebooks[0];
  await command(f,f.base,'delete-notebook',{id:source.id,records:'delete',destinationId:null,confirmed:true});
@@ -209,11 +197,8 @@ test('client rejects incomplete deletion deltas and never silently keeps stale r
  }
 });
 
-test('structure previews and saves validate membership without changing original records',async t=>{
+test('structure saves validate membership without changing original records',async t=>{
  const f=await fixture(t,6);
- const change={workspaceTitle:'Restored workspace',workspaceDescription:'',projectId:f.base.book.projects[0].id};
- const preview=await f.service.execute('reorganize',{etag:f.base.etag,change},{preview:true});
- assert.equal(preview.summary.records,3);
  const result=await command(f,f.base,'notebook',{...f.base.book.notebooks[0],title:'Renamed lab book'});
  const latest=patch(f.base,result).book;
  assert.equal(latest.notebooks[0].title,'Renamed lab book');assert.deepEqual(latest.entries,f.base.book.entries);
@@ -228,9 +213,6 @@ test('empty retained lab books remain editable while new inline identities are r
  const id=base.book.notebooks[1].id,value={...base.book.notebooks[1],title:'Fresh start'};
  await assert.rejects(command(f,base,'notebook',{...value,id:randomUUID()}),{code:'INVALID'});
  await assert.rejects(command(f,base,'project',{id:randomUUID(),title:'New inline project',description:'',share:false,logoId:null}),{code:'INVALID'});
- const reorganize={workspaceTitle:base.book.title,workspaceDescription:'',projectId:'new'};
- await assert.rejects(f.service.execute('reorganize',{etag:base.etag,change:reorganize},{preview:true}),{code:'INVALID'});
- await assert.rejects(f.service.execute('reorganize',{etag:base.etag,change:reorganize,reviewed:true}),{code:'INVALID'});
  assert.equal((await f.ws.outline()).etag,base.etag);
  const {result}=await bounded(new Set([id]),new Set(),async()=>{
   const edited=await command(f,base,'notebook',value),latest=patch(base,edited);

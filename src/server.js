@@ -1393,12 +1393,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         try{return json(await executeResearchRequest(workspace,url.pathname,data,{signal:controller.signal}));}finally{res.off('close',abort);}
       }
       if(req.method==='POST'&&url.pathname==='/api/workspace/save'){const data=await body(req);requireCurrentWorkspaceName(workspace,data.metadata?.title);return json(await new WorkspaceEdits(workspace,media,{publicationConversion:selectedContext.publicationConversion??=new PublicationConversion(workspace)}).save(data));}
-      if(req.method==='POST'&&['/api/workspace/structure','/api/workspace/reorganize/preview','/api/workspace/reorganize','/api/workspace/notebook'].includes(url.pathname)){
-        const kind=url.pathname.split('/')[3],preview=url.pathname.endsWith('/preview');
-        const data=await body(req);if(kind==='reorganize')requireCurrentWorkspaceName(workspace,data.change?.workspaceTitle);const execute=async options=>{
-          const command=()=>new StructureCommands(workspace).execute(kind,data,{preview,...options});
-          const result=await (preview?command():(selectedContext.publicationConversion??=new PublicationConversion(workspace)).mutate(workspace,{route:url.pathname,data},command));
-          return preview||result.recordUpdate||result.recordPatch||result.outline?result:responseBook(result);
+      if(req.method==='POST'&&url.pathname==='/api/workspace/structure'){
+        const data=await body(req),execute=async options=>{
+          const result=await (selectedContext.publicationConversion??=new PublicationConversion(workspace)).mutate(workspace,{route:url.pathname,data},()=>new StructureCommands(workspace).execute('structure',data,options));
+          return result.recordUpdate||result.recordPatch||result.outline?result:responseBook(result);
         };
         return await operationResponse(req,res,execute,json);
       }

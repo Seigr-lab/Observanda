@@ -1,37 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {reorganizeWorkspace,editNotebook} from '../src/structure.js';
 import {sampleNotebook} from '../src/sample.js';
 import {routeFor,resolveRoute} from '../src/web/navigation.js';
 
-test('workspace reorganization preserves all record identities, evidence, links and selections',()=>{
-  const source=sampleNotebook(), before=structuredClone(source), id=source.projects[0].id;
-  const result=reorganizeWorkspace(source,{workspaceTitle:'A wider workspace',workspaceDescription:'Independent projects',projectId:id});
-  assert.equal(result.book.title,'A wider workspace');assert.equal(result.book.projects[0].title,before.title);
-  assert.equal(result.book.projects[0].description,before.description);
-  assert.deepEqual(result.book.entries,before.entries);assert.deepEqual(result.book.notebooks,before.notebooks);
-  assert.equal(result.book.projects[0].id,id);assert.equal(result.book.projects[0].share,before.projects[0].share);
-  assert.equal(source.title,before.title);assert.equal(source.projects[0].title,before.projects[0].title);
-});
-test('creating a project from workspace details leaves existing projects and records intact',()=>{
-  const source=sampleNotebook();
-  const result=reorganizeWorkspace(source,{workspaceTitle:'New workspace',workspaceDescription:'',projectId:'new'});
-  assert.equal(result.book.projects.length,2);assert.deepEqual(result.book.projects[0],source.projects[0]);
-  assert.equal(result.book.projects[1].share,false);assert.equal(result.book.projects[1].title,source.title);
-  assert.deepEqual(result.book.entries,source.entries);assert.deepEqual(result.book.notebooks,source.notebooks);
-  for(const change of [{workspaceTitle:' '},{projectId:randomUUID()},{extra:true}])assert.throws(()=>reorganizeWorkspace(source,{workspaceTitle:'New',workspaceDescription:'',projectId:'new',...change}),{code:'INVALID'});
-});
-test('notebook moves keep content and stable links but require renewed website selection',()=>{
-  const book=sampleNotebook(), n=book.notebooks[0], original=structuredClone(book);
-  const p={id:randomUUID(),title:'Destination',description:'',logoId:null,share:true};book.projects.push(p);
-  const renamed=editNotebook(book,{id:n.id,title:'Measurements',projectId:n.projectId});
-  assert.deepEqual(renamed.book.entries,book.entries);
-  const moved=editNotebook(book,{id:n.id,title:'Measurements',projectId:p.id});
-  assert.equal(moved.book.notebooks[0].id,n.id);assert.equal(moved.book.notebooks[0].projectId,p.id);
-  for(const record of moved.book.entries){assert.equal(record.share,false);const prior=original.entries.find(e=>e.id===record.id);assert.deepEqual({...record,share:prior.share},prior);}
-  assert.throws(()=>editNotebook(book,{id:n.id,title:'Missing parent',projectId:randomUUID()}),{code:'INVALID'});
-});
 test('navigation resolves stable project, notebook and record context and rejects missing locations',()=>{
   const b=sampleNotebook(),n=b.notebooks[0],e=b.entries[0];
   for(const hash of ['#/workspace','#/projects/'+n.projectId,'#/projects/'+n.projectId+'/records','#/notebooks/'+n.id,'#/notebooks/'+n.id+'/read','#/records/'+e.id,'#/preferences/fonts'])assert.equal(routeFor(resolveRoute(hash,b)),hash);

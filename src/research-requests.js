@@ -54,7 +54,7 @@ for(const [name,Owner,method,large] of [
  ['location',RecordLocation,'move',false],['runs/create',RecordRunCreation,'create',false],['remove',ResearchRecords,'remove',false]
 ])define('research/records/'+name,Owner,method,{write:true,large,media:Owner===ResearchRecords});
 for(const [name,Owner,method] of [['save',ResearchRecords,'save'],['history/restore',RecordHistory,'restore']])define('research/records/'+name,Owner,method,{write:true,large:name==='save',run:(storage,{recordIds=null,receipt=false,...command})=>new Owner(storage,new MediaStore(storage))[method](command,{compact:true,recordIds,receipt})});
-for(const kind of ['structure','notebook'])define('workspace/'+kind,null,null,{write:true,cancellable:true,run:(storage,data,options)=>new StructureCommands(storage).execute(kind,data,options)});
+define('workspace/structure',null,null,{write:true,cancellable:true,run:(storage,data,options)=>new StructureCommands(storage).execute('structure',data,options)});
 for(const method of ['list','save','remove'])define('research/views/'+method,RecordViews,method,{write:method!=='list'});
 for(const method of ['open','window','item','section','profiles','change','save','discard'])define('research/configurations/'+method,ConfigurationCommands,method,{write:['change','save','discard'].includes(method)});
 define('research/configurations/seed',RecordConfigurationSeed,'seed',{write:true});

@@ -65,7 +65,6 @@ function commandTargets(route,data){
  case '/api/workspace/save':case '/api/research/records/save':
   for(const change of data.changes??[])add(change?.id,change?.record?.notebookId);
   for(const change of data.removed??[]){add(change?.id);removed.add(change?.id);}break;
- case '/api/workspace/notebook':if(researchId(data.change?.id))books.add(data.change.id);break;
  case '/api/workspace/structure':{
   const {kind,value}=data.change??{};
   if(kind==='delete-notebook'&&value?.records==='move'&&researchId(value.id)&&researchId(value.destinationId))return {records,books:new Set([value.id]),rehome:value.destinationId};
@@ -461,7 +460,7 @@ export class PublicationConversion{
  }
  async mutateTargets(storage,{route,data},targets,operation,hooks={}){
   targets.tagsOnly=route==='/api/research/records/tags';
-  const basis=targets.books.size&&['/api/workspace/notebook','/api/workspace/structure'].includes(route)?data.etag:null;
+  const basis=targets.books.size&&route==='/api/workspace/structure'?data.etag:null;
   if(targets.rehome)await storage.catalogue(async store=>{
    if(!revisionId(basis))throw new AppError('INVALID');
    const original=await store.snapshot(basis),index=new SnapshotIndex(store);

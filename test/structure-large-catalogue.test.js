@@ -20,12 +20,10 @@ async function fixture(t,options){
 }
 const counts=workspace=>workspace.catalogue(async store=>({states:(await store.db.get('SELECT COUNT(*) AS count FROM state')).count,snapshots:(await store.db.get('SELECT COUNT(*) AS count FROM snapshots')).count}));
 
-test('a catalogue beyond whole-book limits can preview and save structure without assembling records',async t=>{
+test('a catalogue beyond whole-book limits can save structure without assembling records',async t=>{
  const count=1002,f=await fixture(t,{count,size:20}),service=f.service;
  const read=ResearchCatalogue.prototype.read;ResearchCatalogue.prototype.read=()=>{throw Error('Complete research document requested');};t.after(()=>{ResearchCatalogue.prototype.read=read;});
- const change={workspaceTitle:'A wider research workspace',workspaceDescription:'Independent work',projectId:f.book.projects[0].id},before=await f.workspace.outline();
- const rowsBefore=await counts(f.workspace),preview=await service.execute('reorganize',{etag:before.etag,change},{preview:true});
- assert.equal(preview.summary.records,count);assert.deepEqual(await counts(f.workspace),rowsBefore);assert.equal((await f.workspace.outline()).etag,before.etag);
+ const before=await f.workspace.outline();
  const saved=await service.execute('structure',{etag:before.etag,response:'outline',change:{kind:'notebook',value:{...f.book.notebooks[0],title:'Renamed without a whole-book load'}}});
  assert.equal(saved.total,count);assert.equal(saved.book.notebooks[0].title,'Renamed without a whole-book load');
  await f.workspace.catalogue(async store=>{
@@ -70,7 +68,6 @@ test('a missing lab book ownership key is damage: structure commands and the out
  }));
  const before=await counts(f.workspace),change={kind:'notebook',value:{...f.book.notebooks[0],title:'Not saved over damage'}};
  await assert.rejects(f.service.execute('structure',{etag:f.etag,response:'outline',change}),{code:'CATALOGUE_DAMAGED'});
- await assert.rejects(f.service.execute('reorganize',{etag:f.etag,change:{workspaceTitle:'Not previewed',workspaceDescription:'',projectId:f.book.projects[0].id}},{preview:true}),{code:'CATALOGUE_DAMAGED'});
  await assert.rejects(f.workspace.catalogue(store=>store.recordOutline()),{code:'CATALOGUE_DAMAGED'});
  assert.deepEqual(await counts(f.workspace),before);assert.equal((await f.workspace.outline()).etag,f.etag);
 });

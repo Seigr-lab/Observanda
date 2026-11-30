@@ -3,30 +3,28 @@ import {configurationOwner,configurationCheckpoint,discardConfigurationCheckpoin
 // assemble the record corpus; moves visit the selected lab book's branch only.
 import {AppError} from './errors.js';
 import {commitStructureDocuments} from './record-structure-documents.js';
-import {saveStructure,editNotebook,reorganizeWorkspace,transformStructure} from './structure.js';
+import {transformStructure} from './structure.js';
 import {SnapshotIndex} from './snapshot-index.js';
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {digest,serialize} from './storage-format.js';
 import {assertSnapshotOwnership} from './snapshot-ownership.js';
 
-const actions={structure:saveStructure,notebook:editNotebook,reorganize:reorganizeWorkspace};
 const extras=result=>({...(result.projectId?{projectId:result.projectId}:{}),moved:result.moved??false});
 
 export class StructureCommands{
  constructor(workspace){this.workspace=workspace;}
- async execute(kind,data,{preview=false,signal,onProgress=()=>{}}={}){
+ async execute(kind,data,{signal,onProgress=()=>{}}={}){
   signal?.throwIfAborted();
-  if(!Object.hasOwn(actions,kind)||!data||typeof data.etag!=='string'||!data.change||preview&&kind!=='reorganize')throw new AppError('INVALID');
+  if(kind!=='structure'||!data||typeof data.etag!=='string'||!data.change)throw new AppError('INVALID');
   if(data.response!==undefined&&data.response!=='outline')throw new AppError('INVALID');
-  if(data.commandId!==undefined&&(!researchId(data.commandId)||data.response!=='outline'||preview))throw new AppError('INVALID');
-  if(kind==='reorganize'&&!preview&&data.reviewed!==true)throw new AppError('INVALID');
+  if(data.commandId!==undefined&&(!researchId(data.commandId)||data.response!=='outline'))throw new AppError('INVALID');
   const outline=await this.workspace.outline();
   if(outline.etag!==data.etag&&!data.commandId)throw new AppError('CONFLICT');
-  const run=()=>this.workspace.catalogue(async store=>{const result=await this.indexed(store,kind,data,outline.metadata.id,preview,{signal,onProgress});signal?.throwIfAborted();return result;});
-  return preview?run():this.workspace.withLock(run);
+  const run=()=>this.workspace.catalogue(async store=>{const result=await this.indexed(store,kind,data,outline.metadata.id,{signal,onProgress});signal?.throwIfAborted();return result;});
+  return this.workspace.withLock(run);
  }
- async indexed(store,kind,data,workspaceId,preview,{signal,onProgress}={}){
+ async indexed(store,kind,data,workspaceId,{signal,onProgress}={}){
   const receiptFile=data.commandId?'.observanda/structure-commands/'+data.commandId+'.json':null;
   const fingerprint=digest(serialize({workspaceId,kind,data}));
   if(receiptFile){
@@ -44,19 +42,19 @@ export class StructureCommands{
   if(source.metadata.id!==workspaceId)throw new AppError('WORKSPACE_CHANGED');
   // New identities belong to dedicated owners. This adapter edits retained
   // inline identities only; it must not recreate the old aggregate hierarchy.
-  const collection=kind==='structure'&&['project','notebook'].includes(data.change?.kind)?data.change.kind==='project'?'projects':'notebooks':null;
-  if((collection&&!source.metadata[collection].some(value=>value.id===data.change.value?.id))||(kind==='reorganize'&&data.change.projectId==='new'))throw new AppError('INVALID');
+  const collection=['project','notebook'].includes(data.change?.kind)?data.change.kind==='project'?'projects':'notebooks':null;
+  if(collection&&!source.metadata[collection].some(value=>value.id===data.change.value?.id))throw new AppError('INVALID');
   // Website documents own every logo, so the workspace has none to copy.
   await assertSnapshotOwnership(store,source);
   const current=source,index=new SnapshotIndex(store,{cacheSize:4096,cacheMembers:true}),change=structuredClone(data.change);
   let configuration=null;
   if(data.configurationDraft!==undefined||data.configurationPin!==undefined){
-   const owner=configurationOwner(data.configurationPin);if(kind!=='structure'||!['project','notebook'].includes(change.kind)||change.kind==='notebook'&&(owner.slot!=='configuration'||owner.notebookId!==change.value?.id||owner.projectId!==source.metadata.notebooks.find(n=>n.id===change.value?.id)?.projectId)||change.kind==='project'&&(owner.slot!=='labBookTemplate'||owner.projectId!==change.value?.id))throw new AppError('INVALID');
+   const owner=configurationOwner(data.configurationPin);if(!['project','notebook'].includes(change.kind)||change.kind==='notebook'&&(owner.slot!=='configuration'||owner.notebookId!==change.value?.id||owner.projectId!==source.metadata.notebooks.find(n=>n.id===change.value?.id)?.projectId)||change.kind==='project'&&(owner.slot!=='labBookTemplate'||owner.projectId!==change.value?.id))throw new AppError('INVALID');
    configuration={owner,...await configurationCheckpoint(store,owner,data.configurationDraft,data.configurationPin,{signal,validate:false})};
    if(configuration.absent)delete change.value[owner.slot];else if(change.kind==='notebook')change.value.configuration=configuration.configuration;else change.value.labBookTemplate={name:configuration.name,configuration:configuration.configuration};
   }
-  const edit=kind==='notebook'?change:kind==='structure'&&change.kind==='notebook'?change.value:null;
-  const deletion=kind==='structure'&&change.kind==='delete-notebook'?change.value:null;
+  const edit=change.kind==='notebook'?change.value:null;
+  const deletion=change.kind==='delete-notebook'?change.value:null;
   const notebook=source.metadata.notebooks.find(n=>n.id===(edit?.id??deletion?.id));
   const selected=[];
   if(notebook&&(deletion||edit.projectId!==notebook.projectId)){
@@ -70,13 +68,6 @@ export class StructureCommands{
   const removedIds=new Set(removed);
   const changed=new Map(result.book.entries.map(r=>[r.id,r]));
   await store.validateMetadata(current,metadata,{removed,records:result.book.entries});
-  if(kind==='reorganize'){
-   const notebooks=new Set(metadata.notebooks.filter(n=>n.projectId===result.projectId).map(n=>n.id));let count=0;
-   if(notebooks.size===current.metadata.notebooks.length)count=current.count;
-   else for(const id of notebooks)count+=await index.scopedCount(current.membership,id);
-   result.summary.records=count;
-  }
-  if(preview)return {summary:result.summary,etag};
   const targets=new Map(result.book.entries.map(r=>[r.id,r])),now=new Date().toISOString();
   await commitStructureDocuments(store,etag,current,metadata,selected,targets,{removed,now,signal,onProgress});
   if(configuration?.draft)await discardConfigurationCheckpoint(store,configuration.owner,{id:configuration.draft.id,revision:configuration.revision});

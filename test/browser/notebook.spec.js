@@ -3,7 +3,7 @@ import {WebsiteFileStore} from '../../src/website-file-store.js';
 import {contentBuffer} from '../../src/file-content.js';
 import {answerConfirmation} from './confirm-helper.js';
 import {sessionRequest} from './session-fixture.js';
-import {navigate,preferences,editWorkspace,openDefaultWebsite,workspaceCommands} from './preferences-helper.js';
+import {navigate,preferences,openDefaultWebsite,workspaceCommands} from './preferences-helper.js';
 import {TestDeviceStore as DeviceStore} from '../device-fixture.js';
 import {readAccess,verifyAccess,createWorkspaceAccess,takeCreatedVault} from '../../src/access.js';
 import {initializeLocation} from '../../src/locations.js';
@@ -413,74 +413,6 @@ test('a server login is set up once in Integrations and a website publishes to i
   await form.getByRole('button',{name:'Review publication',exact:true}).click();
   await expect(page.locator('[data-website-files-review]')).toContainText('Lab server · research@hosting.example:/srv/observanda/current');
 });
-
-
-test('workspace correction preserves research and gives projects, lab books and records stable navigation', async ({ page }) => {
-  test.setTimeout(90000);await independentDatabases();
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  const book=sampleNotebook(), project=book.projects[0], notebook=book.notebooks[0];
-  book.title='Test lab book 1'; project.title='First investigations'; notebook.title='Observations';
-  const second={id:crypto.randomUUID(),title:'Test lab book 2',description:'Independent second project.',share:true,logoId:null};
-  book.projects.push(second); book.notebooks.push({id:crypto.randomUUID(),projectId:second.id,title:'Notes'});
-  root=path.join(parent,book.title);await encryptedSample(book);const original=(await new Workspace(root,workspaceVault).read()).book;await page.goto(app.url);
-  await expect(page.locator('.workspace-name')).toHaveText('Test lab book 1');
-  await editWorkspace(page);
-  await page.getByLabel('Workspace introduction',{exact:true}).fill('A new introduction.');
-  await page.getByRole('button',{name:'Save workspace',exact:true}).click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(page.locator('[data-workspace-status]')).toHaveText('Saved');
-  expect((await new Workspace(root,workspaceVault).read()).book.description).toBe('A new introduction.');
-  await editWorkspace(page);await page.getByText('Workspace reference and organization',{exact:true}).click();await page.getByRole('button',{name:'Copy workspace details to a project',exact:true}).click();
-  await page.getByLabel('Destination project',{exact:true}).selectOption(project.id);
-  await page.getByRole('button',{name:'Review changes',exact:true}).click();
-  await expect(page.getByRole('dialog')).toContainText('Rename First investigations to');
-  expect((await new Workspace(root,workspaceVault).read()).book.title).toBe('Test lab book 1');
-  await page.getByRole('button',{name:'Apply hierarchy changes',exact:true}).click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
-  await editWorkspace(page);await page.getByLabel('Workspace name',{exact:true}).fill('Research collective');await page.getByRole('button',{name:'Save workspace',exact:true}).click();
-  await expect(page.locator('.workspace-name')).toHaveText('Research collective',{timeout:60000});root=path.join(parent,'Research collective');
-  const saved=(await new Workspace(root,workspaceVault).read()).book;
-  expect(saved.projects.find(p=>p.id===project.id).title).toBe('Test lab book 1');
-  expect(saved.projects.find(p=>p.id===second.id)).toEqual(second);
-  expect(saved.entries).toEqual(original.entries);
-  expect(saved.notebooks).toEqual(original.notebooks);
-  await page.screenshot({path:test.info().outputPath('workspace-hierarchy.png')});
-  await navigate(page,'Projects');await page.locator('main').getByRole('button',{name:'Test lab book 1',exact:true}).click();
-  await expect(page).toHaveURL(new RegExp('#/projects/'+project.id+'$'));
-  await expect(page.getByRole('heading',{name:'Test lab book 1',exact:true})).toBeVisible();
-  await page.screenshot({path:test.info().outputPath('project-overview.png')});
-  await page.locator('.notebook-grid').getByRole('button',{name:'Observations',exact:true}).click();
-  await expect(page).toHaveURL(new RegExp('#/notebooks/'+notebook.id+'$'));
-  await page.getByRole('button',{name:'Lab book settings',exact:true}).click();
-  await page.getByLabel('Lab book name',{exact:true}).fill('Field journal');
-  await page.locator('#dialog').getByLabel('Project',{exact:true}).selectOption(second.id);
-  await page.getByRole('button',{name:'Save lab book',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Field journal',exact:true})).toBeVisible();
-  const moved=(await new Workspace(root,workspaceVault).read()).book;
-  expect(moved.notebooks.find(n=>n.id===notebook.id).projectId).toBe(second.id);
-  expect(moved.entries.filter(e=>e.notebookId===notebook.id).every(e=>!e.share)).toBeTruthy();
-  expect(moved.entries.map(e=>e.id)).toEqual(book.entries.map(e=>e.id));
-  await expect(page.getByRole('navigation',{name:'Location',exact:true})).toContainText('Test lab book 2');
-  await page.getByLabel('Search records',{exact:true}).fill('seed');
-  await page.getByLabel('Filter by record type',{exact:true}).selectOption('observation');
-  await page.getByRole('button',{name:'Watching a seed unfold',exact:true}).click();
-  await expect(page.getByRole('navigation',{name:'Location',exact:true})).toContainText('Field journal');
-  await page.goBack(); await expect(page.getByRole('heading',{name:'Field journal',exact:true})).toBeVisible();
-  await expect(page.getByLabel('Search records',{exact:true})).toHaveValue('seed');
-  await expect(page.getByLabel('Filter by record type',{exact:true})).toHaveValue('observation');
-  await page.goForward(); await expect(page.locator('.record-reader h1')).toHaveText('Watching a seed unfold');
-  await page.reload(); await expect(page.locator('.record-reader h1')).toHaveText('Watching a seed unfold');
-  await page.getByRole('button',{name:'Back to records',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Field journal',exact:true})).toBeVisible();
-  await page.screenshot({path:test.info().outputPath('notebook-navigation.png')});
-  await page.setViewportSize({width:800,height:600});
-
-  await expect(page.getByRole('navigation',{name:'Publishing',exact:true})).toBeVisible();
-  await navigate(page,'Website editor');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-  expect(errors).toEqual([]);
-});
-
 
 test('setup chooses a storage folder and optional credentials, then enforces lock and unlock',async({page})=>{
   await app.close();app=await startServer({root,port:0,headless:true});

@@ -27,9 +27,7 @@ export function workspaceUI({state,api,esc,field,option,icon,dirty,save,render,s
   const labNotebooks=projectNotebooksUI({state,api,esc,field,option,showDialog,render,notify,projectDirectory,labBookDirectory,accessProject,enterProject,rootBook,bookConversion});
   const ownedRecent=projectRecentRecords({state,api,access:accessProject,esc,table:recordsTable});
   const toolCounts=locationToolCounts({state,api,esc});
-  const notebooks = id => state.book.notebooks.filter(n => n.projectId === id);
   const records = id => labNotebooks.generalRecords(id);
- const recordCount=id=>notebooks(id).reduce((total,n)=>total+((state.workspaceOutline?.notebookCounts??state.recordScope?.notebookCounts)?.[n.id]??state.book.entries.filter(e=>e.notebookId===n.id).length),0);
   let recentSession=null,recentContext=null;
   const recentActive=()=>state.page==='project'&&state.workspaceOutline&&!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace;
   const recentContextId=()=>JSON.stringify([state.storage?.contextId,state.book?.id,projectDirectory.entries().find(entry=>entry.projectId===state.projectOwner?.projectId)?.root??null]);
@@ -83,7 +81,7 @@ export function workspaceUI({state,api,esc,field,option,icon,dirty,save,render,s
   }
 function generalPreferences(){
  const b=state.book;
- return `<form id="workspace-name-form" class="panel general-preferences"><h2>${text('details')}</h2>${state.storage?.nameConflict?`<p role="alert">${esc(t('workspaceNaming','conflict'))}</p>`:''}<p class="muted">${text('detailsHelp')}</p><div class="form-grid">${field(text('name'),`<input name="title" required maxlength="160" value="${esc(b.title)}">`)}<div>${identityFields({field,option,esc},b.identity)}</div></div>${field(text('introduction'),`<textarea name="description" rows="3" maxlength="1500">${esc(b.description)}</textarea>`)}<div class="section-save"><span data-workspace-status role="status">${text('saved')}</span><div class="inline-actions"><button type="button" class="button" data-action="workspace-discard" disabled>${text('discard')}</button><button type="submit" class="button primary" disabled>${text('save')}</button></div></div></form><details class="panel workspace-reference"><summary>${text('referenceTitle')}</summary><p class="muted">${text('referenceHelp')}</p><button class="button" data-action="research-copy-context" data-kind="workspace">${text('copyReference')}</button><button class="button" data-action="workspace-reorganize">${esc(t('workspaceNaming','copyToProject'))}</button></details>`;
+ return `<form id="workspace-name-form" class="panel general-preferences"><h2>${text('details')}</h2>${state.storage?.nameConflict?`<p role="alert">${esc(t('workspaceNaming','conflict'))}</p>`:''}<p class="muted">${text('detailsHelp')}</p><div class="form-grid">${field(text('name'),`<input name="title" required maxlength="160" value="${esc(b.title)}">`)}<div>${identityFields({field,option,esc},b.identity)}</div></div>${field(text('introduction'),`<textarea name="description" rows="3" maxlength="1500">${esc(b.description)}</textarea>`)}<div class="section-save"><span data-workspace-status role="status">${text('saved')}</span><div class="inline-actions"><button type="button" class="button" data-action="workspace-discard" disabled>${text('discard')}</button><button type="submit" class="button primary" disabled>${text('save')}</button></div></div></form><details class="panel workspace-reference"><summary>${text('referenceTitle')}</summary><p class="muted">${text('referenceHelp')}</p><button class="button" data-action="research-copy-context" data-kind="workspace">${text('copyReference')}</button><button class="button" data-action="workspace-copy-to-project">${esc(t('workspaceNaming','copyToProject'))}</button></details>`;
 }
 
   async function action(button) {
@@ -94,34 +92,18 @@ function generalPreferences(){
     if(name==='project-recent-retry'){recentSession?.retry('records');return true;}
     if(name==='workspace'){state.page='workspace';state.project=null;state.notebook='all';render();return true;}
     if(name==='open-project'||name==='project-records') {state.page=name==='open-project'?'project':'entries';state.project=button.dataset.id;state.notebook='all';state.search='';state.filter='all';state.recordBrowse=null;render();return true;}
-    if(name==='workspace-reorganize') {
+    if(name==='workspace-copy-to-project') {
       const create=`<p>${text('newProjectHelp')}</p><button type="button" class="button primary" data-action="new-project" data-copy-workspace-details>${text('createProject')}</button>`;
-      if(!state.book.projects.length){showDialog('<div><h2 id="dialog-title">'+esc(t('workspaceNaming','copyToProject'))+'</h2>'+create+`<div class="dialog-actions"><button class="button" data-action="close-dialog">${text('cancel')}</button></div></div>`);return true;}
-      showDialog(`<form id="workspace-organize-form"><h2 id="dialog-title">${esc(t('workspaceNaming','copyToProject'))}</h2>${create}<p>${esc(t('workspaceNaming','copyToProjectDescription',{name:state.book.title}))}</p>${field(`${text('newIntroduction')} <small>${text('optional')}</small>`,'<textarea name="workspaceDescription" maxlength="1500" rows="2"></textarea>')}${field(text('destinationProject'),`<select name="projectId">${state.book.projects.map(p=>option(p.id,t('workspaceViews','projectChoice',{title:p.title,books:notebooks(p.id).length,records:recordCount(p.id)}),state.book.projects[0]?.id)).join('')}</select>`)}<p class="muted">${text('organizeHelp')}</p><div class="dialog-actions"><button class="button" type="button" data-action="close-dialog">${text('cancel')}</button><button class="button primary" type="submit">${text('review')}</button></div></form>`);return true;
+      showDialog('<div><h2 id="dialog-title">'+esc(t('workspaceNaming','copyToProject'))+'</h2>'+create+`<div class="dialog-actions"><button class="button" data-action="close-dialog">${text('cancel')}</button></div></div>`);return true;
     }
     return false;
   }
-  function accept(result){state.book=result.book;state.etag=result.etag;state.dirty=false;state.preview=null;}
   async function submit(form,data) {
     if(await bookConversion.submit(form))return true;
-    if(!['workspace-name-form','workspace-organize-form','workspace-organize-confirm'].includes(form.id))return false;
+    if(form.id!=='workspace-name-form')return false;
     if(isUploading()){notify(t('workspaceViews','uploadPending'),true);return true;}
-    if(form.id==='workspace-name-form') {
-      const title=data.get('title');if(!title){notify(t('workspaceViews','nameRequired'),true);return true;}
-      state.book.identity=identityFromForm(data);state.book.description=data.get('description');dirty();await save();if(state.dirty)return true;if(title!==state.book.title&&!await renameWorkspace(title))return true;document.querySelector('#dialog').close();render();notify(t('workspaceViews','detailsSaved'));return true;
-    }
-    await save(); if(state.dirty){notify(t('workspaceViews','saveBeforeOrganizing'),true);return true;}
-    if(form.id==='workspace-organize-form') {
-      const change={workspaceTitle:state.book.title,workspaceDescription:data.get('workspaceDescription'),projectId:data.get('projectId')};
-      const plan=await api('/api/workspace/reorganize/preview',{etag:state.etag,change});state.reorganization={etag:plan.etag,change};
-      const p=plan.summary;
-      showDialog(`<form id="workspace-organize-confirm"><h2 id="dialog-title">${text('reviewHierarchy')}</h2><dl class="result-details"><dt>${text('workspace')}</dt><dd>${esc(p.workspaceTitle)}</dd><dt>${text('project')}</dt><dd>${p.created?text('create'):text('renameTo',{name:p.previousTitle})} <strong>${esc(p.projectTitle)}</strong></dd><dt>${text('contents')}</dt><dd>${text('contentsCount',{books:p.notebooks,records:p.records})}</dd></dl><p class="muted">${text('preserveContent')}</p><div class="dialog-actions"><button type="button" class="button" data-action="close-dialog">${text('cancel')}</button><button type="submit" class="button primary">${text('applyHierarchy')}</button></div></form>`);return true;
-    }
-    if(form.id==='workspace-organize-confirm') {
-      const result=await api('/api/workspace/reorganize',{...state.reorganization,reviewed:true});accept(result);state.reorganization=null;state.page='workspace';state.project=null;state.notebook='all';
-
-    }
-    document.querySelector('#dialog').close();render();notify(t('workspaceViews','structureSaved'));return true;
+    const title=data.get('title');if(!title){notify(t('workspaceViews','nameRequired'),true);return true;}
+    state.book.identity=identityFromForm(data);state.book.description=data.get('description');dirty();await save();if(state.dirty)return true;if(title!==state.book.title&&!await renameWorkspace(title))return true;document.querySelector('#dialog').close();render();notify(t('workspaceViews','detailsSaved'));return true;
   }
   return {projectOpening,projectCreation,projectMoves,projectDeletion,projectStorage,bind,recordContext,overview,projectView,generalPreferences,action,submit,notebooks:labNotebooks};
 }

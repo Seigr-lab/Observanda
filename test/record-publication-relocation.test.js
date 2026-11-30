@@ -115,12 +115,12 @@ test('a retried inline book relocation settles its original project grants after
  const publication=new PublicationConversion(f.workspace),files=publication.files,record={workspaceId:book.id,recordId:book.entries[0].id};
  await publication.mutateNotebook(f.workspace,source.id,()=>f.workspace.update(data=>{data.notebooks[0].sharePdf=true;data.entries[0].sharePdf=true;return data;}));
  const prior=await files.sourceForRecord(record),site=await files.create({name:'Field report'}),placed=await files.insertSource(site.site.id,{expectedRevision:site.site.revision,path:site.path,sourceId:prior.id,sourceRevision:prior.revision});
- const change={etag:(await f.workspace.outline()).etag,commandId:randomUUID(),response:'outline',change:{id:source.id,title:source.title,projectId:other.id}};
- const apply=()=>new StructureCommands(f.workspace).execute('notebook',change);
+ const outline=await f.workspace.outline(),change={etag:outline.etag,commandId:randomUUID(),response:'outline',change:{kind:'notebook',value:{...outline.metadata.notebooks.find(n=>n.id===source.id),projectId:other.id}}};
+ const apply=()=>new StructureCommands(f.workspace).execute('structure',change);
  const broken=new PublicationConversion(f.workspace);broken.capture=()=>{throw Error('Interrupted after research commit');};
- await assert.rejects(broken.mutate(f.workspace,{route:'/api/workspace/notebook',data:change},apply),/Interrupted after research commit/);
+ await assert.rejects(broken.mutate(f.workspace,{route:'/api/workspace/structure',data:change},apply),/Interrupted after research commit/);
  await assert.rejects(files.open(site.site.id),{code:'CONFLICT'});
- await publication.mutate(f.workspace,{route:'/api/workspace/notebook',data:change},apply);
+ await publication.mutate(f.workspace,{route:'/api/workspace/structure',data:change},apply);
  const current=await files.open(site.site.id);assert.ok(current.html.includes(prior.id));assert.ok(!current.html.includes(book.entries[0].title));assert.notEqual(placed.site.revision,current.site.revision);
  assert.equal((await files.sourceStatus(prior.id)).source.visible,false);assert.equal(await files.scope(async()=>(await files.pendingSources()).size),0);
 });
