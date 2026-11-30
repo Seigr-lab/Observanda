@@ -5,225 +5,231 @@
 [![Hippocratic License HL3-FULL](https://img.shields.io/static/v1?label=Hippocratic%20License&message=HL3-FULL&labelColor=5e2751&color=bc8c3d)](LICENSE.md)
 [![Sponsor Observanda](https://img.shields.io/badge/Sponsor-Observanda-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Seigr-lab)
 
-**A local authoring workspace for documenting projects, keeping evidence and publishing selected work.**
+**A desktop lab book for documenting your work, keeping the evidence behind it, and publishing the parts you choose as PDFs and websites.**
 
-Observanda brings together structured writing, original files, measurements, project tools, PDFs and static websites. Use it to document an engineering project, keep a research or field notebook, develop teaching material, maintain a studio journal or record a personal undertaking. Start with a few notes and photographs, or connect methods, repeated trials, datasets, reviews and results as the work develops.
+Observanda keeps everything about a piece of work in one place: written records, original files, measurements and datasets, figures, project tools, and the documents and websites you make from them. It suits an engineering prototype, a research or field notebook, teaching material, a studio or music journal, a historical study or a personal project. You can start with a few notes and photographs. You can also connect methods, repeated attempts, datasets, reviews and results as the work grows.
 
-The same authoring tools can serve an individual hobby, a classroom, a workshop or work within a laboratory or industrial organization. The amount of structure is your choice; a formal experiment is not required to write a useful record.
+You decide how much structure you need. A journal can stay a journal: hypotheses, formal criteria and pass/fail outcomes are optional.
 
-## Your machine, your data
+## What Observanda does, in short
 
-Observanda is designed to run on your own computer, with workspaces in storage locations you choose. **Everyday authoring requires no Observanda cloud account, subscription or externally hosted server.** Your working copy stays in your chosen storage; sharing and publishing are explicit actions.
+- **Lab books** with rich records, revisions, drafts and precise links between them.
+- **Evidence** kept with the work: original files, datasets, calculations and figures that remember their source.
+- **Tools** you switch on when you need them: calculator, stoichiometry, spreadsheet, chemical structures, inventory, planning, timeline.
+- **PDF editor** for reports and printed documents, including archival and accessibility checks.
+- **Website editor** for independent websites, published to a folder, a ZIP file, GitHub, or your own server (SSH, SFTP, FTP/FTPS).
+- **Sharing and review**: encrypted shared lab books, live collaboration between installations, organizations and teams, and signed reviews.
+- **Agent API** so local programs and AI agents can read and write your lab books with keys you issue and can revoke.
+- **Your own computer, your own data**: no Observanda account or cloud service is needed.
 
-- **Work locally and offline.** Write, organize records, retain evidence and use the included tools after installation without an internet connection.
-- **Keep the application infrastructure local.** The packaged desktop app includes its application service and database runtime and manages them on your machine. You do not need to administer a separate database server or subscribe to another product for ordinary authoring.
-- **Control access.** Protect workspaces with encryption, password or authorized-device access, and separately configured recovery options.
-- **Keep portable copies.** Back up and restore workspaces, move or copy individual projects and lab books, and retrieve retained original files. PDF and static website exports can be read without Observanda.
-- **Choose what leaves your workspace.** Select material for a shared copy, document or website. Connecting a publishing destination is optional; private authoring does not require one.
+## Your computer, your data
 
-This is the practical basis of data sovereignty in Observanda: you control where the working data lives, access to it, its backups and the material you release. You also remain responsible for protecting your computer and keeping recoverable backups.
+Observanda is a desktop application. Each workspace sits in a folder you choose, and its data stays there. **Everyday work needs no Observanda account, subscription or hosted server.** Nothing leaves your workspace until you share or publish it.
 
-Network features need only the connections you choose to use, such as a remote publishing destination, an external calendar source or collaboration with another installation. Building from source and obtaining application dependencies can require downloads. Local operation does not mean that every optional integration works offline.
+- **Work offline.** After installation you can write, organize records, keep evidence and use the tools without an internet connection.
+- **Everything included.** The desktop app comes with its own service and its own PostgreSQL database runtime and manages them for you. Each workspace has its own private database, kept inside the workspace, so there is no separate database server to run.
+- **Encrypted by default.** New workspaces are encrypted. You open one with a password or from computers you authorize, and you keep a separate recovery key.
+- **Portable.** Back up and restore workspaces, move or copy a whole workspace, and move or copy single projects and lab books between workspaces, with their records, history and original files. A workspace can travel on an external disk or go to a colleague.
+- **You choose what goes out.** Each part of a record, file or result can be marked for websites, for PDFs, or kept private. Published PDFs and websites can be read without Observanda.
+
+You control where the work lives, who can open it, how it is backed up and what is released. Protecting your computer and keeping working backups remain your responsibility.
+
+Network connections are used only for the features you choose, such as a publishing destination, an external calendar or collaboration with another installation.
 
 ## Alpha release
 
-**Observanda is currently an Alpha release. It still needs more testing, and some features and workflows are not yet fully implemented.** Bugs and changes in behaviour should be expected; this is not a stable release.
+**Observanda is an Alpha release.** It still needs wider testing, and some workflows are unfinished. Expect bugs and changes in behaviour; this is not a stable release.
 
-Testing remains incomplete across operating systems, network storage, larger workloads and publishing destinations. Shared authoring also has unfinished workflows.
+Testing is incomplete across operating systems, network storage, large workloads and publishing destinations. Shared authoring also has unfinished workflows.
 
-Use copies of important work when evaluating the Alpha, keep independent backups, and check exported or published material before sharing it.
+While evaluating the Alpha, work on copies of important material, keep independent backups, and check exported or published material before sharing it.
 
-## Organize work around your projects
+## How work is organized
 
 **Workspace → Projects → Lab books → Records**
 
-Keep separate workspaces for personal work, a studio, a laboratory or an organization. Projects can contain subprojects and several lab books, each following its own subject or activity.
+Use separate workspaces for personal work, a studio, a laboratory or an organization. Projects can contain subprojects and several lab books, each following its own subject or activity.
 
-A lab book is a collection of related records. It can be a design notebook, field diary, course journal, maintenance log or collection of recipes; the name does not restrict it to laboratory work.
+A lab book is a collection of related records: a design notebook, field diary, course journal, maintenance log or recipe collection. The name does not limit it to laboratory work.
 
-Start with a blank book, choose a starter template or define your own record types and fields. Books in the same project can use different structures. Enable only the templates and tools you need.
+Start a lab book blank or from one of the lab book types, and adapt the record types and fields. Lab books in the same project can use different structures. The lab book types are:
 
-Projects and lab books can be moved or copied individually with the records, revision history and original evidence they own. You do not need to transport an entire workspace to take one project with you.
+Analytical and quality control · Arts and creative practice · Audio software and VST · Beekeeping · Biosafety and containment · Clinical and medical · Computing and IT · Crime and forensic · Educational · Environmental and agricultural · Historical and archival research · Music · Physical prototyping · Research and development · Software development
 
-Links to work outside the copy remain references and may require access to their source. Active cross-project stock reservations and pending inventory operations involving the selected work must be settled before copying.
+A type provides record structure. It does not provide specialist analysis, clinical governance or regulatory validation.
+
+The sidebar holds **Dashboard**, **Find work**, **Tools** and **Help**, then your pinned tools, the projects tree, and **Workspaces** and **Preferences**. **Find anything** (Ctrl+K) searches across the workspace.
 
 ## Write, read and connect
 
-- **Compose rich documents.** Combine formatted writing, headings, tables, equations, code blocks, citations, images and figures.
-- **Adapt the structure.** Add custom fields, tags and reusable record templates for the information you need to capture.
-- **Link precise content.** Connect records, methods, runs and results, or reference a particular heading, table, equation or figure. Choose a current reference or an exact saved revision.
-- **Follow the history.** Inspect earlier revisions and see how writing, evidence and interpretations developed.
-- **Read across a book.** Browse full records without entering the editor, search and filter your material, and follow related work and incoming references.
+- **Compose rich records.** Combine formatted writing, headings, tables, equations, code blocks, citations, images and figures.
+- **Draft, then save.** A new record or change stays a draft until you save it. Unfinished drafts can be found again under **Review drafts**.
+- **Link precisely.** Link records, methods, runs and results, or a particular section, table, equation, figure or citation. Choose the current version or an exact saved revision.
+- **Follow the history.** Every saved revision is kept, so you can see how writing, evidence and interpretation developed.
+- **Read across a lab book.** Browse whole records without opening the editor, search and filter, and follow related work and incoming references.
 
-A journal can remain a journal. Hypotheses, formal criteria and pass/fail outcomes are optional.
+## Keep evidence with the work
 
-## Keep evidence connected to the work
+Keep original images, recordings, instrument output, source documents and other files next to the observations and interpretations they support. Record preparations, methods, conditions, repeated attempts and assessments, including unsuccessful, partial or inconclusive attempts.
 
-Retain original images, recordings, instrument output, source documents and other files alongside the observations and interpretations they support.
+The original file, the dataset read from it and the conclusions stay separate but connected:
 
-Document preparations, methods, conditions, repeated attempts, events and assessments. Link assessments to the preparation and evidence they use, including unsuccessful, partial or inconclusive attempts.
+- **Datasets.** Import tables and typed datasets. Describe columns, units, missing values and exclusions, and keep the original values and their source.
+- **Exact numbers.** Large integers and values written in other bases are kept exactly, not silently turned into ordinary floating-point numbers.
+- **Calculations.** Derived columns, conditional calculations, joins, reusable calculation recipes and calculation graphs, each with its saved inputs.
+- **Statistics and signals.** Grouped summaries, quantiles, Pearson correlation, linear and weighted affine fits, Fourier spectra, cumulative-sum (CUSUM) analyses, and first-order propagation of statistical uncertainty.
+- **Frames and clocks.** Coordinate frames with affine transformations, and clock synchronization models.
+- **Comparisons.** Compare retained results, showing missing, excluded, unresolved and mismatched observations.
+- **Figures.** Multi-panel figures with annotations, intervals and boundaries, drawn from datasets. **Import data from a file** in the figure dialog starts from an original file.
+- **External analyses.** Keep their methods, inputs, outputs and tool versions. Observanda never runs imported scripts.
 
-Data tools let you:
+Calculations keep their methods and precision rules. Some operations are exact; others need an explicit approximation. A calculation, a matching file hash or a signed review does not by itself make a result scientifically correct.
 
-- Import tabular data and describe columns, units, numeric representations and missing values.
-- Keep original values and source references while creating revised schemas, calculations, grouped summaries and comparisons.
-- Retain external analyses with their methods, inputs and outputs.
-- Inspect a measurement's supporting data and, where a source mapping exists, follow it to the original bytes or fields.
-- Create figures with panels, annotations, intervals and boundaries, while retaining the data and interpretation behind them.
+### Bring existing work in
 
-### Work with measurements and derived data
+- **Attach files** to any record, or import tables and datasets.
+- **Import an external logbook** from **Workspaces**. Observanda inspects a declared source inventory, keeps the originals privately, lets you review the mapping, and applies the result with its provenance. It needs a compatible source declaration; it is not a universal importer.
+- **Intake for recurring work.** Proposals can add new evidence, analysis results or amendments to a saved record. Preview, staging and applying are separate steps, with saved receipts and resumable jobs. A folder watcher reports proposals but never applies them by itself.
 
-Keep the original file, the interpreted dataset and the conclusions as distinct, connected material. Supported numeric representations preserve large integers and explicit-base values without silently converting them to ordinary floating-point numbers. Units, missing values, exclusions, calibration references and time meanings can be declared alongside the data.
+## Tools you switch on
 
-Built-in dataset workflows include:
+Open **Tools** to enable, pin and open the tools you need. The ones you don't enable stay out of the way.
 
-- Derived columns, conditional calculations and joins between retained datasets.
-- Reusable calculation recipes and calculation graphs, with saved input revisions.
-- Grouped summaries, quantiles, covariance, Pearson correlation and linear or weighted affine fits.
-- Fourier spectra and cumulative-sum (CUSUM) analyses under explicit input and calculation policies.
-- Declared coordinate frames and affine transformations, clock synchronization models and first-order statistical uncertainty propagation.
-- Comparisons of retained results, including missing, excluded, unresolved and mismatched observations.
-
-Calculations retain their methods and applicable precision policies. Some operations are exact; others require explicit approximation. Plot coordinates can be approximate even when the underlying values are retained exactly. A calculation, matching file hash or signed review does not by itself establish scientific correctness.
-
-### Bring existing work into a project
-
-Attach source files directly, import supported tabular data, or use the reviewed external-logbook import workflow. That workflow inspects a declared source inventory, stages originals privately, lets you map content and relationships, and applies the reviewed result with its provenance. It requires a compatible source declaration; it is not a universal importer for arbitrary folders or websites.
-
-For recurring work, local intake proposals can attach preparation material, new evidence, external analysis results or record amendments to a specified saved record. Preview, staging and application are separate actions, with saved receipts and resumable jobs. An optional local command-line interface and authenticated local API support this workflow; a folder watcher reports proposals without applying them automatically.
-
-External analysis programs remain outside Observanda. Their inputs, outputs, tool versions and declared methods can be retained without executing imported scripts. Manual writing and ordinary file attachments require no integration or automation.
-
-## Tools for everyday work
-
-Enable the tools you need alongside your books.
-
-| Tool | What it supports |
+| Tool | What it does |
 | --- | --- |
-| Scientific calculator | Expressions, units, statistics and exact integer and fractional base conversion. |
+| Scientific calculator | Expressions, units, statistics, and exact integer and fractional base conversion. |
 | Stoichiometry | Molar masses, solutions, limiting reagents and reaction yields. |
-| Spreadsheet | Tables, formulas and delimited-file imports with original values retained. |
-| Chemical structures | SMILES structures and supported molecular fragments from CDXML drawings, with original files preserved. |
-| Sample analysis | Sample registers, analysis results and result sheets. |
+| Spreadsheet | Tables and formulas, and delimited-file imports that keep the original values. |
+| Chemical structures | SMILES structures and molecular fragments from CDXML drawings, with the original files kept. |
 | Inventory | Materials, equipment, software, stock movements, reservations and bills of materials. |
-| Calendar and planning | Calendars, events, tasks, prerequisites and equipment bookings. |
-| Timeline | Chronological views combining selected projects and lab books. |
+| Planning | Calendars, events, tasks, prerequisites and equipment bookings. |
+| Timeline | A chronological view across chosen projects and lab books. |
+| Organizations & teams | Members, invitations, shared lab books, online collaboration and reviews. |
+| PDF editor and Website editor | Always available, described below. |
 
-For example, connect a prototype's bill of materials to its components, keep assembly observations in a lab book, reserve equipment for a test, and retain the resulting measurements with that experiment.
+Laboratory lab books also include sample registers, analysis results and result sheets.
 
-## Create PDFs and printed documents
+## PDFs and printed documents
 
-Create independent documents in the PDF editor, combining authored text with selected research from projects and lab books. Include observations, tables, figures and images, and keep saved editions as the document develops.
+The **PDF editor** makes independent documents that combine your own text with chosen material from projects and lab books: observations, tables, figures and images. Each saved edition is kept, and an earlier edition can be restored.
 
-Edit page dimensions, margins, columns, fonts, headers and footers. Arrange images with captions and alternative text, add section notes and endnotes, and reuse saved layouts. Preview and export PDFs in the desktop app for sharing or printing.
+- **Layout.** Set page size, margins, columns, fonts, headers and footers. Place images with captions and alternative text, add notes and endnotes, and reuse saved layouts.
+- **Checks.** Measured overflow, image resolution and link destinations are checked before export.
+- **Archival output.** PDF/A-2u output, checked independently before it is saved.
+- **Accessibility.** Automated PDF/UA-1 checks. A human accessibility review is still needed.
+- **Print.** Trim, bleed and crop marks, and the printer's ICC colour profile kept as the output intent. This is not PDF/X certification.
+- **Private or public.** A private edition is for you; a public edition needs each included section reviewed, and any later change needs a new review.
 
-Choose a private or public edition and include or omit individual sections. Public output requires review of the exact included content; later content or document-setting changes require a new review. Retained PDF exports remain available to download after further edits.
+## Websites
 
-The desktop PDF workflow also supports:
+The **Website editor** builds independent websites: a personal site, portfolio, field guide, project journal, course, handbook or laboratory site. Each website has its own pages, styles, pictures and files. The editor works on those files even when the lab books themselves are not open.
 
-- Layout checks for measured overflow, image resolution and link destinations.
-- PDF/A-2u archival output, checked with the bundled validator when that capability is available in the installation.
-- PDF/UA-1 automated accessibility checks, with human accessibility review still required.
-- Trim and bleed settings, crop marks, decorative backgrounds extending into bleed, and retained printer ICC colour profiles.
+**Start a website.** Choose **New website**, then:
 
-Commercial-print PDF/X export is not implemented. Physical printing and assistive-technology testing remain incomplete.
+- **A blank website**, with a starting layout: blank, research journal, project portfolio, handbook or documentation, course, or laboratory.
+- **An existing website folder** or **a website ZIP file.** Every page, stylesheet, picture and script is checked before anything is copied, and each file that cannot be accepted is listed.
 
-## Create independent websites
+**Edit visually.** The editor shows the live page with its tools beside it:
 
-Use the visual website editor for a personal site, portfolio, field guide, project journal, teaching resource or documentation website. Build entirely from custom pages, include selected material from several lab books and projects, or combine both.
+- **Add** places elements such as text, images, galleries, audio and video, buttons and download links.
+- **Layers** shows the page's structure.
+- **Lab book content** places records you have shared for websites.
+- Further tools cover **Website pages**, **Website menu**, **Site appearance**, **Themes**, **Style library**, **Header, footer and sidebar**, **Image gallery**, **Audio and video**, **Export or import design** and **Version history**.
+- You can also edit the HTML and CSS directly.
 
-Each website has its own HTML pages, CSS, assets and publishing destination. Open **Website editor** to work on those files, even when the research databases are unavailable. When you open a workspace with an older website, Observanda prepares its saved HTML, CSS and assets automatically using the publication permissions in that workspace. The editor opens those files as soon as they are ready.
+**Place lab book work safely.** In a record, choose what may appear on websites; anything not chosen stays private. Placed content follows those choices. If you later share a private methods section, it appears in the placed record. If you withdraw a permission, the content leaves the page and the next publication. Edits made in the editor belong to the website and never change the lab book.
 
-1. In the lab book and entry, choose what may be used on websites and what may be used in PDFs. You can keep a section, attachment or result private while sharing the rest of the entry. Saving those choices prepares the permitted content. Nothing is published by selecting it.
-2. In **Website editor**, choose **Available content** to place the prepared content on a page. You can edit the page visually or edit its HTML and CSS. Changes you make here belong to the website and do not edit the lab book.
-3. Change a visibility setting in the lab book at any time. For example, enabling a previously private methods section adds it to the entry already on the website. Withdrawing permission removes it from that placement and from the next publication. Neither action requires removing and adding the entry again.
-4. Choose **Save website**, then **Preview saved website**. Preview opens the saved page and its assets. Choose **Publish to folder** to review and write the website to a local destination, download the ZIP, or review and publish to the configured GitHub or SSH destination. These operations use the saved files.
+**Publish.** The **Publish** button opens the publishing panel:
 
-Permission changes affect the saved composition. To update an already published website, publish the changed files to its destination. Previously downloaded PDFs and independent copies of public files cannot be withdrawn.
+- **Publishing destination:** GitHub (optionally as GitHub Pages), or your own server over SSH, SFTP or FTP/FTPS, using server logins you set up once under **Preferences → Integrations**.
+- **Before publishing:** **Check website** finds problems such as missing alternative text or an empty gallery. **Review** asks others to approve the exact saved edition, and publishing can require that approval. **Search and sharing** sets the public address, search indexing, sitemap, preview image and language versions.
+- **Publish:** **Publish update** sends the changes to the destination. **Publish to folder** writes the site to a local folder. **Download website ZIP** gives you the files.
+- **Releases** compares the saved website with the edition last published, lists what an update would add, change or remove, and lets you republish an earlier release. **Withdraw publication** replaces a publication with a withdrawal notice. Only files Observanda wrote are removed.
 
-To continue a website you already have, choose **New website**, then **An existing website folder** or **A website ZIP file**. Observanda checks every page, stylesheet, image and script before copying them into a new website, and lists each file it cannot accept so you can correct it; nothing is added until every file is accepted. Pages containing research placed by Observanda are not imported. Open the original website instead, so that research keeps following its lab book sharing choices.
+A download is published only while a published page links to it, so a file linked from a private draft stays private. Observanda publishes uploaded files exactly as given and cannot inspect their contents for private information.
 
-To offer a paper, a dataset export or an archive to visitors, choose **Element**, select **Download** and choose **Insert element**. Upload the file or link one already in the website. A download is published only while a page included in the publication links to it, so a file linked from a private draft stays private. Observanda publishes the file exactly as uploaded and cannot inspect its contents for private lab book information.
+Publishing chosen work never publishes the whole workspace, and visitors do not need Observanda. Copies that others have already downloaded cannot be withdrawn.
 
-Use the **Publication** tools to manage an edition after it is published:
+## Sharing, collaboration and review
 
-- **Releases** compares the saved website with the edition the destination last acknowledged. It lists the files an update would add, change or remove, including material whose permission was withdrawn, and records earlier releases so you can reopen their version and publish it again under current permissions.
-- **Withdraw publication** replaces a folder, GitHub or SSH publication with a withdrawal notice after the same review as any update. Observanda removes only files it wrote and leaves other files at the destination unchanged.
-- **Search and sharing** sets the public address, search indexing, the sitemap and a preview image, and links pages that present the same content in different languages. These settings are written into the published pages; Observanda does not contact the address.
-- **Review** lets a team request review of the exact saved edition, comment on elements of a page, and optionally require an approved edition before anything is published. Any later change makes an earlier approval out of date.
+- **Shared lab books.** Send an encrypted copy of a lab book to confirmed members of your organization. Members with editing permission return their changes, and you review changes and conflicts before accepting them.
+- **Online collaboration.** Connect installations directly. One installation hosts, and must stay open and unlocked while others work with it.
+- **Organizations & teams.** Membership and verified invitations. Joining a team does not by itself grant access to any workspace or lab book.
+- **Signed reviews.** Ask for digitally signed reviews, including witnessing, of specific saved record revisions. A review records exactly what was examined, and later changes stay distinguishable from it.
 
-Website design is separate from the app's appearance. Publishing selected work does not publish the whole workspace, and website visitors do not need Observanda installed.
+Removing someone's access stops what they can do from then on. It cannot erase copies they already hold.
 
-## Share work and request reviews
+## Agents and automation
 
-Exchange encrypted shared copies for offline collaboration. Collaborators with editing permission can edit the included records and return their changes; the owner reviews changes and conflicts before accepting them.
+Observanda has a local **agent API** so programs and AI agents can work with your lab books.
 
-Request digitally signed reviews of specific saved record revisions. A review identifies what was examined, and later changes remain distinguishable from the reviewed version.
+- **Keys.** Under **Preferences → Agents**, issue agent keys for a whole workspace, one project or one lab book. Each key is read-only or read-write, can have an expiry, and can be revoked.
+- **Discovery.** The running app describes its API at `/api/v1/openapi.json`, including a step-by-step guide to its commands. The command `observanda api` prints the address.
+- **Command line.** The `observanda` command opens the app and also offers `init`, `validate`, `build`, `inventory`, `intake` and `api`.
 
-Organizations and teams provide membership, invitations and administration. Membership is separate from permission to open research: joining a team does not automatically grant access to its workspaces or lab books.
+## Make it yours
 
-The source also includes direct live-connection workflows between installations for authorized research access and editing operations. Shared authoring remains unfinished in this Alpha; do not assume complete simultaneous editing or automatic synchronization of independent workspace copies.
+- **Languages.** The interface and Help are available in English, Catalan, Spanish, Norwegian Bokmål and Norwegian Nynorsk. Your own records are never translated.
+- **Appearance.** Choose an app theme or make your own (colours, fonts, corner roundness, spacing), and set the app's text size and line spacing. Upload your own fonts. The app's appearance is separate from your website and PDF designs.
+- **Modules.** Turn whole areas, such as inventory or planning, on or off for a workspace under **Preferences → Modules**.
 
-Revoking access controls future permitted operations; it cannot erase files or plaintext that a recipient already holds.
+## Examples
 
-## Make it fit your work
-
-Starter templates cover research and development, analytical and quality-control work, education, clinical and forensic documentation, biosafety, environmental and agricultural work, computing, physical prototyping, audio software, creative practice and beekeeping. Adapt them or create your own.
-
-A template provides record structure; it does not provide specialist analysis, clinical governance or regulatory validation.
-
-## Examples: from a first notebook to a larger project
-
-These examples combine the available tools into different working practices. Each can start with one project and one book, using only the features that help document the work.
+Each of these can start with one project and one lab book, using only the features that help.
 
 | Project | What you could document | What you could make from it |
 | --- | --- | --- |
-| Engineering prototype | Design decisions, component inventory, bills of materials, assembly photographs, firmware sources, test conditions and repeated measurements. | A test report, an assembly guide or a website showing selected development stages. |
-| Laboratory method development | Sample identities, preparation steps, instrument exports, calibration references, unsuccessful attempts and comparisons between retained results. | A method document with traceable figures and a review of a specific saved revision. |
-| Industrial process investigation | Equipment and material records, observed deviations, supplied acceptance criteria, maintenance observations and evidence from repeated trials. | An internal investigation report that distinguishes observations, assessments and proposed changes. |
-| Field ecology or an apiary | Seasonal observations, site visits, hive inspections, photographs, recordings and environmental measurements. | A field notebook, a seasonal PDF summary or a public nature journal with a selected subset of evidence. |
-| Teaching or independent study | Reading notes, citations, worked examples, practical activities, datasets and reflections on what changed between attempts. | Course notes, a student project book or a static teaching resource. |
-| Art, design or music | Material studies, sketches, drafts, recording takes, critiques, equipment settings and references to earlier versions. | A process journal, an illustrated PDF or a portfolio website, with private working notes kept separate. |
-| Software or instrument development | Requirements, design alternatives, source snapshots, test logs, binary captures and externally generated analysis results. | Technical documentation connecting an observation to the retained source and test evidence behind it. |
-| Home workshop or personal hobby | Repair steps, parts, recipes, fermentation batches, garden observations or night-sky notes. | A searchable personal reference, a printable procedure or a small project website. |
+| Engineering prototype | Design decisions, components, bills of materials, assembly photographs, firmware sources, test conditions and repeated measurements. | A test report, an assembly guide or a website showing chosen development stages. |
+| Laboratory method development | Samples, preparation steps, instrument exports, calibration references, unsuccessful attempts and comparisons of results. | A method document with traceable figures and a signed review of a saved revision. |
+| Field ecology or an apiary | Seasonal observations, site visits, hive inspections, photographs, recordings and environmental measurements. | A field notebook, a seasonal PDF summary or a public nature journal. |
+| Teaching or study | Reading notes, citations, worked examples, practical activities, datasets and reflections. | Course notes, a student project book or a course website. |
+| Art, design or music | Material studies, sketches, drafts, recording takes, critiques and equipment settings. | A process journal, an illustrated PDF or a portfolio website, with working notes kept private. |
+| Software or instrument development | Requirements, design alternatives, source snapshots, test logs and analysis results. | Technical documentation linking an observation to its source and test evidence. |
+| Historical research | Sources, transcriptions, archive references, photographs and interpretations. | A study with citations, or a website presenting chosen sources. |
+| Home workshop or hobby | Repairs, parts, recipes, fermentation batches, garden or night-sky notes. | A personal reference, a printable procedure or a small website. |
 
-For example, a sensor-building project might use a design book for circuit choices, a construction book for assembly and parts, and a test book for recordings and measurements. A test record can reference the exact saved method and retain the original instrument export. Later, a PDF can explain the build while a website presents only the results and images chosen for publication.
+A small project can stay simple: record a repair, attach before-and-after photographs, note the replacement part and write what worked. Add fields, inventory links or templates only when they become useful.
 
-A smaller project can stay simple: record a repair, attach before-and-after photographs, note the replacement part and write what worked. Add fields, inventory links or a reusable template only when they become useful.
+## Getting started
 
-## Start with one useful record
+1. **Create a workspace** in a folder you choose, set how it is opened, and keep the recovery key somewhere safe.
+2. **Create a project and a lab book**, blank or from a lab book type.
+3. **Write one record**: what you did, what you observed and what is still uncertain. Attach original files when they help.
+4. **Connect the next piece of work**: a related record, a method, a dataset or a figure.
+5. **Back up, then share deliberately**: make a PDF, a website or a shared lab book with only the intended material.
 
-1. **Create a workspace** in a folder you control, choose its access protection and configure recovery separately.
-2. **Create a project and a lab book.** Choose an available template or start with a blank book.
-3. **Write one record.** Describe what you are doing, what you observed and what remains uncertain. Attach original files when they help.
-4. **Connect the next piece of work.** Link a related record, a saved method, a dataset or a figure. Add more structure as the project needs it.
-5. **Back up and share deliberately.** Verify a separate backup. When useful, prepare a PDF, reviewed website edition or encrypted shared copy containing the intended material.
+**Help** in the sidebar opens the full guide. It works offline, can be searched, and explains each workflow and its limits. Complete documentation will also be published on a dedicated website.
 
-The offline guide under **Preferences → Help** explains individual workflows, their source requirements and their limitations.
+## Backup and recovery
 
-## Back up and recover
+- **Back up.** Encrypted backup and restore are built in. Keep backups and recovery material apart from the working copy.
+- **Test a restore.** Once a backup is verified, restore it into a separate location and check representative records, revisions and original files.
+- **Set up recovery early.** Resetting the app's preferences cannot open a workspace whose password and recovery key are lost. Encryption protects stored content, but an unlocked computer still needs protecting.
 
-Encrypted backup and restore are available. Keep independent backups and recovery material separately from the working copy. Let backup verification finish, then test restoration into a separate location and retrieve representative records, earlier revisions and original evidence.
+## Install and run
 
-Configure recovery before it is needed. Resetting application preferences cannot decrypt a workspace whose access credentials are lost. Encryption protects stored content; protecting an unlocked computer remains part of protecting the work.
+Packaged builds are made for Windows (installer), Linux (deb) and macOS (dmg). Observanda is a desktop application, and its window is at least 800 × 600 pixels.
 
-## Reading and interface preferences
+To run from source, use the Node.js version in `.nvmrc`. With nvm-windows in PowerShell, run `nvm install (Get-Content .nvmrc)` then `nvm use (Get-Content .nvmrc)`. With nvm in a POSIX shell, run `nvm install` then `nvm use`. Check your selection with `node scripts/node-version.js`, then:
 
-Adjust interface language, text size and spacing independently of your published designs. Translations are incomplete; untranslated interface and Help text falls back to English.
+```
+npm ci              # install the locked dependencies
+npm start           # open Observanda in your browser
+npm run desktop     # open the desktop app
+npm run check       # run the checks
+```
 
-## Development from source
-
-For a source checkout, select the Node.js version in `.nvmrc` with your version manager. For example, in PowerShell with nvm-windows, use `nvm install (Get-Content .nvmrc)` and `nvm use (Get-Content .nvmrc)`. With nvm in a POSIX shell, run `nvm install` and `nvm use` from the checkout. Run `node scripts/node-version.js` to check your selection, then `npm ci` to install the locked dependencies. Source CI and the bundled desktop service use the same version pin.
+To build the desktop app, run `npm run prepare:desktop`, then `npm run package:desktop`.
 
 ## Support Observanda's development
 
-You can help further Observanda's development by [becoming a sponsor on GitHub](https://github.com/sponsors/Seigr-lab). Contributions support development time, testing and documentation, including improvements to authoring, project portability, and PDF and website publishing.
+You can support development by [becoming a sponsor on GitHub](https://github.com/sponsors/Seigr-lab). Sponsorship pays for development time, testing and documentation.
 
 ## Help and feedback
 
-Search the offline guide under **Preferences → Help**. Report bugs or suggest improvements through [GitHub Issues](https://github.com/Seigr-lab/Observanda/issues), using examples that do not contain private work or credentials.
+Use **Help** in the app for the offline guide. Report bugs or suggest improvements through [GitHub Issues](https://github.com/Seigr-lab/Observanda/issues). Use examples that contain no private work or credentials.
 
-Submitting a suggestion or reporting a bug does not guarantee a response, investigation, implementation, fix or delivery date. At the moment, there is no support contract or service-level commitment.
+A report or suggestion does not guarantee a response, fix or delivery date. There is no support contract or service-level commitment.
 
 ## License
 
