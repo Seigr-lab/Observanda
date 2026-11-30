@@ -4,7 +4,8 @@ import {mkdtemp,rm,stat,mkdir} from 'node:fs/promises';
 import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {testServer} from '../device-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
+import {projectContent} from '../lab-book-fixture.js';
 import {WorkspaceDatabases} from '../../src/workspace-databases.js';
 import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {initializeProjectLocation,ProjectStorage} from '../../src/project-storage.js';
@@ -17,9 +18,8 @@ import {clearVault} from '../../src/encryption.js';
 test('cancel a paused project copy from its page and start another after reloading',async({page})=>{
  test.setTimeout(180000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-cancel-ui-')),owner=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(owner),keys=[],transfer=ProjectCopies.prototype.transfer;let app,interrupted=false;const errors=[];
  try{
-  const rootBook=sampleNotebook(),f=await encryptedFixture(path.join(directory,'workspace'),rootBook);keys.push(f.vault);const book=sampleNotebook(),id=book.projects[0].id,grant=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(grant);keys.push(vault);
-  book.title=book.projects[0].title;
-  const source=await initializeProjectLocation(path.join(f.workspace.root,book.projects[0].title),id,book,grant,vault),registry=new ProjectRegistry(f.workspace,rootBook.id);await registry.attach(source,{expected:'new'});
+  const rootBook=createNotebook('A closer look'),f=await encryptedFixture(path.join(directory,'workspace'),rootBook);keys.push(f.vault);const id=randomUUID(),book=projectContent('Patterns in the everyday',{id}),grant=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(grant);keys.push(vault);
+  const source=await initializeProjectLocation(path.join(f.workspace.root,book.title),id,book,grant,vault),registry=new ProjectRegistry(f.workspace,rootBook.id);await registry.attach(source,{expected:'new'});
   ProjectCopies.prototype.transfer=function(storage,value,options){return transfer.call(this,storage,value,{...options,checkpoint:async stage=>{if(stage==='files'&&!interrupted){interrupted=true;throw Error('Test interruption');}}});};
   app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',error=>errors.push(error.message));await page.goto(app.url);await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();await page.goto(app.origin+'/#/owners/'+id+'/projects/'+id);
   const storage=page.locator('[data-project-storage="'+id+'"]'),paused=path.join(directory,'Paused copy',book.title);await expect(storage).toContainText(source.root);
