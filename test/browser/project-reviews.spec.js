@@ -15,8 +15,9 @@ test('lab book review authoring keeps the selected owner through downloads and r
  test.setTimeout(180000);page.setDefaultTimeout(15000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-reviews-')),f=await labBookWorkspace(directory),book={id:f.book.workspaceId},errors=[],routes=[];let app;
  try{
-  const reviews=new Reviews(f.book.storage,f.deviceStore),reviewer=new ReviewIdentity(new TestDeviceStore({file:path.join(directory,'reviewer.key')})),contact=await reviewer.contact();
-  await reviews.run('contact',{workspaceId:book.id,name:'Project reviewer',contact,verified:true});
+  // Verified contacts are kept in the workspace; the lab book trusts them.
+  const reviews=new Reviews(f.book.storage,f.deviceStore,{contacts:f.workspace}),reviewer=new ReviewIdentity(new TestDeviceStore({file:path.join(directory,'reviewer.key')})),contact=await reviewer.contact();
+  await new Reviews(f.workspace,f.deviceStore).run('contact',{workspaceId:f.metadata.id,name:'Project reviewer',contact,verified:true});
   app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});
   page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{const route=new URL(request.url()).pathname;if(route.includes('/reviews/'))routes.push(route);});
   await page.goto(app.url);await navigate(page,'Preferences');await preferences(page,'Modules');await page.getByRole('switch',{name:'Enable Collaboration',exact:true}).check();

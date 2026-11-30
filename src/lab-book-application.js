@@ -48,7 +48,7 @@ export function labBookRequest(suffix,method='POST'){
  const route='/api/'+match[2];
  const command=inventoryMaintenanceRequest(route,method)??recordOwnerTransferRequest(route,method)??sampleAnalysisRequest(route,method)??projectModuleRequest(route)??projectCalendarRequest(route)??projectAssetRequest(route,method)??projectPublicationRequest(route)??reviewRequest(route,method)??recordStarterRequest(route,method)??materialRequest(route)??intakeRequest(route)??(method==='POST'&&/^\/api\/(?:research\/|workspace\/read\/)/.test(route)?researchRequest(route):null);return command?{...command,bookOperation:'research',labBookId:match[1],route}:null;
 }
-export async function executeLabBookRequest(project,selected,data,{deviceStore,access:bookAccess,check=async()=>{},jobs,stopJobs=async()=>{},publishBook=async()=>{},...options}={}){
+export async function executeLabBookRequest(project,selected,data,{deviceStore,reviewContacts,access:bookAccess,check=async()=>{},jobs,stopJobs=async()=>{},publishBook=async()=>{},...options}={}){
  const registry=new LabBookRegistry(project);await check();
  if(selected.bookOperation==='list'){
   if(!data||Object.keys(data).some(key=>!['after','limit','revision'].includes(key)))throw new AppError('INVALID');
@@ -134,7 +134,7 @@ export async function executeLabBookRequest(project,selected,data,{deviceStore,a
    if(selected.sampleAnalysis)return executeSampleAnalysisRequest(storage,selected,data,{...options,check:()=>current()});
    if(selected.asset)return executeProjectAsset(storage,selected,data,{...options,jobs:background});
    if(selected.material)return executeMaterialRequest(storage,selected,data,{...options,check:()=>current(),jobs:background});
-   if(selected.review)return executeReviewRequest(storage,deviceStore,selected.review,data,{...options,check:()=>current()});
+   if(selected.review)return executeReviewRequest(storage,deviceStore,selected.review,data,{...options,check:()=>current(),contacts:reviewContacts});
    if(selected.starter)return executeRecordStarterRequest(storage,selected,data,options);
    if(selected.publication){const owner=await background();return owner.publications.run(selected,data,{...options,sourceReader:options.publicationSources?.(owner.storage),check:()=>current()});}
    if(selected.intake){const owner=await background(),response=await intakeCommand(storage,owner.queue,selected.intake,data,options);owner.worker.wake();return response;}

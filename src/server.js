@@ -1379,7 +1379,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       const selectedReview=reviewRequest(url.pathname,req.method);
       if(selectedReview){
         const check=async()=>{if(context!==selectedContext||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');};await check();if(selectedReview.write&&!countedWrite){activeWrites++;countedWrite=true;}else if(!selectedReview.write)req.operationActivity=null;
-        return await reviewHttp(req,res,selectedReview,{contextId:context.id,body,json,execute:(data,options)=>executeReviewRequest(workspace,deviceStore,selectedReview.review,data,{...options,check})});
+        return await reviewHttp(req,res,selectedReview,{contextId:context.id,body,json,execute:(data,options)=>executeReviewRequest(workspace,deviceStore,selectedReview.review,data,{...options,check,contacts:context.workspace,forward:async(namespaceId,consume)=>{const access=await moduleReferenceFactory(historyProjects,client,{check:req.checkWriter})((await context.workspace.outline()).metadata.id,{signal:options.signal});try{return await access.useStore(namespaceId,consume);}finally{await access.close();}}})});
       }
       if(req.method==='GET'&&url.pathname==='/api/modules/data'){
         return json({data:await workspaceModules(workspace).current()});

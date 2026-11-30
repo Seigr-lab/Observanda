@@ -16,11 +16,17 @@ export {reviewOperations,reviewReadOperations} from './review-route-policy.js';
 const root='.observanda/reviews/';
 export {reviewDecisions} from './review-contract.js';
 export class Reviews{
- constructor(workspace,device){this.workspace=workspace;this.identity=device?new ReviewIdentity(device):null;this.records=new ReviewRecords(workspace);this.stages=new ReviewStaging(workspace);}
- async index(){const raw=await this.workspace.readMetadata(root+'index.json',2000000);if(!raw)return {contacts:[],ids:[]};const v=JSON.parse(raw);requireValue(exact(v,['contacts','ids'])&&Array.isArray(v.contacts)&&v.contacts.length<=200&&v.contacts.every(c=>exact(c,['name','contact','active'])&&typeof c.active==='boolean'&&text(c.name,160,true)&&validateContact(c.contact))&&Array.isArray(v.ids)&&v.ids.length<=500&&v.ids.every(uuid)&&unique(v.ids),'Review index');return v;}
+ // Verified contacts are the person's own, kept once in the workspace (`contacts`) and trusted by every lab book; a
+ // lab book keeps only its own reviews. `forward(namespaceId,consume)` opens another owner's store, so a response
+ // imported in the workspace reaches the lab book that sent the request.
+ constructor(workspace,device,{contacts=workspace,forward=null}={}){this.workspace=workspace;this.device=device;this.identity=device?new ReviewIdentity(device):null;this.contactStore=contacts;this.forward=forward;this.records=new ReviewRecords(workspace);this.stages=new ReviewStaging(workspace);}
+ separate(){return this.contactStore.root!==this.workspace.root;}
+ async route(requestId){const raw=await this.contactStore.readMetadata(root+'routes/'+requestId+'.json',4096);if(!raw)return null;const v=JSON.parse(raw);requireValue(exact(v,['namespaceId'])&&uuid(v.namespaceId),'Review route');return v;}
+ async index(){const own=await Reviews.readIndex(this.workspace);return this.separate()?{contacts:(await Reviews.readIndex(this.contactStore)).contacts,ids:own.ids}:own;}
+ static async readIndex(workspace){const raw=await workspace.readMetadata(root+'index.json',2000000);if(!raw)return {contacts:[],ids:[]};const v=JSON.parse(raw);requireValue(exact(v,['contacts','ids'])&&Array.isArray(v.contacts)&&v.contacts.length<=200&&v.contacts.every(c=>exact(c,['name','contact','active'])&&typeof c.active==='boolean'&&text(c.name,160,true)&&validateContact(c.contact))&&Array.isArray(v.ids)&&v.ids.length<=500&&v.ids.every(uuid)&&unique(v.ids),'Review index');return v;}
  async writeIndex(v,summary=null){
   if(summary)await this.workspace.catalogue(store=>new ReviewScopeIndex(store).append(v,summary,id=>readReviewSummary(this.workspace,id,key=>this.packet(key))));
-  await this.workspace.writeMetadata(root+'index.json',JSON.stringify(v));
+  await this.workspace.writeMetadata(root+'index.json',JSON.stringify(this.separate()?{contacts:[],ids:v.ids}:v));
  }
  async packet(id){requireValue(uuid(id),'Review identity');const raw=await this.workspace.readMetadata(root+id+'.json',1800000);requireValue(!!raw,'Review unavailable');return validateReviewPacket(JSON.parse(raw));}
  async writePacket(p){validateReviewPacket(p);await this.workspace.writeMetadata(root+p.request.value.id+'.json',JSON.stringify(p));return writeReviewSummary(this.workspace,p);}
@@ -31,6 +37,7 @@ export class Reviews{
  }
  async runValue(operation,data,options={}){
   const {metadata}=await this.workspace.outline();requireValue(data.workspaceId===metadata.id,'Workspace changed');const index=await this.index();
+  if(this.separate()&&['contact','untrust'].includes(operation)){const contacts=new Reviews(this.contactStore,this.device),{metadata:own}=await this.contactStore.outline();return this.contactStore.withLock(()=>contacts.runValue(operation,{...data,workspaceId:own.id},options));}
   if(operation==='plan')return this.records.plan(metadata.id,data.scope);
   if(operation==='identity')return {contact:await this.identity.contact()};
   if(operation==='contact'){validateContact(data.contact);requireValue(text(data.name,160,true)&&data.verified===true,'Verify the contact fingerprint through another channel');const fingerprint=reviewHash(data.contact);requireValue(fingerprint!==reviewHash(await this.identity.contact()),'Choose another reviewer');const existing=index.contacts.find(c=>reviewHash(c.contact)===fingerprint);if(existing){existing.name=data.name;existing.active=true;}else{requireValue(index.contacts.length<200,'Contact limit');index.contacts.push({name:data.name,contact:data.contact,active:true});}await this.writeIndex(index);return {saved:true};}
@@ -44,6 +51,7 @@ export class Reviews{
     requestValue(signed);requireValue(v.version!==2,'The complete figure package is required');requireValue(v.recipient===reviewHash(await this.identity.contact()),'Request recipient');if(index.ids.includes(v.id)){const p=await this.packet(v.id);requireValue(reviewHash(p.request)===reviewHash(signed)&&p.direction==='incoming','Request identity already used');return {id:v.id,replayed:true};}
     requireValue(index.ids.length<500,'Review request limit');const summary=await this.writePacket({direction:'incoming',request:signed,response:null});index.ids.push(v.id);await this.writeIndex(index,summary);return {id:v.id};
    }
+   if(uuid(v.requestId)&&!index.ids.includes(v.requestId)&&!this.separate()&&this.forward){const route=await this.route(v.requestId);if(route)return this.forward(route.namespaceId,store=>new Reviews(store,this.device,{contacts:this.workspace}).run('import',{...data,workspaceId:route.namespaceId},options));}
    requireValue(uuid(v.requestId)&&index.ids.includes(v.requestId),'No matching outgoing request');const p=await this.packet(v.requestId);requireValue(p.direction==='outgoing','Review direction');responseValue(signed,p.request);if(p.response){requireValue(reviewHash(p.response)===reviewHash(signed),'A different response is already retained');return {id:v.requestId,replayed:true};}p.response=signed;await this.writePacket(p);return {id:v.requestId};
   }
   requireValue(uuid(data.id)&&index.ids.includes(data.id),'Review unavailable');const p=await this.packet(data.id);
@@ -79,6 +87,7 @@ export class Reviews{
   const result=await this.workspace.withLock(async()=>{
    options.signal?.throwIfAborted();await options.check?.();const index=await this.index(),contact=index.contacts.find(c=>c.active&&reviewHash(c.contact)===data.recipient);requireValue(!!contact,'Verify the reviewer contact first');if(index.ids.includes(data.id))return {packet:await this.replayCreate(data),replayed:true,contact:contact.contact};
    await this.records.verify(data.workspaceId,data.records,{scope:data.scope});requireValue(index.ids.length<500,'Review request limit');if(parts){await this.workspace.catalogue(store=>requireReviewFigurePackages(store.db));await parts.finish({direction:'outgoing',requestId:data.id,selectionHash:reviewHash(request)},{write:operation=>operation()});}
+   if(this.separate())await this.contactStore.withLock(()=>this.contactStore.writeMetadata(root+'routes/'+data.id+'.json',JSON.stringify({namespaceId:data.workspaceId})));
    const packet={direction:'outgoing',request,response:null,...(parts?{parts:parts.id}:{})},summary=await this.writePacket(packet);index.ids.push(data.id);await this.writeIndex(index,summary);if(parts)await this.stages.finish(parts,data.id);return {packet,contact:contact.contact};
   });
   return this.createdResult(result.packet,result.contact);};return hasReviewFigures(records)?this.stages.run(create,{...options,requestId:data.id}):create(null);
