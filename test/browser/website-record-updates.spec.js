@@ -12,6 +12,7 @@ import {executeResearchRequest} from '../../src/research-requests.js';
 import {PublicationConversion} from '../../src/publication-conversion.js';
 import {WebsiteFileStore} from '../../src/website-file-store.js';
 import {navigate} from './preferences-helper.js';
+import {publishPanel} from './website-site-menu-helper.js';
 
 test('the author updates a placed record from the lab book before writing the website to a folder',async({page})=>{
  test.setTimeout(180000);
@@ -28,7 +29,8 @@ test('the author updates a placed record from the lab book before writing the we
   const title=await command('values/read',identity);await command('values/save',{...identity,expectedRevision:title.revision,value:{value:'Seeds unfold overnight'}});
   await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
   await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
-  await files.getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});
+  // Publishing to a folder is a step of the Publish panel.
+  await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});
   const panel=files.locator('[data-folder-review-panel]');
   await panel.getByRole('button',{name:'Choose folder',exact:true}).click();await panel.getByRole('button',{name:'Review file changes',exact:true}).click();
   const updates=panel.locator('[data-website-record-updates]');
