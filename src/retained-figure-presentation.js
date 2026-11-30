@@ -97,12 +97,25 @@ export class RetainedFigurePresentation{
   return {root,texts};
  }
  async applyThreshold(operation,target){
+  if(!operation.patch)return this.spliceThreshold(operation,target);
   const path=[...target.path,'heatmap','thresholds',String(operation.index)];if(!await this.tree.select(target.root,path))invalid();let root=target.root;
   for(const [name,value]of Object.entries(operation.patch)){
    if(name==='max'&&value!==null&&!Number.isFinite(value)||name==='color'&&(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value)))invalid();
    root=await this.property(root,path,name,value);
   }
   return {root,texts:{...target.texts}};
+ }
+ // Bands keep their retained label references; text lengths follow their new positions.
+ async spliceThreshold({index,insert,remove},target){
+  const list=[...target.path,'heatmap','thresholds'],prefix=list.join('.')+'.',length=await this.tree.arrayLength(target.root,list),texts={};
+  if(insert?(length>=32||index>=length||Math.abs(insert.max)>1e100||!/^#[0-9a-f]{6}$/i.test(insert.color)||!insert.label.trim()||/[\u0000-\u001f]/u.test(insert.label)):!remove||index>=length-1)invalid();
+  const band=insert&&{max:insert.max,color:insert.color,label:insert.label},root=(await new RecordDocument(this.blocks,target.root,{mutable:true}).splice(list,index,insert?0:1,insert?[band]:[],{signal:this.signal})).root;
+  for(const [key,value]of Object.entries(target.texts)){
+   if(!key.startsWith(prefix)){texts[key]=value;continue;}const [position,...rest]=key.slice(prefix.length).split('.'),n=Number(position);
+   if(insert)texts[prefix+(n>=index?n+1:n)+(rest.length?'.'+rest.join('.'):'')]=value;else if(n!==index)texts[prefix+(n>index?n-1:n)+(rest.length?'.'+rest.join('.'):'')]=value;
+  }
+  if(insert)for(const name of ['color','label'])texts[prefix+index+'.'+name]=band[name].length;
+  return {root,texts};
  }
  async validateMember(member){
   const value=substitute(await this.reader.bounded(member.body,member.texts));

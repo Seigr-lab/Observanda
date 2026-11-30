@@ -34,5 +34,5 @@ test('SVG retains every panel and long label with linked domains and source anno
 
 test('retained count markers keep visible extrema examples and the zero-count explanation',async()=>{
  const d=fixture(),f=createFigure();f.kind='scatter';f.markerArea={unitArea:24,label:'Observed counts'};f.series[0].points=[{x:1,y:3,error:null,count:0},{x:2,y:4,error:null,count:2},{x:3,y:5,error:null,count:7}];
- const svg=await output(await retained(d,f));assert.equal((svg.match(/class="figure-count-example"/g)??[]).length,2);assert.match(svg,/data-area="48"/);assert.match(svg,/data-area="168"/);assert.match(svg,/class="figure-zero-count"/);
+ const svg=await output(await retained(d,f));assert.equal((svg.match(/class="figure-count-example"/g)??[]).length,2);assert.match(svg,/data-area="48"/);assert.match(svg,/data-area="168"/);assert.match(svg,/class="figure-zero-count"/);const legend=/<g class="figure-marker-size-legend">(.*?)<\/g>/s.exec(svg)?.[1]??'';assert.match(legend,/Observed counts/);assert.match(legend,/Area = count × 24 square SVG units/);assert.equal((legend.match(/class="figure-count-example"/g)??[]).length,2);assert.match(legend,/class="figure-zero-count"/);
 });

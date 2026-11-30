@@ -95,6 +95,21 @@ test('selected heatmap threshold operations preserve complete labels and reject 
  const empty=await changeRetainedFigure(documents,edited,{type:'text',collection:'header',field:'heatmap.valueLabel',offset:0,remove:figure.heatmap.valueLabel.length,text:''});assert.equal((await json(await documents.open(empty))).heatmap.valueLabel,'');
 });
 
+test('heatmap threshold bands are added and removed in place, keeping complete labels and their text lengths',async()=>{
+ const f=fixture(),documents=new RetainedFigureDocuments(f.workspace),figure=createFigure();figure.kind='heatmap';figure.x.kind='category';figure.series[0].points=[{x:'A',y:2,error:null}];figure.heatmap=defaultHeatmap();figure.heatmap.thresholds[1].label='Middle '+'δ'.repeat(18000);
+ const saved=await documents.retain(figure),band=(index,insert)=>({type:'threshold',collection:'header',index,insert});
+ const added=await changeRetainedFigure(documents,saved,band(2,{max:4,color:'#abcdef',label:'Review'}));await (await documents.open(added)).verify();let value=await json(await documents.open(added));
+ assert.deepEqual(value.heatmap.thresholds.map(b=>b.max),[0,1,4,null]);assert.equal(value.heatmap.thresholds[1].label,figure.heatmap.thresholds[1].label);assert.deepEqual(value.heatmap.thresholds[2],{max:4,color:'#abcdef',label:'Review'});assert.equal(value.heatmap.thresholds[3].label,'High');assert.deepEqual(added.document.data,saved.document.data);
+ const relabelled=await changeRetainedFigure(documents,added,{type:'text',collection:'header',field:'heatmap.thresholds.1.label',offset:0,remove:6,text:'Centre'});assert.equal((await json(await documents.open(relabelled))).heatmap.thresholds[1].label,'Centre'+figure.heatmap.thresholds[1].label.slice(6));
+ const removed=await changeRetainedFigure(documents,relabelled,{type:'threshold',collection:'header',index:0,remove:true});await (await documents.open(removed)).verify();value=await json(await documents.open(removed));
+ assert.deepEqual(value.heatmap.thresholds.map(b=>[b.max,b.label.slice(0,6)]),[[1,'Centre'],[4,'Review'],[null,'High']]);
+ const edited=await changeRetainedFigure(documents,removed,{type:'text',collection:'header',field:'heatmap.thresholds.0.label',offset:0,remove:6,text:'Middle'});assert.equal((await json(await documents.open(edited))).heatmap.thresholds[0].label,figure.heatmap.thresholds[1].label);
+ for(const operation of [{type:'threshold',collection:'header',index:2,remove:true},{type:'threshold',collection:'header',index:3,remove:true},band(1,{max:.5,color:'#abcdef',label:'Unordered'}),band(1,{max:2,color:'#abcdef',label:' '}),band(1,{max:2,color:'red',label:'Colour'}),band(3,{max:9,color:'#abcdef',label:'After'})])
+  await assert.rejects(changeRetainedFigure(documents,removed,operation),{code:'MATERIAL_INVALID'},JSON.stringify(operation));
+ let full=removed;for(let i=0;i<29;i++)full=await changeRetainedFigure(documents,full,band(2+i,{max:5+i,color:'#abcdef',label:'Band '+i}));assert.equal((await json(await documents.open(full))).heatmap.thresholds.length,32);
+ await assert.rejects(changeRetainedFigure(documents,full,band(31,{max:99,color:'#abcdef',label:'Over'})),{code:'MATERIAL_INVALID'});
+});
+
 
 test('edited string nodes expose short titles inline across reopen and the long-text boundary',async()=>{
  const f=fixture(),documents=new RetainedFigureDocuments(f.workspace),figure=createFigure();figure.title='Acquired observations';figure.series[0].points=[{x:1,y:2,error:null}];const original=await documents.retain(figure);

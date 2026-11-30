@@ -13,6 +13,7 @@
   "color": "Color de la franja",
   "add": "Afegeix una franja de llindar",
   "remove": "Elimina la franja de llindar",
+  "newBand": "Franja nova",
   "invalid": "Dona a cada llindar una etiqueta i un color, utilitza límits superiors finits en ordre creixent i acaba amb una franja sense límit.",
   "matrixInvalid": "Els mapes de calor necessiten coordenades categòriques i un valor per cada parella fila/columna. Utilitza un màxim de 100 files i 100 columnes. La incertesa i les anotacions corresponen a un gràfic de mesures separat.",
   "low": "Baix",

@@ -13,6 +13,7 @@
   "color": "Color de la banda",
   "add": "Añadir banda de umbral",
   "remove": "Eliminar banda de umbral",
+  "newBand": "Banda nueva",
   "invalid": "Asigna una etiqueta y un color a cada umbral, utiliza límites superiores finitos crecientes y termina con una banda sin límite.",
   "matrixInvalid": "Los mapas de calor necesitan coordenadas de categorías y un valor por par fila/columna. Utiliza un máximo de 100 filas y 100 columnas. La incertidumbre y las anotaciones corresponden a un gráfico de mediciones independiente.",
   "low": "Bajo",

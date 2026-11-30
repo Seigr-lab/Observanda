@@ -9,6 +9,8 @@ import {createComposition} from '../src/web/figure-composition.js';
 import {validAuthoredPointOrigin} from '../src/web/retained-figure-authoring-model.js';
 import {figureCalculationFingerprint} from '../src/record-figure-calculation.js';
 import {validRetainedFigure} from '../src/web/retained-figure-model.js';
+import {retainedThresholdInsert,retainedThresholdRemoval,exactFigureNumber} from '../src/web/retained-figure-annotation-ui.js';
+import {validManualFigureOperation} from '../src/web/retained-figure-authoring-model.js';
 const fixture=()=>{const files=new Map();let reads=0;return {files,get reads(){return reads;},reset(){reads=0;},workspace:{async readMetadata(name){reads++;return files.get(name)??null;},async writeMetadata(name,value){files.set(name,value);}}};};
 const rows=async(owner,figure,collection,scope={})=>(await (await owner.open(figure)).window({collection,...scope,limit:128})).items;
 const json=async reader=>{let text='';for await(const part of reader.json())text+=part;return JSON.parse(text);};
@@ -53,6 +55,29 @@ test('manual presentation and type changes preserve entered values and reject in
  draft=await owner.change(draft,{type:'patch',collection:'header',id:draft.id,patch:{x:{kind:'category'}}});assert.equal((await rows(owner,draft,'points'))[0].value.x,1);await assert.rejects(owner.finish(draft),{code:'MATERIAL_INVALID'});
  draft=await owner.change(draft,{type:'patch',collection:'header',id:draft.id,patch:{x:{kind:'number'}}});await owner.verify(await owner.finish(draft));
  const before=f.files.size,abort=new AbortController();abort.abort();await assert.rejects(new RetainedFigureAuthoring(f.workspace,{signal:abort.signal}).finish(draft),{name:'AbortError'});assert.equal(f.files.size,before);
+});
+
+test('draft heatmaps add and remove threshold bands and finish with ordered bands',async()=>{
+ const f=fixture(),owner=new RetainedFigureAuthoring(f.workspace),inline=createFigure();inline.kind='heatmap';inline.x.kind='category';inline.series[0].points=[{x:'A',y:2,error:null}];inline.heatmap={valueLabel:'',showValues:true,missingColor:'#e5e7eb',thresholds:[{max:0,color:'#4575b4',label:'Low'},{max:1,color:'#ffffbf',label:'Middle'},{max:null,color:'#d73027',label:'High'}]};let draft=await owner.start(inline);
+ const bands=async()=>(await (await owner.open(draft)).header()).header.heatmap.thresholds;
+ draft=await owner.change(draft,{type:'threshold',collection:'header',id:draft.id,index:2,insert:{max:5,color:'#abcdef',label:'Review'}});await owner.verify(draft);assert.deepEqual((await bands()).map(b=>[b.max,b.label]),[[0,'Low'],[1,'Middle'],[5,'Review'],[null,'High']]);
+ draft=await owner.change(draft,{type:'threshold',collection:'header',id:draft.id,index:0,remove:true});await owner.verify(draft);assert.deepEqual((await bands()).map(b=>b.label),['Middle','Review','High']);
+ await assert.rejects(owner.change(draft,{type:'threshold',collection:'header',id:draft.id,index:2,remove:true}),{code:'MATERIAL_INVALID'});
+ await owner.verify(await owner.finish(draft));
+});
+
+test('figure dialog threshold band commands and exact decimal fields',()=>{
+ const header={id:randomUUID(),heatmap:{thresholds:[{max:0,color:'#4575b4',label:'Low'},{max:1,color:'#ffffbf',label:'Middle'},{max:null,color:'#d73027',label:'High'}]}};
+ assert.deepEqual(retainedThresholdInsert(header,0,'New band'),{type:'threshold',collection:'header',id:header.id,plotId:header.id,index:1,insert:{max:.5,color:'#ffffbf',label:'New band'}});
+ assert.equal(retainedThresholdInsert(header,1,'New band').insert.max,2);assert.equal(retainedThresholdInsert(header,2,'New band').index,2);
+ for(const position of [0,1,2])assert.ok(validManualFigureOperation(retainedThresholdInsert(header,position,'New band')));
+ assert.deepEqual(retainedThresholdRemoval(header,1),{type:'threshold',collection:'header',id:header.id,plotId:header.id,index:1,remove:true});assert.ok(validManualFigureOperation(retainedThresholdRemoval(header,0)));
+ assert.throws(()=>retainedThresholdRemoval(header,2));assert.throws(()=>retainedThresholdRemoval(header,3));
+ const full={...header,heatmap:{thresholds:[...Array.from({length:31},(_,i)=>({max:i,color:'#123456',label:'B'+i})),{max:null,color:'#123456',label:'Top'}]}};assert.throws(()=>retainedThresholdInsert(full,0,'New band'));
+ assert.equal(validManualFigureOperation({type:'threshold',collection:'header',index:1,remove:false}),false);assert.equal(validManualFigureOperation({type:'threshold',collection:'header',index:1,insert:{max:1,color:'#123456'}}),false);assert.equal(validManualFigureOperation({type:'threshold',collection:'header',index:1,remove:true,patch:{max:1}}),false);
+ const field=value=>({value,attributes:{},message:'',setCustomValidity(message){this.message=message;},setAttribute(name,value){this.attributes[name]=value;},removeAttribute(name){delete this.attributes[name];}});
+ for(const [typed,expected]of [['1.0000000000000002',1.0000000000000002],['0.25',.25],['',null],['-3',-3]]){const node=field(typed);assert.equal(exactFigureNumber(node),expected);assert.equal(node.message,'');assert.equal(node.attributes['aria-invalid'],undefined);}
+ for(const typed of ['9007199254740993.0','0.10000000000000000001','1e-999']){const node=field(typed);assert.equal(exactFigureNumber(node),null);assert.notEqual(node.message,'');assert.equal(node.attributes['aria-invalid'],'true');assert.equal(node.value,typed);}
 });
 
 test('callouts keep their exact measurement across moves and refuse destructive referenced deletes',async()=>{

@@ -256,12 +256,15 @@ async function* annotationKey(reader,g){
 }
 async function* footer(reader,g){
  let y=g.height+g.keyHeight+g.style.fontSize+8;
+ // The marker size legend carries the same class as the inline renderer's legend.
  if(g.f.markerArea){
+  yield '<g class="figure-marker-size-legend">';
   yield* figureSVGText(reader,g.f.markerArea.label,headerText(g.f,'markerArea.label'),20,y,{width:g.width-40,size:g.style.fontSize});
   y+=await figureTextHeight(reader,g.f.markerArea.label,headerText(g.f,'markerArea.label'),g.width-40,g.style.fontSize);
   yield* figureSVGText(reader,g.markerRule,null,20,y,{width:g.width-40,size:g.style.fontSize});y+=await figureTextHeight(reader,g.markerRule,null,g.width-40,g.style.fontSize)+12;
   for(const count of g.markerSamples){const area=count*g.f.markerArea.unitArea,r=Math.sqrt(area/Math.PI);yield areaMarker({area,x:g.width/2,y:y+r,color:'#667085',hint:figureDataNumber(count,g.style),esc,cls:'figure-count-example'});y+=2*r+g.style.fontSize+8;yield* figureSVGText(reader,figureDataNumber(count,g.style),null,g.width/2,y,{width:g.width-40,size:g.style.fontSize,anchor:'middle'});y+=g.style.fontSize+8;}
   yield* figureSVGText(reader,modelMessages('figureMarkerArea',markerMessages,g.translate)('zero'),null,20,y,{width:g.width-40,size:g.style.fontSize,cls:'figure-zero-count'});y+=await figureTextHeight(reader,modelMessages('figureMarkerArea',markerMessages,g.translate)('zero'),null,g.width-40,g.style.fontSize)+20;
+  yield '</g>';
  }
  for(const line of g.footerLines){yield* figureSVGText(reader,line,null,20,y,{width:g.width-40,size:g.style.fontSize,cls:'figure-projection-description'});y+=await figureTextHeight(reader,line,null,g.width-40,g.style.fontSize)+8;}
 }

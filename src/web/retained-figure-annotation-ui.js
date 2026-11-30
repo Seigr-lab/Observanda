@@ -2,14 +2,21 @@ import {t} from './i18n/index.js';
 import {escapeFigureText as esc} from './retained-figure-text.js';
 import {annotationIssues} from './figure-annotations.js';
 import {xValue} from './figure-model.js';
+import {decimalPlotProjection} from './measurement-projection.js';
 const annotation=(key)=>t('figureComposition',key),observation=(key)=>t('figureObservations',key),heatmap=(key)=>t('figureHeatmap',key);
 const field=(label,control)=>'<label class="field">'+esc(label)+control+'</label>';
 const input=(key,label,value='',{type='text',attrs=''}={})=>field(label,'<input data-fe-value data-fe-key="'+key+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'>');
 const numeric=(key,label,value='',attrs='')=>input(key,label,value,{type:'number',attrs:'step="any" required '+attrs});
 const get=(root,key)=>root.querySelector('[data-fe-key="'+key+'"]');
 const read=(root,key)=>get(root,key).value;
-const number=(root,key)=>{const value=read(root,key);if(!value.trim()||!Number.isFinite(Number(value)))throw Error(annotation('annotationInvalid'));return Number(value);};
-const validate=root=>{for(const node of root.querySelectorAll('[data-fe-value]'))if(!node.reportValidity())throw Error(annotation('annotationInvalid'));};
+// A typed decimal is kept only when the plotted binary value represents it
+// exactly; otherwise the field is marked and stays as typed, never rounded.
+export function exactFigureNumber(node){
+ let value=null,exact=true;try{value=decimalPlotProjection(node.value);}catch{exact=false;}
+ node.setCustomValidity(exact?'':t('measurements','plotPrecision'));if(exact)node.removeAttribute('aria-invalid');else node.setAttribute('aria-invalid','true');return value;
+}
+const number=(root,key)=>{const value=exactFigureNumber(get(root,key));if(get(root,key).getAttribute('aria-invalid')==='true')throw Error(t('measurements','plotPrecision'));if(value===null)throw Error(annotation('annotationInvalid'));return value;};
+const validate=root=>{const nodes=[...root.querySelectorAll('[data-fe-value]')].filter(node=>!node.disabled);for(const node of nodes)if(node.type==='number')exactFigureNumber(node);if(nodes.some(node=>node.getAttribute('aria-invalid')==='true'))throw Error(t('measurements','plotPrecision'));for(const node of nodes)if(!node.reportValidity())throw Error(annotation('annotationInvalid'));};
 export function retainedCalloutTargetControls({seriesPosition=0,pointPosition=0}={}){
  return numeric('seriesPosition',observation('series'),seriesPosition+1,'min="1" step="1"')+numeric('pointPosition',observation('pointIndex'),pointPosition+1,'min="1" step="1"');
 }
@@ -53,4 +60,16 @@ export function retainedThresholdScalar(header,index,field,value){
  if(field==='color'){if(typeof value!=='string'||!/^#[a-f0-9]{6}$/i.test(value))throw Error(heatmap('invalid'));}
  else if(field!=='max'||index===bands.length-1||!Number.isFinite(value)||Math.abs(value)>1e100||index>0&&value<=bands[index-1].max||bands[index+1].max!==null&&value>=bands[index+1].max)throw Error(heatmap('invalid'));
  return {type:'threshold',collection:'header',id:header.id,plotId:header.id,index,patch:{[field]:value}};
+}
+// A new band follows the selected one (or precedes the final unbounded band),
+// with an upper threshold between its neighbours, as in the measurement plot.
+export function retainedThresholdInsert(header,position,label){
+ const bands=header.heatmap.thresholds;if(!bands[position]||bands.length>=32)throw Error(heatmap('invalid'));
+ const index=Math.min(position+1,bands.length-1),lower=bands[index-1]?.max,upper=bands[index].max,max=upper===null?(lower??0)+1:lower===undefined?upper-1:lower+(upper-lower)/2;
+ if(!Number.isFinite(max)||Math.abs(max)>1e100||lower!==undefined&&max<=lower||upper!==null&&max>=upper)throw Error(heatmap('invalid'));
+ return {type:'threshold',collection:'header',id:header.id,plotId:header.id,index,insert:{max,color:'#ffffbf',label}};
+}
+export function retainedThresholdRemoval(header,position){
+ const bands=header.heatmap.thresholds;if(!bands[position]||position===bands.length-1)throw Error(heatmap('invalid'));
+ return {type:'threshold',collection:'header',id:header.id,plotId:header.id,index:position,remove:true};
 }

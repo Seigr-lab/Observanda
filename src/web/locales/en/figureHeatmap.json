@@ -13,6 +13,7 @@
  "color":"Band colour",
  "add":"Add threshold band",
  "remove":"Remove threshold band",
+ "newBand":"New band",
  "invalid":"Give each threshold a label and colour, use increasing finite upper bounds, and end with an unbounded band.",
  "matrixInvalid":"Heatmaps need category coordinates and one value per row/column pair. Use at most 100 rows and 100 columns. Uncertainty and annotations belong in a separate measurement plot.",
  "low":"Low",

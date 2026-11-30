@@ -13,6 +13,7 @@
   "color": "Bandfarge",
   "add": "Legg til terskelband",
   "remove": "Fjern terskelband",
+  "newBand": "Nytt band",
   "invalid": "Gi hver terskel en etikett og en farge, bruk stigende endelige øvre grenser, og avslutt med et band uten øvre grense.",
   "matrixInvalid": "Varmekart trenger kategorikoordinater og én verdi per rad-/kolonnepar. Bruk høyst 100 rader og 100 kolonner. Usikkerhet og merknader hører til i et eget måleplott.",
   "low": "Lav",
