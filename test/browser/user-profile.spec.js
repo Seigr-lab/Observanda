@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {UserProfile} from '../../src/user-profile.js';
@@ -12,7 +12,7 @@ import {exchangeContact} from '../../src/collaboration/exchange-identity.js';
 import {navigate,preferences} from './preferences-helper.js';
 
 test('personal profile is editable, survives restart, guards unsaved navigation and exports the existing sharing identity',async({page})=>{
- test.setTimeout(90000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-profile-ui-')),f=await encryptedFixture(directory,sampleNotebook()),errors=[];
+ test.setTimeout(90000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-profile-ui-')),f=await encryptedFixture(directory,createNotebook('A closer look')),errors=[];
  let app=await startServer({root:f.workspace.root,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'prefs'),headless:true,port:0});
  try{
   page.on('pageerror',e=>errors.push(e.message));await page.goto(app.url);await navigate(page,'Preferences');await preferences(page,'Your profile');
