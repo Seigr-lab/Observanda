@@ -5,7 +5,7 @@ html{--main-content-gutter:clamp(1rem,3vw,3.5rem);--shell-content-top:var(--shel
 html[data-context-navigation=open][data-navigation=top]{--shell-content-top:calc(var(--shell-topbar-height,64px) + var(--shell-navigation-height,0px))}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
 .shell{--navigation-size:min(var(--app-navigation-width,272px),calc(100% - 380px));position:relative;min-height:100dvh;padding-top:var(--shell-topbar-height,64px);grid-template-rows:1fr}
-.topbar{position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:.75rem;min-height:64px;padding:.6rem 1rem;border-bottom:1px solid var(--ui-border);background:var(--ui-surface)}
+.topbar{position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:.75rem;min-height:64px;padding:0 1rem;align-items:center;border-bottom:1px solid var(--ui-border);background:var(--ui-surface)}
 .shell-activity{grid-column:3;grid-row:1;min-width:0;max-width:min(24rem,40vw);justify-self:end}
 .shell-activity:empty,.shell-activity:has(>.app-activity[hidden]){display:none}
 .topbar:has(.app-activity:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
