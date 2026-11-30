@@ -10,7 +10,7 @@ const text=key=>t('labBookDirectory',key);
 const countText=count=>count===null?'':t('projectEditors','records',{count});
 // A project lists book identities and names without opening sibling databases.
 export function labBookDirectory({state,api,esc,changed,directoryChanged=changed,access=operation=>operation()}){
- const cache=labBookDirectoryState({state,api,changed:projectId=>{paint(projectId);directoryChanged();},counted:projectId=>paint(projectId)});
+ const cache=labBookDirectoryState({state,api,changed:projectId=>{paint(projectId);directoryChanged();},counted:projectId=>{paint(projectId);directoryChanged();}});
  const refreshDirectory=projectId=>cache.refresh(projectId);
  const imports=labBookImportUI({state,api,esc,access,changed,refreshDirectory});
  const moves=labBookMoveRecoveryUI({state,api,esc,access,changed,refreshDirectory});
@@ -39,7 +39,8 @@ export function labBookDirectory({state,api,esc,changed,directoryChanged=changed
   check:()=>cache.check(),
   deleteBook:(projectId,item)=>deletions.start(projectId,item),
   entries,owner(id){const entry=entries().find(entry=>entry.labBookId===id);return entry?{projectId:entry.projectId,labBookId:id}:null;},
-  navigation(book){const shown=book.projects.map(p=>p.id);queueMicrotask(()=>cache.ensure(shown));const combined=new Map(book.notebooks.map(n=>[n.id,n]));for(const entry of entries())if(!combined.has(entry.labBookId))combined.set(entry.labBookId,{id:entry.labBookId,projectId:entry.projectId,title:entry.directory,dedicated:true});return {...book,notebooks:[...combined.values()].sort((a,b)=>String(a.title).localeCompare(String(b.title),language(),{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id))};},
+  // The navigation shows each lab book's record count, read from its own catalogue once its project's list is loaded.
+  navigation(book){const shown=book.projects.map(p=>p.id);queueMicrotask(()=>{cache.ensure(shown);for(const id of shown)cache.loadCounts(id);});const combined=new Map(book.notebooks.map(n=>[n.id,n]));for(const entry of entries())if(!combined.has(entry.labBookId))combined.set(entry.labBookId,{id:entry.labBookId,projectId:entry.projectId,title:entry.directory,dedicated:true,count:cache.recordCount(entry)});return {...book,notebooks:[...combined.values()].sort((a,b)=>String(a.title).localeCompare(String(b.title),language(),{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id))};},
   view(projectId){const value=cache.page(projectId);queueMicrotask(()=>cache.loadCounts(projectId));return imports.view(projectId)+creations.view(projectId)+deletions.view(projectId)+moves.view(projectId)+'<div data-lab-book-directory="'+projectId+'"><div class="notebook-grid">'+items(projectId).map(card).join('')+'</div>'+
    '<p role="alert" data-directory-error '+(value.error?'':'hidden')+'>'+esc(value.error)+'</p><button class="button" data-action="lab-book-directory-retry" data-project="'+projectId+'" '+(value.error?'':'hidden')+'>'+esc(text('retry'))+'</button><p role="status" data-directory-loading '+(value.loading?'':'hidden')+'>'+esc(text('loading'))+'</p><p class="muted" data-directory-empty '+(value.loaded&&!value.total&&!value.error&&!value.loading?'':'hidden')+'>'+esc(text('empty'))+'</p>'+
    '<button class="button" data-action="lab-book-directory-more" data-project="'+projectId+'" '+(value.loading?'disabled ':'')+(value.next?'':'hidden')+'>'+esc(text('more'))+'</button></div>';},

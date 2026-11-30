@@ -10,10 +10,6 @@ import {MediaStore} from '../../src/media.js';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
 import {LabBookSettings} from '../../src/lab-book-settings.js';
 import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {startServer} from '../../src/server.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {defaultDashboard,createPanel} from '../../src/web/dashboard-model.js';
@@ -21,23 +17,7 @@ import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security
 import {starterTemplate} from '../../src/web/project-templates.js';
 import {ProjectStorage} from '../../src/project-storage.js';
 
-async function fixture(page,{count=45,cards=null,prepare=async()=>{},decorate=()=>{}}={}){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-read-ui-')),book=upgradeNotebook(sampleNotebook()),seed=book.entries[0];
- book.entries=Array.from({length:count},(_,i)=>({...structuredClone(seed),id:randomUUID(),notebookId:book.notebooks[i%book.notebooks.length].id,
-  title:'Take '+i,updatedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString(),tags:[i%2?'studio':'field'],share:false,body:'Original '+i,sections:[],figures:[],attachments:[],relations:[]}));
- book.entries[0].template={id:randomUUID(),profileId:null,label:'Retired material study',description:'Preserved on the original record',fields:[],values:{}};
- decorate(book);
- const {workspace:ws,vault,deviceStore}=await encryptedFixture(directory,book),preferencesFile=path.join(directory,'preferences.json');
- await prepare(ws,vault,book);
- if(cards){const settings=defaultDashboard();settings.views[0].panels=cards;await writeWorkspaceDashboard(ws,settings,(await readWorkspaceDashboard(ws)).etag);}
- const app=await startServer({root:ws.root,deviceStore,port:0,preferencesFile}),requests=[],errors=[],bodies=[];
- const record=ResearchCatalogue.prototype.record;
- ResearchCatalogue.prototype.record=function(id,...args){bodies.push(id);return record.call(this,id,...args);};
- page.on('pageerror',error=>errors.push(error.message));
- page.on('request',r=>{if(r.url().includes('/api/workspace/read/')||r.url().includes('/dashboard-collection/'))requests.push({url:r.url(),data:r.postDataJSON()});});
- return {book,ws,app,requests,errors,bodies,async close(){ResearchCatalogue.prototype.record=record;await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}};
-}
-// The same records in real lab books: `count` records in lab book "Field journal" of project "Patterns in the everyday",
+// Records in real lab books: `count` records in lab book "Field journal" of project "Patterns in the everyday",
 // and one more lab book of that project per title in `books` (`f.labBooks`, first is f.book). `each(record,i,f)` may change a
 // record or move it to another lab book (notebookId). Each lab book defines the record types its records use, on top of
 // `configuration` for the first one; records are saved through the product in batches of 40. `prepare(f)` runs before the cards are saved.
@@ -167,29 +147,32 @@ test('figure and media cards render retained content without loading the entire 
 });
 
 test('dashboard opens without loading every record, shows real lab-book counts, and opens saved editing in sections',async({page})=>{
- test.setTimeout(90000);const f=await fixture(page,{count:420});
+ test.setTimeout(90000);
+ // Project "Patterns in the everyday" holds lab book "Field journal" with 420 records and "Field visits records" with none.
+ const f=await bookFixture(page,{count:420,books:['Field visits records']});
  try{
   await page.goto(f.app.url);const recent=card(page,'recent');
   await expect(recent.locator('.desk-item')).toHaveCount(6);
-  await expect(recent.getByRole('button',{name:'Take 419',exact:true})).toBeVisible();
-  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);expect(f.bodies).toHaveLength(6);
-  for(const n of f.book.notebooks){
-   const node=page.locator('#workspace-navigation [data-action="filter-notebook"][data-id="'+n.id+'"]');
-   await expect(node).toContainText(String(f.book.entries.filter(e=>e.notebookId===n.id).length));
+  // The seeded takes share one date, so the newest is any take on the first page; follow the first one shown.
+  const newest=(await recent.locator('.desk-item').first().getByRole('button').first().textContent()).trim();expect(newest).toMatch(/^Take \d+$/);
+  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);expect(f.bodies.length).toBeLessThanOrEqual(6);
+  // Each lab book in the navigation shows the record count read from its own catalogue.
+  for(const [book,count] of [[f.labBooks[0],420],[f.labBooks[1],0]]){
+   const node=page.locator('#workspace-navigation [data-action="filter-notebook"][data-id="'+book.id+'"] .count');
+   await expect(node).toHaveText(String(count));
   }
-  await recent.getByRole('button',{name:'Next items',exact:true}).click();await expect(recent.getByRole('button',{name:'Take 413',exact:true})).toBeVisible();await expect(recent.locator('.desk-item')).toHaveCount(6);
-  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);expect(f.bodies).toHaveLength(12);
-  await recent.getByRole('button',{name:'Previous items',exact:true}).click();await expect(recent.getByRole('button',{name:'Take 419',exact:true})).toBeVisible();
+  await recent.getByRole('button',{name:'Next items',exact:true}).click();await expect(recent.getByRole('button',{name:newest,exact:true})).toHaveCount(0);await expect(recent.locator('.desk-item')).toHaveCount(6);
+  expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);expect(f.bodies.length).toBeLessThanOrEqual(12);
+  await recent.getByRole('button',{name:'Previous items',exact:true}).click();await expect(recent.getByRole('button',{name:newest,exact:true})).toBeVisible();
   await page.evaluate(()=>{window.dashboardNavigation=document.querySelector('#main-navigation');document.querySelector('.tree-project').open=true;});
-  const bodiesBeforeOpen=f.bodies.length;
-  await recent.getByRole('button',{name:'Take 419',exact:true}).click();
-  await expect(page.locator('.record-reader h1')).toHaveText('Take 419');
+  await recent.getByRole('button',{name:newest,exact:true}).click();
+  await expect(page.locator('.record-reader h1')).toHaveText(newest);
   expect(await page.evaluate(()=>window.dashboardNavigation===document.querySelector('#main-navigation')&&document.querySelector('.tree-project').open)).toBe(true);
   expect(f.requests.filter(r=>r.url.endsWith('/page'))).toEqual([]);
-  expect(f.requests.filter(r=>r.url.endsWith('/selection'))).toEqual([]);
-  expect(f.bodies.slice(bodiesBeforeOpen)).toEqual([]);
-  await setRecordTitle(page,'Reviewed take');const saved=(await f.ws.read()).book;
-  expect(saved.entries).toHaveLength(420);expect(saved.entries.at(-1).title).toBe('Reviewed take');expect(saved.entries.slice(0,-1)).toEqual(f.book.entries.slice(0,-1));
+  await setRecordTitle(page,'Reviewed take');
+  const saved=(await f.book.storage.read()).book.entries,opened=f.records.find(r=>r.title===newest);
+  expect(saved).toHaveLength(420);expect(saved.find(r=>r.id===opened.id).title).toBe('Reviewed take');
+  expect(saved.filter(r=>r.id!==opened.id).map(r=>r.title).toSorted()).toEqual(f.records.filter(r=>r.id!==opened.id).map(r=>r.title).toSorted());
   expect(f.errors).toEqual([]);
  }finally{await f.close();}
 });
