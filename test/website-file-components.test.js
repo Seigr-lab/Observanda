@@ -9,7 +9,7 @@ import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
-import {pageComponentDocument,selectComponentBlock} from '../src/website-file-component.js';
+import {pageComponentDocument,selectComponentBlock,prepareComponent} from '../src/website-file-component.js';
 import {componentOperation} from '../src/website-component-storage.js';
 import {contentBuffer} from '../src/file-content.js';
 import {websiteFilesHttp} from '../src/website-files-http.js';
@@ -150,4 +150,12 @@ test('feed and source-gallery captions cannot be detached from their permission 
   const document=pageComponentDocument('<html><body><main><section '+marker+'="owned"><p>Granted only here</p></section></main></body></html>');
   assert.throws(()=>selectComponentBlock(document,'0/0/0'),{code:'INVALID'});
  }
+});
+
+test('a gallery keeps its viewer, slideshow and carousel choices when it becomes a reusable part',()=>{
+ const picture='pictures/11111111-2222-3333-4444-555555555555.png';
+ const html='<section><div class="site-gallery gallery-layout-carousel" data-image-gallery data-viewer="Gallery" data-play="Play" data-pause="Pause" data-gallery-click="viewer" data-gallery-viewer="slideshow" data-viewer-backdrop="blur" data-viewer-transition="fade" data-viewer-thumbnails="on" data-viewer-interval="8" data-viewer-download="off" data-viewer-loop="on" data-viewer-size="full" data-carousel-play="5" data-carousel-dots="off"><figure class="gp-r-m8"><a data-gallery-image href="'+picture+'"><img src="'+picture+'" alt="A meadow"></a></figure></div></section>';
+ const {html:kept}=prepareComponent(html,'index.html',{pages:new Map([['index.html',{}]]),files:new Map([[picture,{picture:true}]]),themes:new Set()});
+ for(const name of ['data-gallery-viewer="slideshow"','data-viewer-backdrop="blur"','data-viewer-thumbnails="on"','data-viewer-size="full"','data-carousel-play="5"','data-carousel-dots="off"','data-play="Play"'])assert.ok(kept.includes(name),name);
+ assert.throws(()=>prepareComponent(html.replace('data-carousel-dots','data-carousel-other'),'index.html',{pages:new Map([['index.html',{}]]),files:new Map([[picture,{picture:true}]]),themes:new Set()}),{code:'INVALID'});
 });

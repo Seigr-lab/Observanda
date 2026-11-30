@@ -15,8 +15,9 @@ const children=new Set([...blocks,...'span strong em b i u s sup sub small mark 
 const containers=new Set('body main section article aside div blockquote li dd'.split(' '));
 const common=new Set([...('id class style title lang dir role aria-label aria-hidden aria-describedby aria-labelledby data-section-id data-website-theme'.split(' ')),slotMarker]);
 const playerAttrs=['src','controls','loop','muted','preload'];
-const galleryAttrs=['data-image-gallery','data-viewer','data-previous','data-next','data-close','data-download','data-position','data-zoom'];
-const attributes={div:galleryAttrs,section:galleryAttrs,a:['href','rel','target','data-gallery-image','aria-haspopup'],img:['src','srcset','sizes','alt','width','height','loading','decoding'],th:['scope','colspan','rowspan','headers'],td:['colspan','rowspan','headers'],ol:['start','reversed','type'],li:['value'],time:['datetime'],details:['open','data-website-transcript'],col:['span'],
+// A gallery's viewer labels and its choices: what a click does, how the viewer shows the pictures, how a carousel moves.
+const galleryAttrs=['data-image-gallery','data-viewer','data-previous','data-next','data-close','data-download','data-position','data-zoom','data-play','data-pause','data-gallery-click','data-gallery-viewer',...['backdrop','transition','thumbnails','interval','download','loop','size'].map(name=>'data-viewer-'+name),'data-carousel-play','data-carousel-dots'];
+const attributes={div:galleryAttrs,section:galleryAttrs,a:['href','rel','target','data-gallery-image','data-gallery-href','aria-haspopup','aria-current'],img:['src','srcset','sizes','alt','width','height','loading','decoding'],th:['scope','colspan','rowspan','headers'],td:['colspan','rowspan','headers'],ol:['start','reversed','type'],li:['value'],time:['datetime'],details:['open','data-website-transcript'],col:['span'],
  audio:playerAttrs,video:[...playerAttrs,'playsinline','poster','width','height'],track:['src','kind','srclang','label','default'],source:['src','type','srcset','sizes','media','width','height'],figure:['data-website-recording','data-website-equation']};
 const idRefs=new Set(['aria-describedby','aria-labelledby','headers']);
 const invalid=()=>{throw new AppError('INVALID');};
