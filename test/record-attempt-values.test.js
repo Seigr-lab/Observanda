@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {attemptWindowFixture} from './record-attempt-window-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {RecordContent} from '../src/record-content.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {RetainedRecordDocuments} from '../src/retained-record-documents.js';
@@ -116,7 +117,7 @@ test('selected facts continue beyond former history limits with recovery, correc
  const materials=new ResearchMaterials(f.workspace),method=f.book.entries.find(record=>record.id!==f.record.id),reference={...await materials.pinRecord(method.id,recordRevision(method)),label:'PRIVATE retained preparation method'},pinned=await materials.pinRecord(f.record.id,recordRevision(f.record));
  const p={...preparation({protocols:[reference]}),supersedes:f.record.attempt.preparations.at(-1).id,reason:'Later physical setup',applicability:'Preparation beyond thirty-two revisions'},unfinished={...structuredClone(p),inputs:p.inputs.map(input=>({...input,hash:'unfinished'}))},base=await f.values.read(target(f,'preparation',p.id));
  forbid(t,f);const field=RecordDocument.prototype.field;t.mock.method(RecordDocument.prototype,'field',function(path,...args){if(path[0]==='attempt'&&(path.length===1||path.length===2&&path[1]!=='version'))throw Error('Assembled a complete history while continuing it');return field.call(this,path,...args);});
- const drafts=new RecordValueDrafts(f.workspace),command={id:randomUUID(),workspaceId:f.book.id,recordId:f.record.id,expectedRevision:null,selection:{field:base.field,revision:base.revision,storageRevision:base.storageRevision},value:{value:unfinished}},receipt=await drafts.write(command),reopened=new Workspace(f.workspace.root,f.vault),recovered=await new RecordValueDrafts(reopened).read({id:command.id,workspaceId:f.book.id,expectedRevision:receipt.revision});
+ const drafts=new RecordValueDrafts(f.workspace),command={id:randomUUID(),workspaceId:f.book.id,recordId:f.record.id,expectedRevision:null,selection:{field:base.field,revision:base.revision,storageRevision:base.storageRevision},value:{value:unfinished}},receipt=await drafts.write(command),reopened=new LabBookStorage(f.workspace.root,f.labBook.id,f.labBook.key),recovered=await new RecordValueDrafts(reopened).read({id:command.id,workspaceId:f.book.id,expectedRevision:receipt.revision});
  assert.deepEqual(recovered.value.value,unfinished);await assert.rejects(save(f,base,unfinished),{code:'INVALID'});recovered.value.value.inputs[0].hash=p.inputs[0].hash;await new RecordValues(reopened).save({...target(f,'preparation',p.id),expectedRevision:base.revision,value:recovered.value});await new ResearchDrafts(f.workspace).remove({id:command.id,workspaceId:f.book.id,expectedRevision:receipt.revision});
  const e=event(p,{label:'Zirconium post-limit acquisition',references:[reference]}),eBase=await f.values.read(target(f,'event',e.id));await save(f,eBase,e);const head=(await f.workspace.outline()).etag;await save(f,eBase,e);assert.equal((await f.workspace.outline()).etag,head);
  const a=assessment(p,1,{observed:'Late criterion observation',reason:'Independent late-configuration review'});await save(f,await f.values.read(target(f,'assessment',a.id)),a);
