@@ -583,15 +583,19 @@ test('project peer reviews retain their owner and browsing does not acquire a wr
  const namespace=f.a.book.id,record=f.a.book.entries[0],call=(operation,data={},options={})=>f.project(f.a,'reviews/'+operation,{workspaceId:namespace,...data},{},options);
  const root=await f.workspace.openCatalogue(),sibling=await f.b.storage.openCatalogue();
  try{
-  await root.run('BEGIN');await root.lock();await sibling.run('BEGIN');await sibling.lock();
+  // Verified contacts and request routes are kept in the workspace, so adding a contact and creating a request write
+  // there; browsing the project's reviews afterwards needs no writer of the workspace or a sibling.
+  await sibling.run('BEGIN');await sibling.lock();
   const identity=await result(await call('identity'));
   await result(await call('contact',{contact,name:'Independent reviewer',verified:true}));
   const plan=await result(await call('plan',{scope:{kind:'record',id:record.id}}));assert.equal(plan.records.length,1);
   const id=randomUUID(),created=await result(await call('create',{id,recipient:reviewHash(contact),message:'Please review this observation',records:plan.records.map(({id,revision})=>({id,revision})),scope:plan.scope}));
+  await root.run('BEGIN');await root.lock();
   const signed=await reviewer.open(created.file);assert.equal(signed.value.workspaceId,namespace);assert.equal(signed.value.records[0].id,record.id);
   const packet=(await result(await call('read',{id}))).packet;assert.equal(packet.request.value.id,id);
   assert.equal((await result(await f.project(f.b,'reviews/list',{workspaceId:f.b.book.id}))).total,0);
-  assert.equal((await result(await f.call('/api/reviews/list',{workspaceId:f.book.id}))).total,0);
+  // The workspace's Collaboration list shows the reviews its projects and lab books hold.
+  assert.equal((await result(await f.call('/api/reviews/list',{workspaceId:f.book.id}))).total,1);
   await result(await call('list',{workspaceId:f.b.book.id}),422);
   const db=await f.a.storage.openCatalogue();
   try{
