@@ -3,13 +3,10 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {sampleNotebook} from '../../src/sample.js';
-import {upgradeNotebook} from '../../src/model.js';
-import {clearVault} from '../../src/encryption.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {RecordQuery} from '../../src/record-query.js';
 import {AppError} from '../../src/errors.js';
-import {encryptedFixture} from './encrypted-fixture.js';
 
 test('every shipping interface language survives record filtering and link lookup failures during writing',async({page})=>{
  test.setTimeout(210000);page.setDefaultTimeout(10000);
@@ -24,10 +21,8 @@ test('every shipping interface language survives record filtering and link looku
  };
  async function catalogue(file){return JSON.parse(await readFile(new URL('../../src/web/locales/'+file,import.meta.url),'utf8'));}
  try{
-  const book=upgradeNotebook(sampleNotebook()),original=book.entries[2];
-  book.entries=Array.from({length:32},(_,i)=>({...structuredClone(original),id:randomUUID(),title:'Survey '+(i+1),body:'Field note.',sections:[],relations:[],figures:[],attachments:[]}));
-  storage=await encryptedFixture(directory,book);
-  app=await testServer({root:storage.workspace.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+  storage=await labBookWorkspace(directory,{records:id=>{const original=sampleRecords(id)[2];return Array.from({length:32},(_,i)=>({...structuredClone(original),id:randomUUID(),title:'Survey '+(i+1),body:'Field note.',sections:[],relations:[],figures:[],attachments:[]}));}});
+  app=await testServer({root:storage.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
   await page.goto(app.url);await page.setViewportSize({width:1024,height:768});
   for(const language of languages){
    const locale=language.id;
@@ -42,7 +37,7 @@ test('every shipping interface language survives record filtering and link looku
    await expect(page.locator('.record-filter-error')).toHaveText(records.reversedDateRange);
    await field('dateKnowledge').selectOption('unknown');await expect(page.locator('.record-filter-error')).toHaveText(records.unknownDateRange);
    await page.locator('[data-action="clear-record-filters"]').first().click();
-   await page.evaluate(id=>location.hash='#/records/'+id,book.entries[0].id);
+   await page.evaluate(([project,book,id])=>location.hash='#/owners/'+project+'/books/'+book+'/records/'+id,[storage.project.id,storage.book.id,storage.records[0].id]);
    await page.getByRole('button',{name:writing.summary,exact:true}).click();
    const dialog=page.locator('dialog.record-writing[open]'),editor=dialog.getByRole('textbox',{name:writing.body,exact:true});
    await expect(editor).toHaveText('Field note.');
@@ -67,5 +62,5 @@ test('every shipping interface language survives record filtering and link looku
    await link.locator('[data-rich-command="link-cancel"]').click();
    await dialog.getByRole('button',{name:writing.close,exact:true}).click();
   }
- }finally{RecordQuery.prototype.list=originalList;await app?.close();if(storage)await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:80});}
+ }finally{RecordQuery.prototype.list=originalList;await app?.close();if(storage)await storage.close();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:80});}
 });
