@@ -263,10 +263,10 @@ async function workspaceApi(route, data, {adopt=true,signal,onProgress,metadataO
    // A request the service never answered is said in plain words, not the browser's own wording.
    const unreachable=error=>{throw error?.name==='AbortError'||signal?.aborted?error:{code:'SERVICE_UNREACHABLE',message:t('errors','SERVICE_UNREACHABLE')};};
    const response=await fetch(projectApiRoute(route,owner),data===undefined?{headers,signal}:{signal,method:'POST',headers:{...headers,...(onProgress||structureStream||operationStream?{Accept:'application/x-ndjson'}:{}),'Content-Type':pictures?'application/octet-stream':'application/json'},body}).catch(unreachable);
-   if(!response.ok){const error=await response.json();const explicitProject=/^\/api\/projects\/([a-f0-9-]{36})\//.exec(route);if(explicitProject||projectApiRoute(route,owner)!==route)error.projectId??=explicitProject?.[1]??(typeof owner==='object'?owner?.projectId:owner);throw error;}
+   if(!response.ok){const error=await response.json();const explicitProject=/^\/api\/projects\/([a-f0-9-]{36})\//.exec(route);if((explicitProject||projectApiRoute(route,owner)!==route)&&!workspaceLock(error))error.projectId??=explicitProject?.[1]??(typeof owner==='object'?owner?.projectId:owner);throw error;}
    if(response.headers.get('content-type')?.startsWith('font/')||['application/pdf','application/zip','application/vnd.observanda.template','application/vnd.observanda.website-theme','image/png'].some(type=>response.headers.get('content-type')?.includes(type))){const blob=await response.blob();if(requestContext!==state.storage?.contextId||requestResearch!==researchContext(state))throw {code:'WORKSPACE_CHANGED',message:t('recordDrafts','workspaceChanged')};return blob;}
    result=onProgress||response.headers.get('content-type')?.includes('application/x-ndjson')?await readProgressStream(response,onProgress??progress?.update??(()=>{})):await response.json();
-  }catch(error){const explicitProject=/^\/api\/projects\/([a-f0-9-]{36})\//.exec(route);if(explicitProject||projectApiRoute(route,owner)!==route)error.projectId??=explicitProject?.[1]??(typeof owner==='object'?owner?.projectId:owner);if(stop?.signal.aborted)throw {code:'STRUCTURE_CANCELLED',message:t('structureProgress','stopped')};const message=researchCapacityMessage(error);if(message)throw {...error,message};throw error;}
+  }catch(error){const explicitProject=/^\/api\/projects\/([a-f0-9-]{36})\//.exec(route);if((explicitProject||projectApiRoute(route,owner)!==route)&&!workspaceLock(error))error.projectId??=explicitProject?.[1]??(typeof owner==='object'?owner?.projectId:owner);if(stop?.signal.aborted)throw {code:'STRUCTURE_CANCELLED',message:t('structureProgress','stopped')};const message=researchCapacityMessage(error);if(message)throw {...error,message};throw error;}
   finally{progress?.close();}
   if(sourceVisibilityWrite(route,data))fileChanges?.postMessage({type:'visibility',contextId:requestContext});
   // An explicit project command can finish after its page has been left. Its
@@ -298,6 +298,9 @@ async function workspaceApi(route, data, {adopt=true,signal,onProgress,metadataO
   }
   if(result.book&&result.etag){if(adopt)adoptSnapshot(result);else result.book=snapshotWorkspace(result.book);}return result;
 }
+// The server names the project or lab book whose own lock refused a request; a lock refusal that names none
+// means the workspace itself is locked, which the whole application must ask to unlock.
+function workspaceLock(error){return error?.code==='ACCESS_LOCKED'&&!error.projectId;}
 const recordSelectionLoading=recordSelectionLoadUI({esc});
 const recordUpdatesLoading=recordSelectionLoadUI({esc,namespace:'recordUpdates'});
 async function readRecordSelection(command,{signal,committed=false}={}){
