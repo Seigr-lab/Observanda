@@ -144,7 +144,7 @@ import {OperationActivity} from './operation-activity.js';
 import {DashboardEdits} from './dashboard-edits.js';
 import {requestWriterWait,waitForWriter,withoutWriterWait,writerCapacity} from './writer-wait.js';
 import {WorkspaceReadAdmission,workspaceSnapshotRequest} from './workspace-read-admission.js';
-import {StructureCommands,assertExistingNativeStructure} from './structure-commands.js';
+import {StructureCommands} from './structure-commands.js';
 import {WorkspaceEdits} from './workspace-edits.js';
 import {Laboratory} from './laboratory.js';
 import {SampleAnalysisReader} from './sample-analysis-reader.js';
@@ -1393,10 +1393,6 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         try{return json(await executeResearchRequest(workspace,url.pathname,data,{signal:controller.signal}));}finally{res.off('close',abort);}
       }
       if(req.method==='POST'&&url.pathname==='/api/workspace/save'){const data=await body(req);requireCurrentWorkspaceName(workspace,data.metadata?.title);return json(await new WorkspaceEdits(workspace,media,{publicationConversion:selectedContext.publicationConversion??=new PublicationConversion(workspace)}).save(data));}
-      if (req.method === 'POST' && url.pathname === '/api/notebook/save') {
-        const data = await body(req);
-        requireCurrentWorkspaceName(workspace,data.book?.title);await assertExistingNativeStructure(workspace,data.book,data.etag);const conversion=selectedContext.publicationConversion??=new PublicationConversion(workspace);return json(responseBook(await conversion.mutate(workspace,{route:'/api/notebook/save',data},()=>workspace.save(data.book,data.etag))));
-      }
       if(req.method==='POST'&&['/api/workspace/structure','/api/workspace/reorganize/preview','/api/workspace/reorganize','/api/workspace/notebook'].includes(url.pathname)){
         const kind=url.pathname.split('/')[3],preview=url.pathname.endsWith('/preview');
         const data=await body(req);if(kind==='reorganize')requireCurrentWorkspaceName(workspace,data.change?.workspaceTitle);const execute=async options=>{

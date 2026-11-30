@@ -20,11 +20,11 @@ test('authenticated readiness is redacted and shutdown drains an in-flight datab
  const health=await request('/api/health'),healthText=await health.text();assert.equal(health.status,200);assert.equal(JSON.parse(healthText).ready,true);assert.equal(healthText.includes(process.env.OBSERVANDA_DATABASE_URL),false);assert.equal(healthText.includes(root),false);
  assert.equal((await request('/api/access/unlock',{username:'',password})).status,200);
  const readiness=await (await request('/api/health')).json();assert.equal(readiness.selectedWorkspace.ready,true,JSON.stringify(readiness.selectedWorkspace));assert.equal(readiness.selectedWorkspace.catalogueIntegrity,'selected-metadata-verified');assert.equal(readiness.selectedWorkspace.retainedContent,'not-checked');
- const current=await ws.read();current.book.description='Saved during shutdown';
+ const current=await ws.read();
  let entered,release;const reached=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve),query=Client.prototype.query;
  Client.prototype.query=async function(sql,...args){const result=await query.call(this,sql,...args);if(typeof sql==='string'&&sql.startsWith('INSERT INTO snapshots')){entered();await gate;}return result;};
  try{
-  const saving=request('/api/notebook/save',current);let timer;
+  const saving=request('/api/workspace/save',{workspaceId:current.book.id,baseEtag:current.etag,metadata:{description:'Saved during shutdown'},projects:[],changes:[],removed:[]});let timer;
   try{await Promise.race([reached,saving.then(async response=>{throw Error('Save finished before the held commit: '+response.status+' '+await response.text());}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Save did not reach its commit checkpoint')),15000);})]);}finally{clearTimeout(timer);}
   assert.equal(app.shutdownStatus().busy,true);let closed=false;const closing=app.close().then(()=>{closed=true;});
   await new Promise(resolve=>setTimeout(resolve,80));assert.equal(closed,false);release();

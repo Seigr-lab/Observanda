@@ -13,20 +13,6 @@ import {assertSnapshotOwnership} from './snapshot-ownership.js';
 const actions={structure:saveStructure,notebook:editNotebook,reorganize:reorganizeWorkspace};
 const extras=result=>({...(result.projectId?{projectId:result.projectId}:{}),moved:result.moved??false});
 
-// Public complete-document saves may edit retained identities, but owner
-// creation is handled by the dedicated project and lab-book workflows.
-// The subsequent save repeats the etag check before writing, so a concurrent
-// hierarchy change cannot turn this read admission into stale authority.
-export async function assertExistingNativeStructure(workspace,book,etag){
- const current=await workspace.outline();
- if(current.etag!==etag)throw new AppError('CONFLICT');
- if(book?.id!==current.metadata.id)throw new AppError('WORKSPACE_CHANGED');
- for(const key of ['projects','notebooks']){
-  const known=new Set(current.metadata[key].map(value=>value.id));
-  if(!Array.isArray(book[key])||book[key].some(value=>!known.has(value?.id)))throw new AppError('INVALID');
- }
-}
-
 export class StructureCommands{
  constructor(workspace){this.workspace=workspace;}
  async execute(kind,data,{preview=false,signal,onProgress=()=>{}}={}){

@@ -65,7 +65,6 @@ function commandTargets(route,data){
  case '/api/workspace/save':case '/api/research/records/save':
   for(const change of data.changes??[])add(change?.id,change?.record?.notebookId);
   for(const change of data.removed??[]){add(change?.id);removed.add(change?.id);}break;
- case '/api/notebook/save':for(const record of data.book?.entries??[])add(record.id,record.notebookId);for(const book of data.book?.notebooks??[])if(researchId(book.id))books.add(book.id);break;
  case '/api/workspace/notebook':if(researchId(data.change?.id))books.add(data.change.id);break;
  case '/api/workspace/structure':{
   const {kind,value}=data.change??{};

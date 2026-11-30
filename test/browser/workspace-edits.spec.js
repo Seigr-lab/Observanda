@@ -35,7 +35,7 @@ async function fixture(page,{previousRelease=false}={}){
  if(previousRelease)await storePreviousReleaseFormat(ws);
  const app=await startServer({root:ws.root,deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
  const errors=[],requests=[],designs=[];page.on('pageerror',e=>errors.push(e.message));
- page.on('request',r=>{if(r.method()==='POST'&&['/api/workspace/save','/api/notebook/save'].some(p=>r.url().endsWith(p)))requests.push({url:r.url(),data:r.postDataJSON()});if(r.method()==='POST'&&r.url().endsWith('/websites/editor/change'))designs.push(r.postDataJSON());});
+ page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/api/workspace/save'))requests.push({url:r.url(),data:r.postDataJSON()});if(r.method()==='POST'&&r.url().endsWith('/websites/editor/change'))designs.push(r.postDataJSON());});
  await page.goto(app.url);
  // The workspace name is its folder name: saving a new name renames the folder.
  const renamed=name=>new Workspace(workspaceCreationPath(path.dirname(ws.root),name),vault);
