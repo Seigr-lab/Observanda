@@ -7,9 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {sampleNotebook} from '../src/sample.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {RecordLocation} from '../src/record-location.js';
 import {StructureCommands} from '../src/structure-commands.js';
-import {withRecordDocument} from '../src/record-document.js';
 import {projectTreeFixture} from './project-tree-fixture.js';
 import {LabBookStorage} from '../src/lab-book-storage.js';
 import {LabBookDirectory} from '../src/lab-book-directory.js';
@@ -20,30 +18,6 @@ import {WebsiteFilesCandidate} from '../src/website-files-candidate.js';
 import {LabBookReparents} from '../src/lab-book-reparent.js';
 import {copyLabBookLocation} from '../src/lab-book-transfer.js';
 import {ProjectStorage} from '../src/project-storage.js';
-
-test('a PDF-only entry becomes private on a direct book move or reparenting its book',async t=>{
- const root=await mkdtemp(path.join(os.tmpdir(),'observanda-publication-move-')),book=sampleNotebook(),source=book.notebooks[0];
- const otherProject={...book.projects[0],id:randomUUID(),title:'Another project'},otherBook={...source,id:randomUUID(),projectId:otherProject.id,title:'Another book'};
- book.projects.push(otherProject);book.notebooks.push(otherBook);
- const first={...book.entries[0],notebookId:source.id,share:false,sharePdf:true,sections:[{id:randomUUID(),title:'Allowed section',body:'Retained wording',sharePdf:true}]};
- const second={...structuredClone(first),id:randomUUID(),sections:[{...first.sections[0],id:randomUUID()}]};
- book.entries=[first,second];
- const f=await encryptedFixture(root,book);t.after(async()=>{await clearVault(f.vault);await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:100});});
- const pin=await f.workspace.outline();
- const read=(id,pin)=>f.workspace.catalogue(async store=>{
-  const current=await store.snapshot(pin),member=await store.member(current,id);
-  return withRecordDocument(store,id,member.revision,async doc=>({revision:member.revision,notebook:(await doc.field(['notebookId'])).value,website:(await doc.field(['share'])).value,pdf:(await doc.field(['sharePdf'])).value,section:(await doc.field(['sections','0','sharePdf'])).value}));
- });
- const prior=await read(first.id,pin.etag),move={workspaceId:book.id,recordId:first.id,sourceNotebookId:source.id,notebookId:otherBook.id,expectedStorageRevision:prior.revision,commandId:randomUUID()};
- const service=new RecordLocation(f.workspace),receipt=await service.move(move);
- assert.deepEqual(await service.move(move),receipt);
- assert.deepEqual(await read(first.id,pin.etag),prior);assert.equal(prior.pdf,true);
- const moved=await read(first.id,receipt.etag);assert.deepEqual({...moved,revision:prior.revision},{...prior,notebook:otherBook.id,pdf:false});
- assert.equal((await read(second.id,receipt.etag)).pdf,true);
- const reparent=await new StructureCommands(f.workspace).execute('structure',{etag:receipt.etag,response:'outline',change:{kind:'notebook',value:{...source,projectId:otherProject.id}}});
- const remaining=await read(second.id,reparent.etag);assert.equal(remaining.website,false);assert.equal(remaining.pdf,false);assert.equal(remaining.section,true);
- assert.equal((await read(second.id,receipt.etag)).pdf,true);
-});
 
 test('copy keeps original consent and a physical book reparent withdraws placements before admitting the destination',{timeout:240000},async t=>{
  const f=await projectTreeFixture(t),[from]=f.books,[sourceParent,targetParent]=f.projects.map(p=>new ProjectStorage(p.root,p.projectId,p.key));

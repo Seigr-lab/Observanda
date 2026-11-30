@@ -2,7 +2,6 @@ import {t} from './i18n/index.js';
 import {revisionId} from './revision-model.js';
 import {researchId} from './research-reference.js';
 import {researchOwner} from './project-context.js';
-import {locationName} from './workspace-structure.js';
 import {operationProgress} from './operation-progress-ui.js';
 
 export function recordLocationUI({state,api,esc,target,refresh,notify,choose,access=operation=>operation(),moved=async()=>{}}){
@@ -19,16 +18,15 @@ export function recordLocationUI({state,api,esc,target,refresh,notify,choose,acc
  function close(){session?.controller?.abort();session=null;dialog.close();dialog.innerHTML='';}
  function paint(){
   const s=session;if(!s)return;dialog.setAttribute('aria-label',text('Title'));
-  const choices=s.notebooks.map(n=>'<option value="'+n.id+'"'+(n.id===s.destination?' selected':'')+'>'+esc(locationName(state.book,n.projectId)+' / '+n.title)+'</option>').join('');
-  const locked=s.busy||s.checking||s.command||s.transferCommand||s.transfer,transfer=s.transfer,cancelling=transfer?.phase==='cancelled'&&transfer.canResume;
+  const locked=s.busy||s.checking||s.transferCommand||s.transfer,transfer=s.transfer,cancelling=transfer?.phase==='cancelled'&&transfer.canResume;
   // A move still being sent is not yet unconfirmed: its answer has not arrived.
-  const selection=transfer||s.transferCommand&&!s.busy?'<p'+(cancelling?' role="status"':'')+'>'+esc(cancelling?text('TransferCancelling'):transfer?phaseText(transfer.phase):text('TransferUnconfirmed'))+'</p>':s.target?'<p><strong>'+esc(s.target.label)+'</strong></p>':choices?'<label for="record-location-destination">'+esc(text('Destination'))+'</label><select id="record-location-destination" data-record-location required'+(locked?' disabled':'')+'><option value="">'+esc(text('Choose'))+'</option>'+choices+'</select>':'';
+  const selection=transfer||s.transferCommand&&!s.busy?'<p'+(cancelling?' role="status"':'')+'>'+esc(cancelling?text('TransferCancelling'):transfer?phaseText(transfer.phase):text('TransferUnconfirmed'))+'</p>':s.target?'<p><strong>'+esc(s.target.label)+'</strong></p>':'';
   const button=(attribute,label,disabled=false)=>'<button type="button" class="button" '+attribute+(disabled?' disabled':'')+'>'+esc(text(label))+'</button>';
-  const submit=transfer?.phase==='complete'?button('data-location-open-result','TransferOpen',s.busy):transfer?button('data-location-resume',cancelling?'TransferFinishCancellation':'TransferResume',s.busy||!transfer.canResume):button('data-location-save',''+(s.command||s.transferCommand?'Retry':'Move'),s.busy||s.checking||s.statusFailed||s.stale||!s.target&&!choices&&!s.transferCommand);
+  const submit=transfer?.phase==='complete'?button('data-location-open-result','TransferOpen',s.busy):transfer?button('data-location-resume',cancelling?'TransferFinishCancellation':'TransferResume',s.busy||!transfer.canResume):button('data-location-save',s.transferCommand?'Retry':'Move',s.busy||s.checking||s.statusFailed||s.stale||!s.target&&!s.transferCommand);
   dialog.innerHTML='<h2 id="record-location-title">'+esc(text('Title'))+'</h2><p>'+esc(s.title)+'</p><p>'+esc(text('Help'))+'</p>'+selection+
-   (choose&&!s.command&&!s.transferCommand&&!transfer?button('data-location-choose','TransferChoose',locked):'')+
+   (choose&&!s.transferCommand&&!transfer?button('data-location-choose','TransferChoose',locked):'')+
    '<p role="alert">'+esc(s.error??'')+'</p>'+(s.checking?'<p role="status">'+esc(text('TransferChecking'))+'</p>':s.message?'<p role="status">'+esc(s.message)+'</p>':'')+
-   (s.command||s.transferCommand||transfer&&transfer.phase!=='complete'?'<p role="status">'+esc(text(cancelling?'TransferCancellationPending':s.command?'Pending':'TransferPending'))+'</p>':'')+'<div data-location-progress></div>'+
+   (s.transferCommand||transfer&&transfer.phase!=='complete'?'<p role="status">'+esc(text(cancelling?'TransferCancellationPending':'TransferPending'))+'</p>':'')+'<div data-location-progress></div>'+
    '<div class="dialog-actions">'+button('data-location-close','Close')+(s.stale?button('data-location-refresh','Refresh'):'')+(s.statusFailed||s.transferCommand||transfer&&transfer.phase!=='complete'?button('data-location-status','TransferCheck',s.busy||s.checking):'')+submit+(transfer?.canCancel?button('data-location-cancel','TransferCancel',s.busy):'')+'</div>';
  }
  function checkContext(){
@@ -56,17 +54,16 @@ export function recordLocationUI({state,api,esc,target,refresh,notify,choose,acc
  }
  function open(){
   checkContext();const value=target();if(!value||state.dirty)return;
-  const retained=pending.get(key(value)),notebooks=state.book.notebooks.filter(n=>n.id!==value.sourceNotebookId||n.id===retained?.command?.notebookId);
-  const s=session={...value,...retained,owner:researchOwner(state),context:context(),notebooks,destination:retained?.command?.notebookId??'',busy:false};paint();dialog.showModal();if(choose&&!s.command)void discover(s);
+  const s=session={...value,...pending.get(key(value)),owner:researchOwner(state),context:context(),busy:false};paint();dialog.showModal();if(choose)void discover(s);
  }
  function chooseBook(s){
-  if(!choose||s.busy||s.checking||s.command||s.transfer||s.transferCommand)return;
+  if(!choose||s.busy||s.checking||s.transfer||s.transferCommand)return;
   dialog.close();s.choosing=true;
   const returnToMove=()=>{if(current(s)){s.choosing=false;paint();dialog.showModal();}};
   choose({heading:text('TransferChoose'),kind:'book-parents',filter:book=>researchId(book.namespaceId)&&book.namespaceId!==s.workspaceId,cancelled:returnToMove,selected:async(projectId,labBookId,legacy,book)=>{
    if(!current(s))return;
    if(legacy||!researchId(book?.namespaceId)){s.error=text('Incomplete');returnToMove();return;}
-   s.target={projectId,labBookId,workspaceId:book.namespaceId,notebookId:labBookId,label:book.projectTitle+' / '+book.directory};s.destination='';s.error='';returnToMove();
+   s.target={projectId,labBookId,workspaceId:book.namespaceId,notebookId:labBookId,label:book.projectTitle+' / '+book.directory};s.error='';returnToMove();
   }});
  }
  async function openResult(s){
@@ -85,21 +82,7 @@ export function recordLocationUI({state,api,esc,target,refresh,notify,choose,acc
   }catch(error){if(current(s)){s.error=error.name==='AbortError'?'':error.message??text('TransferFailed');if(error.operationNotStarted===true){pending.delete(key(s));s.transferCommand=null;}else if(error.code==='RECORD_CHANGED'&&!s.transfer){pending.delete(key(s));s.transferCommand=null;s.stale=true;}}}
   finally{progress.close();if(current(s)){s.busy=false;paint();}}
  }
- async function moveLocal(s){
-  if(!s.command&&!dialog.querySelector('[data-record-location]').reportValidity())return;
-  s.command??={workspaceId:s.workspaceId,recordId:s.recordId,sourceNotebookId:s.sourceNotebookId,notebookId:s.destination,expectedStorageRevision:s.expectedStorageRevision,commandId:crypto.randomUUID()};
-  const requestKey=key(s),command=s.command;pending.set(requestKey,{command});s.busy=true;s.error='';paint();
-  const progress=operationProgress({host:dialog.querySelector('[data-location-progress]'),title:()=>text('Working'),stageText:key=>t('recordSaveProgress',key),disableControls:false});
-  try{
-   const result=await api('/api/research/records/location',command,{adopt:false,owner:s.owner,onProgress:progress.update});
-   if(result?.saved!==true||result.recordId!==command.recordId||result.notebookId!==command.notebookId||!revisionId(result.etag))throw Error(text('Incomplete'));
-   pending.delete(requestKey);
-   if(active(s)){close();try{await refresh();notify(text('Saved'));}catch{notify(text('RefreshFailed'),true);}}
-  }catch(error){if(active(s)){s.error=error.message;if(['INVALID','MISSING','RECORD_CHANGED','WORKSPACE_CHANGED','FORMAT','INTAKE_COMPLETION'].includes(error.code)){pending.delete(requestKey);s.command=null;s.stale=true;}}}
-  finally{progress.close();if(active(s)){s.busy=false;paint();}}
- }
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
- dialog.addEventListener('change',event=>{if(event.target.matches('[data-record-location]')&&session&&!session.command)session.destination=event.target.value;});
  dialog.addEventListener('click',async event=>{
   if(event.target.closest('[data-location-close]')){close();return;}
   if(event.target.closest('[data-location-refresh]')){close();try{await refresh();}catch(error){notify(error.message,true);}return;}
@@ -111,7 +94,6 @@ export function recordLocationUI({state,api,esc,target,refresh,notify,choose,acc
   if(event.target.closest('[data-location-resume]')&&s.transfer?.canResume)return transfer(s,'resume');
   if(!event.target.closest('[data-location-save]')||s.stale||s.statusFailed)return;
   if(s.target||s.transferCommand)return transfer(s,'start');
-  await moveLocal(s);
  });
  return {open,checkContext,button:()=>'<button type="button" class="button" data-action="record-location-open">'+esc(text('Title'))+'</button>'};
 }

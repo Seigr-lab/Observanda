@@ -21,7 +21,6 @@ import {RecordContent} from './record-content.js';
 import {RecordSelectors} from './record-selectors.js';
 import {RecordRuns} from './record-runs.js';
 import {RecordRunCreation} from './record-run-creation.js';
-import {RecordLocation} from './record-location.js';
 import {RecordSectionCommands} from './record-section-commands.js';
 import {RecordMediaCommands} from './record-media-commands.js';
 import {RecordFigureCommands} from './record-figure-commands.js';
@@ -51,7 +50,7 @@ for(const [name,run] of [['figure-copy-choices',figureCopyChoices],['figure-copy
 for(const [name,Owner,method,large] of [
  ['writing/save',RecordWriting,'save',true],['values/save',RecordValues,'save',true],['sections',RecordSectionCommands,'run',true],
  ['media',RecordMediaCommands,'run',true],['figures',RecordFigureCommands,'run',true],['tags',RecordTagCommands,'run',true],
- ['location',RecordLocation,'move',false],['runs/create',RecordRunCreation,'create',false],['remove',ResearchRecords,'remove',false]
+ ['runs/create',RecordRunCreation,'create',false],['remove',ResearchRecords,'remove',false]
 ])define('research/records/'+name,Owner,method,{write:true,large,media:Owner===ResearchRecords});
 for(const [name,Owner,method] of [['save',ResearchRecords,'save'],['history/restore',RecordHistory,'restore']])define('research/records/'+name,Owner,method,{write:true,large:name==='save',run:(storage,{recordIds=null,receipt=false,...command})=>new Owner(storage,new MediaStore(storage))[method](command,{compact:true,recordIds,receipt})});
 define('workspace/structure',null,null,{write:true,cancellable:true,run:(storage,data,options)=>new StructureCommands(storage).execute('structure',data,options)});

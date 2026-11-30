@@ -39,7 +39,7 @@ function libraryContext(metadata,provenance){
 // not change the copy. Deleting its original is not a publication withdrawal.
 function commandTargets(route,data){
  if(!data||typeof data!=='object')return null;
- const records=new Map(),books=new Set(),previousLocations=[],removed=new Set();let liveOnly=false,liveFields,selectedId;
+ const records=new Map(),books=new Set(),removed=new Set();let liveOnly=false,liveFields,selectedId;
  const add=(id,notebook=null)=>{if(researchId(id))records.set(id,notebook);};
  switch(route){
  case '/api/research/records/tags':add(data.recordId);break;
@@ -61,7 +61,6 @@ function commandTargets(route,data){
  case '/api/research/records/preparation/save':liveOnly=true;liveFields=['attempt'];add(data.recordId);break;
  case '/api/research/records/media':add(data.recordId);break;
  case '/api/research/records/history/restore':add(data.recordId);break;
- case '/api/research/records/location':add(data.recordId,data.notebookId);if(researchId(data.recordId)&&researchId(data.sourceNotebookId))previousLocations.push([data.recordId,data.sourceNotebookId]);break;
  case '/api/workspace/save':case '/api/research/records/save':
   for(const change of data.changes??[])add(change?.id,change?.record?.notebookId);
   for(const change of data.removed??[]){add(change?.id);removed.add(change?.id);}break;
@@ -71,7 +70,7 @@ function commandTargets(route,data){
  }
  default:return null;
  }
- return records.size||books.size?{records,books,previousLocations,liveOnly,liveFields,selectedId,removed}:null;
+ return records.size||books.size?{records,books,liveOnly,liveFields,selectedId,removed}:null;
 }
 
 async function visibleParts(document,field,target){
@@ -111,7 +110,7 @@ async function states(storage,targets,workspaceId,selectedChannels=channels){
   for(const row of rows.values())await withRecordDocument(store,row.id,row.revision,async doc=>{for(const target of selectedChannels){const value=await status(metadata,row,doc,target,targets);result.set(value.sourceId,{...value,snapshotId});}});
   // A new entry or a move may introduce a second identity that also needs a
   // write fence before the research transaction can commit.
-  for(const locations of [targets.records,targets.previousLocations??[]])for(const [id,notebookId] of locations)if(notebookId)for(const target of selectedChannels){const provenance=identity(metadata,id,notebookId,target);if(!provenance)continue;const sourceId=websiteSourceId(provenance);if(!result.has(sourceId))result.set(sourceId,{sourceId,provenance,visible:false,signature:null,revision:null});}
+  for(const [id,notebookId] of targets.records)if(notebookId)for(const target of selectedChannels){const provenance=identity(metadata,id,notebookId,target);if(!provenance)continue;const sourceId=websiteSourceId(provenance);if(!result.has(sourceId))result.set(sourceId,{sourceId,provenance,visible:false,signature:null,revision:null});}
   return result;
  });
 }

@@ -116,7 +116,6 @@ import {RecordFigureCommands} from './record-figure-commands.js';
 import {RecordTagCommands} from './record-tag-commands.js';
 import {RecordValues} from './record-values.js';
 import {figureCopyChoices,figureCopySource} from './record-figure-copy-values.js';
-import {RecordLocation} from './record-location.js';
 import {RecordRunCreation} from './record-run-creation.js';
 import {validDashboard,defaultDashboard} from './web/dashboard-model.js';
 import {validLabBookTypeSelection} from './web/feature-modules.js';
