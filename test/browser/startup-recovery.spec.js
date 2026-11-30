@@ -7,7 +7,7 @@ import {readPreference,initializeLocation} from '../../src/locations.js';
 import {Workspace} from '../../src/storage.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../../src/access.js';
 import {clearVault} from '../../src/encryption.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import setupMessages from '../../src/web/locales/en/setup.json' with {type:'json'};
 // Setup asks where to create the workspace; its folder takes the workspace's name.
 const createIn=page=>page.getByLabel(setupMessages.parentFolder,{exact:true});
@@ -38,7 +38,7 @@ for(const encrypted of [false,true])test(`missing saved default can create a ${e
 test('the previous location can reconnect without being replaced by a new workspace',async({page})=>{
  await page.goto(app.url);await expect(page.getByRole('heading',{name:'Choose a workspace',exact:true})).toBeVisible();
  // The folder name is the workspace name; the test server keeps its device store next to the preferences file.
- const book=sampleNotebook();book.title=path.basename(missing);const access=await createWorkspaceAccess('','',new TestDeviceStore({file:preferencesFile+'.device-key'})),vault=takeCreatedVault(access);
+ const book=createNotebook('A closer look');book.title=path.basename(missing);const access=await createWorkspaceAccess('','',new TestDeviceStore({file:preferencesFile+'.device-key'})),vault=takeCreatedVault(access);
  try{
   await initializeLocation(missing,book,access,vault);const workspace=new Workspace(missing,vault),before=(await workspace.read()).etag;
   await page.getByText('Previous location',{exact:true}).click();await page.getByRole('button',{name:'Retry connection',exact:true}).click();
