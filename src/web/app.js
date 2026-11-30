@@ -697,7 +697,7 @@ async function action(button){
 $('#dialog').addEventListener('cancel',event=>{event.preventDefault();action({dataset:{action:'close-dialog'}}).catch(report);});
 
 function renderAccess(content){help.stop();appShell.showStandalone(content);accessHelp.fromRoute();}
-function renderOnboarding() { renderAccess(setupControls.view()); }
+function renderOnboarding() { const kept=setupControls.keep(); renderAccess(setupControls.view()); setupControls.restore(kept); }
 
 const outlineViewSupported=(page=state.page,moduleId=state.moduleId)=>['record-reader','user-profile','websites','help','entries','projects','project','preferences','interface','tools','dashboard-settings','templates','workspaces','appearance','laboratory','website','publishing','integrations','agents','storage','migration'].includes(page)||page==='workspace'&&dashboard.supportsOutline()||page==='module'&&modules.supportsOutline(moduleId);
 async function openRecordReading(id,anchor=null,reading=true,origin=null){

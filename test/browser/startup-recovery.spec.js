@@ -46,3 +46,23 @@ test('the previous location can reconnect without being replaced by a new worksp
   await expect(page.locator('.workspace-name')).toHaveText(book.title,{timeout:30000});expect((await workspace.read()).etag).toBe(before);
  }finally{await clearVault(vault);}
 });
+
+test('a late reply while setting up a new workspace keeps the step and everything entered',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(app.url);await expect(page.getByRole('heading',{name:'Choose a workspace',exact:true})).toBeVisible();
+ // Hold the reply to Retry connection until the person is well into the new-workspace steps.
+ let release,arrived;const held=new Promise(r=>release=r),received=new Promise(r=>arrived=r);
+ await page.context().route('**/api/**',async route=>{arrived();await held;await route.continue().catch(()=>{});},{times:1});
+ await page.getByText('Previous location',{exact:true}).click();await page.getByRole('button',{name:'Retry connection',exact:true}).click();await received;
+ await page.getByRole('button',{name:'New workspace',exact:true}).click();await page.getByLabel('Workspace name',{exact:true}).fill('Ready to begin');
+ await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Continue',exact:true}).click();await createIn(page).fill(parent);
+ await page.getByLabel('Use a password',{exact:false}).check();await page.getByLabel('Password',{exact:true}).fill('synthetic recovery test passphrase');
+ release();await page.waitForLoadState('networkidle');
+ await expect(page.getByRole('heading',{name:'Storage & protection',exact:true})).toBeVisible();await expect(page.getByText('Step 3 of 3',{exact:true})).toBeVisible();
+ await expect(page.getByLabel('Use a password',{exact:false})).toBeChecked();await expect(page.getByLabel('Password',{exact:true})).toHaveValue('synthetic recovery test passphrase');
+ await expect(page.getByLabel('Workspace name',{exact:true})).toHaveValue('Ready to begin');await expect(createIn(page)).toHaveValue(parent);
+ // Leaving the new-workspace steps still starts them clean next time.
+ await page.getByRole('button',{name:'Cancel new workspace',exact:true}).click();await page.getByRole('button',{name:'New workspace',exact:true}).click();
+ await expect(page.getByLabel('Workspace name',{exact:true})).toHaveValue('');await expect(page.getByText('Step 1 of 3',{exact:true})).toBeVisible();
+ expect(errors).toEqual([]);
+});
