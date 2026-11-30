@@ -37,12 +37,14 @@ export async function createTimelineUI(services){
    if(!valid())return;
    try{validateTimelinePage(result,{workspaceId:state.book.id,query,limit,snapshotId,collection:aggregate()});}catch{throw Error(tr('invalidResponse'));}
    page=result;resume={key:current,cursor:result.cursor,snapshotId:result.snapshotId};
+   // Each history entry remembers the results page it showed, so Back returns to it even after the timeline was reopened.
+   history.replaceState({...history.state,timelinePage:resume},'',location.href);
   }catch(e){if(!valid())return;error=e.message??tr('failed');}
   finally{if(valid()){loading=false;controller=null;paint();if(focus)(root().querySelector('[data-timeline-status]')??root().querySelector('[data-command="timeline-retry"]'))?.focus();}}
  }
  function bind(){
   editor.bind();if(aggregate()&&context?.current)sourceChoices.bind(context.current);if(!active()){stop();return;}
-  if(stamp!==key()){page=null;void load(resume?.key===key()?resume.cursor:null);}else paint();
+  if(stamp!==key()){page=null;const kept=history.state?.timelinePage;if(resume?.key!==key()&&kept?.key===key())resume=kept;void load(resume?.key===key()?resume.cursor:null);}else paint();
  }
  function changed(){
   if(stamp===key()){paint();return;}
