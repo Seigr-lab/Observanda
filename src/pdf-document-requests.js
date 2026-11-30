@@ -20,8 +20,9 @@ import {pdfRendererAvailable,pdfRendererCapabilities} from './pdf-render-service
 import {PdfLayoutError} from './web/pdf-layout-model.js';
 import {revisionId} from './web/revision-model.js';
 import {AppError} from './errors.js';
+import {withRecordStore} from './record-source-store.js';
 export {pdfDocumentRequest} from './pdf-route-policy.js';
-export async function executePdfRequest(storage,request,data,{signal,check=async()=>{},binary,publicationFiles,publicationConversion,exportService}={}){
+export async function executePdfRequest(storage,request,data,{signal,check=async()=>{},binary,publicationFiles,publicationConversion,sourceReader,exportService}={}){
  if(storage.labBookId)throw new AppError('INVALID');await check();signal?.throwIfAborted();
  const {workspaceId,...input}=data??{},documents=new PdfDocuments(storage,workspaceId,{publicationFiles});
  if(request.pdf==='capabilities'){await documents.available();return pdfRendererCapabilities();}
@@ -80,7 +81,11 @@ export async function executePdfRequest(storage,request,data,{signal,check=async
    if(!publicationFiles||!publicationConversion)throw new AppError('PDF_SOURCE_CONTENT');
    if(Object.keys(input).sort().join()!=='recordId,sourceId'||!researchId(input.sourceId)||!researchId(input.recordId))throw new AppError('INVALID');
    const state=await publicationFiles.sourceForRecord({workspaceId:input.sourceId,recordId:input.recordId,target:'pdf'});if(!state?.visible)throw new AppError('PDF_SOURCE_CONTENT');
-   await check();await publicationConversion.refreshRecord(storage,{workspaceId:state.provenance.workspaceId,notebookId:state.provenance.notebookId,recordId:state.provenance.recordId},{target:'pdf'});
+   // The record is read from the lab book that holds it, through the person's source reader.
+   const origin=state.provenance,refresh=target=>publicationConversion.refreshRecord(target,{workspaceId:origin.workspaceId,notebookId:origin.notebookId,recordId:origin.recordId},{target:'pdf'});
+   await check();
+   if(sourceReader){const reader=await sourceReader({signal});try{await withRecordStore(reader,origin.workspaceId,async source=>{await check();await refresh(source);});await reader.verify();}finally{await reader.close();}}
+   else await refresh(storage);
    return {refreshed:true};
   }
   if(request.pdf==='source'||request.pdf==='source-retain'){if(!publicationFiles)throw new AppError('PDF_SOURCE_CONTENT');return request.pdf==='source'?readPdfResearch(publicationFiles,input,{signal}):retainPdfResearch(documents,publicationFiles,input,{signal,check});}
