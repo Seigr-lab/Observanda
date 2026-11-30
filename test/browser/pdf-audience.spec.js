@@ -5,7 +5,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -15,7 +15,7 @@ import {navigate} from './preferences-helper.js';
 
 test('public PDF review omits unselected content, survives exact export, and invalidates later edits without losing controls or retained downloads',async({page,browser})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-audience-ui-')),fixture=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[],rendered=[];
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-pdf-audience-ui-')),fixture=await encryptedFixture(directory,{...createNotebook('A closer look'),title:'workspace'}),errors=[],rendered=[];
  let releaseSave;
  const removeRenderer=installPdfRenderer(async input=>{
   const view=await browser.newPage();try{

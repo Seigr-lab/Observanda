@@ -8,7 +8,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {createNotebook} from '../../src/model.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {PdfDocuments} from '../../src/pdf-documents.js';
@@ -17,7 +17,7 @@ import {navigate} from './preferences-helper.js';
 
 test('PDF editor saves independent documents, lays out sections, restores history and downloads its preview',async({page,browser})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pdf-ui-')),f=await encryptedFixture(directory,{...sampleNotebook(),title:'workspace'}),errors=[];
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pdf-ui-')),f=await encryptedFixture(directory,createNotebook('workspace')),errors=[];
  const removeRenderer=installPdfRenderer(async input=>{const render=await browser.newPage();try{await render.route('**/*',route=>route.abort());await render.setContent(input.html);await render.evaluate(()=>document.fonts.ready);const preflight=await render.evaluate(measurePdfPreflight),bytes=await render.pdf({preferCSSPageSize:true,printBackground:true});return {bytes,preflight,sha256:createHash('sha256').update(bytes).digest('hex'),renderer:{engine:'chromium',electron:'test',chromium:browser.version(),recipeVersion:1}};}finally{await render.close();}});
  const out=path.join(directory,'frontend');await buildBrowser({out});
  const browserAssets=await createApplicationAssets({builtDirectory:pathToFileURL(out+path.sep)});
