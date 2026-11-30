@@ -10,7 +10,6 @@ const projectText=localizedText('projectDirectory'),msg=(key,args)=>t('projectEd
 import {availableLocationTools} from './modules/location-tools.js';
 import {enabledLabBookTypes} from './feature-modules.js';
 import {projectTypeChoices,projectTypeChoice,recommendedProfile,starterTemplate,templateAvailable} from './project-templates.js';
-import {locationName} from './workspace-structure.js';
 
 export function projectSettings(services){
  const {state,api,esc,field,option,showDialog,render,notify}=services;
@@ -37,7 +36,7 @@ export function projectSettings(services){
  function capture(){
   const f=form();if(!f||!draft||busy)return;
   if(mode==='template'){if(draft.labBookTemplate&&f.elements.templateName)draft.labBookTemplate.name=f.elements.templateName.value;return;}
-  draft.title=f.elements.title.value;draft.description=f.elements.description.value;if(f.elements.parentId&&(creation||!state.projectOwner))draft.parentId=f.elements.parentId.value||null;
+  draft.title=f.elements.title.value;draft.description=f.elements.description.value;if(f.elements.parentId&&creation)draft.parentId=f.elements.parentId.value||null;
   if(creation){creation.username=f.elements.projectUsername.value;creation.password=f.elements.projectPassword.value;}
   draft.kind=type==='none'?'Project':type==='custom'?f.elements.customKind.value:projectTypeChoices(state.dashboardSettings).find(c=>c.id===type)?.label??draft.kind;
   const available=new Set(availableLocationTools(state.dashboardSettings).map(m=>m.id));
@@ -92,7 +91,7 @@ export function projectSettings(services){
   const tools=availableLocationTools(state.dashboardSettings);
   return field(msg('name'),'<input name="title" value="'+esc(draft.title)+'" required maxlength="160">')+
    '<div class="form-grid">'+field(msg('projectType'),'<select data-project-type>'+option('none',msg('noType'),type)+projectTypeChoices(state.dashboardSettings).map(c=>option(c.id,labBookProfileLabel(c.id.slice(8),c.label),type)).join('')+option('custom',msg('customType'),type)+'</select>')+
-   (!creation&&state.projectOwner&&placementParent?field(projectText('inside'),'<select name="parentId" data-project-parent>'+parentOptions()+'</select>'):!creation&&!state.projectOwner&&draft.parentId?field(msg('inside'),'<select name="parentId">'+option('',state.book.title,draft.parentId)+option(draft.parentId,locationName(state.book,draft.parentId),draft.parentId)+'</select>'):'')+'</div>'+
+   (!creation&&state.projectOwner&&placementParent?field(projectText('inside'),'<select name="parentId" data-project-parent>'+parentOptions()+'</select>'):'')+'</div>'+
    (creation?'<fieldset><legend>'+esc(ux('accessProject'))+'</legend><div class="form-grid">'+field(projectText('username'),'<input name="projectUsername" autocomplete="username" maxlength="80" value="'+esc(creation.username)+'">')+field(projectText('password')+' <small>'+esc(projectText(state.access?.deviceAvailable?'passwordHint':'passwordRequired'))+'</small>','<input name="projectPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" '+(state.access?.deviceAvailable?'':'required')+' value="'+esc(creation.password)+'">')+'</div></fieldset>':'')+
    (type==='custom'?field(msg('customProjectType'),'<input name="customKind" required maxlength="80" value="'+esc(draft.kind)+'">'):'')+
    '<details data-project-optional><summary>'+esc(ux('optionalProject'))+'</summary>'+field(msg('description'),'<textarea name="description" rows="2" maxlength="1500">'+esc(draft.description)+'</textarea>')+
@@ -192,17 +191,17 @@ export function projectSettings(services){
  }
  async function submit(target){
   if(!['structure-project-form','project-template-form'].includes(target.id))return false;if(busy)return true;capture();
-  busy=true;error='';const refreshDirectory=Boolean(creation||state.projectOwner),value=structuredClone(draft);value.title=value.title.trim();value.kind=value.kind.trim();draw();
+  busy=true;error='';const value=structuredClone(draft);value.title=value.title.trim();value.kind=value.kind.trim();draw();
   try{
    let selectedConfiguration={};
    delete value.labBookTemplate;
    if(mode==='template')selectedConfiguration=draft.labBookTemplate?await configuration.checkpoint():{configurationSource:null};
    else if(configurationSource!==undefined)selectedConfiguration={configurationSource};
    if(creation){await api('/api/projects/create',{...creation,project:value,...selectedConfiguration},{adopt:false});if(creation.password)await api('/api/projects/'+value.id+'/access/unlock',{username:creation.username,password:creation.password,recovery:''},{adopt:false});await services.enterProject(value.id);}
-   else{const signature=JSON.stringify({etag,project:value,...selectedConfiguration});if(saveRequest?.signature!==signature)saveRequest={id:crypto.randomUUID(),signature};const result=state.projectOwner?await services.accessProject(()=>api('/api/projects/'+value.id+'/settings/save',{id:saveRequest.id,etag,project:value,...selectedConfiguration})):await api('/api/workspace/structure',{etag,change:{kind:'project',value},...selectedConfiguration});state.book=result.book;state.etag=result.etag;}
+   else{const signature=JSON.stringify({etag,project:value,...selectedConfiguration});if(saveRequest?.signature!==signature)saveRequest={id:crypto.randomUUID(),signature};if(state.projectOwner?.projectId!==value.id)throw new Error(msg('saveFailed'));const result=await services.accessProject(()=>api('/api/projects/'+value.id+'/settings/save',{id:saveRequest.id,etag,project:value,...selectedConfiguration}));state.book=result.book;state.etag=result.etag;}
    state.preview=null;state.project=value.id;state.notebook='all';state.page='project';
    form()?.removeAttribute('data-busy');form()?.removeAttribute('aria-busy');directoryChoices.reset();configuration.stop();sourceReader.stop();draft=base=creation=creationBase=null;document.querySelector('#dialog').close();render();notify(mode==='template'?msg('templateSaved'):msg('projectSaved'));
-   if(refreshDirectory)void services.projectDirectory.refresh().catch(error=>notify(error.message??msg('refreshFailed')));
+   void services.projectDirectory.refresh().catch(error=>notify(error.message??msg('refreshFailed')));
   }catch(e){error=e.code==='CONFLICT'?msg('projectConflict'):e?.message??msg('saveFailed');busy=false;draw('[data-project-error]');if(e.code==='ACCESS_LOCKED')throw e;throw new Error(error,{cause:e});}
   finally{busy=false;}
   return true;

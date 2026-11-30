@@ -33,7 +33,7 @@ test('slow HTTP bodies cannot exhaust controls, queued clients cancel, and rejec
  const slow=http.request(app.origin+'/api/workspace/save',{method:'POST',headers:{...headers,'Content-Length':'100'}});slow.on('error',()=>{});slow.write('{');t.after(()=>slow.destroy());
  await until(()=>admission.stats().work.retainedBytes===100);
  const abort=new AbortController(),queued=send('/api/notebook',null,abort.signal),rejected=assert.rejects(queued,{name:'AbortError'});await until(()=>admission.stats().work.queued===1);
- const refusal=await send('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{description:'must never be saved'},projects:[],changes:[],removed:[]});assert.equal(refusal.status,503);assert.equal(refusal.headers.get('retry-after'),'1');assert.equal((await refusal.json()).code,'WORKLOAD_BUSY');
+ const refusal=await send('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{description:'must never be saved'}});assert.equal(refusal.status,503);assert.equal(refusal.headers.get('retry-after'),'1');assert.equal((await refusal.json()).code,'WORKLOAD_BUSY');
  assert.equal((await fetch(app.origin+'/api/health')).status,401);
  const health=await send('/api/health');assert.equal(health.status,200);assert.equal((await health.json()).requests.work.active,1);
  abort.abort();await rejected;await until(()=>admission.stats().work.queued===0);

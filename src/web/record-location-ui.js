@@ -60,9 +60,9 @@ export function recordLocationUI({state,api,esc,target,refresh,notify,choose,acc
   if(!choose||s.busy||s.checking||s.transfer||s.transferCommand)return;
   dialog.close();s.choosing=true;
   const returnToMove=()=>{if(current(s)){s.choosing=false;paint();dialog.showModal();}};
-  choose({heading:text('TransferChoose'),kind:'book-parents',filter:book=>researchId(book.namespaceId)&&book.namespaceId!==s.workspaceId,cancelled:returnToMove,selected:async(projectId,labBookId,legacy,book)=>{
+  choose({heading:text('TransferChoose'),kind:'book-parents',filter:book=>researchId(book.namespaceId)&&book.namespaceId!==s.workspaceId,cancelled:returnToMove,selected:async(projectId,labBookId,book)=>{
    if(!current(s))return;
-   if(legacy||!researchId(book?.namespaceId)){s.error=text('Incomplete');returnToMove();return;}
+   if(!researchId(book?.namespaceId)){s.error=text('Incomplete');returnToMove();return;}
    s.target={projectId,labBookId,workspaceId:book.namespaceId,notebookId:labBookId,label:book.projectTitle+' / '+book.directory};s.error='';returnToMove();
   }});
  }

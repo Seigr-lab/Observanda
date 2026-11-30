@@ -145,8 +145,6 @@ export function projectNotebooksUI(services){
   if(['new-project','edit-project'].includes(a.action)){await projects.open(a.action==='edit-project'?a.id:null,a.action==='new-project'?a.id:null,false,a.action==='new-project'&&Object.hasOwn(a,'copyWorkspaceDetails')?{title:state.book.title,description:state.book.description}:null);return true;}
   if(['new-notebook','edit-notebook','rename-notebook','configure-lab-notebook','specialize-notebook'].includes(a.action)){
    if(!state.book.projects.length){notify(msg('createProjectFirst'));return true;}
-   // A project held in the workspace itself (for example a shared project) takes no new lab books.
-   if(a.action==='new-notebook'&&!(state.projectOwner&&(state.projectOwner.projectId===a.id||(services.projectDirectory?.entries()??[]).some(entry=>entry.projectId===a.id)))){notify(t('workspaceViews','workspaceBooksOnly'),true);return true;}
    await openNotebook(a.action==='new-notebook'?null:a.id,a.action==='new-notebook'?a.id:null);return true;
   }
   return false;
@@ -167,9 +165,9 @@ export function projectNotebooksUI(services){
   if(['structure-project-form','project-template-form'].includes(form.id))return projects.submit(form);
   if(form.id!=='notebook-config-form')return false;
   if(templateLoading||templateError)return true;
-  let value,kind,expected;
+  let value,expected;
   if(form.id==='notebook-config-form'){
-   capture();value=structuredClone(editing);kind='notebook';expected=etag;
+   capture();value=structuredClone(editing);expected=etag;
    if(creationAccess){form.elements.bookConfirmPassword.setCustomValidity(creationAccess.password===creationAccess.confirmPassword?'':t('labBookDirectory','passwordMismatch'));if(!form.reportValidity())return true;}
   }
   const errorNode=form.querySelector('[data-notebook-error]');errorNode.hidden=true;
@@ -191,7 +189,9 @@ export function projectNotebooksUI(services){
     if(templateChoice==='task')value.configuration=structuredClone(taskBook.configuration);
     else selectedConfiguration={configurationSource:source};
    }else selectedConfiguration=await configuration.checkpoint();
-   if(creating&&state.projectOwner){
+   // A lab book is created in its project's store and edited in its own store.
+   if(!state.projectOwner||!creating&&state.projectOwner.labBookId!==value.id)throw new Error(msg('bookSaveFailed'));
+   if(creating){
     const {username,password}=creationAccess;
     const result=await api('/api/projects/'+value.projectId+'/lab-books/create',{id:creationId,book:value,username,password,...selectedConfiguration},{adopt:false});
     if(password)await api('/api/projects/'+value.projectId+'/lab-books/'+result.book.labBookId+'/access/unlock',{username,password,recovery:''},{adopt:false});
@@ -199,10 +199,8 @@ export function projectNotebooksUI(services){
     state.project=value.projectId;state.notebook=result.book.labBookId;state.page='entries';state.search='';state.filter='all';state.recordBrowse=null;
     configuration.stop();sourceReader.stop();editing=base=creationAccess=null;document.querySelector('#dialog').close();render();notify(msg('bookSaved'));return true;
    }
-   if(!creating&&state.projectOwner?.labBookId===value.id){
-    result=await api('/api/projects/'+value.projectId+'/lab-books/'+value.id+'/settings/save',{id:creationId,etag:expected,book:value,...selectedConfiguration});
-    await services.labBookDirectory.refresh(value.projectId);
-   }else result=await api('/api/workspace/structure',{etag:expected,change:{kind,value},...selectedConfiguration});
+   result=await api('/api/projects/'+value.projectId+'/lab-books/'+value.id+'/settings/save',{id:creationId,etag:expected,book:value,...selectedConfiguration});
+   await services.labBookDirectory.refresh(value.projectId);
   }
   catch(error){errorNode.textContent=error.code==='CONFLICT'?msg('bookConflict'):error.message??msg('bookSaveFailed');errorNode.hidden=false;errorNode.focus();throw error;}
   state.book=result.book;state.etag=result.etag;

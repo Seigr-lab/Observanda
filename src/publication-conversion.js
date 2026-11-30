@@ -61,7 +61,7 @@ function commandTargets(route,data){
  case '/api/research/records/preparation/save':liveOnly=true;liveFields=['attempt'];add(data.recordId);break;
  case '/api/research/records/media':add(data.recordId);break;
  case '/api/research/records/history/restore':add(data.recordId);break;
- case '/api/workspace/save':case '/api/research/records/save':
+ case '/api/research/records/save':
   for(const change of data.changes??[])add(change?.id,change?.record?.notebookId);
   for(const change of data.removed??[]){add(change?.id);removed.add(change?.id);}break;
  case '/api/workspace/structure':{

@@ -95,11 +95,12 @@ export function recordHistoryUI({state,api,esc,showDialog,notify,revisions,onRes
   if(act==='restore'){
    if(!review||!selected)return true;
    if(state.dirty){notify(message('unsaved'),true);return true;}
-   busy=true;document.querySelectorAll('.record-history button').forEach(b=>b.disabled=true);
+   busy=true;document.querySelectorAll('.record-history button').forEach(b=>b.disabled=true);let result;
    try{
-    const result=await api(endpoint+'restore',command({source:selected.source,revision:selected.revision,expectedRevision:expected,baseEtag:state.etag,...(state.page==='record-reader'?{receipt:true}:{})}),state.page==='record-reader'?{adopt:false}:{});guard();
-    await onRestore(result);notify(message('restored'));
+    result=await api(endpoint+'restore',command({source:selected.source,revision:selected.revision,expectedRevision:expected,baseEtag:state.etag,...(state.page==='record-reader'?{receipt:true}:{})}),state.page==='record-reader'?{adopt:false}:{});guard();
    }finally{busy=false;document.querySelectorAll('.record-history button').forEach(b=>b.disabled=false);}
+   // The restore is committed: the reader's refresh after it must not wait for this dialog's own busy state.
+   await onRestore(result);notify(message('restored'));
   }
   return true;
  }

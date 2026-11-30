@@ -1391,7 +1391,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();};res.once('close',abort);
         try{return json(await executeResearchRequest(workspace,url.pathname,data,{signal:controller.signal}));}finally{res.off('close',abort);}
       }
-      if(req.method==='POST'&&url.pathname==='/api/workspace/save'){const data=await body(req);requireCurrentWorkspaceName(workspace,data.metadata?.title);return json(await new WorkspaceEdits(workspace,media,{publicationConversion:selectedContext.publicationConversion??=new PublicationConversion(workspace)}).save(data));}
+      if(req.method==='POST'&&url.pathname==='/api/workspace/save'){const data=await body(req);requireCurrentWorkspaceName(workspace,data.metadata?.title);return json(await new WorkspaceEdits(workspace).save(data));}
       if(req.method==='POST'&&url.pathname==='/api/workspace/structure'){
         const data=await body(req),execute=async options=>{
           const result=await (selectedContext.publicationConversion??=new PublicationConversion(workspace)).mutate(workspace,{route:url.pathname,data},()=>new StructureCommands(workspace).execute('structure',data,options));

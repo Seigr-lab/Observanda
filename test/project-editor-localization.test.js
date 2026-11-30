@@ -31,7 +31,7 @@ function fixture(context){
  globalThis.FormData=class{constructor(){}getAll(){return [];}};
  let html='',saved;
  const services={state,esc,field,option,showDialog:value=>{html=value;},render(){},notify(){},rootBook:()=>state.book,
-  projectDirectory:{entries:()=>[],navigation:()=>state.book},
+  projectDirectory:{entries:()=>[],navigation:()=>state.book,refresh:async()=>{}},accessProject:operation=>operation(),
   // A lab book's record types are read through its configuration; these views only need its settings.
   api:async(path,body)=>{if(path==='/api/projects/choices')return new Promise(()=>{});if(path.startsWith('/api/research/configurations/'))throw Object.assign(new Error('Configuration unavailable'),{code:'NOT_FOUND'});saved=body;return {book:state.book,etag:'next'};}
  };
@@ -59,7 +59,8 @@ test('project and profile display labels translate without changing stored kinds
 });
 
 test('project settings translate controls and persist the canonical selected project kind',async context=>{
- const f=fixture(context);
+ // Project settings are saved in the project's own store, so the project is the open owner.
+ const f=fixture(context);f.services.state.projectOwner={projectId};
  for(const locale of locales){
   await load(locale);activateLanguage(locale);
   const ui=projectSettings(f.services);await ui.open(projectId);
@@ -68,8 +69,8 @@ test('project settings translate controls and persist the canonical selected pro
   assert.ok(f.html().includes('value="'+esc(f.project.title)+'"'));
   assert.ok(!f.html().includes('<authored>'));
   await ui.submit(f.form);
-  assert.equal(f.saved().change.value.kind,'Beekeeping');
-  assert.equal(f.saved().change.value.title,f.project.title);
+  assert.equal(f.saved().project.kind,'Beekeeping');
+  assert.equal(f.saved().project.title,f.project.title);
  }
 });
 
@@ -91,8 +92,9 @@ test('lab-book cards use localized plurals and profile display without mutating 
 });
 
 test('lab-book deletion review translates the count and escapes names before any destructive action',async context=>{
+ // A lab book is deleted from its own store, so it is the open owner.
  const f=fixture(context);f.elements.title.value=f.book.title;
- f.services.state.book.entries=[{id:'record',notebookId:bookId}];
+ f.services.state.book.entries=[{id:'record',notebookId:bookId}];f.services.state.projectOwner={projectId,labBookId:bookId};
  const before=structuredClone(f.services.state.book),ui=projectNotebooksUI(f.services);
  for(const locale of locales){
   await load(locale);activateLanguage(locale);
@@ -100,25 +102,8 @@ test('lab-book deletion review translates the count and escapes names before any
   assert.ok(f.html().includes(esc(t('projectEditors','saveBook'))));
   await ui.action({dataset:{action:'lab-book-delete'}});
   assert.ok(f.html().includes(esc(t('projectEditors','containsRecords',{count:1}))));
+  assert.ok(f.html().includes(esc(t('projectEditors','deleteRecords'))));
   assert.ok(f.html().includes(esc(f.book.title)));assert.ok(!f.html().includes('<authored>'));
   assert.deepEqual(f.services.state.book,before);assert.equal(f.saved(),undefined);
  }
-});
-
-// A new lab book gets its own store through a project's store. A project held in
-// the workspace itself (for example a shared project in a collaboration copy) takes no new lab books.
-test('a project held in the workspace refuses new lab books with a translated explanation',async context=>{
- const f=fixture(context),notices=[];let dialogs=0;
- Object.assign(f.services,{notify:(message,error)=>notices.push({message,error}),showDialog:()=>{dialogs++;}});
- f.services.state.storage={contextId:'context',available:true};
- const ui=projectNotebooksUI(f.services),before=structuredClone(f.services.state.book);
- for(const locale of locales){
-  await load(locale);activateLanguage(locale);
-  for(const owner of [undefined,{projectId:'00000000-0000-4000-8000-000000000009'}]){
-   f.services.state.projectOwner=owner;notices.length=0;
-   assert.equal(await ui.action({dataset:{action:'new-notebook',id:projectId}}),true);
-   assert.deepEqual(notices,[{message:t('workspaceViews','workspaceBooksOnly'),error:true}]);
-  }
- }
- assert.equal(dialogs,0);assert.deepEqual(f.services.state.book,before);assert.equal(f.saved(),undefined);
 });

@@ -67,7 +67,7 @@ test('browsing never holds the workspace write gate, and a disconnected client c
  await ready.promise;
  const response=await fetch(app.origin+'/api/notebook',{headers:app.headers}),current=await response.json();
  const description='Saved while a network folder is offline';
- const saved=await app.post('/api/workspace/save',{workspaceId:current.book.id,baseEtag:current.etag,metadata:{description},projects:[],changes:[],removed:[]});assert.equal(saved.status,200);
+ const saved=await app.post('/api/workspace/save',{workspaceId:current.book.id,baseEtag:current.etag,metadata:{description}});assert.equal(saved.status,200);
  controller.abort();await cancelled;await stopped.promise;
  const again=await fetch(app.origin+'/api/notebook',{headers:app.headers});assert.equal((await again.json()).book.description,description);
 });

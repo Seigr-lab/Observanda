@@ -14,7 +14,7 @@ import {testServer,TestDeviceStore} from '../device-fixture.js';
 import {preferences,workspaceCommands} from './preferences-helper.js';
 import {randomUUID} from 'node:crypto';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
-import {WorkspaceEdits} from '../../src/workspace-edits.js';
+import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {SnapshotIndex} from '../../src/snapshot-index.js';
 import valueMessages from '../../src/web/locales/en/recordValues.json' with {type:'json'};
@@ -42,40 +42,35 @@ const productControlFiles=new Set(['.observanda/staging-reservations/namespace',
 const manifest=async root=>(await workspaceManifest(root)).filter(file=>!productControlFiles.has(file.path));
 const historyRange=(first,last,total)=>historyMessages.range.replace('{first}',first).replace('{last}',last).replace('{total}',total);
 
-// A workspace's folder is its name: the app shows the folder name once the workspace is open.
+// The records live in a lab book's own store; the app opens a record at its lab book's address.
+const bookRecord=(f,id)=>'#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+id;
 test('an older open editor saves alongside new and deleted records and keeps the edit during the reply',async({page})=>{
  test.setTimeout(90000);
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-old-editor-ui-')),root=path.join(parent,'workspace');
- const accessHeader=await createWorkspaceAccess('','synthetic concurrent editor password',new TestDeviceStore({file:path.join(parent,'device.key')})),vault=takeCreatedVault(accessHeader),book=upgradeNotebook(sampleNotebook());
- for(const record of book.entries)record.attachments=[];
- await initializeLocation(root,book,accessHeader,vault);
- const workspace=new Workspace(root,vault),service=new ResearchRecords(workspace,{}),base=await workspace.read();
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-old-editor-ui-')),f=await labBookWorkspace(parent);
+ const workspace=f.book.storage,workspaceId=f.book.workspaceId,service=new ResearchRecords(workspace,{}),base=await workspace.read();
  const [edited,other,removed]=base.book.entries;
- const app=await testServer({root,port:0,preferencesFile:path.join(parent,'preferences.json')}),errors=[];
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(parent,'preferences.json')}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  const prior={manifest:ResearchCatalogue.prototype.manifest,read:ResearchCatalogue.prototype.read},members=SnapshotIndex.prototype.members;
  let release=()=>{};
  try{
-  await page.goto(app.url);await page.getByLabel('Password',{exact:true}).fill('synthetic concurrent editor password');
-  await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();
-  await expect(page.locator('.workspace-name')).toHaveText(path.basename(root));
-  await page.evaluate(id=>location.hash='#/records/'+id,edited.id);
+  await page.goto(app.url);await expect(page.locator('.workspace-name')).toHaveText(path.basename(f.root));
+  await page.evaluate(hash=>location.hash=hash,bookRecord(f,edited.id));
   const editor=await editTitle(page,'My first saved edit');
-  // Opening the workspace adopts its folder name as a new metadata revision.
   let current=other,etag=(await workspace.read()).etag;
   for(let i=0;i<70;i++){
-   const result=await service.save({workspaceId:book.id,baseEtag:etag,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title:'Concurrent take '+i}}]},{compact:true});
+   const result=await service.save({workspaceId,baseEtag:etag,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title:'Concurrent take '+i}}]},{compact:true});
    current=result.recordPatch.records[0];etag=result.etag;
   }
   const added={...structuredClone(edited),id:randomUUID(),title:'A newly arrived record',sections:[],relations:[],figures:[]};
-  const insertion=await service.save({workspaceId:book.id,baseEtag:etag,changes:[{id:added.id,expectedRevision:null,record:added}]},{compact:true});
-  await new WorkspaceEdits(workspace,{}).save({workspaceId:book.id,baseEtag:insertion.etag,metadata:{},projects:[],changes:[],removed:[{id:removed.id,expectedRevision:recordRevision(removed)}]});
+  await service.save({workspaceId,baseEtag:etag,changes:[{id:added.id,expectedRevision:null,record:added}]},{compact:true});
+  await service.remove({workspaceId,recordId:removed.id,expectedRevision:recordRevision(removed)});
   // These guards cover the real save endpoint, not a mocked response.
   ResearchCatalogue.prototype.manifest=ResearchCatalogue.prototype.read=()=>{throw Error('Full workspace assembled while saving the open editor');};
   SnapshotIndex.prototype.members=()=>{throw Error('Full membership scanned while saving the open editor');};
   let requested;const started=new Promise(resolve=>requested=resolve),gate=new Promise(resolve=>release=resolve);
   let reply;const replied=new Promise(resolve=>reply=resolve);
-  await page.context().route('**/api/research/records/values/save',async route=>{const response=await route.fetch(),text=await response.text();requested();await gate;reply({status:response.status(),result:replyResult(text)});await route.fulfill({response,body:text});});
+  await page.context().route('**/research/records/values/save',async route=>{const response=await route.fetch(),text=await response.text();requested();await gate;reply({status:response.status(),result:replyResult(text)});await route.fulfill({response,body:text});});
   await editor.getByRole('button',{name:valueMessages.save,exact:true}).click();await started;
   // The server has answered; the guards cover only the save itself, not the reader refresh after it.
   Object.assign(ResearchCatalogue.prototype,prior);SnapshotIndex.prototype.members=members;
@@ -87,16 +82,16 @@ test('an older open editor saves alongside new and deleted records and keeps the
   const {status,result}=await replied;
   expect(status).toBe(200);expect(result.saved).toBe(true);expect(result.recordPatch).toBeUndefined();expect(result.book).toBeUndefined();
   await expect(editor).not.toBeVisible();await expect(recordHeading(page)).toHaveText('My first saved edit');
-  await page.context().unroute('**/api/research/records/values/save');
-  await page.evaluate(id=>location.hash='#/records/'+id,added.id);
+  await page.context().unroute('**/research/records/values/save');
+  await page.evaluate(hash=>location.hash=hash,bookRecord(f,added.id));
   await expect(recordHeading(page)).toHaveText('A newly arrived record');
-  await page.evaluate(id=>location.hash='#/records/'+id,other.id);
+  await page.evaluate(hash=>location.hash=hash,bookRecord(f,other.id));
   await expect(recordHeading(page)).toHaveText('Concurrent take 69');
   const saved=await workspace.read();expect(saved.book.entries.some(r=>r.id===removed.id)).toBe(false);
   expect(saved.book.entries.find(r=>r.id===edited.id).title).toBe('My first saved edit');expect(errors).toEqual([]);
  }finally{
   release();Object.assign(ResearchCatalogue.prototype,prior);SnapshotIndex.prototype.members=members;
-  await app.close();await clearVault(vault);await rm(parent,{recursive:true,force:true});
+  await app.close();await f.close();await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});
  }
 });
 
@@ -222,27 +217,22 @@ test('unconfigured PostgreSQL shows an actionable setup error and leaves the cho
 
 test('record history pages are usable by keyboard, remain stable across saves and restore a single version',async({page})=>{
  test.setTimeout(60000);
- const {ResearchRecords,recordRevision}=await import('../../src/research.js');
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-history-pages-ui-')),root=path.join(parent,'workspace');
- const accessHeader=await createWorkspaceAccess('','synthetic history browser password',new TestDeviceStore({file:path.join(parent,'device.key')})),vault=takeCreatedVault(accessHeader),book=upgradeNotebook(sampleNotebook());
- book.entries[0].title='Material study 0';book.entries[0].attachments=[];
- await initializeLocation(root,book,accessHeader,vault);
- const workspace=new Workspace(root,vault),service=new ResearchRecords(workspace,{});let saved=await workspace.read(),record=saved.book.entries[0],etag=saved.etag;
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-history-pages-ui-')),f=await labBookWorkspace(parent,{records:id=>sampleRecords(id).map((r,i)=>i===0?{...r,title:'Material study 0'}:r)});
+ const workspace=f.book.storage,workspaceId=f.book.workspaceId,service=new ResearchRecords(workspace,{});let saved=await workspace.read(),record=saved.book.entries.find(r=>r.title==='Material study 0'),etag=saved.etag;
  for(let i=1;i<45;i++){
-  const result=await service.save({workspaceId:book.id,baseEtag:etag,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Material study '+i}}]},{compact:true});
+  const result=await service.save({workspaceId,baseEtag:etag,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Material study '+i}}]},{compact:true});
   record=result.recordPatch.records[0];etag=result.etag;
  }
- const app=await testServer({root,port:0,preferencesFile:path.join(parent,'preferences.json')}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(parent,'preferences.json')}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(app.url);await page.getByLabel('Password',{exact:true}).fill('synthetic history browser password');await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();
-  await expect(page.locator('.workspace-name')).toHaveText(path.basename(root));
-  await page.evaluate(id=>location.hash='#/records/'+id,record.id);
+  await page.goto(app.url);await expect(page.locator('.workspace-name')).toHaveText(path.basename(f.root));
+  await page.evaluate(hash=>location.hash=hash,bookRecord(f,record.id));
   await page.getByRole('button',{name:historyMessages.button,exact:true}).click();const dialog=page.locator('#dialog');
   await expect(dialog).toContainText(historyRange(1,20,45));await expect(dialog.locator('.record-history-list li')).toHaveCount(20);
   await expect(dialog.getByRole('button',{name:historyMessages.newer,exact:true})).toBeDisabled();
   // A second writer must neither reorder the open history nor lose its edit on restore.
-  const other=(await workspace.read()).book.entries[1];
-  await service.save({workspaceId:book.id,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Latest material study'}},{id:other.id,expectedRevision:recordRevision(other),record:{...other,title:'Concurrent field record'}}]});
+  const other=(await workspace.read()).book.entries.find(r=>r.id!==record.id);
+  await service.save({workspaceId,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Latest material study'}},{id:other.id,expectedRevision:recordRevision(other),record:{...other,title:'Concurrent field record'}}]});
   await dialog.getByRole('button',{name:historyMessages.older,exact:true}).focus();await page.keyboard.press('Enter');
   await expect(dialog).toContainText(historyRange(21,40,45));await expect(dialog).toContainText(historyMessages.changed);
   await expect(dialog.getByRole('heading',{name:historyMessages.title,exact:true})).toBeFocused();
@@ -258,13 +248,13 @@ test('record history pages are usable by keyboard, remain stable across saves an
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await dialog.getByRole('button',{name:historyMessages.review,exact:true}).last().click();await expect(dialog).toContainText('Material study 0');
   await dialog.getByRole('button',{name:historyMessages.restoreVersion,exact:true}).click();
-  const reply=captureReply(page,'**/api/research/records/history/restore');
+  const reply=captureReply(page,'**/research/records/history/restore');
   await dialog.getByRole('button',{name:historyMessages.restore,exact:true}).click();const {status,result}=await reply;
   // The open reader restores with a receipt: only this record is written and no workspace is returned.
   expect(status).toBe(200);expect(result.historyReceipt).toBe(true);expect(result.saved).toBe(true);expect(result.recordPatch).toBeUndefined();expect(result.book).toBeUndefined();
   await expect(dialog).not.toBeVisible();await expect(recordHeading(page)).toHaveText('Material study 0');
-  saved=await workspace.read();expect(saved.book.entries[0].share).toBe(false);expect(saved.book.entries[1].title).toBe('Concurrent field record');
-  await page.evaluate(id=>location.hash='#/records/'+id,other.id);await expect(recordHeading(page)).toHaveText('Concurrent field record');
+  saved=await workspace.read();expect(saved.book.entries.find(r=>r.id===record.id).share).toBe(false);expect(saved.book.entries.find(r=>r.id===other.id).title).toBe('Concurrent field record');
+  await page.evaluate(hash=>location.hash=hash,bookRecord(f,other.id));await expect(recordHeading(page)).toHaveText('Concurrent field record');
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(parent,{recursive:true,force:true});}
+ }finally{await app.close();await f.close();await rm(parent,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

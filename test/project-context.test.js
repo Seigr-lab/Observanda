@@ -37,7 +37,7 @@ test('invalid project data and an expired workspace cannot change selected owner
 
 test('website management leaves research ownership and keeps independent website selection at workspace level',async()=>{
  const root=book(),a=book(),state={storage:{contextId:'root'},book:root},calls=[];
- const context=projectContexts({state,isOwned:id=>id===a.projects[0].id,api:async(route,data,options)=>{calls.push(options.owner);return response(options.owner?a:root);},adopt:result=>state.book=result.book});
+ const context=projectContexts({state,api:async(route,data,options)=>{calls.push(options.owner);return response(options.owner?a:root);},adopt:result=>state.book=result.book});
  await context.enter(a.projects[0].id);assert.equal(state.projectOwner.projectId,a.projects[0].id);
  await context.beforeAction({dataset:{action:'site-list',project:a.projects[0].id}});assert.equal(state.projectOwner,null);assert.equal(state.book,root);
  await context.beforeAction({dataset:{action:'site-open',id:randomUUID()}});await context.beforeAction({dataset:{action:'site-list'}});assert.equal(state.book,root);assert.deepEqual(calls,[a.projects[0].id,null]);
@@ -93,7 +93,7 @@ test('lab-book context keeps routes, previews and deferred reads in the selected
 test('book selection validates its catalogue and returning to its project restores project ownership',async()=>{
  const root=book(),project=book(),projectId=project.projects[0].id,a={...book(),projects:project.projects},b={...book(),projects:project.projects};
  a.notebooks=[{id:randomUUID(),projectId}];b.notebooks=[{id:randomUUID(),projectId}];const labBookId=a.notebooks[0].id,state={storage:{contextId:'root'},book:root};
- let wrong=false;const context=projectContexts({state,isOwned:id=>id===projectId,bookOwner:id=>id===labBookId?{projectId,labBookId}:null,api:async(route,data,{owner})=>response(typeof owner==='object'&&owner!==null?(wrong?b:a):owner?project:root),adopt:result=>{state.book=result.book;}});
+ let wrong=false;const context=projectContexts({state,bookOwner:id=>id===labBookId?{projectId,labBookId}:null,api:async(route,data,{owner})=>response(typeof owner==='object'&&owner!==null?(wrong?b:a):owner?project:root),adopt:result=>{state.book=result.book;}});
  await context.enter(projectId);wrong=true;await assert.rejects(context.enter(projectId,labBookId),{code:'WORKSPACE_READ_INVALID'});assert.equal(state.book,project);
  wrong=false;await context.beforeAction({dataset:{action:'filter-notebook',id:labBookId}});assert.equal(state.book,a);assert.equal(state.projectOwner.labBookId,labBookId);
  await context.beforeAction({dataset:{action:'open-project',id:projectId}});assert.equal(state.book,project);assert.equal(state.projectOwner.labBookId,undefined);
@@ -164,33 +164,32 @@ for(const outcome of ['success','failure'])test('requests for the same owner awa
 
 test('sidebar project tools retain the dedicated project instead of returning to workspace storage',async()=>{
  const root=book(),project=book(),projectId=project.projects[0].id,state={storage:{contextId:'root'},book:root},calls=[];
- const context=projectContexts({state,isOwned:id=>id===projectId,api:async(route,data,{owner})=>{calls.push(owner);return response(owner?project:root);},adopt:result=>state.book=result.book});
+ const context=projectContexts({state,api:async(route,data,{owner})=>{calls.push(owner);return response(owner?project:root);},adopt:result=>state.book=result.book});
  await context.enter(projectId);
  await context.beforeAction({dataset:{action:'module-open',moduleId:'resources',modulePath:'scope/'+projectId+'/resource',moduleProjectId:projectId},closest:selector=>selector==='#workspace-navigation'?{}:null});
  assert.equal(state.projectOwner?.projectId,projectId);assert.equal(state.book.id,project.id);assert.deepEqual(calls,[projectId]);
 });
 
 
-test('explicit module targets separate workspace, legacy project and nested book ownership',async()=>{
- const root=book(),project=book(),other=book(),projectId=project.projects[0].id,otherId=other.projects[0].id,legacyId=root.projects[0].id,labBookId=randomUUID();
+test('explicit module targets separate workspace, project and lab book ownership',async()=>{
+ const root=book(),project=book(),other=book(),projectId=project.projects[0].id,otherId=other.projects[0].id,labBookId=randomUUID();
  const nested={...book(),projects:project.projects,notebooks:[{id:labBookId,projectId}]},state={storage:{contextId:'root'},book:root},calls=[];
- const context=projectContexts({state,isOwned:id=>[projectId,otherId].includes(id),api:async(route,data,{owner})=>{calls.push(owner);return response(typeof owner==='object'&&owner!==null?nested:owner===projectId?project:owner===otherId?other:root);},adopt:result=>state.book=result.book});
+ const context=projectContexts({state,api:async(route,data,{owner})=>{calls.push(owner);return response(typeof owner==='object'&&owner!==null?nested:owner===projectId?project:owner===otherId?other:root);},adopt:result=>state.book=result.book});
  const target=id=>({dataset:{action:'module-open',moduleId:'planning',modulePath:'scope/'+id+'/agenda',moduleProjectId:id}});
  await context.enter(projectId,labBookId);
  await context.beforeAction({dataset:{action:'module-open',moduleId:'scientific-calculator'}});assert.equal(state.projectOwner.labBookId,labBookId);
  await context.beforeAction(target(projectId));assert.equal(state.book,project);assert.equal(state.projectOwner.labBookId,undefined);
  await context.beforeAction(target(otherId));assert.equal(state.book,other);assert.equal(state.projectOwner.projectId,otherId);
  await context.beforeAction({dataset:{action:'module-open',moduleId:'scientific-calculator',moduleWorkspace:'true'}});assert.equal(state.book,root);assert.equal(state.projectOwner,null);
- await context.enter(projectId,labBookId);await context.beforeAction(target(legacyId));assert.equal(state.book,root);assert.equal(state.projectOwner,null);
  const count=calls.length;await assert.rejects(context.beforeAction(target('invalid')),{name:'TypeError'});assert.equal(calls.length,count);
- assert.deepEqual(calls,[{projectId,labBookId},projectId,otherId,null,{projectId,labBookId},null]);
+ assert.deepEqual(calls,[{projectId,labBookId},projectId,otherId,null]);
 });
 
 
 test('workspace and project body tool controls declare valid navigation owners',async()=>{
  const {locationToolsView}=await import('../src/web/modules/location-tools.js'),root=book(),project=book(),projectId=project.projects[0].id,state={book:root,storage:{contextId:'root'},dashboardSettings:{enabledModules:['resources','planning']}};
  project.projects[0].tools=['resources','planning'];
- const context=projectContexts({state,isOwned:id=>id===projectId,api:async(route,data,{owner})=>response(owner?project:root),adopt:result=>state.book=result.book});
+ const context=projectContexts({state,api:async(route,data,{owner})=>response(owner?project:root),adopt:result=>state.book=result.book});
  const renderTarget=id=>{
   const html=locationToolsView(state,id,value=>String(value)),button=html.match(/<button[^>]*data-module-id="resources"[^>]*>/)?.[0];assert.ok(button);
   const dataset={action:'module-open',moduleId:'resources'};

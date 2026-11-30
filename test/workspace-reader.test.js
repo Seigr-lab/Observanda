@@ -16,7 +16,6 @@ import {WorkspaceReader,WORKSPACE_PAGE_BYTES} from '../src/workspace-reader.js';
 import {workspaceReader} from '../src/web/workspace-reader.js';
 import {ResearchRecords,recordRevision,recordRevisions} from '../src/research.js';
 import {WorkspaceEdits} from '../src/workspace-edits.js';
-import {workspaceSaveRequest} from '../src/web/workspace-edits.js';
 
 test('record entry requires an outline and never falls back to complete record pages',async()=>{
  const book=sampleNotebook(),etag='a'.repeat(64),start={metadata:{...book,entries:[]},etag,total:book.entries.length,totalBytes:1,cursor:'next-records',notebookCounts:Object.fromEntries(book.notebooks.map(n=>[n.id,book.entries.filter(r=>r.notebookId===n.id).length]))};
@@ -67,8 +66,9 @@ test('record labels are bounded, pinned and omit bodies, queries and unrelated m
   await assert.rejects(f.reader.labels({...command,extra:true}),{code:'INVALID'});
   const controller=new AbortController();controller.abort();await assert.rejects(f.reader.labels(command,{signal:controller.signal}),{name:'AbortError'});
  }finally{ResearchCatalogue.prototype.record=originalRecord;ResearchCatalogue.prototype.read=originalRead;SnapshotIndex.prototype.members=originalMembers;}
- const draft=structuredClone(book);draft.entries[0].title='A later title';draft.entries.pop();
- await new WorkspaceEdits(f.workspace,{}).save({...workspaceSaveRequest(book,draft,recordRevisions(book)),baseEtag:f.base.etag});
+ const records=new ResearchRecords(f.workspace,{}),[first,last]=[book.entries[0],book.entries.at(-1)];
+ await records.save({workspaceId:book.id,changes:[{id:first.id,expectedRevision:recordRevision(first),record:{...first,title:'A later title'}}]});
+ await records.remove({workspaceId:book.id,recordId:last.id,expectedRevision:recordRevision(last)});
  assert.deepEqual(await f.reader.labels(command),labels);
  const latest=await f.reader.labels({...command,etag:(await f.workspace.outline()).etag});assert.equal(latest.records[0].title,'A later title');assert.deepEqual(latest.missing,ids.slice(1));
 });
@@ -102,9 +102,9 @@ test('indexed startup reads only one page at growing corpus sizes and reconstruc
 
 test('pages stay pinned through concurrent edits, removals and appended records',async t=>{
  const f=await fixture(t),start=await f.reader.start(),first=await f.reader.page({workspaceId:start.metadata.id,cursor:start.cursor});
- const draft=structuredClone(f.base.book),removed=draft.entries.splice(1,1)[0];
- draft.entries[0].title='Changed later';draft.entries.push({...structuredClone(draft.entries[0]),id:randomUUID(),title:'New later take'});
- await new WorkspaceEdits(f.workspace,{}).save({...workspaceSaveRequest(f.base.book,draft,recordRevisions(f.base.book)),baseEtag:f.base.etag});
+ const records=new ResearchRecords(f.workspace,{}),[changed,removed]=f.base.book.entries,workspaceId=f.base.book.id,added={...structuredClone(changed),id:randomUUID(),title:'New later take'};
+ await records.save({workspaceId,changes:[{id:changed.id,expectedRevision:recordRevision(changed),record:{...changed,title:'Changed later'}},{id:added.id,expectedRevision:null,record:added}]});
+ await records.remove({workspaceId,recordId:removed.id,expectedRevision:recordRevision(removed)});
  const client=workspaceReader(async(route,data,options)=>route.endsWith('/start')?start:requestFor(f.reader)(route,data,options));
  assert.deepEqual(await client.read(),{...f.base,recordRevisions:recordRevisions(f.base.book)});
  const again=await f.reader.page({workspaceId:start.metadata.id,cursor:start.cursor});
@@ -201,8 +201,10 @@ test('client rejects duplicated, partial or mismatched pages before exposing a w
 test('refresh reads only changed originals and reuses unchanged snapshots at growing corpus sizes',async t=>{
  for(const count of [32,320]){
   const f=await fixture(t,count),base=f.base,record=base.book.entries[0],removed=base.book.entries[1];
-  const draft=structuredClone(base.book);draft.title='Updated workspace';draft.entries[0].title='Changed remote take';draft.entries.splice(1,1);
-  await new WorkspaceEdits(f.workspace,{}).save({...workspaceSaveRequest(base.book,draft,recordRevisions(base.book)),baseEtag:base.etag});
+  const records=new ResearchRecords(f.workspace,{});
+  await records.save({workspaceId:base.book.id,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Changed remote take'}}]});
+  await records.remove({workspaceId:base.book.id,recordId:removed.id,expectedRevision:recordRevision(removed)});
+  await new WorkspaceEdits(f.workspace).save({workspaceId:base.book.id,baseEtag:(await f.workspace.outline()).etag,metadata:{description:'Updated workspace'}});
   const old={read:ResearchCatalogue.prototype.read,manifest:ResearchCatalogue.prototype.manifest,record:ResearchCatalogue.prototype.record};
   const loaded=[];ResearchCatalogue.prototype.read=ResearchCatalogue.prototype.manifest=()=>{throw Error('Whole workspace loaded for refresh');};
   ResearchCatalogue.prototype.record=function(id,...rest){loaded.push(id);assert.equal(id,record.id);return old.record.call(this,id,...rest);};
@@ -211,7 +213,7 @@ test('refresh reads only changed originals and reuses unchanged snapshots at gro
    refreshed=await f.reader.changes({workspaceId:base.book.id,baseEtag:base.etag});
    assert.equal(refreshed.book,undefined);assert.equal(refreshed.recordPatch.order,null);
    assert.deepEqual(refreshed.recordPatch.removed,[removed.id]);assert.equal(refreshed.recordPatch.records.length,1);
-   assert.equal(refreshed.recordPatch.metadata.title,'Updated workspace');assert.deepEqual(loaded,[record.id]);
+   assert.equal(refreshed.recordPatch.metadata.description,'Updated workspace');assert.deepEqual(loaded,[record.id]);
    const unchanged=await f.reader.changes({workspaceId:base.book.id,baseEtag:refreshed.etag});
    assert.deepEqual(unchanged.recordPatch.records,[]);assert.deepEqual(unchanged.recordPatch.removed,[]);assert.equal(loaded.length,1);
   }finally{Object.assign(ResearchCatalogue.prototype,old);}

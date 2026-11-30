@@ -18,7 +18,7 @@ export function projectRoute(hash){
  return match&&researchId(match[1])&&(!match[2]||researchId(match[2]))?{projectId:match[1],...(match[2]?{labBookId:match[2]}:{}),hash:'#'+match[3]}:{projectId:null,hash};
 }
 export const ownedRoute=(hash,owner)=>owner?'#/owners/'+owner.projectId+(owner.labBookId?'/books/'+owner.labBookId:'')+hash.slice(1):hash;
-export function projectContexts({state,api,adopt,access=operation=>operation(),afterEnter=async()=>{},isOwned=()=>false,bookOwner=()=>null}){
+export function projectContexts({state,api,adopt,access=operation=>operation(),afterEnter=async()=>{},bookOwner=()=>null}){
  let generation=0,pending=null,rootBook=null,context=state.storage?.contextId;
  const sync=()=>{if(context!==state.storage?.contextId){generation++;pending=null;context=state.storage?.contextId;rootBook=null;state.projectOwner=null;state.ownerOperation=null;}};
  function reset(){generation++;pending=null;context=state.storage?.contextId;rootBook=null;state.projectOwner=null;state.ownerOperation=null;}
@@ -48,19 +48,18 @@ export function projectContexts({state,api,adopt,access=operation=>operation(),a
   })();
   return activation.task;
  }
- return {enter,reset,cancelPending,pending(){sync();return pending!==null;},root(){sync();return rootBook??state.book;},navigation(){sync();if(!rootBook||!state.projectOwner)return state.book;const id=state.projectOwner.projectId;return {...rootBook,projects:[...rootBook.projects.filter(p=>p.id!==id),...state.book.projects],notebooks:[...rootBook.notebooks.filter(n=>n.projectId!==id),...state.book.notebooks]};},async restore(hash){const owner=projectRoute(hash);await enter(owner.projectId,owner.labBookId??null);},
+ return {enter,reset,cancelPending,pending(){sync();return pending!==null;},root(){sync();return rootBook??state.book;},navigation(){sync();if(!rootBook||!state.projectOwner)return state.book;return {...rootBook,projects:state.book.projects,notebooks:state.book.notebooks};},async restore(hash){const owner=projectRoute(hash);await enter(owner.projectId,owner.labBookId??null);},
   async beforeAction(node){
    const name=node.dataset.action;
    if(['open-project','project-records','edit-project','edit-project-template'].includes(name)){
-    const id=node.dataset.id;if(researchId(id)&&(state.projectOwner?.projectId!==id||state.projectOwner?.labBookId))await enter(!isOwned(id)&&(rootBook??state.book)?.projects.some(p=>p.id===id)?null:id);
+    const id=node.dataset.id;if(researchId(id)&&(state.projectOwner?.projectId!==id||state.projectOwner?.labBookId))await enter(id);
    }else if(name==='site-list'){await enter(null);}
    else if(['filter-notebook','edit-notebook','rename-notebook','configure-lab-notebook','specialize-notebook'].includes(name)&&bookOwner(node.dataset.id)){const owner=bookOwner(node.dataset.id);await enter(owner.projectId,owner.labBookId);}
-   else if(name==='new-notebook'&&researchId(node.dataset.id)&&isOwned(node.dataset.id))await enter(node.dataset.id);
+   else if(name==='new-notebook'&&researchId(node.dataset.id))await enter(node.dataset.id);
    else if(name==='new-entry'&&researchId(node.dataset.notebook)&&bookOwner(node.dataset.notebook)){const owner=bookOwner(node.dataset.notebook);await enter(owner.projectId,owner.labBookId);}
-   else if(state.projectOwner&&name==='filter-notebook'&&rootBook?.notebooks.some(n=>n.id===node.dataset.id))await enter(null);
    else if(name==='module-open'&&node.dataset.moduleProjectId!==undefined){
     const id=node.dataset.moduleProjectId;if(!researchId(id))throw new TypeError('Invalid module project owner');
-    await enter(!isOwned(id)&&(rootBook??state.book)?.projects.some(p=>p.id===id)?null:id);
+    await enter(id);
    }else if(name==='module-open'&&node.dataset.moduleWorkspace==='true')await enter(null);
    else if(['workspace','projects','preferences','user-profile','dashboard-settings','templates','appearance','integrations','storage','storage-workspaces','website','publishing','help'].includes(name))await enter(null);
   }

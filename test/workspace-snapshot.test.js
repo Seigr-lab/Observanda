@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {snapshotWorkspace,draftWorkspace,editableRecord} from '../src/web/workspace-snapshot.js';
 import {recordDraftTracker,retainPendingEdits} from '../src/web/research-client.js';
-import {workspaceSaveRequest} from '../src/web/workspace-edits.js';
 import {applyRecordPatch} from '../src/web/record-patch.js';
 import {mergeRecords} from './record-merge-helper.js';
 
@@ -40,14 +39,13 @@ test('saved records cannot be mutated through nested values and editing detaches
 });
 
 for(const count of [32,320]){
- test('mixed save, patch adoption, rollback and deletion share unrelated records at '+count,()=>{
+ test('patch adoption, rollback and deletion share unrelated records at '+count,()=>{
   const {saved,draft,revisions}=fixture(count),tracker=recordDraftTracker();tracker.reset(saved,revisions);
   scoped(new Set(['record-0']),()=>{
    editableRecord(draft,'record-0').title='Changed';draft.title='Changed studio';
    // A save submits a detached copy of the draft, as the application does.
    assert.equal(tracker.inspect(draft),true);
    const submitted=draftWorkspace(draft);assert.equal(submitted.entries[1],saved.entries[1]);
-   const command=workspaceSaveRequest(saved,submitted,revisions);assert.deepEqual(command.metadata,{title:'Changed studio'});assert.equal(command.changes.length,1);
    const {entries,...metadata}=saved;
    const response={etag:'new',recordRevisions:{'record-0':'new-record'},recordPatch:{baseEtag:'old',metadata:{...metadata,title:'Changed studio'},records:[{...submitted.entries[0],updatedAt:'committed'}],removed:[],appended:[],count,order:null}};
    const patched=applyRecordPatch(saved,'old',revisions,response),next=snapshotWorkspace(patched.book);
@@ -55,9 +53,7 @@ for(const count of [32,320]){
    const checkpoint=draftWorkspace(working);editableRecord(working,'record-0').title='Later unsaved change';
    assert.equal(checkpoint.entries[0].title,'Changed');assert.equal(next.entries[0].title,'Changed');
    tracker.reset(next,patched.recordRevisions);assert.equal(tracker.inspect(checkpoint),false);
-   checkpoint.entries=checkpoint.entries.filter(r=>r.id!=='record-0');tracker.inspect(checkpoint);
-   const removal=workspaceSaveRequest(next,draftWorkspace(checkpoint),patched.recordRevisions);
-   assert.equal(removal.changes.length,0);assert.deepEqual(removal.removed,[{id:'record-0',expectedRevision:'new-record'}]);
+   checkpoint.entries=checkpoint.entries.filter(r=>r.id!=='record-0');assert.equal(tracker.inspect(checkpoint),true);
   });
  });
 

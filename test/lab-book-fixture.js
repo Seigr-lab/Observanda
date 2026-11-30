@@ -58,9 +58,10 @@ export async function labBookWorkspace(directory,{workspaceTitle='A closer look'
   const base=await encryptedFixture(directory,createNotebook(workspaceTitle));keys.push(base.vault);
   const {workspace,vault,deviceStore}=base,metadata=(await workspace.outline()).metadata,registry=new ProjectRegistry(workspace,metadata.id);
   const fixture={directory,root:workspace.root,workspace,vault,deviceStore,metadata,registry,provider,keys,close};
-  fixture.addProject=async(title,{password=''}={})=>{
-   const id=randomUUID(),{project:entry}=await new ProjectCreation(registry,deviceStore).create({id:randomUUID(),username:'',password,project:{id,title,description:'',parentId:null,share:false,logoId:null}});
-   const key=await verifyAccess(await readAccess(entry.root),'',password,{deviceStore});keys.push(key);
+  // `tools` are the project's tools, as its Settings dialog saves them; `username` and `password` protect its store.
+  fixture.addProject=async(title,{password='',username='',tools=null}={})=>{
+   const id=randomUUID(),{project:entry}=await new ProjectCreation(registry,deviceStore).create({id:randomUUID(),username,password,project:{id,title,description:'',parentId:null,share:false,logoId:null,...(tools?{tools}:{})}});
+   const key=await verifyAccess(await readAccess(entry.root),username,password,{deviceStore});keys.push(key);
    return {...entry,id,title,key,storage:new ProjectStorage(entry.root,id,key)};
   };
   // `configuration` ({profiles,sections}) is saved through the lab book's own settings, as the app saves it, before

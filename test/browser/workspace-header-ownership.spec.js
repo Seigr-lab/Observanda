@@ -37,7 +37,7 @@ test('copying workspace details creates a dedicated top-level project without gr
   expect(await f.workspace.outline()).toEqual(before);expect(requests.filter(route=>route==='/api/projects/create')).toHaveLength(1);expect(errors).toEqual([]);
   const full=await f.workspace.read(),post=(route,data)=>sessionRequest(page,'post',app.origin+route,{headers:{Origin:app.origin},data}),inline={id:randomUUID(),title:'Inline bypass',description:'',share:false,logoId:null};
   const response=await post('/api/workspace/structure',{etag:full.etag,change:{kind:'project',value:inline}});expect(response.status()).toBe(422);expect((await response.json()).code).toBe('INVALID');
-  const save=metadata=>({workspaceId:full.book.id,baseEtag:full.etag,metadata,projects:[],changes:[],removed:[]});
+  const save=metadata=>({workspaceId:full.book.id,baseEtag:full.etag,metadata});
   expect((await post('/api/workspace/save',save({notebooks:[{id:randomUUID(),projectId:entry.projectId,title:'Unowned book'}]}))).status()).toBe(422);expect(await f.workspace.outline()).toEqual(before);
   const updated=await post('/api/workspace/save',save({description:'Existing workspace metadata remains editable.'}));expect(updated.status()).toBe(200);expect((await f.workspace.outline()).metadata.description).toBe('Existing workspace metadata remains editable.');expect((await post('/api/workspace/save',save({}))).status()).toBe(409);
  }finally{await page.close();await app?.close();await runtime.close();detach();for(const vault of vaults)await clearVault(vault);assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-header-route-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

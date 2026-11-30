@@ -1,5 +1,5 @@
-// Record-only commands allow independent concurrent edits. Mixed authoring
-// changes use workspace-edits.js and retain the exact workspace revision guard.
+// Record-only commands allow independent concurrent edits. Workspace details
+// use workspace-edits.js and retain the exact workspace revision guard.
 import {draftWorkspace,sameWorkspace,sameValue as equal} from './workspace-snapshot.js';
 export function recordSaveRequest(before,after,revisions){
   if(!before||before.id!==after.id)return null;

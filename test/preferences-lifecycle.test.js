@@ -65,7 +65,7 @@ test('reset preserves all research files, invalidates stale writes, and supports
  assert.equal((await c.request('/api/preferences/reset',{etag:'old',confirmed:true})).status,409);
  const response=await c.request('/api/preferences/reset',{etag:setting.etag,confirmed:true});assert.equal(response.status,200);const reset=await response.json();c.context=reset.storage.contextId;
  assert.equal(reset.storage.root,null);assert.deepEqual(await readFile(reset.backup),prefs);assert.deepEqual(await workspaceManifest(root),before);assert.deepEqual(await readPreferences(file),defaultPreferences());
- assert.equal((await old.request('/api/workspace/save',{workspaceId:book.book.id,baseEtag:book.etag,metadata:{},projects:[],changes:[],removed:[]})).status,409);assert.equal((await old.request('/api/interface',{fontSize:20,lineHeight:1.8})).status,409);
+ assert.equal((await old.request('/api/workspace/save',{workspaceId:book.book.id,baseEtag:book.etag,metadata:{}})).status,409);assert.equal((await old.request('/api/interface',{fontSize:20,lineHeight:1.8})).status,409);
  assert.deepEqual(await (await c.request('/api/notebook')).json(),{book:null});
  const destination=path.join(parent,'New work');const created=await c.request('/api/notebook/create',{title:'New work',storagePath:destination});assert.equal(created.status,201);c.context=(await created.json()).storage.contextId;
  const preferences=await readPreferences(file);assert.equal(preferences.workspace,destination);assert.deepEqual(preferences.recent.map(item=>item.path),[destination]);assert.deepEqual(await workspaceManifest(root),before);

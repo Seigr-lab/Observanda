@@ -1,14 +1,12 @@
 import {AppError} from './errors.js';
-import {ResearchRecords,recordRevision} from './research.js';
-import {validateRecordChanges} from './model.js';
-import {SnapshotIndex} from './snapshot-index.js';
-import {validateWorkspaceEditCommand,workspaceEditMetadata} from './workspace-edit-command.js';
+import {validateWorkspaceEditCommand} from './workspace-edit-command.js';
 
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
-// Research edits retain an exact base. Website choices belong to each website.
+// Workspace details edits retain an exact base. Records, projects and lab books keep their own commands;
+// website choices belong to each website.
 export class WorkspaceEdits{
- constructor(workspace,evidence,{publicationConversion}={}){this.workspace=workspace;this.records=new ResearchRecords(workspace,evidence);this.publicationConversion=publicationConversion;}
+ constructor(workspace){this.workspace=workspace;}
  async save(command){
   const response=command?.response;
   if(response!==undefined){if(response!=='outline')throw new AppError('INVALID');const {response:_,...rest}=command;command=rest;}
@@ -17,38 +15,15 @@ export class WorkspaceEdits{
   const outline=await this.workspace.outline();
   if(outline.metadata.id!==command.workspaceId)throw new AppError('WORKSPACE_CHANGED');
   if(outline.etag!==command.baseEtag)throw new AppError('CONFLICT');
-  const save=()=>this.workspace.withLock(()=>this.workspace.catalogue(store=>this.apply(store,command,{response})));
-  return this.publicationConversion?this.publicationConversion.mutate(this.workspace,{route:'/api/workspace/save',data:command},save):save();
+  return this.workspace.withLock(()=>this.workspace.catalogue(store=>this.apply(store,command,{response})));
  }
  async apply(store,command,{response}={}){
-  const head=await store.head(),source=await store.snapshot(head);
-  if(source.metadata.id!==command.workspaceId)throw new AppError('WORKSPACE_CHANGED');
+  const head=await store.head(),current=await store.snapshot(head);
+  if(current.metadata.id!==command.workspaceId)throw new AppError('WORKSPACE_CHANGED');
   if(head!==command.baseEtag)throw new AppError('CONFLICT');
-  const current=source,metadata=workspaceEditMetadata(current.metadata,command);
-  const previous=new Map(),removed=command.removed.map(r=>r.id),deleted=new Set(removed);
-  for(const change of [...command.changes,...command.removed]){
-   const row=await store.member(current,change.id);
-   const record=row?await store.record(row.id,row.revision):null;
-   if((record?recordRevision(record):null)!==change.expectedRevision)throw new AppError('RECORD_CHANGED',[{field:'record',recordId:change.id}]);
-   if(record)previous.set(record.id,record);
-  }
-  const edited=new Map(command.changes.map(c=>[c.id,c.record]));
-  await store.validateMetadata(current,metadata,{removed,records:command.changes.map(c=>c.record)});
-  // Validate the same record contract before reference/media checks.
-  validateRecordChanges(metadata,command.changes.map(c=>c.record),[]);
-  const selected=[...previous.values()].filter(r=>!deleted.has(r.id));
-  const prepared=await this.records.prepare({...metadata,entries:selected,partialRecords:true},command),now=new Date().toISOString(),modified=[];
-  for(const record of prepared?.entries??[]){
-   const prior=previous.get(record.id);
-   if(prior&&recordRevision(prior)===recordRevision(record))continue;
-   record.createdAt=prior?.createdAt??now;record.updatedAt=now;modified.push(record);
-  }
-  const index=new SnapshotIndex(store);
-  validateRecordChanges(metadata,modified,(await index.validationRows(current.membership,modified)).filter(r=>!deleted.has(r.id)));
-  if(!equal(metadata,current.metadata)||modified.length||removed.length){
-   async function* records(){yield* modified;}
-   await store.commitChanges(head,current,metadata,records(),{removed,now});
-  }
-  return response==='outline'?store.recordOutline():store.changeResponse(head,modified,{removed,appended:modified.filter(r=>!previous.has(r.id)).map(r=>r.id)});
+  const metadata={...structuredClone(current.metadata),...structuredClone(command.metadata)};
+  await store.validateMetadata(current,metadata);
+  if(!equal(metadata,current.metadata))await store.commitChanges(head,current,metadata,[],{now:new Date().toISOString()});
+  return response==='outline'?store.recordOutline():store.changeResponse(head,[]);
  }
 }

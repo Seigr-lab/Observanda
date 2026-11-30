@@ -4,68 +4,64 @@ import {mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './encrypted-fixture.js';
-import {sampleNotebook} from '../../src/sample.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
+import {createNotebook} from '../../src/model.js';
 import {workspaceModules} from '../../src/modules/index.js';
-import {ModuleReader} from '../../src/modules/reader.js';
+import {ProjectModuleReader} from '../../src/project-module-reader.js';
 import {defaultDashboard,createPanel} from '../../src/web/dashboard-model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
 import {startServer} from '../../src/server.js';
+import {clearVault} from '../../src/encryption.js';
 
+// A project keeps its inventory and calendars in its own store; the workspace dashboard and a connected
+// workspace's calendar read alongside it.
 test('location inventory, combined calendars, save/discard and persistent navigation work together',async({page})=>{
  test.setTimeout(120000);
- const directory=await mkdtemp(path.join(await workDirectory('test-work'),'project-operations-')),book=sampleNotebook(),wing=book.projects[0];
- const parent={...wing,id:randomUUID(),title:'Creative collective',parentId:null},other={...wing,id:randomUUID(),title:'Field team',parentId:parent.id};wing.parentId=parent.id;wing.title='Music studio';book.projects.push(parent,other);
- for(const project of book.projects)project.tools=['planning','resources'];
- const {workspace,deviceStore}=await encryptedFixture(directory,book),root=workspace.root;const store=workspaceModules(workspace),reader=new ModuleReader(workspace);
- // Current workspaces read module items one at a time; commands still go through the module store.
- const first=async type=>{const [item]=(await reader.list({workspaceId:book.id,type})).items;return item?(await reader.selected({workspaceId:book.id,id:item.id})).entity:null;};
- const save=(type,id,data)=>store.execute({workspaceId:book.id,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision:null,data}});
+ const directory=await mkdtemp(path.join(await workDirectory('test-work'),'project-operations-')),f=await labBookWorkspace(directory);
+ const project=await f.addProject('Music studio',{tools:['planning','resources']}),namespaceId=(await project.storage.outline()).metadata.id;
+ const store=workspaceModules(project.storage),reader=new ProjectModuleReader(project.storage,namespaceId);
+ const first=async type=>{const [item]=(await reader.list({workspaceId:namespaceId,type})).items;return item?(await reader.selected({workspaceId:namespaceId,id:item.id})).entity:null;};
+ const save=(type,id,data)=>store.execute({workspaceId:namespaceId,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision:null,data}});
  const calendar=randomUUID(),otherCal=randomUUID();
- await save('calendar',calendar,{name:'Rehearsals',projectId:wing.id,color:'#3958ba',archived:false});await save('calendar',otherCal,{name:'Field visits',projectId:other.id,color:'#38786c',archived:false});
+ await save('calendar',calendar,{name:'Rehearsals',projectId:project.id,color:'#3958ba',archived:false});await save('calendar',otherCal,{name:'Field visits',projectId:project.id,color:'#38786c',archived:false});
  const now=new Date(),day=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),'15'].join('-'),end=day.slice(0,8)+'16';
  const event={title:'Band rehearsal',calendarId:calendar,startsAt:day,endsAt:end,allDay:true,timeZone:'UTC',location:'Studio',notes:'',status:'confirmed'};
  await save('event',randomUUID(),event);await save('event',randomUUID(),{...event,title:'Habitat visit',calendarId:otherCal});
- const linkedBook=sampleNotebook();linkedBook.title='Partner gallery';
  // The linked workspace trusts the same test device, so the app can unlock it.
- const {workspace:linkedWorkspace}=await encryptedFixture(path.join(directory,'linked'),linkedBook,undefined,{deviceDirectory:directory}),linkedRoot=linkedWorkspace.root;const linkedStore=workspaceModules(linkedWorkspace),linkedCal=randomUUID();
+ const linkedBook=createNotebook('Partner gallery'),{workspace:linkedWorkspace,vault:linkedVault}=await encryptedFixture(path.join(directory,'linked'),linkedBook,undefined,{deviceDirectory:directory}),linkedRoot=linkedWorkspace.root;const linkedStore=workspaceModules(linkedWorkspace),linkedCal=randomUUID();
  const linkedSave=(type,id,data,expectedRevision=null)=>linkedStore.execute({workspaceId:linkedBook.id,commandId:randomUUID(),action:type+'.save',payload:{id,expectedRevision,data}});
  await linkedSave('calendar',linkedCal,{name:'Programme',projectId:null,color:'#916730',archived:false});
  const linkedEvent=randomUUID();await linkedSave('event',linkedEvent,{...event,calendarId:linkedCal,title:'Gallery opening'});
- const preferencesFile=path.join(directory,'preferences.json'),settings=defaultDashboard();settings.enabledModules.push('resources','planning');const agenda=createPanel('calendar-agenda','calendar-overview','wide');agenda.moduleId='planning';agenda.options.projectId=parent.id;settings.views[0].panels.push(agenda);await writeWorkspaceDashboard(workspace,settings,(await readWorkspaceDashboard(workspace)).etag);
- const app=await startServer({root,port:0,preferencesFile,deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- const main=page.locator('#main');
+ const preferencesFile=path.join(directory,'preferences.json'),settings=defaultDashboard();settings.enabledModules.push('resources','planning');const agenda=createPanel('calendar-agenda','calendar-overview','wide');agenda.moduleId='planning';agenda.options.projectId=project.id;settings.views[0].panels.push(agenda);await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
+ const app=await startServer({root:f.root,port:0,preferencesFile,deviceStore:f.deviceStore}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const main=page.locator('#main'),route=(r,name)=>new URL(r.url()).pathname.endsWith('/modules/'+name);
  try{
-  await page.goto(app.url);await page.locator('#main-navigation [data-action="open-project"][data-id="'+parent.id+'"]').click();
-  await page.locator('#main-navigation details[data-project-id="'+parent.id+'"]>summary').click();
+  await page.goto(app.url);await page.locator('#main-navigation [data-action="open-project"][data-id="'+project.id+'"]').click();await expect(page.locator('main h1')).toHaveText(project.title);
   await page.evaluate(()=>{window.keptNavigation=document.querySelector('#main-navigation');});
   await main.getByRole('button',{name:/Inventory/}).click();
-  await expect(page.getByLabel('Inventory location')).toHaveValue(parent.id);
   await main.getByRole('button',{name:'New item',exact:true}).click();
   await page.getByLabel('Item name',{exact:true}).fill('Audio interface');
   await expect(page.getByLabel('Owned by',{exact:true})).toHaveValue('');
-  await page.getByLabel('Held at',{exact:true}).selectOption(wing.id);
   await page.getByLabel('Item kind',{exact:true}).selectOption('equipment');
   await main.getByRole('button',{name:'Save item',exact:true}).click();
   await expect(main.getByRole('heading',{name:'Placement',exact:true})).toBeVisible();
   await main.getByRole('button',{name:'Details',exact:true}).click();
   await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   await page.getByLabel('Item name',{exact:true}).fill('Accidental edit');
-  let moduleReads=0;page.on('request',r=>{if(new URL(r.url()).pathname==='/api/modules/data')moduleReads++;});
-  for(let i=0;i<3;i++){const checked=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/modules/version');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await checked;}
+  let moduleReads=0;page.on('request',r=>{if(route(r,'data'))moduleReads++;});
+  for(let i=0;i<3;i++){const checked=page.waitForResponse(r=>route(r,'version'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await checked;}
   expect(moduleReads).toBe(0);
   const item=await first('resource');
-  await store.execute({workspaceId:book.id,commandId:randomUUID(),action:'resource.save',payload:{id:item.id,expectedRevision:item.revision,data:{...item.data,location:'Updated storage shelf'}}});
-  const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/modules/version');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await refreshed;expect(moduleReads).toBe(0);
+  await store.execute({workspaceId:namespaceId,commandId:randomUUID(),action:'resource.save',payload:{id:item.id,expectedRevision:item.revision,data:{...item.data,location:'Updated storage shelf'}}});
+  const refreshed=page.waitForResponse(r=>route(r,'version'));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await refreshed;expect(moduleReads).toBe(0);
   await expect(page.getByLabel('Item name',{exact:true})).toHaveValue('Accidental edit');
   await main.getByRole('button',{name:'Discard edits',exact:true}).click();
   await expect(page.getByLabel('Item name',{exact:true})).toHaveValue('Audio interface');
   await expect(page.getByLabel('Storage place',{exact:true})).toHaveValue('Updated storage shelf');
   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
   await expect(main.getByRole('heading',{name:'Audio interface',exact:true})).toBeVisible();
-  await page.getByLabel('Include locations inside').uncheck();await expect(main.getByRole('heading',{name:'Audio interface',exact:true})).toHaveCount(0);
-  await page.getByLabel('Include locations inside').check();
-  await page.screenshot({path:path.join(directory,'inventory-parent.png'),fullPage:true});
-  await page.locator('#main-navigation [data-action="open-project"][data-id="'+parent.id+'"]').click();
+  await page.screenshot({path:path.join(directory,'inventory-project.png'),fullPage:true});
+  await page.locator('#main-navigation [data-action="open-project"][data-id="'+project.id+'"]').click();
   await main.getByRole('button',{name:/Calendar & planning/}).click();
   await expect(main.getByRole('heading',{name:'Calendar',exact:true})).toBeVisible();
   await expect(main.locator('.calendar-event').filter({hasText:'Band rehearsal'})).toBeVisible({timeout:15000});
@@ -74,8 +70,6 @@ test('location inventory, combined calendars, save/discard and persistent naviga
   await expect(main.locator('.calendar-event').filter({hasText:'Band rehearsal'})).toHaveCount(0);
   await main.locator('[data-calendar-source="'+calendar+'"]').check();
   await page.screenshot({path:path.join(directory,'calendar-combined.png'),fullPage:true});
-  await page.getByLabel('Show location').selectOption(wing.id);
-  await expect(main.locator('.calendar-event').filter({hasText:'Habitat visit'})).toHaveCount(0);
   await main.getByRole('button',{name:'New event',exact:true}).click();
   await page.getByLabel('Event title',{exact:true}).fill('Mix review');
   await main.getByRole('button',{name:'Save event',exact:true}).click();
@@ -101,7 +95,7 @@ test('location inventory, combined calendars, save/discard and persistent naviga
   await page.getByRole('combobox',{name:'View',exact:true}).selectOption('agenda');
   await page.screenshot({path:path.join(directory,'calendar-connected-agenda.png'),fullPage:true});
   await page.setViewportSize({width:800,height:600});
-  await page.screenshot({path:path.join(directory,'calendar-agenda-mobile.png'),fullPage:true});
+  await page.screenshot({path:path.join(directory,'calendar-agenda-narrow.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.setViewportSize({width:1440,height:1000});
   await main.locator('[data-command="calendar-subscribe"]').click();
@@ -109,18 +103,18 @@ test('location inventory, combined calendars, save/discard and persistent naviga
   await page.getByLabel('Calendar subscription URL').fill('https://calendar.example/programme.ics');
   await main.getByRole('button',{name:'Save subscription',exact:true}).click();
   await expect(main.locator('[data-module-status]')).toHaveText('Saved');
-  expect((await first('subscription')).data.projectId).toBe(wing.id);
+  expect((await first('subscription')).data.projectId).toBe(project.id);
   await page.setViewportSize({width:800,height:600});
-  await page.screenshot({path:path.join(directory,'subscription-mobile.png'),fullPage:true});
+  await page.screenshot({path:path.join(directory,'subscription-narrow.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const subscription=await first('subscription');
-  await store.execute({workspaceId:book.id,commandId:randomUUID(),action:'subscription.save',payload:{id:subscription.id,expectedRevision:subscription.revision,data:{...subscription.data,enabled:false}}});
+  await store.execute({workspaceId:namespaceId,commandId:randomUUID(),action:'subscription.save',payload:{id:subscription.id,expectedRevision:subscription.revision,data:{...subscription.data,enabled:false}}});
   await page.setViewportSize({width:1440,height:1000});
   await page.locator('#main-navigation button[data-action="workspace"]').click();
   const combined=main.locator('[data-desk-card="calendar-overview"]');
   await expect(combined).toContainText('Mix review',{timeout:15000});
-  await expect(combined).toContainText('Creative collective / Music studio');
+  await expect(combined).toContainText('Music studio');
   await page.screenshot({path:path.join(directory,'dashboard-combined-calendar.png'),fullPage:true});
   expect(errors).toEqual([]);
- }finally{await app.close();}
+ }finally{await app.close();await f.close();await clearVault(linkedVault);}
 });

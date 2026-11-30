@@ -19,9 +19,9 @@ import {recordBrowse} from '../src/web/record-query.js';
 import {applyRecordPatch} from '../src/web/record-patch.js';
 import {recordUpdateReader} from '../src/web/record-update-reader.js';
 import {WorkspaceReader} from '../src/workspace-reader.js';
+import {WorkspaceEdits} from '../src/workspace-edits.js';
 import {createRun} from '../src/web/record-workflow.js';
 import {copyWorkspace,copyPlan} from '../src/locations.js';
-import {WorkspaceEdits} from '../src/workspace-edits.js';
 import {pinnedQueryResults} from '../src/pinned-query-result.js';
 async function fixture(t,count=16){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-snapshot-index-')),book=upgradeNotebook(sampleNotebook()),seed=book.entries[0];
@@ -45,7 +45,8 @@ test('old browser bases reconcile insertions, deletions and repeated edits witho
   const added={...structuredClone(current),id:randomUUID(),sections:[],title:'New independent take'},temporary={...added,id:randomUUID(),title:'Temporary note'};
   const insertion=await f.service.save({workspaceId:base.book.id,baseEtag:etag,changes:[added,temporary].map(record=>({id:record.id,expectedRevision:null,record}))},{compact:true});
   const transient=insertion.recordPatch.records.find(r=>r.id===temporary.id),removed=base.book.entries[1];
-  await new WorkspaceEdits(ws,{}).save({workspaceId:base.book.id,baseEtag:insertion.etag,metadata:{title:'Updated workspace title'},projects:[],changes:[],removed:[removed,transient].map(r=>({id:r.id,expectedRevision:recordRevision(r)}))});
+  for(const r of [removed,transient])await f.service.remove({workspaceId:base.book.id,recordId:r.id,expectedRevision:recordRevision(r)});
+  await new WorkspaceEdits(ws).save({workspaceId:base.book.id,baseEtag:(await ws.outline()).etag,metadata:{description:'Updated workspace description'}});
   const prior={read:ResearchCatalogue.prototype.read,manifest:ResearchCatalogue.prototype.manifest,record:ResearchCatalogue.prototype.record,decode:ResearchCatalogue.prototype.decode},members=SnapshotIndex.prototype.members;
   let bodies=0,nodes=0,snapshots=0,result;
   ResearchCatalogue.prototype.read=ResearchCatalogue.prototype.manifest=()=>{throw Error('Full catalogue assembly during refresh');};
@@ -59,7 +60,7 @@ test('old browser bases reconcile insertions, deletions and repeated edits witho
    t.diagnostic(count+' records after 72 saves: '+nodes+' index reads, '+snapshots+' snapshot reads, '+bodies+' changed bodies.');
   }finally{Object.assign(ResearchCatalogue.prototype,prior);SnapshotIndex.prototype.members=members;}
   assert.deepEqual(applyRecordPatch(base.book,base.etag,recordRevisions(base.book),result).book,(await ws.read()).book);
-  assert.equal(result.recordPatch.metadata.title,'Updated workspace title');
+  assert.equal(result.recordPatch.metadata.description,'Updated workspace description');
   assert.ok(!result.recordPatch.records.some(r=>r.id===temporary.id));
   await assert.rejects(ws.catalogue(store=>store.recordPatch(base.etag,{signal:AbortSignal.abort()})),{name:'AbortError'});
  }

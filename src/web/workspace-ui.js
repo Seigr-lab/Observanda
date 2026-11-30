@@ -14,7 +14,6 @@ import {projectNotebooksUI} from './project-notebooks.js';
 import {createDataSession,workspaceData} from './data-registry.js';
 import {defaultPanelConfig} from './dashboard-model.js';
 import { identityFields, identityFromForm } from './workspace-identity.js';
-import {workspaceAvailable} from './workspace-availability.js';
 export function workspaceUI({state,api,esc,field,option,icon,dirty,save,render,showDialog,notify,recordsTable,isUploading,projectDirectory,labBookDirectory,accessProject,enterProject,rootBook,renameWorkspace}) {
   const text=(key,parameters)=>esc(t('workspaceViews',key,parameters));
   const projectOpening=projectOpeningUI({state,api,esc,field,showDialog,refreshDirectory:()=>projectDirectory.refresh(),enterProject,render});
@@ -61,17 +60,11 @@ export function workspaceUI({state,api,esc,field,option,icon,dirty,save,render,s
       ${projectOpening.view()}${projectCreation.view()}${projectMoves.view()}${projectDeletion.view()}${locationToolsView(state,null,esc)}${b.projects.length?`<div class="project-grid">${childrenOf(b).map(projectCard).join('')}</div>`:''}${projectDirectory.cards(null)}`;
   }
 
-  // New lab books are created through a project's own store (project-notebooks.js), so only a project
-  // with a store, entered or listed in the project directory, takes them.
-  function bookStoresOnly(id){return workspaceAvailable(state)&&!(state.projectOwner&&(state.projectOwner.projectId===id||projectDirectory.entries().some(entry=>entry.projectId===id)));}
   function projectView() {
     const p=state.book.projects.find(p=>p.id===state.project);if(!p)return overview();
     const ns=labNotebooks.directory(p.id);
-    // In catalogue storage a new lab book gets its own store inside a project's store. A project held in the
-    // workspace itself, such as a shared project in a collaboration copy, keeps its lab books but takes no new ones.
-    const workspaceBooksOnly=bookStoresOnly(p.id);
     return `${projectDirectory.trail(p.id,{current:null})}<div class="page-heading"><div><span class="scope-kicker">${esc(projectKindLabel(p.kind))}</span><h1>${esc(p.title)}</h1>${p.description?'<p class="subtitle">'+esc(p.description)+'</p>':''}</div><button class="button" data-action="edit-project" data-id="${p.id}">${text('settings')}</button></div>
-     <div class="section-bar"><h2>${text('labBooks')}${state.projectOwner?'':' <span class="badge">'+ns.length+'</span>'}</h2><div class="inline-actions"><button class="button" data-action="edit-project-template" data-id="${p.id}">${text('bookTemplate')}</button><button class="button primary" data-action="new-notebook" data-id="${p.id}" ${workspaceBooksOnly?'disabled aria-describedby="workspace-books-only"':''}>${icon('plus')}${text('newBook')}</button></div></div>${workspaceBooksOnly?`<p class="muted" id="workspace-books-only">${text('workspaceBooksOnly')}</p>`:''}
+     <div class="section-bar"><h2>${text('labBooks')}${state.projectOwner?'':' <span class="badge">'+ns.length+'</span>'}</h2><div class="inline-actions"><button class="button" data-action="edit-project-template" data-id="${p.id}">${text('bookTemplate')}</button><button class="button primary" data-action="new-notebook" data-id="${p.id}">${icon('plus')}${text('newBook')}</button></div></div>
      ${state.projectOwner?labBookDirectory.view(p.id):'<div class="notebook-grid">'+(ns.map(labNotebooks.card).join('')||`<p class="muted">${text('createBookHelp')}</p>`)+'</div>'}
      <div class="section-bar"><h2>${text('recentRecords')}</h2><button class="button" data-action="project-records" data-id="${p.id}">${text('allRecords')}</button></div><div id="project-recent-records" aria-live="polite">${recentRecords(p.id)}</div>
      <section class="project-nested" data-project-nested><div class="section-bar"><h2>${text('inside',{name:p.title})}</h2></div>${childrenOf(state.book,p.id).length?`<div class="project-grid">${childrenOf(state.book,p.id).map(projectCard).join('')}</div>`:''}${state.projectOwner?projectDirectory.cards(p.id):''}</section>

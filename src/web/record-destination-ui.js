@@ -3,7 +3,7 @@ import {localizedText,language} from './i18n/index.js';
 const text=localizedText('recordAuthoring');
 
 // Directory reads choose an owner; the editor only opens that book afterwards.
-export function recordDestinationUI({state,api,esc,field,showDialog,rootBook,access=operation=>operation(),selected}){
+export function recordDestinationUI({state,api,esc,field,showDialog,access=operation=>operation(),selected}){
  let active=null,generation=0;
  const dialog=()=>document.getElementById('dialog');
  const host=()=>dialog()?.querySelector('[data-record-destination]');
@@ -27,7 +27,7 @@ export function recordDestinationUI({state,api,esc,field,showDialog,rootBook,acc
   if(confirm)confirm.disabled=!active.projectId;
  }
  // A lab book is shown by its name; its folder name stands in until the name is known.
- const bookName=book=>rootBook().notebooks.find(n=>n.id===book.labBookId)?.title??book.directory;
+ const bookName=book=>state.book.notebooks.find(n=>n.id===book.labBookId)?.title??book.directory;
  function paintBooks(){
   const node=host(),entry=active;if(!node||!entry)return;
   node.querySelector('[data-record-destination-books]').innerHTML=entry.items.filter(book=>!entry.filter||entry.filter(book,entry.projectId)).map(book=>[bookName(book),book]).sort(([a],[b])=>a.localeCompare(b,language(),{sensitivity:'base',numeric:true})).map(([name,book])=>'<button type="button" class="record-type-option" data-action="record-destination-book" data-id="'+esc(book.labBookId)+'"><strong>'+esc(name)+'</strong></button>').join('');
@@ -41,8 +41,6 @@ export function recordDestinationUI({state,api,esc,field,showDialog,rootBook,acc
   const previousError=entry.error;entry.loading=true;entry.authorizing=authorize;entry.error='';if(!more){entry.items=[];entry.next=null;entry.revision=null;}paintBooks();
   try{
    if(!entry.projectId)return;
-   const project=choices.known(entry.projectId)??entry.initial;
-   if(project?.legacy){entry.items=rootBook().notebooks.filter(book=>book.projectId===entry.projectId).map(book=>({labBookId:book.id,directory:book.title})).sort((a,b)=>a.directory.localeCompare(b.directory));return;}
    const read=()=>api('/api/projects/'+entry.projectId+'/lab-books/list',{after:more?entry.next:null,limit:50,revision:more?entry.revision:null},{adopt:false,signal:entry.controller.signal});
    const result=await (authorize?access(read):read());
    if(!current(entry,request))return;
@@ -60,7 +58,7 @@ export function recordDestinationUI({state,api,esc,field,showDialog,rootBook,acc
  }
  function open({heading,selected:onSelected,cancelled,filter,kind='record-parents',projectOnly=false}={}){
   reset();const candidate=state.project??state.projectOwner?.projectId??null,id=kind==='book-parents'&&!state.projectOwner?null:candidate,project=state.book.projects.find(row=>row.id===id);
-  active={heading,selected:onSelected,cancelled,filter,kind,projectOnly,context:state.storage?.contextId,route:location.hash,projectId:id,initial:project?{projectId:id,summary:{title:project.title},legacy:!state.projectOwner}:null,items:[],next:null,revision:null,request:0,loading:false,error:''};
+  active={heading,selected:onSelected,cancelled,filter,kind,projectOnly,context:state.storage?.contextId,route:location.hash,projectId:id,initial:project?{projectId:id,summary:{title:project.title}}:null,items:[],next:null,revision:null,request:0,loading:false,error:''};
   present();
   const opened=++generation;dialog().addEventListener('close',()=>{if(generation===opened&&!active?.authorizing&&!dialog().open)reset();},{once:true});
   choices.start(null,{recordParents:kind==='record-parents',bookParents:kind==='book-parents',templates:false});paintProjects();if(!projectOnly)void loadBooks();
@@ -74,13 +72,13 @@ export function recordDestinationUI({state,api,esc,field,showDialog,rootBook,acc
    if(active?.projectOnly&&node.dataset.action==='record-destination-project'){
     const {projectId,selected:onSelected,initial}=active,project=choices.known(projectId)??initial;
     if(!project||projectId!==project.projectId)return true;
-    reset({cancel:false});dialog().close();await onSelected(projectId,null,project.legacy===true);return true;
+    reset({cancel:false});dialog().close();await onSelected(projectId,null);return true;
    }
    if(node.dataset.action==='record-destination-more'){if(!active.loading)await loadBooks({more:true});return true;}
    if(node.dataset.action==='record-destination-retry'){if(!active.loading)await loadBooks({authorize:active.locked});return true;}
    if(node.dataset.action!=='record-destination-book')return false;
    const entry=active,book=entry.items.find(book=>book.labBookId===node.dataset.id);if(!book||entry.loading||entry.filter&&!entry.filter(book,entry.projectId))return true;
-   const project=choices.known(entry.projectId)??entry.initial,projectId=entry.projectId,choose=entry.selected??selected;reset({cancel:false});dialog().close();await choose(projectId,book.labBookId,project?.legacy===true,{...book,projectTitle:project?title(project):projectId});return true;
+   const project=choices.known(entry.projectId)??entry.initial,projectId=entry.projectId,choose=entry.selected??selected;reset({cancel:false});dialog().close();await choose(projectId,book.labBookId,{...book,projectTitle:project?title(project):projectId});return true;
   }
  };
 }

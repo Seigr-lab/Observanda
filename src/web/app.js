@@ -138,12 +138,12 @@ const recoveryHub=recoveryCenter({state,api,esc,notify,
  showRecords:()=>recordDrafts.show(),
  selectPublicationOwner:async(action,done)=>{
   const enter=async projectId=>{await projectOwners.enter(projectId);state.page='tools';render();await done();};
-  if(action==='project')return recordDestination.open({projectOnly:true,selected:(projectId,_book,legacy)=>enter(legacy?null:projectId)});
+  if(action==='project')return recordDestination.open({projectOnly:true,selected:projectId=>enter(projectId)});
   await enter(action==='workspace'?null:state.projectOwner?.projectId??null);
  },
  openDocument:item=>rawAction({dataset:{action:'module-open-owned',workspaceId:item.owner.workspaceId,projectId:item.owner.projectId??'',moduleId:'pdf-editor',modulePath:item.owner.documentId}}),
- chooseBook:done=>recordDestination.open({selected:async(projectId,labBookId,legacy)=>{
-  await projectOwners.enter(legacy?null:projectId,legacy?null:labBookId);
+ chooseBook:done=>recordDestination.open({selected:async(projectId,labBookId)=>{
+  await projectOwners.enter(projectId,labBookId);
   state.page='tools';render();await done();
  }}),
  openScience:async item=>{
@@ -401,7 +401,7 @@ async function save() {
 async function saveRecords(){
   if(configurationRecord?.active())return configurationRecord.save();
   const version=changeVersion,submitted=draftWorkspace(state.book);
-  const command=workspaceSaveRequest(savedBook,submitted,{...savedRecordRevisions});
+  const command=workspaceSaveRequest(savedBook,submitted);
   if(!command)throw {code:'INVALID',message:appText('dedicatedSettings')};
   const result=await api('/api/workspace/save',{...command,baseEtag:state.etag});
   if(changeVersion===version){state.book=result.book;state.dirty=false;}
@@ -451,7 +451,7 @@ const recordActivity=recordActivityUI({getRecord:displayedRecord,state,api,esc,f
 const recordStarters=recordStartersUI({state,api,esc,showDialog,notify,sourceRecord:()=>state.page==='record-reader'?recordContent.captureTarget():null,openRecord:async id=>{if(!await selectRecord(id))return;await rawAction({dataset:{action:'edit-entry',id}});},
   openRecordDraft:record=>openCreatedRecord(record),openBook:(projectId,setup)=>structureUI.notebooks.openTaskBook(projectId,setup),
   chooseDestination:(book,start)=>recordDestination.open({projectOnly:book,heading:t('recordStarters',book?'taskBrowseProjects':'taskBrowseBooks'),
-    selected:async(projectId,bookId,legacy)=>{await projectOwners.enter(legacy?null:projectId,legacy?null:bookId);await start(book?projectId:bookId);}})});
+    selected:async(projectId,bookId)=>{await projectOwners.enter(projectId,bookId);await start(book?projectId:bookId);}})});
 const workflow=recordWorkflowUI({getRecord:displayedRecord,state,api,esc,notify,revisions:()=>savedRecordRevisions,create:openCreatedRecord});
 const recordDetails=recordDetailsUI({state,esc,showDialog,notify,navigate:navigateResearch});
 const bookReferences=bookReferenceUI({state,api,esc,showDialog,notify,revisions:()=>savedRecordRevisions});
@@ -552,7 +552,7 @@ async function withProjectAccess(operation,options={}){
   if(context!==researchContext(state))throw {name:'AbortError'};authorized.add(owner);
  }
 }
-const projectOwners=projectContexts({state,api,bookOwner:id=>labBookDirectoryUI.owner(id),isOwned:id=>projectDirectoryUI.entries().some(entry=>entry.projectId===id),access:withProjectAccess,adopt:result=>{adoptSnapshot(result);state.book=result.book;state.etag=result.etag;state.dirty=false;state.selected=null;state.preview=null;},afterEnter:async(result,{current=()=>true}={})=>{await Promise.all([fontLibrary.load(),api('/api/media-policy').then(value=>{if(current())state.mediaPolicy=value;}),recordDrafts.start(result.book.id)]);}});
+const projectOwners=projectContexts({state,api,bookOwner:id=>labBookDirectoryUI.owner(id),access:withProjectAccess,adopt:result=>{adoptSnapshot(result);state.book=result.book;state.etag=result.etag;state.dirty=false;state.selected=null;state.preview=null;},afterEnter:async(result,{current=()=>true}={})=>{await Promise.all([fontLibrary.load(),api('/api/media-policy').then(value=>{if(current())state.mediaPolicy=value;}),recordDrafts.start(result.book.id)]);}});
 const migration=migrationUI({state,api,esc,field,render,showDialog});
 const migrationProvenance=migrationProvenanceUI({state,api,esc});
 const reviews=reviewsUI({getRecord:displayedRecord,state,api,esc,showDialog,notify,render});
@@ -1100,7 +1100,7 @@ document.addEventListener('keydown', event => { if ((event.ctrlKey || event.meta
 
 
 const recordCreation=recordCreationUI({state,api,create:addEntry,notebooks:structureUI.notebooks,esc,showDialog,locationName:(book,id)=>locationName(projectDirectoryUI.navigation(book),id)});
-const recordDestination=recordDestinationUI({state,api,esc,field,showDialog,access:operation=>withProjectAccess(operation),rootBook:()=>projectOwners.root(),selected:async(projectId,bookId,legacy)=>{await projectOwners.enter(legacy?null:projectId,legacy?null:bookId);state.project=projectId;state.notebook=bookId;state.page='entries';state.search='';state.filter='all';state.recordBrowse=null;render();recordCreation.choose(bookId);}});
+const recordDestination=recordDestinationUI({state,api,esc,field,showDialog,access:operation=>withProjectAccess(operation),selected:async(projectId,bookId)=>{await projectOwners.enter(projectId,bookId);state.project=projectId;state.notebook=bookId;state.page='entries';state.search='';state.filter='all';state.recordBrowse=null;render();recordCreation.choose(bookId);}});
 const chooseEntry=preferredNotebook=>{const id=preferredNotebook??(state.notebook!=='all'?state.notebook:null);if(id&&state.book.notebooks.some(book=>book.id===id))return recordCreation.choose(id);recordDestination.open();};
 
 async function uploadMedia(input) { await mediaImports.upload(input); }

@@ -97,11 +97,11 @@ test('HTTP naming, folder rename, old-tab admission and restart use one canonica
  let app=await testServer({root:f.workspace.root,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});t.after(()=>app.close());
  const a=await client(app),b=await client(app),before=(await a.call('/api/notebook')).value;
  assert.equal(before.book.title,path.basename(f.workspace.root));
- assert.equal((await a.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{title:'Metadata-only name'},projects:[],changes:[],removed:[]})).status,422);
+ assert.equal((await a.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{title:'Metadata-only name'}})).status,422);
  const name='Research Workspace 1 – café',result=await a.call('/api/storage/rename',{name,etag:before.etag});assert.equal(result.status,200,JSON.stringify(result.value));a.adopt(result.value);
  const target=path.join(f.parent,name);assert.equal(result.value.root,target);assert.equal((await readPreferences(prefs)).workspace,target);
  const after=(await a.call('/api/notebook')).value;assert.equal(after.book.title,name);assert.deepEqual(after.book.entries,before.book.entries);
- assert.equal((await b.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{},projects:[],changes:[],removed:[]})).status,409);
+ assert.equal((await b.call('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{}})).status,409);
  const other=path.join(f.parent,'Other parent');await mkdir(other);
  const duplicate=await a.call('/api/storage/copy',{path:path.join(other,name),confirmed:true});assert.equal(duplicate.value.code,'WORKSPACE_NAME_EXISTS');assert.deepEqual(await readdir(other),[]);
  await app.close();app=await testServer({root:target,port:0,headless:true,preferencesFile:prefs,deviceStore:f.deviceStore});const reopened=await client(app);

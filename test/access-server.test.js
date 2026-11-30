@@ -78,7 +78,7 @@ test('copying switches only after review and verification and rejects old-tab wr
   const copyResponse=await client.request('/api/storage/copy',{id:plan.id,reviewed:true}),copied=await copyResponse.json();assert.equal(copyResponse.status,200,JSON.stringify(copied));assert.equal(copied.root,destination);client.context=copied.contextId;
   assert.equal((await new Workspace(app.root,app.vault).read()).etag,before.etag);const transferred=await new Workspace(destination,app.vault).read();assert.deepEqual(transferred.book.entries,before.book.entries);assert.equal(transferred.book.id,before.book.id);assert.equal(transferred.book.title,path.basename(destination));
   assert.equal(await readPreference(app.preferencesFile),destination);
-  assert.equal((await other.request('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{},projects:[],changes:[],removed:[]})).status,409);
+  assert.equal((await other.request('/api/workspace/save',{workspaceId:before.book.id,baseEtag:before.etag,metadata:{}})).status,409);
   for(const route of ['/api/fonts/import','/api/fonts/update','/api/research/records/query','/api/research/records/open','/api/workspace/read/start','/api/workspace/read/page'])assert.equal((await other.request(route,{})).status,409,route);
   assert.equal((await client.request('/api/notebook')).status,200);
 });
