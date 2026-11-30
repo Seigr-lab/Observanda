@@ -2,7 +2,7 @@
 // pages in a hidden window to take a picture for an agent (the view operation).
 // That window's session only reads: every request it makes must be a read the
 // app already classifies as one, and project or lab book commands must be within
-// the agent key's scope. Reads of the workspace's own lab book, settings and list
+// the agent key's scope. Reads of the workspace's own details, settings and list
 // of projects are what the app needs to draw its frame; for a key narrower than the
 // workspace the picture shows only the page's main area, so that frame never
 // reaches the agent.
@@ -22,7 +22,7 @@ export function viewCaptureRequest(key,method,pathname){
   if(command){
    if(command.write)return false;
    if(agentAppInScope(key,command))return true;
-   // The app's frame: the workspace's own lab book, its list of projects and, for a
+   // The app's frame: the workspace's own details, its list of projects and, for a
    // narrower key, its own project's lab books. Never another lab book's content,
    // another project, or the workspace's websites and PDFs.
    if(command.family!=='research'||command.labBookId)return false;

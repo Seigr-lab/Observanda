@@ -5,11 +5,10 @@
 // owner: those commands are not reachable with a key.
 import {projectRequest} from './project-application.js';
 import {pdfDocumentRequest} from './pdf-route-policy.js';
-import {researchRequest} from './research-requests.js';
 
 export const AGENT_APP_PREFIX='/api/v1/agent/app/';
 
-const workspaceReads=new Set(['version','start','page','changes','change-page','selection','labels','dashboard','dashboard-types','record-types','discovery','timeline','record-content','record-selectors'].map(name=>'/api/workspace/read/'+name));
+const workspaceReads=new Set(['version','start'].map(name=>'/api/workspace/read/'+name));
 // Website editor commands that only read; any other is treated as a change.
 const websiteReads=new Set(['session','list','open','version','starters/preview','page/review-lifecycle','page/review-inclusion','page/delivery','page/archive-list','site/review-lifecycle',
  'styles/read','themes/read','breakpoints/review','appearance/read','menu','regions','source/check','source/locate','feed/read','downloads/list','media/library','gallery/source-read',
@@ -30,11 +29,8 @@ export function agentAppCommand(method,pathname){
   const book=/^\/api\/projects\/[a-f0-9-]{36}\/lab-books\/([a-f0-9-]{36})\//.exec(route);
   return {route,family:'research',write:!!request.write,projectId:request.projectId??null,labBookId:book?.[1]??null};
  }
- // The workspace's own lab book: its reads and research commands (workspace keys).
+ // The workspace keeps only its own metadata; records live in lab books (above).
  if(method==='POST'&&workspaceReads.has(route))return {route,family:'research',write:false,workspace:true};
- const research=method==='POST'&&researchRequest(route);
- if(research)return {route,family:'research',write:!!research.write,workspace:true};
- if(method==='GET'&&route==='/api/notebook')return {route,family:'research',write:false,workspace:true};
  if(route.startsWith('/api/website-files/')){
   const operation=route.slice('/api/website-files/'.length);
   if(method==='GET')return websiteGets.test(operation)||operation==='session'?{route,family:'website',write:false,workspace:true}:null;

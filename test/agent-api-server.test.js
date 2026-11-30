@@ -183,9 +183,10 @@ test('agents run the app\'s own commands within their key: lab book data, websit
  const before=await result(await app(prefix+'/research/records/values/read',{key,data:identity}));assert.equal(before.value.value,false);
  await result(await app(prefix+'/research/records/values/save',{key,data:{...identity,expectedRevision:before.revision,value:{value:true}}}));
  assert.equal((await result(await app(prefix+'/research/records/values/read',{key,data:identity}))).value.value,true);
- // The workspace's own lab book is reached with workspace keys only.
+ // The workspace's own metadata is read with workspace keys only; it holds no records, so record commands go through a lab book.
  const root=await result(await app('workspace/read/start',{key,data:{}}));assert.equal(root.metadata.id,workspaceIdOf);
- assert.equal((await result(await app('notebook',{key}))).book.id,workspaceIdOf);
+ assert.equal((await result(await app('notebook',{key}),404)).code,'NOT_FOUND');
+ for(const command of ['workspace/read/selection','research/records/values/read'])assert.equal((await result(await app(command,{key,data:{workspaceId:workspaceIdOf,ids:[record.id],...identity}}),404)).code,'NOT_FOUND',command);
  assert.equal((await result(await app('workspace/read/start',{key:await create({kind:'project',projectId:project.projectId}),data:{}}),403)).code,'AGENT_KEY_SCOPE');
  // Websites: the same editor commands, for workspace keys.
  const site=await result(await app('website-files/create',{key,data:{name:'Lab site',html:'<!doctype html><html><head><title>Lab</title></head><body><main><p>Hello</p></main></body></html>'}}));
