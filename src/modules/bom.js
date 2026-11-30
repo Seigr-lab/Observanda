@@ -44,7 +44,15 @@ function bom(tx,p,status){
  requireValue(uuid(p.id),'BOM identity');const e=tx.get(p.id);
  requireValue(e?.type==='bom'&&e.data.status===status,'This BOM is no longer '+status);tx.expect(e.id,p.expectedRevision);return e;
 }
-const links=(tx,e)=>[{workspaceId:tx.book.id,type:'record',id:e.data.recordId},{workspaceId:tx.book.id,type:'bom',id:e.id}];
+// The BOM's one link names the pinned record and the store that holds it.
+export const bomRecordReference=(d,workspaceId)=>d.links?.find(l=>l?.type==='record'&&l.id===d.recordId)??{workspaceId,type:'record',id:d.recordId};
+// A record in the tool's own lab book is read in this transaction; a record in
+// another store is resolved through the request's authenticated reference access.
+async function pinnedRecord(tx,ref){
+ if(ref.workspaceId===tx.book.id){const record=await tx.recordSummary(ref.id),notebook=tx.book.notebooks.find(n=>n.id===record?.notebookId);return record&&notebook?{...record,workspaceId:ref.workspaceId,projectId:notebook.projectId}:null;}
+ requireValue(!!tx.referencedRecord,'Choose a saved record for this BOM','MODULE_REFERENCE');return tx.referencedRecord(ref);
+}
+const links=(tx,e)=>[bomRecordReference(e.data,tx.book.id),{workspaceId:tx.book.id,type:'bom',id:e.id}];
 export const bomDefinitions={
  constraintTypes:bomConstraintTypes,validateSource:validateBOMSource,
  types:{bom:validateBOM},
@@ -66,9 +74,10 @@ export const bomDefinitions={
   async 'bom.save'(tx,p){
    const old=saved(tx,p,'bom');
    requireValue((!old||old.data.status==='draft')&&p.data.status==='draft'&&p.data.allocations?.length===0&&p.data.usage?.length===0,'Reserved and completed BOMs are fixed; duplicate one for a new build');
-   const record=await tx.recordSummary(p.data.recordId),notebook=tx.book.notebooks.find(n=>n.id===record?.notebookId);
-   requireValue(record&&notebook,'Choose a saved record for this BOM');
-   const data={...p.data,projectId:notebook.projectId,recordTitle:record.title,recordRevision:record.revision,links:[{workspaceId:tx.book.id,type:'record',id:record.id}]};
+   requireValue(uuid(p.data.recordId)&&linksValid(p.data.links),'Choose a saved record for this BOM');
+   const ref=bomRecordReference(p.data,tx.book.id),record=await pinnedRecord(tx,ref);
+   requireValue(record?.id===ref.id,'Choose a saved record for this BOM');
+   const data={...p.data,projectId:record.projectId,recordTitle:record.title,recordRevision:record.revision,links:[{workspaceId:record.workspaceId,type:'record',id:record.id}]};
    validateBOM(data);
    if(old?.data.source)requireValue(JSON.stringify(old.data.source)===JSON.stringify(data.source),'The original BOM source is fixed; create a new BOM for a different source');
    else if(data.source)await verifyBOMSource(tx.workspace,data.source);
@@ -87,7 +96,7 @@ export const bomDefinitions={
   },
   async 'bom.reserve'(tx,p){
    requireValue(exact(p,['id','expectedRevision','resources'])&&Array.isArray(p.resources)&&p.resources.every(r=>exact(r,['id','revision'])&&uuid(r.id)&&Number.isSafeInteger(r.revision))&&unique(p.resources.map(r=>r.id)),'BOM reservation request');
-   const e=bom(tx,p,'draft'),d=e.data,lines=activeLines(d),record=await tx.recordSummary(d.recordId);
+   const e=bom(tx,p,'draft'),d=e.data,lines=activeLines(d),record=await pinnedRecord(tx,bomRecordReference(d,tx.book.id));
    requireValue(lines.every(line=>line.resourceId===null||typeof line.resourceId==='string'),'Use the addressed BOM operation','MODULE_REFERENCE');
    requireValue(record&&record.revision===d.recordRevision,'The linked record changed. Review and save the BOM before reserving stock.');
    requireValue(lines.length>0&&lines.every(l=>l.resourceId),'Link every populated line to an inventory item; DNP lines do not reserve stock');

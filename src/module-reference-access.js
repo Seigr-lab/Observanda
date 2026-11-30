@@ -8,6 +8,7 @@ import {LabBookDirectory} from './lab-book-directory.js';
 import {referenceNamespaceMatches} from './research-reference-namespace.js';
 import {moduleReferenceSummary,moduleReferenceQuery,validModuleReference,researchReferenceTypes} from './module-reference-query.js';
 import {exact,uuid} from './modules/validation.js';
+import {materialRecordSummary} from './material-record-summary.js';
 const unavailable=new Set(['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED','ACCESS_LOCKED','ACCESS_DENIED','ACCESS_WAIT','AUTH','DEVICE_UNKNOWN','LAB_BOOK_DELETED']);
 // The request owns these credentials. Saved links retain only stable identities;
 // authorizing a target never adopts its writer or another client's grants.
@@ -58,6 +59,15 @@ export async function moduleReferenceAccess(application,client,workspaceId,{scop
    return useReference(data.target,(_storage,_canonical,{owner,summary})=>({workspaceId,reference:data.target,owner,type:data.target.type,id:data.target.id,...summary}));
   },
   async validate(reference){await useReference(reference,()=>true);return true;},useReference,
+  // A pinned record's exact content revision and its project, read from the
+  // store that holds it. A removed record is unavailable; locked access throws.
+  async recordSummary(reference){
+   if(reference?.type!=='record')throw new AppError('INVALID');
+   try{return await useReference(reference,async(_storage,canonical,{store,snapshot})=>{
+    const record=await materialRecordSummary(store,await store.member(snapshot,reference.id)),notebook=snapshot.metadata.notebooks.find(item=>item.id===record?.notebookId);
+    return record&&notebook?{...record,workspaceId:canonical.workspaceId,projectId:notebook.projectId}:null;
+   });}catch(error){if(['NOT_FOUND','PROJECT_DELETED','PROJECT_MOVED','LAB_BOOK_DELETED'].includes(error.code))return null;throw error;}
+  },
   async verify(){await reader.verify();if(await registry.version()!==directory.revision)throw new AppError('CONFLICT');signal?.throwIfAborted();},
   close:()=>reader.close()
  };

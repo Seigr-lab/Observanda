@@ -19,6 +19,8 @@ import {ProjectRegistry} from '../src/project-registry.js';
 import {ModuleCatalogue} from '../src/modules/catalogue.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {defaultStructuredCalculationPolicy} from '../src/web/tools/calculation-policy.js';
+import {blankBOM,bomLine} from '../src/web/modules/bom-model.js';
+import {recordRevision} from '../src/research.js';
 async function result(response,status=200){const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value;}
 const calculation=(workspaceId,id,name,links=[])=>({workspaceId,commandId:randomUUID(),action:'calculation.save',payload:{id,expectedRevision:null,data:{name,links,engine:4,policy:defaultStructuredCalculationPolicy(),mode:'expression',angle:'rad',expression:'2+3',digits:'',fromBase:10,toBase:16}}});
 async function fixture(t){
@@ -86,4 +88,33 @@ test('the first structured calculation saved in a workspace may link a record in
  await result(await f.call('/api/modules/command',calculation(f.initial.id,randomUUID(),'Locked target must not grant access',[ref])),401);
  await result(await f.call(f.own+'/access/unlock',{}));
  await result(await f.call(route,{workspaceId:host,target:{...ref,id:randomUUID()}}),404);
+});
+test('a BOM in a workspace or project tool pins a lab book record through reference access and refuses unavailable records',{timeout:180000},async t=>{
+ const f=await fixture(t),record={...sampleRecords()[0],id:randomUUID(),notebookId:f.a.labBookId,title:'Prototype run'},ref={workspaceId:f.a.namespaceId,type:'record',id:record.id};
+ await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:null,record}]}));
+ const bom=(workspaceId,id,links=[ref],recordId=ref.id)=>({workspaceId,commandId:randomUUID(),action:'bom.save',payload:{id,expectedRevision:null,data:{...blankBOM(),title:'Linked build',recordId,lines:[{...bomLine(),references:'R1',value:'Resistor'}],links}}});
+ const owners=[['/api/modules/command',f.initial.id],[f.base+'/modules/command',f.project.namespaceId]],ids=[];
+ for(const [route,workspaceId] of owners){
+  const id=randomUUID(),saved=(await result(await f.call(route,bom(workspaceId,id)))).entities.find(e=>e.id===id).data;ids.push(id);
+  // The record's own lab book store is kept with the BOM; the project comes from that lab book.
+  assert.deepEqual(saved.links,[ref]);assert.equal(saved.projectId,f.projectId);assert.equal(saved.recordTitle,'Prototype run');assert.match(saved.recordRevision,/^[a-f0-9]{64}$/);
+  // Reserving rechecks the pinned revision in the lab book before it asks for stock.
+  const reserve=await result(await f.call(route,{workspaceId,commandId:randomUUID(),action:'bom.reserve',payload:{id,expectedRevision:1,resources:[]}}),422);
+  assert.equal(reserve.code,'MODULE_INVALID');assert.match(reserve.details[0].field,/Link every populated line/);
+  // A record that is not in the chosen lab book, or a link without the record's store, is refused.
+  const absent=randomUUID(),missing=await result(await f.call(route,bom(workspaceId,randomUUID(),[{...ref,id:absent}],absent)),422);
+  assert.equal(missing.code,'MODULE_INVALID');assert.equal(missing.details[0].field,'Choose a saved record for this BOM');
+  const local=await result(await f.call(route,bom(workspaceId,randomUUID(),[])),422);assert.equal(local.code,'MODULE_INVALID');assert.equal(local.details[0].field,'Choose a saved record for this BOM');
+ }
+ const current=(await f.selected.read()).book.entries.find(e=>e.id===record.id);
+ await result(await f.call(f.own+'/research/records/save',{workspaceId:f.a.namespaceId,changes:[{id:record.id,expectedRevision:recordRevision(current),record:{...current,title:'Prototype run, revised'}}]}));
+ for(const [[route,workspaceId],id] of owners.map((owner,i)=>[owner,ids[i]])){
+  const changed=await result(await f.call(route,{workspaceId,commandId:randomUUID(),action:'bom.reserve',payload:{id,expectedRevision:1,resources:[]}}),422);
+  assert.match(changed.details[0].field,/The linked record changed/);
+ }
+ await result(await f.call(f.own+'/access/lock',{}));
+ await result(await f.call('/api/modules/command',bom(f.initial.id,randomUUID())),401);
+ await result(await f.call(f.own+'/access/unlock',{}));
+ await result(await f.call(f.own+'/storage/delete',{id:randomUUID(),expectedName:f.a.directory}));
+ const removed=await result(await f.call(f.base+'/modules/command',bom(f.project.namespaceId,randomUUID())),422);assert.equal(removed.details[0].field,'Choose a saved record for this BOM');
 });

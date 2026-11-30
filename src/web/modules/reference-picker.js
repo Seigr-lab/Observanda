@@ -7,7 +7,7 @@ const locked=error=>['ACCESS_LOCKED','ACCESS_DENIED','DEVICE_UNKNOWN','ACCESS_CA
 export function moduleReferencePicker({state,client,esc,field,current,onChoose,typeLabel}){
  let session=null,timer=null;
  const valid=s=>session===s&&s.dialog.open&&current()===s.draft&&s.context===state.storage?.contextId&&s.workspaceId===state.book?.id;
- function stop(){clearTimeout(timer);if(!session)return;const s=session;session=null;s.request?.abort();s.dialog.remove();s.origin?.isConnected&&s.origin.focus({preventScroll:true});}
+ function stop(){clearTimeout(timer);if(!session)return;const s=session;session=null;s.request?.abort();s.dialog.remove();const target=s.returnFocus?.()??s.origin;target?.isConnected&&target.focus({preventScroll:true});}
  function button(label,command,attrs=''){return '<button type="button" class="button" data-reference-command="'+command+'" '+attrs+'>'+esc(label)+'</button>';}
  function paint(){
   const s=session;if(!s||!valid(s))return;
@@ -63,10 +63,11 @@ export function moduleReferencePicker({state,client,esc,field,current,onChoose,t
    finally{if(valid(s)&&s.request===request){s.busy=false;paint();}}
   }
  }
- function open({title,types,kind=''}){
+ // returnFocus finds the control to focus after closing when a redraw replaced the one that opened the picker.
+ function open({title,types,kind='',returnFocus=null}){
   stop();const draft=current();if(!draft)return;
   const dialog=document.createElement('dialog');dialog.dataset.moduleReferencePicker='';dialog.setAttribute('aria-labelledby','module-reference-title');
-  session={draft,dialog,origin:document.activeElement,context:state.storage?.contextId,workspaceId:state.book.id,sourceId:state.book.id,ownerLabel:state.book.title,types,kind,mode:'items',projectId:null,query:'',page:null,error:null,busy:false,request:null};
+  session={draft,dialog,origin:document.activeElement,returnFocus,context:state.storage?.contextId,workspaceId:state.book.id,sourceId:state.book.id,ownerLabel:state.book.title,types,kind,mode:'items',projectId:null,query:'',page:null,error:null,busy:false,request:null};
   dialog.innerHTML='<h2 id="module-reference-title">'+esc(title)+'</h2><p data-reference-location></p>'+field(esc(tr('search')),'<input type="search" data-reference-search maxlength="160" aria-label="'+esc(tr('search'))+'">')+'<div data-reference-kind-field>'+field(esc(tr('kind')),'<select data-reference-kind><option value="">'+esc(tr('allKinds'))+'</option>'+types.map(type=>'<option value="'+esc(type)+'">'+esc(typeLabel(type))+'</option>').join('')+'</select>')+'</div><div data-reference-content></div><div class="dialog-actions">'+button(tr('cancel'),'cancel')+'</div>';
   dialog.querySelector('[data-reference-kind]').value=kind;
   dialog.addEventListener('click',event=>{const node=event.target.closest('[data-reference-command]');if(node){event.stopPropagation();void command(node);}});
