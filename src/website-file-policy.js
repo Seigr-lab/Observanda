@@ -5,10 +5,11 @@ import {outputName} from './local-export-files.js';
 import {safeEquationElement} from './web/website-equation-markup.js';
 import {imageCandidates,imageResourceURLs} from './web/website-image-candidates.js';
 import {websiteReferencePath} from './web/website-local-fragment.js';
+import {embedProvider,embedProviders,formTarget,formMethods,pagePolicy} from './web/website-outgoing.js';
 import {decodedWebsiteCSS,websiteCSSURLs,websiteCSSURLTokens,websiteCSSSourceRange,websiteCSSByteLimit} from './web/website-css-urls.js';
 
 const forbidden=new Set(['base','iframe','frame','frameset','object','embed','portal','fencedframe','foreignObject','animate','animateMotion','animateTransform','set']);
-const generatedPolicy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self'";
+// A page may carry the strict policy, opened only for its own forms' and embeds' addresses (website-outgoing.js).
 const resources=new Set(['src','poster','background','action','formaction','srcset']);
 export const websiteFileName=outputName;
 export function websiteLocalURL(value,file){
@@ -64,6 +65,14 @@ export const websiteHTMLByteLimit=16*1024*1024;
 export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,diagnose=false,tree}={}){
  if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
  const root=tree??parse(html,diagnose?{sourceCodeLocationInfo:true}:undefined);
+ // The addresses this page's forms send to and its embeds load from, for its policy.
+ const formOrigins=[],frameOrigins=[];
+ (function collect(node){
+  const value=name=>node.attrs?.find(attr=>attr.name===name)?.value;
+  if(node.tagName==='form'&&value('action')!==undefined){const origin=formTarget(value('action'));if(origin)formOrigins.push(origin);}
+  const provider=embedProvider(value('data-embed-src'));if(provider)frameOrigins.push(embedProviders[provider].origin);
+  for(const child of node.childNodes??[])collect(child);if(node.content)collect(node.content);
+ })(root);
  function visit(node,inPlacement=false,inEquation=false,inMath=false){
   const reject=(reason,attribute)=>{
    const location=node.sourceCodeLocation;
@@ -77,14 +86,18 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
   if(forbidden.has(node.tagName))reject('element');
   if(node.tagName==='meta'&&node.attrs?.some(attr=>attr.name==='http-equiv')){
    if(node.attrs.find(attr=>attr.name==='http-equiv').value.toLowerCase()!=='content-security-policy')reject('documentPolicy','http-equiv');
-   if(node.attrs.find(attr=>attr.name==='content')?.value!==generatedPolicy)reject('documentPolicy','content');
+   if(node.attrs.find(attr=>attr.name==='content')?.value!==pagePolicy(formOrigins,frameOrigins))reject('documentPolicy','content');
   }
   if(node.tagName==='script'){
    const src=node.attrs?.find(attr=>attr.name==='src')?.value;
    if(!src||!scripts.has(localURL(src,file))||(node.childNodes??[]).some(child=>(child.value??'').trim()))reject('script',src?'src':null);
   }
   for(const {name,value} of node.attrs??[]){
-   if(/^on/i.test(name)||['srcdoc','formaction','ping','is','action'].includes(name))reject('attribute',name);
+   if(/^on/i.test(name)||['srcdoc','formaction','ping','is'].includes(name))reject('attribute',name);
+   // A form sends only to an https address on another website, by post or get.
+   if(name==='action'&&(node.tagName!=='form'||!formTarget(value)))reject('formAction',name);
+   if(name==='method'&&node.tagName==='form'&&!formMethods.includes(value.toLowerCase()))reject('formAction',name);
+   if(name==='data-embed-src'&&!embedProvider(value))reject('embedSource',name);
    if(name==='srcset'){
     const candidates=imageCandidates(value);
     if(!['img','source'].includes(node.tagName)||node.tagName==='source'&&node.parentNode?.tagName!=='picture'||!candidates)reject('localResource',name);
@@ -102,7 +115,7 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
      if(inPlacement)reject('protectedMedia',name);recordings.add(resource);
     }
    }
-   if(resources.has(name)&&value&&localURL(value,file)===null)reject('localResource',name);
+   if(resources.has(name)&&name!=='action'&&value&&localURL(value,file)===null)reject('localResource',name);
    if(name==='href'){
     if(node.tagName==='link'){if(localURL(value,file)===null)reject('localResource',name);if(!['stylesheet','icon','alternate','canonical'].includes(node.attrs.find(attr=>attr.name==='rel')?.value))reject('linkRelation','rel');}
     else if(value&&localURL(value,file)===null&&(node.tagName!=='a'||!externalLink(value)))reject('link',name);

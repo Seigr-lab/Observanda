@@ -124,5 +124,8 @@
   "withdrawnTitle": "Sitio web retirado",
   "withdrawnText": "Este sitio web ya no se publica aquí. Las copias realizadas en otros lugares antes de su retirada no se ven afectadas.",
   "galleryPlay": "Reproducir la presentación",
-  "galleryPause": "Pausar la presentación"
+  "galleryPause": "Pausar la presentación",
+  "embedLoad": "Cargar desde {provider}",
+  "embedNotice": "Esto lo muestra {provider}. Cargarlo envía su visita a {provider}, que puede registrarla.",
+  "embedOpen": "Abrir «{title}» en {provider}"
 }

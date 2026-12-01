@@ -19,7 +19,8 @@ import {websiteSiteMenu} from './website-site-menu.js';
 import {websitePageStarters} from './website-page-starters.js';
 import {sectionTemplates,createSection,sectionCSS} from './website-section-templates.js';
 import {websiteFilesGallery} from './website-files-gallery.js';
-import {buttonCSS,editActionLink,editLogos} from './website-files-dialogs.js';
+import {buttonCSS,editActionLink,editLogos,editEmbed} from './website-files-dialogs.js';
+import {createForm,outgoingCSS} from './website-forms-embeds.js';
 import {openDownloadDialog} from './website-files-downloads.js';
 import {showPageAccessibility} from './website-access-review.js';
 import {applyAccessRepair} from './website-access-repairs.js';
@@ -59,6 +60,7 @@ import {defaultBreakpoints} from './website-breakpoint-model.js';
 import {layerPath,managedWebsiteContent} from './website-layer-model.js';
 import {placeWebsiteElement,columnsCSS} from './website-element-placement.js';
 import {websitePageFinder} from './website-page-finder.js';
+import {websiteOutgoingReview} from './website-outgoing-review.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
 
 const tr=(key,args)=>t('websiteFiles',key,args);
@@ -128,9 +130,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  
  const analysis=websiteAnalysisReview({api,esc,site:()=>opened,render,onChange:()=>paintStatus()});
+ // Forms and embeds that reach other websites are reviewed before every publication.
+ const outgoing=websiteOutgoingReview({api,esc,site:()=>opened,render,onChange:()=>paintStatus()});
  // Placed lab book records changed since this website took its copies; never a publishing gate.
  const recordUpdates=websiteRecordUpdates({api,esc,site:()=>opened,render,reopen:()=>open(opened.site.id,opened.path)});
- const publishReview={view:()=>recordUpdates.view()+analysis.view(),ready:()=>analysis.ready()};
+ const publishReview={view:()=>recordUpdates.view()+analysis.view()+outgoing.view(),ready:()=>analysis.ready()&&outgoing.ready()};
  const folder=websiteFilesFolder({request,site:()=>opened,esc,render,current:()=>!stale&&!dirty,gate:publishReview});
  const directory=(stamp=opened.site.revision,route='preview')=>new URL('/api/website-files/'+route+'/'+siteId()+'/'+stamp+'/',location.origin);
  const baseURL=(path=opened.path)=>new URL(path,directory()).href;
@@ -409,7 +413,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(back)back.disabled=!!busy;
   for(const node of document.querySelectorAll('[data-website-file-requires-clean]'))node.disabled=stale;
   const transfer=document.querySelector('[data-action="website-files-publish"]');
-  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!analysis.ready();
+  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!publishReview.ready();
   const folderWrite=document.querySelector('[data-action="website-files-folder-apply"]');
   if(folderWrite)folderWrite.disabled=!folder.canApply();
   const saveButton=document.querySelector('[data-action="website-files-save"]');
@@ -944,6 +948,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(type==='labBookFigures'){await startFigures(null);return;}
   if(type==='download'){downloadDialog(place);return;}
   if(type==='actionLink'){blockDialog(editActionLink,buttonCSS,place);return;}
+  // A video or map from another website, loaded on published pages only when a visitor asks.
+  if(type==='embed'){blockDialog(editEmbed,outgoingCSS,place);return;}
+  // A form, ready to be told where its answers are sent.
+  if(type==='form'){documentChange(doc=>{if(!css.includes(outgoingCSS)){ensureStyle(doc);css+='\n'+outgoingCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}const created=createForm(doc,tr);placeTool(doc,created);mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});return;}
   // A button with its pop-up window: the button goes where it was asked for, the pop-up at the end of the page; both open in Edit section.
   if(type==='popupButton'){
    documentChange(doc=>{
@@ -1194,7 +1202,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   try{
    if(operation==='publish'||operation==='publish-retry'||operation==='publish-pages'){
     const retry=operation!=='publish';
-    if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||confirmedPlan!==plan||!analysis.ready()))throw Error(tr('confirm'));
+    if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||confirmedPlan!==plan||!publishReview.ready()))throw Error(tr('confirm'));
     const result=await remoteRequest('publish',{...data,destinationReview:retry?transfer.id:(plan.plan??plan).id,destinationReviewed:true,...(operation==='publish-pages'?{retryPages:true}:{})},{signal});
     if(!active())return;
     destination={...destination,receipt:result.receipt,transfer:result.transfer};
@@ -1449,6 +1457,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='folder'){await save();folder.reset();mode='folder';render();await folder.loadChooser();}
    else if(operation.startsWith('folder-'))await folder.action(operation.slice(7));
    else if(operation==='analysis-check')await analysis.check();
+   else if(operation==='outgoing-check')await outgoing.check();
    else if(operation==='record-updates-check')await recordUpdates.check();
    else if(operation==='record-updates-apply'){if(!dirty)await recordUpdates.apply();}
    else if(operation==='publish-update')await showPublishUpdate();
@@ -1487,6 +1496,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   if(element.matches('[data-website-files-confirm]')){confirmedPlan=element.checked?plan:null;paintStatus();return true;}
   if(analysis.input(element))return true;
+  if(outgoing.input(element))return true;
   if(recordUpdates.input(element))return true;
   if(form?.type==='new'&&element.closest('[data-website-files-form]')){
    if(element.dataset.websiteFileField==='name')form.name=element.value;

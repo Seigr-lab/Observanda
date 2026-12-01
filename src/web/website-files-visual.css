@@ -99,3 +99,14 @@
 .website-link-target>label[hidden] { display:none }
 .website-link-target :is(select,input:not([type=checkbox])) { width:100%; min-width:0; box-sizing:border-box }
 .website-link-target>.website-link-tab { display:flex; align-items:center; gap:var(--ui-space-2); font-weight:400 }
+
+/* A form or an embed in the chosen part: where answers go, its fields, or its provider and address. */
+.website-outgoing-tools { display:grid; gap:var(--ui-space-3); margin-block:var(--ui-space-4); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border) }
+.website-outgoing-tools[hidden] { display:none }
+.website-outgoing-tools :is(h3,h4) { margin:0 }
+.website-outgoing-tools>label,.website-outgoing-tools .website-element-action>label:not(.website-link-tab) { display:grid; gap:var(--ui-space-1); font-weight:600 }
+.website-outgoing-tools :is(input:not([type=checkbox]),select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
+.website-outgoing-tools small { font-weight:400; color:var(--ui-muted) }
+.website-outgoing-tools .website-link-tab { display:flex; align-items:center; gap:var(--ui-space-2); font-weight:400 }
+.website-outgoing-tools .button { justify-self:start }
+.website-outgoing-warning { margin:0; padding:var(--ui-space-2) var(--ui-space-3); border-inline-start:3px solid var(--ui-accent); background:var(--ui-soft) }

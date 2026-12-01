@@ -19,6 +19,7 @@ import {recoveryAssets} from './website-recovery.js';
 import {assertPublicFiles} from './privacy.js';
 import {replaceSourceTags} from './website-source-tags.js';
 import {canonicalGalleryFile,canonicalGalleryText} from './website-gallery-support.js';
+import {PUBLIC_EMBED_SCRIPT} from './publication-embed.js';
 import {publicPictureNames,saveWebsitePictures} from './website-picture-files.js';
 import {websiteFileName,websiteHTMLByteLimit,validateWebsiteHTML,validateWebsiteCSS} from './website-file-policy.js';
 import {websiteSourceLocation} from './website-source-location.js';
@@ -579,6 +580,9 @@ export class WebsiteFileStore{
   const scripts=await this.scripts(manifest.files),htmlPictures=new Set(),cssPictures=new Set(),recordingNames=new Set();
   const addViewer=!scripts.has('public-gallery.js')&&typeof html==='string'&&html.includes('public-gallery.js');
   if(addViewer)scripts.add('public-gallery.js');
+  // A page with a video or map from another website brings the script that loads it when asked.
+  const addEmbed=!scripts.has('public-embed.js')&&typeof html==='string'&&html.includes('public-embed.js');
+  if(addEmbed)scripts.add('public-embed.js');
   validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames,diagnose,tree});validateWebsiteCSS(css,{file:cssPath,pictures:cssPictures,diagnose});
   const placements=websiteSourcePlacements(html,former?.placements,tree);
   if(former?.placements.length||placements.length||former?.sourceGalleries?.length||manifest.feeds?.some(f=>f.path===page)||html.includes('data-website-feed')){
@@ -596,7 +600,7 @@ export class WebsiteFileStore{
   }
   if(designInstances&&former)throw new AppError('CONFLICT');
   checkSavedComponents(manifest,designInstances?{path:page,instances:designInstances}:former,html);
-  return {former,placements,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer};
+  return {former,placements,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer,addEmbed};
  }
  checkDraft(id,{expectedRevision,path:page,html,css,signal}){return this.scope(async()=>{
   if(!hex(expectedRevision))throw new AppError('INVALID');
@@ -639,7 +643,7 @@ export class WebsiteFileStore{
   }
   if(!creation&&!manifest.pages.some(p=>p.path===page))throw new AppError('NOT_FOUND');
   const inspected=await this.inspectPageSource(manifest,page,html,css,signal,designInstances,creation);
-  const {former,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer}=inspected,sources=new Map();
+  const {former,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer,addEmbed}=inspected,sources=new Map();
   let {placements}=inspected;
   if(!former)({html,placements}=await inheritSiteMenu(this,manifest,html,page,placements,{signal}));
   // Every saved or created page carries the regions its site resolves for it.
@@ -659,10 +663,13 @@ export class WebsiteFileStore{
    const same=(a,b)=>a.replaceAll('\r\n','\n')===b.replaceAll('\r\n','\n');
    if(kept&&html.includes(name)&&!same(await this.readText(kept),await canonicalGalleryText(name)))outdated.add(name);
   }
+  const embedScript=manifest.files.find(file=>file.name==='public-embed.js');
+  if(embedScript&&html.includes('public-embed.js')&&(await this.readText(embedScript)).replaceAll('\r\n','\n')!==PUBLIC_EMBED_SCRIPT)outdated.add('public-embed.js');
   const files=manifest.files.filter(file=>file.name!==page&&file.name!==cssPath&&!outdated.has(file.name));
   for(const file of historyFiles)if(htmlPictures.has(file.name)||cssPictures.has(file.name)||recordingNames.has(file.name))files.push(file);
   files.push(await this.siteFile(id,page,html,{signal,draft}),await this.siteFile(id,cssPath,css,{signal,draft}));
   if(addViewer||outdated.has('public-gallery.js'))files.push(await canonicalGalleryFile(this,id,'public-gallery.js',signal));
+  if(addEmbed||outdated.has('public-embed.js'))files.push(await this.siteFile(id,'public-embed.js',PUBLIC_EMBED_SCRIPT,{signal}));
   if(html.includes('public-gallery.css')&&!files.some(file=>file.name==='public-gallery.css')){
    files.push(await canonicalGalleryFile(this,id,'public-gallery.css',signal));
   }

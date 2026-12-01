@@ -376,6 +376,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='feed/save')await observed(task);else json(await task());return true;
   }
   if(operation.startsWith('library/saved-searches/')){json(await savedWebsiteSearches(store,operation.slice('library/saved-searches/'.length),{...options,siteId,signal}));return true;}
+  // What the public pages send to or load from other websites, reviewed before publishing.
+  if(operation==='outgoing'){const {websiteOutgoing}=await import('./website-outgoing-review.js');json(await websiteOutgoing(store,siteId,{expectedRevision,signal}));return true;}
   if(operation==='gallery/source-read'){json(await readSourceGallery(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='gallery/source-save'){json(await saveSourceGallery(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='gallery/source-look'){json(await saveSourceGalleryLook(store,siteId,{...options,expectedRevision,signal}));return true;}

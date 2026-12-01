@@ -124,5 +124,8 @@
   "withdrawnTitle": "Nettstaden er trekt tilbake",
   "withdrawnText": "Denne nettstaden blir ikkje lenger publisert her. Kopiar som vart laga andre stader før tilbaketrekkinga, blir ikkje påverka.",
   "galleryPlay": "Spel av lysbiletframsyninga",
-  "galleryPause": "Set lysbiletframsyninga på pause"
+  "galleryPause": "Set lysbiletframsyninga på pause",
+  "embedLoad": "Last inn frå {provider}",
+  "embedNotice": "Dette blir vist av {provider}. Når du lastar det inn, blir besøket ditt sendt til {provider}, som kan registrere det.",
+  "embedOpen": "Opne «{title}» på {provider}"
 }

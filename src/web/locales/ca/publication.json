@@ -124,5 +124,8 @@
   "withdrawnTitle": "Lloc web retirat",
   "withdrawnText": "Aquest lloc web ja no es publica aquí. Les còpies fetes en altres llocs abans de la retirada no es veuen afectades.",
   "galleryPlay": "Reprodueix la presentació",
-  "galleryPause": "Atura la presentació"
+  "galleryPause": "Atura la presentació",
+  "embedLoad": "Carrega des de {provider}",
+  "embedNotice": "Això ho mostra {provider}. Carregar-ho envia la vostra visita a {provider}, que la pot registrar.",
+  "embedOpen": "Obre «{title}» a {provider}"
 }

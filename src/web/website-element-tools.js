@@ -1,6 +1,7 @@
 import {pagePopups,popupName,createPopup,clickAction,setClickAction,removePopup,openPopup,closePopup,popupCSS} from './website-popups.js';
 import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 import {movableWebsiteLayer} from './website-layer-model.js';
+import {websiteOutgoingTools} from './website-forms-embeds.js';
 
 // The selected part's pictures, buttons and links, and the page's pop-up windows, in the
 // inspector's Content tab: a picture is replaced by choosing a file (it keeps its place, size
@@ -15,6 +16,8 @@ const ownAttributes=new Set(['src','srcset','sizes','width','height','alt','role
 
 export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null}){
  const panel=make('section');panel.className='website-element-tools';panel.dataset.websiteElementTools='';host.prepend(panel);
+ // A form or an embed in the chosen part has its own controls, above the others.
+ const outgoing=websiteOutgoingTools({document,t,make,listen,beforeChange,change,addCSS,page:()=>linkContext?.().path??'index.html'});panel.before(outgoing.node);
  let part=null,busy=false;
  const usable=node=>!node.closest(protectedArea);
  // Pictures: images, and drawings that stand for a picture (a placeholder drawn in the page), not small icons.
@@ -27,7 +30,7 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  }
  function actionsIn(node){
   if(!node)return [];
-  const all=[...(node.matches('button,a[href]')?[node]:[]),...node.querySelectorAll('button,a[href]')].filter(usable);moreActions=all.length>LIMIT;
+  const all=[...(node.matches('button,a[href]')?[node]:[]),...node.querySelectorAll('button,a[href]')].filter(item=>usable(item)&&!(item.localName==='button'&&item.closest('form')));moreActions=all.length>LIMIT;
   return all.slice(0,LIMIT);
  }
  // A button or link is named by its own words, not by the text inside a drawing it holds.
@@ -178,5 +181,5 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  });
  // A pop-up opened or closed in the page (by Escape or a click outside it) updates its button here.
  listen(document,'toggle',event=>{if(event.target?.hasAttribute?.('popover'))render();},{capture:true});
- return {select(node){part=node;render();}};
+ return {select(node){part=node;render();outgoing.select(node);}};
 }

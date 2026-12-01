@@ -1,0 +1,61 @@
+// What a published page may send to or load from other websites, used by the editor and the service
+// alike: forms that send visitors' answers to an https address the author chose, and videos and maps
+// from a short list of providers, loaded only when a visitor asks (see public-embed.js). Nothing else
+// on a page reaches another website.
+const number='-?\\d{1,3}(?:\\.\\d{1,10})?';
+export const embedProviders={
+ youtube:{name:'YouTube',origin:'https://www.youtube-nocookie.com',ratio:'16 / 9',source:/^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}(?:\?start=\d{1,6})?$/},
+ vimeo:{name:'Vimeo',origin:'https://player.vimeo.com',ratio:'16 / 9',source:/^https:\/\/player\.vimeo\.com\/video\/\d{1,12}\?dnt=1$/},
+ openstreetmap:{name:'OpenStreetMap',origin:'https://www.openstreetmap.org',ratio:'4 / 3',source:new RegExp('^https://www\\.openstreetmap\\.org/export/embed\\.html\\?bbox='+number+'%2C'+number+'%2C'+number+'%2C'+number+'&layer=mapnik(?:&marker='+number+'%2C'+number+')?$')}
+};
+export function embedProvider(source){
+ if(typeof source!=='string')return null;
+ return Object.entries(embedProviders).find(([,provider])=>provider.source.test(source))?.[0]??null;
+}
+const clamp=(value,low,high)=>Math.min(high,Math.max(low,value));
+const fixed=value=>String(Math.round(value*1e6)/1e6);
+// An address copied from the provider's own page becomes the address of its player or map.
+export function embedFromAddress(text){
+ let url;try{url=new URL(String(text).trim());}catch{return null;}
+ if(url.protocol!=='https:'&&url.protocol!=='http:')return null;
+ const host=url.hostname.replace(/^(?:www\.|m\.)/,'');
+ if(['youtube.com','youtube-nocookie.com','youtu.be','music.youtube.com'].includes(host)){
+  const id=host==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')??url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id??''))return null;
+  const time=url.searchParams.get('t')??url.searchParams.get('start'),seconds=time&&/^\d+s?$/.test(time)?Number.parseInt(time,10):0;
+  return {provider:'youtube',source:'https://www.youtube-nocookie.com/embed/'+id+(seconds?'?start='+seconds:''),page:'https://www.youtube.com/watch?v='+id};
+ }
+ if(host==='vimeo.com'||host==='player.vimeo.com'){
+  const id=url.pathname.match(/(?:^|\/)(\d{1,12})(?:\/|$)/)?.[1];if(!id)return null;
+  return {provider:'vimeo',source:'https://player.vimeo.com/video/'+id+'?dnt=1',page:'https://vimeo.com/'+id};
+ }
+ if(host==='openstreetmap.org'){
+  // A place given as the map's own view (#map=zoom/lat/lon), with a marker when the address has one.
+  const view=url.hash.match(/map=(\d{1,2})\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/);
+  const marker=[url.searchParams.get('mlat'),url.searchParams.get('mlon')].map(Number);
+  const zoom=view?clamp(Number(view[1]),1,19):marker.every(Number.isFinite)?15:null,lat=view?Number(view[2]):marker[0],lon=view?Number(view[3]):marker[1];
+  if(zoom===null||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>85||Math.abs(lon)>180)return null;
+  const width=clamp(360/2**zoom*2.4,0.0005,360),height=width*0.6;
+  const box=[clamp(lon-width/2,-180,180),clamp(lat-height/2,-85,85),clamp(lon+width/2,-180,180),clamp(lat+height/2,-85,85)].map(fixed).join('%2C');
+  const marked=marker.every(Number.isFinite)?'&marker='+fixed(marker[0])+'%2C'+fixed(marker[1]):'';
+  return {provider:'openstreetmap',source:'https://www.openstreetmap.org/export/embed.html?bbox='+box+'&layer=mapnik'+marked,page:'https://www.openstreetmap.org/#map='+zoom+'/'+fixed(lat)+'/'+fixed(lon)};
+ }
+ return null;
+}
+// A form sends answers only to an https address on another host, never to this computer.
+export function formTarget(action){
+ try{
+  const url=new URL(action);
+  if(url.protocol!=='https:'||url.username||url.password||url.hash||/^(?:localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(url.hostname)||!url.hostname.includes('.'))return null;
+  return url.origin;
+ }catch{return null;}
+}
+export const formMethods=['post','get'];
+// The policy a page may carry: the strict one, allowing only its own forms' and embeds' addresses.
+export const strictPagePolicy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self'";
+export function pagePolicy(formOrigins=[],frameOrigins=[]){
+ const forms=[...new Set(formOrigins)].sort(),frames=[...new Set(frameOrigins)].sort();
+ let policy=strictPagePolicy.replace("form-action 'none'",'form-action '+(forms.length?forms.join(' '):"'none'"));
+ if(frames.length)policy+='; frame-src '+frames.join(' ');
+ return policy;
+}

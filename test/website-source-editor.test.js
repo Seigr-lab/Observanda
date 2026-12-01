@@ -7,7 +7,7 @@ import {cssStructureIssue,formatWebsiteSource,sourcePoint,sourceLines,styleSelec
 test('source diagnostics point into the author’s original HTML and CSS and ordinary admission still refuses the same source',()=>{
  const cases=[
   [validateWebsiteHTML,'<main>\n<iframe title="Report appendix"></iframe></main>','element','<iframe title="Report appendix">'],
-  [validateWebsiteHTML,'<html>\n<body><form action="feedback"></form></body></html>','attribute','action="feedback"'],
+  [validateWebsiteHTML,'<html>\n<body><form action="feedback"></form></body></html>','formAction','action="feedback"'],
   [validateWebsiteHTML,'<head><link href="style.css" rel="arbitrary"></head>','linkRelation','rel="arbitrary"'],
   [validateWebsiteCSS,'/* title */\n.chart {background:U\\52 L("https://example.invalid/remote.png")}','localResource','U\\52 L("https://example.invalid/remote.png")'],
   [validateWebsiteCSS,'.plot {color: navy}\n@im/* annotation */port "layout.css";','cssFeature','@im/* annotation */port'],

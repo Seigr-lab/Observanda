@@ -124,5 +124,8 @@
   "withdrawnTitle": "Website withdrawn",
   "withdrawnText": "This website is no longer published here. Copies made elsewhere before its withdrawal are not affected.",
   "galleryPlay": "Play slideshow",
-  "galleryPause": "Pause slideshow"
+  "galleryPause": "Pause slideshow",
+  "embedLoad": "Load from {provider}",
+  "embedNotice": "This is shown by {provider}. Loading it sends your visit to {provider}, which may record it.",
+  "embedOpen": "Open “{title}” on {provider}"
 }

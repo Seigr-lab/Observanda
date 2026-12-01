@@ -11,6 +11,7 @@ import {PUBLIC_FEEDS_SCRIPT,feedFilePath} from './publication-feeds.js';
 import { isBundledFont } from './fonts.js';
 import { AppError } from './errors.js';
 import {inspectFont} from './font-inspector.js';
+import {knownPublicEmbedScript} from './publication-embed.js';
 import {createHash} from 'node:crypto';
 const uuid = '[0-9a-f-]{36}';
 const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.csv|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
@@ -54,6 +55,8 @@ export function assertPublicFiles(files, blockedValues = []) {
       if(!knownPublicBookScript(content))throw new AppError('UNSAFE');
     } else if(name==='public-popups.js'){
       if(content!==PUBLIC_POPUPS_SCRIPT)throw new AppError('UNSAFE');
+    } else if(name==='public-embed.js'){
+      if(!knownPublicEmbedScript(content))throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){
       if(!knownPublicGalleryScript(content))throw new AppError('UNSAFE');
     } else if(name==='public-regions.js'){

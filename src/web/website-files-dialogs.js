@@ -1,4 +1,6 @@
 import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
+import {embedFromAddress,embedProviders} from './website-outgoing.js';
+import {createEmbed,syncPagePolicy} from './website-forms-embeds.js';
 
 function dialog(title,build){
  const modal=document.createElement('dialog');modal.className='website-author-dialog';
@@ -57,5 +59,27 @@ export function editActionLink({doc,at,t,path,directory,pages,apply,place=null})
    applyLinkTab(link,chosen.blank);
    modal.close();apply(doc);
   };
+ });
+}
+
+// A video or map from another website: its address is pasted as copied from the provider's page.
+export function editEmbed({doc,at,t,path,apply,place=null}){
+ dialog(t('embedHeading'),modal=>{
+  const form=document.createElement('form');modal.append(form);
+  const help=document.createElement('p');help.textContent=t('embedHelp');form.append(help);
+  const address=control(form,t('embedAddress'),document.createElement('input'));address.type='url';address.required=true;address.placeholder='https://';
+  const found=document.createElement('p');found.setAttribute('role','status');form.append(found);
+  const title=control(form,t('embedTitle'),document.createElement('input'));
+  const recognise=()=>{const value=embedFromAddress(address.value);found.textContent=address.value.trim()?(value?t('embedFrom',{provider:embedProviders[value.provider].name}):t('embedAddressInvalid')):'';return value;};
+  address.oninput=()=>{address.setCustomValidity('');recognise();};
+  const submit=document.createElement('button');submit.type='submit';submit.className='button primary';submit.textContent=t('embedInsert');form.append(submit);action(form,t('cancel'),()=>modal.close());
+  form.onsubmit=event=>{
+   event.preventDefault();const value=recognise();
+   if(!value){address.setCustomValidity(t('embedAddressInvalid'));address.reportValidity();return;}
+   const figure=createEmbed(doc,value,title.value.trim(),path);
+   if(place)place(figure);else if(at&&at.parentElement&&!at.closest('header,nav,footer,[data-observanda-source],[data-observanda-link]'))at.after(figure);else (doc.querySelector('main:not([hidden])')??doc.body).append(figure);
+   syncPagePolicy(doc);modal.close();apply(doc);
+  };
+  address.focus();
  });
 }
