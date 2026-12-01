@@ -20,6 +20,7 @@ import {WebsiteFileStore} from './website-file-store.js';
 import {catalogueDescriptor} from './research-catalogue.js';
 import { AppError, safeError } from './errors.js';
 import {intakeCLI} from './intake/cli.js';
+import {openLabBookTarget} from './intake/lab-book-target.js';
 import {commandLineLocalization} from './command-line-localization.js';
 import {browserHandoff,browserLaunchCommand} from './browser-handoff.js';
 
@@ -37,7 +38,7 @@ process.on('SIGINT',stop);process.on('SIGTERM',stop);
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     source:{type:'string'}, manifest:{type:'string'}, 'expect-pin':{type:'string'}, json:{type:'boolean'},
-    action:{type:'string'}, 'workspace-id':{type:'string'}, 'record-id':{type:'string'}, id:{type:'string'}, pin:{type:'string'}, wait:{type:'boolean'},
+    action:{type:'string'}, 'workspace-id':{type:'string'}, 'record-id':{type:'string'}, project:{type:'string'}, 'lab-book':{type:'string'}, id:{type:'string'}, pin:{type:'string'}, wait:{type:'boolean'},
     workspace: { type: 'string' }, title: { type: 'string' }, out: { type: 'string' }, site: { type: 'string' }, port: { type: 'string' },
     'password-stdin': {type:'boolean'}, 'no-browser': { type: 'boolean' }, headless: {type:'boolean'}, setup: {type:'boolean'}, preferences: {type:'string'}, help: { type: 'boolean', short: 'h' }
   } });
@@ -79,8 +80,16 @@ try {
     if(root&&['validate','build','intake'].includes(command)){const access=await requireAccess(root);vault=await verifyAccess(access,access.value.username,password,{deviceStore});}
     const workspace=root?new Workspace(root,vault):null;
     if(command==='intake'){
-      try{const result=await intakeCLI(workspace,values,{signal:startup.signal});console.log(JSON.stringify({version:1,ok:!['failed','cancelled'].includes(result.job?.state),result}));if(['failed','cancelled'].includes(result.job?.state))process.exitCode=2;}
-      finally{await clearVault(vault);password='';}
+      // A record kept in a lab book is reached through its project, as the app's lab book intake route reaches it;
+      // the lab book's own store identity is the intake workspace identity unless one is given.
+      let target=null;
+      try{
+       if(values.project!==undefined||values['lab-book']!==undefined){
+        target=await openLabBookTarget(workspace,{projectId:values.project,labBookId:values['lab-book'],password,deviceStore});
+        values['workspace-id']??=(await target.storage.outline()).metadata.id;
+       }
+       const result=await intakeCLI(target?.storage??workspace,values,{signal:startup.signal});console.log(JSON.stringify({version:1,ok:!['failed','cancelled'].includes(result.job?.state),result}));if(['failed','cancelled'].includes(result.job?.state))process.exitCode=2;}
+      finally{await target?.close();await clearVault(vault);password='';}
     }
     if (command === 'init') { const access=await createWorkspaceAccess('',password,deviceStore);vault=takeCreatedVault(access);try{await new WorkspaceDirectory(preferencesFile+'.workspace-directory.json',{seed:async()=>(await readPreferences(preferencesFile)).recent.map(item=>item.path)}).using(root,{},()=>initializeLocation(root,createNotebook(creationName),access,vault));}finally{await clearVault(vault);} console.log(text('created')); }
     if (command === 'validate') {

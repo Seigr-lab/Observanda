@@ -5,7 +5,7 @@ import {intakeCommand} from './commands.js';
 import {watchIntake} from './watch.js';
 export async function intakeCLI(workspace,values,{signal}={}){
  if(!values.workspace||!values['workspace-id']||!values['record-id']||!values.action)throw new AppError('INTAKE_INVALID');
- if(Object.keys(values).some(k=>!['workspace','workspace-id','record-id','action','source','id','pin','wait','password-stdin','preferences','json'].includes(k)))throw new AppError('INTAKE_INVALID');
+ if(Object.keys(values).some(k=>!['workspace','workspace-id','record-id','project','lab-book','action','source','id','pin','wait','password-stdin','preferences','json'].includes(k)))throw new AppError('INTAKE_INVALID');
  const jobs=workspaceJobs(workspace),command={version:1,workspaceId:values['workspace-id'],recordId:values['record-id'],...(values.source?{source:values.source}:{}),...(values.id?{id:values.id}:{}),...(values.pin?{expectedPin:values.pin}:{})};
  try{
   if(values.action==='watch'){
