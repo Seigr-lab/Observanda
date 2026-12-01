@@ -588,7 +588,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"]')].some(link=>{const href=link.dataset.observandaEditorStylesheet??link.getAttribute('href');return href!==null&&new URL(href,baseURL()).href===url;})){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
  function downloadDialog(place=null){
-  const doc=websiteHTML(html),site=opened,original=html;
+  flushCanvas();const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
   openDownloadDialog({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,path:site.path,site:site.site,request,notify,
    // Removing an unused file gives the site a new revision; the open page keeps working on it.
@@ -603,8 +603,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    }});
  }
  // place, when given, puts a new element at the spot it was dropped (see addElement).
+ // A dialog works on the page as it is now: edits still on their way from the canvas are written first.
  function blockDialog(edit,style='',place=null){
-  const doc=websiteHTML(html),site=opened,original=html;
+  flushCanvas();const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
   return edit({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,path:site.path,directory:directory(),pages:site.site.pages,current,apply:value=>{
    if(!current()){notify(tr('changed'),true);return;}
