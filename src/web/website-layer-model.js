@@ -64,18 +64,26 @@ export function websiteLayerMove(node,target,placement){
  return ()=>{parent.insertBefore(node,anchor);return layerPath(node);};
 }
 export function foldLayerText(value){return String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();}
+// A part's own words, without those drawn inside its pictures.
+function shownText(node){
+ const walker=node.ownerDocument.createTreeWalker(node,4);let value='';
+ for(let text=walker.nextNode();text&&value.length<200;text=walker.nextNode())if(!text.parentElement.closest('script,style,[hidden],svg'))value+=' '+text.data;
+ return value.trim().replace(/\s+/g,' ');
+}
 function label(node){
- const heading=node.matches(leafText)?node:node.querySelector(':scope > :is(h1,h2,h3,h4,h5,h6,summary,figcaption),:scope > .container-content > :is(h1,h2,h3,h4,h5,h6)');
+ // A pop-up window is named by its heading, wherever it sits inside the window.
+ const heading=node.matches(leafText)?node:node.matches('[popover]')?node.querySelector('h1,h2,h3,h4,h5,h6'):node.querySelector(':scope > :is(h1,h2,h3,h4,h5,h6,summary,figcaption),:scope > .container-content > :is(h1,h2,h3,h4,h5,h6)');
  const attribute=node.getAttribute('aria-label')||node.getAttribute('alt')||node.id;
  if(!heading&&attribute)return attribute.slice(0,90);
  // A list is named by its first items, not by the first item alone (which names that item's own row).
  if(!heading&&node.matches('ul,ol')){
-  const items=[...node.children].filter(child=>child.localName==='li'),names=items.slice(0,3).map(item=>item.textContent.trim().replace(/\s+/g,' ').slice(0,30)).filter(Boolean);
+  const items=[...node.children].filter(child=>child.localName==='li'),names=items.slice(0,3).map(item=>shownText(item).slice(0,30)).filter(Boolean);
   if(names.length)return (names.join(', ')+(items.length>3?', …':'')).slice(0,90);
  }
  const walker=node.ownerDocument.createTreeWalker(heading??node,4);let value='';
  for(let i=0,text=walker.nextNode();i<12&&text;i++,text=walker.nextNode()){
-  if(text.parentElement.closest('script,style,[hidden]'))continue;
+  // Words drawn inside a picture (a placeholder's "picture to come") do not name the part.
+  if(text.parentElement.closest('script,style,[hidden],svg'))continue;
   value+=text.data.slice(0,90-value.length);
   if(value.length>=90||(!heading&&value.trim()))break;
  }
