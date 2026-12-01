@@ -2110,5 +2110,21 @@
   "outgoingEmbed": "Un vídeo o mapa de {provider}, carregat només quan el visitant ho demana",
   "outgoingForm": "Un formulari les {count} respostes del qual s’envien a {target}",
   "outgoingFormNowhere": "Un formulari amb {count} camps que encara no envia enlloc",
-  "outgoingAcknowledge": "He comprovat on envien les respostes aquests formularis i què carreguen aquests vídeos i mapes"
+  "outgoingAcknowledge": "He comprovat on envien les respostes aquests formularis i què carreguen aquests vídeos i mapes",
+  "sectionState": "Aspecte",
+  "sectionStateNormal": "Habitual",
+  "sectionStateHover": "Quan el visitant hi passa per sobre",
+  "sectionStateFocus": "Quan s’hi arriba amb el teclat",
+  "layoutHeight": "Alçada",
+  "layoutMinHeight": "Alçada mínima",
+  "layoutOverflow": "Contingut que no hi cap",
+  "layoutOverflowVisible": "Es mostra fora",
+  "layoutOverflowHidden": "Es retalla",
+  "layoutOverflowScroll": "Es desplaça",
+  "layoutOverflowClip": "Es retalla exactament",
+  "layoutPosition": "Posició",
+  "layoutPositionNormal": "Al fil de la pàgina",
+  "layoutPositionRelative": "Desplaçat del seu lloc",
+  "layoutPositionSticky": "Es manté a la vista en desplaçar",
+  "layoutTop": "Distància des de dalt"
 }

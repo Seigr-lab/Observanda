@@ -35,7 +35,7 @@ test('configure reusable title fields, use visual main styling and publish a cus
   await b(d,'Add a linked record area').click();
   await main.locator('article').click({position:{x:3,y:3}});
   await d.getByRole('tab',{name:'Style',exact:true}).click();
-  await d.locator('[data-visual-property="font-size"]').fill('24');await b(d,'Apply styles').click();
+  await d.locator('[data-visual-property="font-size"]').fill('24');await d.page().keyboard.press('Tab');
   await b(d,'Review component changes').click();await expect(d).toContainText('Placements 1 · Pages 1 · Local values to clear 0');
   await d.locator('[data-main-apply]').click();await expect(d).toHaveCount(0);await expect(canvas.locator('article')).toHaveCSS('font-size','24px');
   await canvas.locator('article').click({position:{x:4,y:4}});await b(library,'Customize instance').click();

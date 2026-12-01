@@ -35,7 +35,7 @@ test('name a live website page design, use its scientific layout in a nested fol
   await page.getByRole('tab',{name:'Style',exact:true}).click();
   await appearance.locator('[data-visual-property="font-family"]').selectOption({label:family});
   await appearance.locator('[data-visual-property="letter-spacing"]').fill('2');
-  await appearance.getByRole('button',{name:'Apply styles',exact:true}).click();
+  await appearance.page().keyboard.press('Tab');
   await expect(donor).toHaveClass(/ow-visual-/);
   await expect(donor).toHaveCSS('letter-spacing','2px');
   await page.getByRole('tab',{name:'Layout',exact:true}).click();
@@ -48,7 +48,7 @@ test('name a live website page design, use its scientific layout in a nested fol
     await layout.locator('[data-layout-property="grid-template-columns"]').fill('2');
    }
    await layout.locator('[data-layout-property="gap"]').fill(gap);
-   await layout.getByRole('button',{name:'Apply layout',exact:true}).click();
+   await layout.page().keyboard.press('Tab');
   }
   await expect(donor).toHaveCSS('gap','7px');
   const donorClasses=await donor.getAttribute('class');

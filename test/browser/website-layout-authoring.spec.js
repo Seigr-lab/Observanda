@@ -41,7 +41,7 @@ test('author a named figure grid and position a scientific annotation visually i
   await areaRows.nth(2).getByLabel('New row').check();await grid.getByRole('button',{name:'Apply grid areas'}).click();
   await expect(canvas.locator('#plates')).toHaveCSS('grid-template-areas',/owarea-/);
   await canvas.locator('#plate1 figcaption').click();
-  await layout.locator('[data-layout-property="flex-grow"]').fill('2');await layout.locator('[data-layout-property="justify-self"]').selectOption('start');await layout.getByRole('button',{name:'Apply layout',exact:true}).click();
+  await layout.locator('[data-layout-property="flex-grow"]').fill('2');await layout.locator('[data-layout-property="justify-self"]').selectOption('start');await layout.page().keyboard.press('Tab');
   await expect(canvas.locator('#plate1')).toHaveCSS('flex-grow','2');await expect(canvas.locator('#plate1')).toHaveCSS('justify-self','start');
   await canvas.locator('#plate0 figcaption').click();
   await open('Add an annotation');await layout.getByLabel('Annotation text').fill('Emission peak');

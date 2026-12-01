@@ -36,7 +36,7 @@ test('save, undo and redo writing, styling, order and owned media; withdraw a so
   await expect(text).toHaveText('Exposure series');
   const inspector=page.locator('[data-website-visual-inspector]');
   await inspector.locator('[data-visual-property="letter-spacing"]').fill('3');
-  await inspector.getByRole('button',{name:'Apply styles',exact:true}).click();
+  await inspector.page().keyboard.press('Tab');
   await expect(text).toHaveCSS('letter-spacing','3px');
   await pagePanel(page,'Layers');
   await page.locator('[data-action="website-files-move-down"]:enabled').click();

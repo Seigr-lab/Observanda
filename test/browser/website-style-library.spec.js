@@ -70,7 +70,7 @@ test('author reusable typography, inspect a local override, publish a licensed f
   await p.click();
   const appearance=page.locator('[data-website-visual-inspector]');
   await expect(appearance.locator('[data-visual-scope]')).toHaveValue('section');
-  await appearance.locator('[data-visual-property="font-size"]').fill('26');await appearance.getByRole('button',{name:'Apply styles',exact:true}).click();await expect(p).toHaveClass(/ow-visual-/);await expect(p).toHaveCSS('font-size','26px');
+  await appearance.locator('[data-visual-property="font-size"]').fill('26');await appearance.page().keyboard.press('Tab');await expect(p).toHaveClass(/ow-visual-/);await expect(p).toHaveCSS('font-size','26px');
   await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await p.click();await open();
   await d.locator('summary').filter({hasText:'Why does'}).click();await d.getByLabel('Inspect property').selectOption('font-size');await expect(d.locator('output')).toContainText('26px');

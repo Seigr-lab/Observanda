@@ -2110,5 +2110,21 @@
   "outgoingEmbed": "Un vídeo o mapa de {provider}, cargado solo cuando el visitante lo pide",
   "outgoingForm": "Un formulario cuyas {count} respuestas se envían a {target}",
   "outgoingFormNowhere": "Un formulario con {count} campos que aún no envía a ninguna parte",
-  "outgoingAcknowledge": "He comprobado a dónde envían las respuestas estos formularios y qué cargan estos vídeos y mapas"
+  "outgoingAcknowledge": "He comprobado a dónde envían las respuestas estos formularios y qué cargan estos vídeos y mapas",
+  "sectionState": "Aspecto",
+  "sectionStateNormal": "Habitual",
+  "sectionStateHover": "Cuando el visitante pasa por encima",
+  "sectionStateFocus": "Cuando se llega con el teclado",
+  "layoutHeight": "Altura",
+  "layoutMinHeight": "Altura mínima",
+  "layoutOverflow": "Contenido que no cabe",
+  "layoutOverflowVisible": "Se muestra fuera",
+  "layoutOverflowHidden": "Se recorta",
+  "layoutOverflowScroll": "Se desplaza",
+  "layoutOverflowClip": "Se recorta exactamente",
+  "layoutPosition": "Posición",
+  "layoutPositionNormal": "En el flujo de la página",
+  "layoutPositionRelative": "Desplazado de su lugar",
+  "layoutPositionSticky": "Se mantiene a la vista al desplazar",
+  "layoutTop": "Distancia desde arriba"
 }

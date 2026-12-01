@@ -32,7 +32,7 @@ test('a terminated website renderer offers its confirmed draft, restores selecti
   const ink=canvas().locator('main > p');
   await ink.click();await page.getByRole('tab',{name:'Style',exact:true}).click();
   await page.locator('[data-visual-property="letter-spacing"]').fill('4');
-  await button('Apply styles').click();await expect(ink).toHaveCSS('letter-spacing','4px');
+  await page.keyboard.press('Tab');await expect(ink).toHaveCSS('letter-spacing','4px');
   await ink.click();await page.keyboard.press('End');
   await page.keyboard.insertText(' eight');await page.keyboard.press('Shift+ArrowLeft');
   await expect.poll(async()=>{

@@ -57,7 +57,7 @@ test('a presentation is previewed live, undone and redone, and a block takes an 
   await inspector.getByLabel('Overlay colour on the picture').fill('#102030');
   await inspector.getByLabel('Overlay strength (0 to 0.9)').fill('0.5');
   await inspector.getByLabel('Shadow').selectOption({label:'Medium'});
-  await inspector.getByRole('button',{name:'Apply styles',exact:true}).click();
+  await inspector.page().keyboard.press('Tab');
   const welcome=canvas.locator('section:has(h2:text("Welcome"))');
   // The overlay layer and the picture layer are sized alike.
   await expect(welcome).toHaveCSS('background-size','cover, cover');

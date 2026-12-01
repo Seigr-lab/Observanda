@@ -18,8 +18,9 @@ async function fixture(page){
   if(url.searchParams.has('canvas'))return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'none'"},body:'<title>Canvas</title>'});
   if(url.pathname==='/published/index.html')return route.fulfill({contentType:'text/html',body:published.html});
   if(url.pathname==='/published/style.css')return route.fulfill({contentType:'text/css',body:published.css});
-  if(['/locales/en/figureDiagnostics.json','/locales/languages.json'].includes(url.pathname))return route.fulfill({contentType:'application/json',body:await readFile(new URL('../../src/web'+url.pathname,import.meta.url))});
-  if(/^\/(website-[a-z-]+|ui-theme-values|tabular-data|model-messages|font-catalogue|bundled-fonts|i18n\/runtime)\.js$/.test(url.pathname)){
+  // The editor's forms and embeds write the published pages' own texts and scripts.
+  if(['/locales/en/figureDiagnostics.json','/locales/languages.json','/locales/en/publication.json'].includes(url.pathname))return route.fulfill({contentType:'application/json',body:await readFile(new URL('../../src/web'+url.pathname,import.meta.url))});
+  if(/^\/(website-[a-z-]+|ui-theme-values|tabular-data|model-messages|font-catalogue|bundled-fonts|i18n\/runtime|publication-messages|public-embed)\.js$/.test(url.pathname)){
     const source=await readFile(new URL('../../src/web'+url.pathname,import.meta.url));
     return route.fulfill({contentType:'text/javascript',body:source});
   }
@@ -55,7 +56,7 @@ test('responsive inspector publishes distinct grid and stack layouts at desktop 
  const {frame,publish}=await fixture(page),selector='[data-section-id="text"]';
  const row=await page.evaluate(()=>window.rows().find(r=>r.name==='text').path);
  await page.evaluate(path=>window.visual.select(path),row);await page.getByRole('tab',{name:'inspectorTab_layout',exact:true}).click();
- const field=property=>page.locator('[data-layout-property="'+property+'"]'),apply=()=>page.getByRole('button',{name:'layoutApply',exact:true}).click();
+ const field=property=>page.locator('[data-layout-property="'+property+'"]'),apply=()=>page.keyboard.press('Tab');
  const device=async(name,width)=>{
   await page.evaluate(({name,width})=>{window.canvasViewport=name;document.querySelector('iframe').style.width=width+'px';window.visual.viewportChanged();},{name,width});
  };
@@ -86,11 +87,14 @@ test('nested edit, rich text and visual styles survive saved HTML, external CSS 
  const path=await page.evaluate(()=>window.rows().find(row=>row.name==='text'&&row.depth===1)?.path);
  expect(path).toBeTruthy();
  await page.evaluate(path=>window.visual.select(path,{edit:true}),path);
+ // Edit section offers a formatted text as Edit in page; choosing it puts the cursor in the text.
+ await expect(page.getByRole('button',{name:'contentFieldEditInPage'}).first()).toBeFocused();await page.keyboard.press('Enter');await page.keyboard.press('Home');
  await page.keyboard.type('Authored ');
  await expect(frame.locator('[data-section-id="text"] p').first()).toHaveText('Authored Nested original wording');
  const property=name=>page.locator('[data-visual-property="'+name+'"]');
+ // Changes to a part apply as they are made; only selected text waits for Apply.
  await page.getByRole('tab',{name:'inspectorTab_style',exact:true}).click();await property('font-size').fill('23');await property('line-height').fill('1.75');await property('letter-spacing').fill('1.2');
- await page.getByRole('button',{name:'sectionApply',exact:true}).click();
+ await page.keyboard.press('Tab');
  await expect(frame.locator('[data-section-id="text"]')).toHaveCSS('font-size','23px');
  const first=frame.locator('[data-section-id="text"] em');
  await first.dblclick();
@@ -105,9 +109,9 @@ test('nested edit, rich text and visual styles survive saved HTML, external CSS 
  await frame.locator('[data-observanda-part] p').dblclick();
  await page.keyboard.type('Visible');
  await page.getByRole('tab',{name:'inspectorTab_style',exact:true}).click();await page.locator('[data-visual-scope]').selectOption('page');
- await property('padding').fill('17');await page.getByRole('button',{name:'sectionApply',exact:true}).click();
+ await property('letter-spacing').fill('2');await page.keyboard.press('Tab');
  await page.locator('[data-visual-scope]').selectOption('site');
- await property('font-family').selectOption({label:'sectionSerif'});await page.getByRole('button',{name:'sectionApply',exact:true}).click();
+ await property('font-family').selectOption({label:'sectionSerif'});
  const output=await page.evaluate(()=>window.saved());
  expect(output.html).toContain('Visible');expect(output.html).not.toMatch(/observanda-editor|contenteditable|style="/i);
  expect(websiteMarkerShape(output.html)).toEqual(websiteMarkerShape(saved));
@@ -117,7 +121,7 @@ test('nested edit, rich text and visual styles survive saved HTML, external CSS 
  await publish(output);
  await expect(page.locator('[data-section-id="text"] p').first()).toHaveCSS('line-height','40.25px');
  await expect(page.locator('[data-section-id="text"] em span')).toHaveCSS('font-weight','500');
- await expect(page.locator('body')).toHaveCSS('padding-top','17px');
+ await expect(page.locator('body')).toHaveCSS('letter-spacing','2px');
  await expect(page.locator('body')).toHaveCSS('font-family','Georgia, serif');
 });
 

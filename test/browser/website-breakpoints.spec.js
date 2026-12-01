@@ -39,7 +39,8 @@ test('author a 1100 px scientific grid, follow its cascade and independently rea
   await canvas.getByRole('heading',{name:'Characterization'}).click();
   const inspector=page.locator('.website-layout-inspector');await page.getByRole('tab',{name:'Layout',exact:true}).click();
   const field=key=>inspector.locator('[data-layout-property="'+key+'"]');
-  const applyLayout=inspector.getByRole('button',{name:'Apply layout',exact:true});
+  // A layout value applies when its field is left.
+  const applyLayout={click:()=>inspector.page().keyboard.press('Tab')};
   await field('grid-template-columns').fill('2');await field('order').fill('2');await field('visibility').selectOption('visible');await applyLayout.click();
   await expect.poll(()=>columns(grid)).toBe(2);
   const fluid=inspector.locator('.website-fluid-sizing');

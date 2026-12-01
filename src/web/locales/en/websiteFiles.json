@@ -2110,5 +2110,21 @@
   "outgoingEmbed": "A video or map from {provider}, loaded only when a visitor asks",
   "outgoingForm": "A form whose {count} answers are sent to {target}",
   "outgoingFormNowhere": "A form with {count} fields that sends nowhere yet",
-  "outgoingAcknowledge": "I have checked where these forms send visitors’ answers and what these videos and maps load"
+  "outgoingAcknowledge": "I have checked where these forms send visitors’ answers and what these videos and maps load",
+  "sectionState": "Look",
+  "sectionStateNormal": "Usual",
+  "sectionStateHover": "When a visitor points at it",
+  "sectionStateFocus": "When reached with the keyboard",
+  "layoutHeight": "Height",
+  "layoutMinHeight": "Smallest height",
+  "layoutOverflow": "Content that does not fit",
+  "layoutOverflowVisible": "Shows outside",
+  "layoutOverflowHidden": "Is cut off",
+  "layoutOverflowScroll": "Scrolls",
+  "layoutOverflowClip": "Is clipped exactly",
+  "layoutPosition": "Position",
+  "layoutPositionNormal": "In the flow of the page",
+  "layoutPositionRelative": "Shifted from its place",
+  "layoutPositionSticky": "Stays in view while scrolling",
+  "layoutTop": "Distance from the top"
 }

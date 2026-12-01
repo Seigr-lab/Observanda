@@ -31,8 +31,11 @@ function selector(name) {
   if (!classFormat.test(name)) throw new TypeError('Invalid visual style');
   return '.'+name;
 }
-function rule(css, name) {
-  const start='\n/* Observanda appearance '+name+' */\n'+selector(name)+' {';
+// A part's look in a state (when pointed at, when focused from the keyboard) is a rule of its own beside its usual look.
+export const visualStates=['','hover','focus-visible'];
+function rule(css, name, state='') {
+  if(!visualStates.includes(state))throw new TypeError('Invalid visual state');
+  const start='\n/* Observanda appearance '+name+(state?' '+state:'')+' */\n'+selector(name)+(state?':'+state:'')+' {';
   const from=css.indexOf(start);
   const to=from<0?-1:css.indexOf('}',from+start.length);
   return {from,to,body:to<0?'':css.slice(from+start.length,to),start};
@@ -48,14 +51,14 @@ export function applyVisualStyle(style, changes, {text = false} = {}) {
   }
 }
 
-export function readVisualStyle(document, css, name) {
+export function readVisualStyle(document, css, name, state='') {
   const style = document.createElement('div').style;
-  if(name)style.cssText=rule(css,name).body;
+  if(name)style.cssText=rule(css,name,state).body;
   return style;
 }
 
-export function writeVisualStyle(css, name, style) {
-  const {from,to,start}=rule(css,name);
+export function writeVisualStyle(css, name, style, state='') {
+  const {from,to,start}=rule(css,name,state);
   const replacement=style.length?start+style.cssText+'}':'';
   return to<0?css+replacement:css.slice(0,from)+replacement+css.slice(to+1);
 }
@@ -90,14 +93,12 @@ export function visualStyleFields(document, t, {pictures = [], stylesheetPath = 
     {name:'font-weight', label:'sectionWeight', type:'number', min:1, max:1000, step:'any'},
     {name:'line-height', label:'sectionLineHeight', type:'number', min:0, step:'any'},
     {name:'letter-spacing', label:'sectionLetterSpacing', type:'number', step:'any', unit:'px'},
-    {name:'padding', label:'sectionPadding', type:'number', min:0, step:'any', unit:'px'},
     {group:'more', name:'background-image', label:'sectionBackgroundPicture', options:[['none',t('sectionNoPicture')],...pictures.map((name,i)=>[backgroundPictureValue(name,stylesheetPath),t('sectionPictureNumber',{number:i+1,name:name.slice(9,17)})])]},
     {group:'more', name:'--website-overlay-color', label:'sectionOverlayColour', type:'color'},
     {group:'more', name:'--website-overlay-strength', label:'sectionOverlayStrength', type:'number', min:0, max:0.9, step:0.05},
     {group:'more', name:'background-size', label:'sectionBackgroundSize', options:[['cover',t('sectionBackgroundCover')],['contain',t('sectionBackgroundContain')],['auto',t('sectionBackgroundNatural')]]},
     {group:'more', name:'background-position', label:'sectionBackgroundPosition', options:[['center center',t('sectionCenter')],['center top',t('sectionTop')],['center bottom',t('sectionBottom')],['left center',t('sectionLeft')],['right center',t('sectionRight')]]},
     {group:'more', name:'background-repeat', label:'sectionBackgroundRepeat', options:[['no-repeat',t('sectionRepeatOnce')],['repeat',t('sectionRepeatTile')]]},
-    {group:'more', name:'margin', label:'sectionMargin', type:'number', step:'any', unit:'px'},
     {group:'more', name:'opacity', label:'sectionOpacity', type:'number', min:0, max:1, step:0.05},
     // Values in the browser's own serialization, so a saved shadow reads back.
     {group:'more', name:'box-shadow', label:'sectionShadow', options:[['none',t('sectionShadowNone')],['rgba(0, 0, 0, 0.12) 0px 1px 3px 0px',t('sectionShadowSoft')],['rgba(0, 0, 0, 0.16) 0px 4px 12px 0px',t('sectionShadowMedium')],['rgba(0, 0, 0, 0.22) 0px 12px 32px 0px',t('sectionShadowStrong')],

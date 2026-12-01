@@ -4,7 +4,9 @@ import {breakpointCondition,breakpointLabel,defaultBreakpoints,layoutDeclaration
 import {inspectWebsiteStyle} from './website-style-inspection.js';
 import {websiteFluidSizing} from './website-fluid-sizing.js';
 const namePattern=/^ow-layout-[a-f0-9-]{36}$/;
-const valueLabels={block:'layoutBlock',flex:'layoutFlex',grid:'layoutGrid',row:'layoutRow',column:'layoutColumn','row-reverse':'layoutReverseRow','column-reverse':'layoutReverseColumn',nowrap:'layoutNoWrap',wrap:'layoutWrapLines','wrap-reverse':'layoutReverseWrap','row dense':'layoutDenseRows','column dense':'layoutDenseColumns',stretch:'layoutStretch',start:'sectionStart',center:'sectionCenter',end:'sectionEnd',baseline:'layoutBaseline','space-between':'layoutBetween','space-around':'layoutAround','space-evenly':'layoutEvenly',none:'layoutNone',solid:'layoutSolid',dashed:'layoutDashed',dotted:'layoutDotted',double:'layoutDouble'};
+const valueLabels={block:'layoutBlock',flex:'layoutFlex',grid:'layoutGrid',row:'layoutRow',column:'layoutColumn','row-reverse':'layoutReverseRow','column-reverse':'layoutReverseColumn',nowrap:'layoutNoWrap',wrap:'layoutWrapLines','wrap-reverse':'layoutReverseWrap','row dense':'layoutDenseRows','column dense':'layoutDenseColumns',stretch:'layoutStretch',start:'sectionStart',center:'sectionCenter',end:'sectionEnd',baseline:'layoutBaseline','space-between':'layoutBetween','space-around':'layoutAround','space-evenly':'layoutEvenly',none:'layoutNone',solid:'layoutSolid',dashed:'layoutDashed',dotted:'layoutDotted',double:'layoutDouble',
+ 'overflow:visible':'layoutOverflowVisible','overflow:hidden':'layoutOverflowHidden','overflow:auto':'layoutOverflowScroll','overflow:clip':'layoutOverflowClip',
+ 'position:static':'layoutPositionNormal','position:relative':'layoutPositionRelative','position:sticky':'layoutPositionSticky'};
 const fields=[
  ['display','layoutDisplay',['block','flex','grid','none']],
  ['visibility','breakpointVisibility',['visible','hidden']],['order','breakpointOrder','order'],
@@ -14,7 +16,10 @@ const fields=[
  ['grid-auto-flow','layoutFlow',['row','column','row dense','column dense']],
  ['align-items','layoutAlign',['stretch','start','center','end','baseline']],
  ['justify-content','layoutJustify',['start','center','end','space-between','space-around','space-evenly']],
- ['gap','layoutGap','pair'],['padding','sectionPadding','box'],
+ ['gap','layoutGap','pair'],['padding','sectionPadding','box'],['margin','sectionMargin','box'],
+ ['height','layoutHeight','size'],['min-height','layoutMinHeight','size'],
+ ['overflow','layoutOverflow',['visible','hidden','auto','clip']],
+ ['position','layoutPosition',['static','relative','sticky']],['top','layoutTop','size'],
  ['width','layoutWidth','size'],['min-width','layoutMinWidth','size'],['max-width','layoutMaxWidth','limit'],
  ['flex-basis','layoutBasis','size'],['flex-grow','layoutGrow','factor'],['justify-self','layoutSelf',['stretch','start','center','end']],
  ['border-width','layoutBorderWidth','box'],
@@ -68,16 +73,19 @@ export function responsiveLayout({document,host,before,t,scope,selected,selectNo
   const control=make(Array.isArray(type)?'select':'input');control.dataset.layoutProperty=property;
   if(Array.isArray(type)){
    for(const value of ['',...type]){
-    const option=make('option',t(value?(value==='visible'?'breakpointVisible':value==='hidden'?'breakpointHidden':valueLabels[value]):'sectionInherit'));option.value=value;control.append(option);
+    // A value can mean something else for another property (hidden overflow is not a hidden part).
+    const own=valueLabels[property+':'+value];
+    const option=make('option',t(value?own??(value==='visible'?'breakpointVisible':value==='hidden'?'breakpointHidden':valueLabels[value]):'sectionInherit'));option.value=value;control.append(option);
    }
   }else if(type==='columns'){control.type='number';control.min='1';control.step='1';}
   const wrap=make('label');wrap.append(make('span',t(label)),control);grid.append(wrap);controls.set(property,control);
   const touch=()=>{control.setCustomValidity('');touched.add(property);apply.disabled=false;};
-  listen(control,'input',touch);listen(control,'change',touch);
+  // A value applies when it is finished: the field is left, Enter is pressed or a choice is made.
+  listen(control,'input',touch);listen(control,'change',()=>{touch();commit(false);});
  }
  const apply=make('button',t('layoutApply')),reset=make('button',t('layoutReset'));apply.type=reset.type='button';
  const fluid=websiteFluidSizing({fields,controls,t,make,listen,touch:key=>{controls.get(key).setCustomValidity('');touched.add(key);commit(false);}});
- const actions=make('div');actions.className='website-visual-actions';actions.append(apply,reset);panel.append(tools,device,hint,grid,fluid.details,actions,trace);host.insertBefore(panel,before??null);
+ apply.hidden=true;const actions=make('div');actions.className='website-visual-actions';actions.append(apply,reset);panel.append(tools,device,hint,grid,fluid.details,actions,trace);host.insertBefore(panel,before??null);
  function target(){return scope.value==='section'?selected():['page','site'].includes(scope.value)?document.body:null;}
  const identifier=node=>scope.value==='site'?'site':[...node.classList].find(name=>namePattern.test(name));
  const width=()=>getWidth?.()??document.defaultView.innerWidth;

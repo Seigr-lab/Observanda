@@ -2110,5 +2110,21 @@
   "outgoingEmbed": "En video eller et kart fra {provider}, lastet bare når den besøkende ber om det",
   "outgoingForm": "Et skjema der {count} svar sendes til {target}",
   "outgoingFormNowhere": "Et skjema med {count} felt som ikke sender noe sted ennå",
-  "outgoingAcknowledge": "Jeg har sjekket hvor disse skjemaene sender svarene og hva disse videoene og kartene laster"
+  "outgoingAcknowledge": "Jeg har sjekket hvor disse skjemaene sender svarene og hva disse videoene og kartene laster",
+  "sectionState": "Utseende",
+  "sectionStateNormal": "Vanlig",
+  "sectionStateHover": "Når en besøkende peker på den",
+  "sectionStateFocus": "Når den nås med tastaturet",
+  "layoutHeight": "Høyde",
+  "layoutMinHeight": "Minste høyde",
+  "layoutOverflow": "Innhold som ikke får plass",
+  "layoutOverflowVisible": "Vises utenfor",
+  "layoutOverflowHidden": "Kuttes av",
+  "layoutOverflowScroll": "Rulles",
+  "layoutOverflowClip": "Klippes nøyaktig",
+  "layoutPosition": "Plassering",
+  "layoutPositionNormal": "I sidens flyt",
+  "layoutPositionRelative": "Flyttet fra plassen sin",
+  "layoutPositionSticky": "Blir synlig når du ruller",
+  "layoutTop": "Avstand fra toppen"
 }

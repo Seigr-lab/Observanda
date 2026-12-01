@@ -141,8 +141,12 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   form.noValidate=true;
   const title=make('h3',t('sectionAppearance')), prompt=make('p',t('sectionSelectPrompt'));
   const scope=make('select'); scope.dataset.visualScope='';
-  const labelled=(text,control)=>{const label=make('label');label.append(make('span',text),control);return label;};
+  // A chosen part can look different when a visitor points at it or reaches it with the keyboard.
+  const state=make('select');state.dataset.visualState='';
+  // A control is named by its label alone, not by the label and the value shown in it.
+  const labelled=(text,control)=>{const label=make('label');if(!control.hasAttribute('aria-label'))control.setAttribute('aria-label',text);label.append(make('span',text),control);return label;};
   const option=(value,text)=>{const el=make('option',text);el.value=value;return el;};
+  for(const [value,key] of [['','sectionStateNormal'],['hover','sectionStateHover'],['focus-visible','sectionStateFocus']])state.append(option(value,t(key)));
   for(const [value,key] of [['section','sectionScopeSection'],['selection','sectionScopeSelection'],['page','sectionScopePage'],['site','sectionScopeSite']])scope.append(option(value,t(key)));
   if(component)for(const o of scope.options)if(['site','page'].includes(o.value))o.hidden=true;
   const grid=make('div');grid.className='website-visual-fields';
@@ -221,7 +225,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
-  panels.style.append(labelled(t('sectionScope'),scope),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
+  panels.style.append(labelled(t('sectionScope'),scope),labelled(t('sectionState'),state),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
   // Text formatting and table tools stay above the tabs: they follow the cursor in text and tables.
   form.append(title,prompt,rich.toolbar,tableHost,tabList,panels.content,panels.style,panels.layout);showTab(inspectorTab);
   const responsive=responsiveLayout({document,host:panels.layout,before:null,t,scope,selected:()=>selected,selectNode:node=>setSelected(node,true,true),getCSS,getViewport,getWidth,previewWidth,getRanges,manageRanges,beforeChange,change,make,listen,signal,
@@ -270,7 +274,11 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
     if(scope.selectedOptions[0]?.disabled)scope.value=selected||component?'section':'page';
     const selectionScope=scope.value==='selection', site=scope.value==='site';
     const target=(selectionScope?element(range.startContainer):scope.value==='section'?selected:body)??body;
-    const inline=readVisualStyle(document,getCSS(),site?'site':visualClass(target));
+    // States belong to a chosen part; the page, the website and selected text have one look.
+    state.disabled=scope.value!=='section';if(state.disabled)state.value='';
+    // Changes apply as they are made, except for selected text, which is styled when Apply is chosen.
+    apply.hidden=!selectionScope;
+    const inline=readVisualStyle(document,getCSS(),site?'site':visualClass(target),site?'':state.value);
     const computed=win.getComputedStyle(target);
     for(const field of fields){
       const control=controls.get(field.name),value=inline.getPropertyValue(field.name),resolved=computed.getPropertyValue(field.name);
@@ -315,7 +323,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   }
   listen(action,'click',()=>{const node=hover??selected,menu=openMenu&&menuTarget?.(node);if(menu){openMenu(menu);return;}setSelected(node);editSelected();});
   layerDrag?.bindGrip(grip,()=>hover??selected,signal);
-  listen(scope,'change',refresh);
+  listen(scope,'change',refresh);listen(state,'change',refresh);
   listen(body,'pointerover',event=>{
     if(frame.contains(event.target))return;
     const node=element(event.target)?.closest(blocks),pointedLink=pageLink(element(event.target));
@@ -354,6 +362,9 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   },{capture:true});
   listen(document,'scroll',schedule,{capture:true,passive:true});listen(win,'resize',schedule);
 
+  // Live changes made one after another are one step in the undo history.
+  let grouped=false,liveTimer=0;
+  const step=()=>{if(!grouped){beforeChange();grouped=true;}};
   function commit(resetAll) {
     if(scope.value==='section'&&selected?.hasAttribute('data-website-feed'))return;
     const selectionScope=scope.value==='selection',site=scope.value==='site';
@@ -367,9 +378,10 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
     }
     if(!changes.size)return;
     let css=getCSS(), canvasCSS=savedStyle.textContent;
+    const look=scope.value==='section'?state.value:'';
     function write(name, text=false) {
-      const style=readVisualStyle(document,css,name);applyVisualStyle(style,changes,{text});
-      css=writeVisualStyle(css,name,style);canvasCSS=writeVisualStyle(canvasCSS,name,style);
+      const style=readVisualStyle(document,css,name,text?'':look);applyVisualStyle(style,changes,{text});
+      css=writeVisualStyle(css,name,style,text?'':look);canvasCSS=writeVisualStyle(canvasCSS,name,style,text?'':look);
     }
     if(selectionScope){
       // Style individual text runs, in place. Emphasis, links and the DOM
@@ -393,13 +405,14 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
       if(!resetAll)write(name,true);
       range=document.createRange();range.setStart(runs[0].text,0);range.setEnd(runs.at(-1).text,runs.at(-1).text.length);change();
     } else if(site){
-      beforeChange();write('site');
+      step();write('site');
     } else {
       const target=scope.value==='section'?selected:body;if(!target||target.closest(linked))return;
       const previous=visualClass(target);if(resetAll&&!previous)return;
-      beforeChange();
+      step();
       const name=previous??'ow-visual-'+crypto.randomUUID();
-      if(resetAll)target.classList.remove(name);else target.classList.add(name);
+      // Resetting a state clears only that state's look; the part keeps its class for its other looks.
+      if(resetAll&&!look)target.classList.remove(name);else target.classList.add(name);
       write(name);change();
     }
     persistStyle(css,canvasCSS);
@@ -424,8 +437,12 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
       if(stylesheet)applyCanvasCSS(savedStyle,canvasCSS,stylesheet,resource);else savedStyle.textContent=canvasCSS;setCSS(css);
     }
   }
-  listen(form,'submit',event=>{event.preventDefault();commit(false);});
-  listen(reset,'click',()=>commit(true));
+  listen(form,'submit',event=>{event.preventDefault();grouped=false;commit(false);grouped=false;});
+  listen(reset,'click',()=>{grouped=false;commit(true);grouped=false;});
+  // A value being changed is applied shortly after the last change, in place.
+  listen(form,'input',event=>{if(!event.target.matches('[data-visual-property]')||scope.value==='selection')return;clearTimeout(liveTimer);liveTimer=setTimeout(()=>commit(false),180);});
+  listen(form,'change',event=>{if(!event.target.matches('[data-visual-property]')||scope.value==='selection')return;clearTimeout(liveTimer);commit(false);});
+  listen(form,'focusout',event=>{if(!form.contains(event.relatedTarget))grouped=false;});
   refresh();
   return {
     styleTarget(){return (styleRange(range,body)?element(range.startContainer):selected)??body;},
