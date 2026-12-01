@@ -1037,7 +1037,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    // Ready-made sections bring their shared styles into the site once, like columns.
    if(sectionTemplates.includes(type)){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}}
    const created=sectionTemplates.includes(type)?createSection(doc,type,tr):createBlock(doc,type,tr),at=blockAt(doc,selected);
-   if(place)place(doc,created);else if(movable(at)&&main(doc).contains(at))at.after(created);else main(doc).append(created);});
+   if(place)place(doc,created);else if(movable(at)&&main(doc).contains(at))at.after(created);else main(doc).append(created);
+   // The new part is chosen and opened in its Edit section, ready to write in, like a new picture or gallery.
+   mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});
  }
  // A Logos block shows this page's logos or the website's (the home page's).
  function logoChoices(){return [['auto',tr('logosAuto')],['home',tr('logosHome')]];}
