@@ -7,6 +7,7 @@ import {pinStyleText,websiteTextRuns} from './website-text-style.js';
 import {websiteScientificReferences} from './website-files-science.js';
 import {uiTheme} from './ui-theme-values.js';
 import {websiteContentFields} from './website-files-content-fields.js';
+import {websiteElementTools} from './website-element-tools.js';
 import {websiteGallerySettings} from './website-gallery-settings.js';
 
 const chrome = '[data-observanda-editor]';
@@ -216,6 +217,7 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
   }
   // The section's texts as fields; the one in use is outlined in the page.
+  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();}});
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
@@ -295,7 +297,7 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
     selected=node;hover=null;
     if(!same){
       range=null;pointed=null;scope.value='section';observer.disconnect();observer.observe(node);
-      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);gallerySettings.select(node);
+      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);elementTools.select(node);gallerySettings.select(node);
     }
     if(scroll)node.scrollIntoView({block:'nearest',inline:'nearest'});schedule();
   }
@@ -320,6 +322,8 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
     if(hover!==node||link!==pointedLink){hover=node;link=pointedLink;schedule();}
   });
   listen(body,'pointerleave',()=>{hover=null;link=null;schedule();});
+  // A button that opens or closes a pop-up window is chosen here, not used: the pop-up is opened from the Content tab.
+  listen(document,'click',event=>{if(element(event.target)?.closest('[popovertarget]'))event.preventDefault();},{capture:true});
   listen(document,'click',event=>{
     if(frame.contains(event.target))return;
     table.select(event.target);

@@ -8,9 +8,10 @@ export function duplicateBlock(node){
  for(const el of [copy,...copy.querySelectorAll('[id]')]){
   if(!el.id)continue;const id='section-'+crypto.randomUUID();ids.set(el.id,id);el.id=id;
  }
- for(const el of [copy,...copy.querySelectorAll('[href],[for],[aria-labelledby],[aria-describedby],[aria-controls],[headers]')]){
+ for(const el of [copy,...copy.querySelectorAll('[href],[for],[aria-labelledby],[aria-describedby],[aria-controls],[headers],[popovertarget]')]){
   const href=el.getAttribute('href');if(href?.startsWith('#')&&ids.has(href.slice(1)))el.setAttribute('href','#'+ids.get(href.slice(1)));
-  for(const attr of ['for','aria-labelledby','aria-describedby','aria-controls','headers']){
+  // A copied button keeps opening the copy of its pop-up window when the pop-up was copied with it.
+  for(const attr of ['for','aria-labelledby','aria-describedby','aria-controls','headers','popovertarget']){
    if(el.hasAttribute(attr))el.setAttribute(attr,el.getAttribute(attr).split(/\s+/).map(id=>ids.get(id)??id).join(' '));
   }
  }

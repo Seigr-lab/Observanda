@@ -1,0 +1,86 @@
+import {test,expect} from '@playwright/test';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
+import {WebsiteFileStore} from '../../src/website-file-store.js';
+import {createNotebook} from '../../src/model.js';
+import {clearVault} from '../../src/encryption.js';
+import {WorkspaceDatabases} from '../../src/workspace-databases.js';
+import {installDatabaseProvider} from '../../src/workspace-database-context.js';
+import {encryptedFixture} from './encrypted-fixture.js';
+import {testServer} from '../device-fixture.js';
+
+// Product cards as a site is often built: each card is a button with a drawn placeholder picture
+// that opens a pop-up window with the product's details and its own Close button.
+const placeholder=name=>'<svg class="picture" role="img" aria-label="'+name+': picture to come" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect x="1" y="1" width="398" height="498" fill="#ebe8df"/><text x="200" y="258" text-anchor="middle">PICTURE TO COME</text></svg>';
+const card=(id,name)=>'<li><button type="button" class="product-card" popovertarget="'+id+'">'+placeholder(name)+'<span class="product-name">'+name+'</span></button></li>';
+const popup=(id,name)=>'<div class="product-popup" id="'+id+'" popover="">'+placeholder(name)+'<div><h3>'+name+'</h3><p>The one that bites.</p><button type="button" class="product-close" popovertarget="'+id+'" popovertargetaction="hide">Close</button></div></div>';
+const html='<!doctype html><html lang="en"><head><title>Instruments</title><link rel="stylesheet" href="style.css"></head><body><main><h1>Instruments</h1><section class="lineup"><h2>Effects</h2><ul class="products">'+card('kraaka','Kråka')+card('kua','Kua')+'</ul></section>'+popup('kraaka','Kråka')+popup('kua','Kua')+'</main></body></html>';
+const css='body{margin:0;font:17px/1.5 Georgia,serif}main{max-width:60rem;margin:auto;padding:24px}.products{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;list-style:none;padding:0}.product-card{display:block;inline-size:100%;padding:0;border:1px solid #888;background:#fff;text-align:start}.product-card .picture,.product-card img{display:block;inline-size:100%;aspect-ratio:4 / 5;object-fit:cover}.product-popup{inline-size:40rem;padding:1.5rem}';
+
+test('cards that open pop-up windows are chosen, given pictures, told what to open and edited without code',async({page,browser})=>{
+ test.setTimeout(150000);page.setDefaultTimeout(15000);await page.setViewportSize({width:1904,height:960});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-popups-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime);let fixture,app,reader;
+ try{
+  fixture=await encryptedFixture(directory,createNotebook('Pop-up windows'));
+  const store=new WebsiteFileStore(fixture.workspace),id=randomUUID();
+  await store.importFiles(id,{name:'Instruments',files:new Map([['index.html',html],['style.css',css]])});
+  app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(app.origin+'/?view=website#'+app.launchToken);
+  const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('[data-website-element-tools]');
+  const kraaka=canvas.locator('.product-card').first(),popupOpen=name=>canvas.locator('#'+name).evaluate(node=>node.matches(':popover-open'));
+  await expect(kraaka).toBeVisible();
+  // Clicking a card chooses it; its pop-up window does not open while the page is edited.
+  await kraaka.click();expect(await popupOpen('kraaka')).toBe(false);
+  await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await expect(tools.getByRole('heading',{name:'Pictures in this part',exact:true})).toBeVisible();
+  await expect(tools.getByText('Drawn placeholder',{exact:true})).toBeVisible();
+  // What the card does when clicked is shown and can be changed.
+  const click=tools.getByLabel('When “Kråka” is clicked',{exact:true});
+  await expect(click).toHaveValue('open:kraaka');await expect(click.locator('option')).toContainText(['Go to an address','Open the pop-up window “Kråka”','Open the pop-up window “Kua”','Nothing']);
+  await page.screenshot({path:test.info().outputPath('card-chosen.png')});
+  // The placeholder is replaced by a picture that keeps its place and look; the picture is then described.
+  await tools.getByLabel('Choose a picture',{exact:true}).setInputFiles('src/preview-assets/image.png');
+  await expect(kraaka.locator('img.picture')).toHaveCount(1);await expect(kraaka.locator('svg')).toHaveCount(0);
+  await expect.poll(()=>kraaka.locator('img').evaluate(img=>getComputedStyle(img).aspectRatio)).toBe('4 / 5');
+  await tools.getByLabel('Image description (alt text)',{exact:true}).fill('Kråka pedal');await expect(kraaka.locator('img')).toHaveAttribute('alt','Kråka pedal');
+  // The card's pop-up window opens in the page to be edited, and closes again.
+  await tools.getByRole('button',{name:'Open to edit',exact:true}).first().click();
+  await expect.poll(()=>popupOpen('kraaka')).toBe(true);
+  const window=canvas.locator('#kraaka');await expect(window.getByRole('heading',{name:'Kråka',exact:true})).toBeVisible();
+  await page.screenshot({path:test.info().outputPath('popup-editing.png')});
+  await window.getByText('The one that bites.',{exact:true}).click();
+  await page.getByRole('tab',{name:'Content',exact:true}).click();const field=page.locator('.website-content-fields').getByLabel('Paragraph',{exact:true});await expect(field).toHaveValue('The one that bites.');await field.fill('The one that bites hardest.');
+  await expect(window.getByText('The one that bites hardest.',{exact:true})).toBeVisible();
+  // Its Close button is chosen, not used, while editing.
+  await window.getByRole('button',{name:'Close',exact:true}).click();expect(await popupOpen('kraaka')).toBe(true);
+  await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await tools.locator('.website-element-popup').filter({hasText:'Kråka'}).getByRole('button',{name:'Close it',exact:true}).click();
+  await expect.poll(()=>popupOpen('kraaka')).toBe(false);
+  // Kua's card is made to open a new pop-up window instead.
+  await canvas.locator('.product-card').nth(1).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await tools.getByRole('button',{name:'Open a new pop-up window',exact:true}).click();
+  await expect.poll(()=>canvas.locator('.site-popup').evaluate(node=>node.matches(':popover-open'))).toBe(true);
+  const newId=await canvas.locator('.site-popup').getAttribute('id');await expect(canvas.locator('.product-card').nth(1)).toHaveAttribute('popovertarget',newId);
+  await tools.locator('.website-element-popup').filter({hasText:'More about this'}).getByRole('button',{name:'Close it',exact:true}).click();
+  // The Add panel offers a button with its own pop-up window.
+  const card=page.locator('.element-card[data-block="popupButton"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  await card.click();await expect(canvas.locator('button.website-button')).toHaveText('Read more');
+  await expect(canvas.locator('.site-popup')).toHaveCount(2);
+  await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
+  const saved=await store.open(id);
+  const kraakaCard=/<button type="button" class="product-card" popovertarget="kraaka">(<img [^>]*>)/.exec(saved.html)[1];expect(kraakaCard).toContain('class="picture"');expect(kraakaCard).toContain('alt="Kråka pedal"');expect(saved.html).not.toContain('style=""');
+  expect(saved.html).toContain('The one that bites hardest.');expect(saved.html).toContain('popovertarget="'+newId+'"');expect(saved.css).toContain('.site-popup{');
+  // Published, a card opens its pop-up window and its Close button closes it.
+  const exported=await store.export(id),files=new Map();for(const [name,file] of exported.files)files.set(name,file);
+  reader=await browser.newPage();
+  await reader.route('https://site.test/**',async route=>{const name=new URL(route.request().url()).pathname.slice(1)||'index.html',file=files.get(name);if(!file)return route.fulfill({status:404});const {contentBuffer}=await import('../../src/file-content.js');await route.fulfill({body:await contentBuffer(file),contentType:name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':'image/png'});});
+  await reader.goto('https://site.test/index.html');
+  await reader.locator('.product-card').first().click();const opened=reader.locator('#kraaka');await expect(opened).toBeVisible();
+  await expect(opened.getByText('The one that bites hardest.',{exact:true})).toBeVisible();
+  await opened.getByRole('button',{name:'Close',exact:true}).click();await expect(opened).toBeHidden();
+  expect(errors).toEqual([]);
+ }finally{await reader?.close();await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+});

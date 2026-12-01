@@ -13,6 +13,7 @@ import {destinationPlanRows,destinationConflictCount} from './publication-review
 import {remoteAddress,remoteReceiptView,remoteProgressRequest} from './website-remote-receipt.js';
 import {createBlock,duplicateBlock} from './website-files-blocks.js';
 import {websiteElementLibrary,elementGroups} from './website-element-library.js';
+import {createPopupButton,popupCSS} from './website-popups.js';
 import {websiteEditorSidebar,websiteEditorLayout,panelToggleIcon} from './website-files-sidebar.js';
 import {websiteSiteMenu} from './website-site-menu.js';
 import {websitePageStarters} from './website-page-starters.js';
@@ -894,6 +895,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(type==='labBookFigures'){await startFigures(null);return;}
   if(type==='download'){downloadDialog(place);return;}
   if(type==='actionLink'){blockDialog(editActionLink,buttonCSS,place);return;}
+  // A button with its pop-up window: the button goes where it was asked for, the pop-up at the end of the page; both open in Edit section.
+  if(type==='popupButton'){
+   documentChange(doc=>{
+    if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}if(!css.includes(popupCSS)){ensureStyle(doc);css+='\n'+popupCSS;}
+    const {holder}=createPopupButton(doc,tr);placeTool(doc,holder);mode='visual';locatedPlacement=layerPath(holder);editPlacement=true;
+   });return;
+  }
   if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
   if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
   // A gallery or a picture goes into the page and opens in its Edit section, where its pictures are added.

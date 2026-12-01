@@ -72,3 +72,22 @@
 .website-gallery-picture-fields :is(input,select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
 .website-gallery-picture-actions { grid-column:2; grid-row:1; align-self:center; display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
 .website-gallery-picture-actions .button { min-height:2rem; padding-block:var(--ui-space-1) }
+
+/* The selected part's pictures, buttons and links, and the page's pop-up windows, in the Content tab. */
+.website-element-tools { display:grid; gap:var(--ui-space-3); margin-block:var(--ui-space-4); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border); padding-block-end:var(--ui-space-3); border-block-end:1px solid var(--ui-border) }
+.website-element-tools[hidden] { display:none }
+.website-element-tools h3 { margin:0 }
+.website-element-tools label { display:grid; gap:var(--ui-space-1); font-weight:600 }
+.website-element-tools :is(input,select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
+.website-element-tools>.button { justify-self:start }
+.website-element-list { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-2) }
+.website-element-picture { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:var(--ui-space-2) var(--ui-space-3); padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-surface) }
+.website-element-preview { inline-size:4.5rem; block-size:4.5rem; object-fit:cover; border-radius:var(--ui-control-radius); background:var(--ui-soft); display:grid; place-items:center; text-align:center; font-size:.75rem; color:var(--ui-muted) }
+.website-element-fields { display:grid; gap:var(--ui-space-2); min-width:0 }
+.website-element-fields p { margin:0; color:var(--ui-muted) }
+.website-element-action { display:grid; gap:var(--ui-space-2); padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-surface) }
+.website-element-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
+.website-element-choose { position:relative; display:inline-flex; align-items:center; cursor:pointer }
+.website-element-choose input { position:absolute; inset:0; opacity:0; cursor:pointer }
+.website-element-popup { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2) }
+.website-element-popup>span { flex:1 1 8rem; min-width:0; overflow-wrap:anywhere }
