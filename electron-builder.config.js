@@ -1,9 +1,16 @@
 import path from 'node:path';
+import {downloadBuilderToolset} from 'app-builder-lib/internal';
 import {installWindowsPayload,verifyWindowsPayload} from './scripts/windows-desktop-payload.js';
+
+// On Windows the installer is made by NSIS's own makensis.exe, not the bundle's makensis.cmd: arguments to a batch file
+// get the strict escaping cross-spawn applies since 7.1 (its command-injection fix), which breaks the build's paths
+// when they contain spaces. The bundle is electron-builder's own, downloaded and checked as usual.
+const nsisBundle='nsis-bundle-3.12.tar.gz';
+const windowsNsis=process.platform==='win32'?path.join(await downloadBuilderToolset({releaseName:'nsis@1.2.1',filenameWithExt:nsisBundle,checksums:{[nsisBundle]:'56997fdefe25e7928a1a68b4583d08b240b66cf660234053b20131a74cc082f4'}}),'windows'):null;
 
 const reviewedWindowsPayloads=new Map();
 export default {
- appId:'org.observanda.desktop',productName:'Observanda',directories:{app:'desktop',output:'dist/installers'},
+ appId:'org.observanda.desktop',...(windowsNsis?{toolsets:{nsis:{url:'file://'+windowsNsis}}}:{}),productName:'Observanda',directories:{app:'desktop',output:'dist/installers'},
  fileOptions:{files:['pdf-renderer.js','pdf-service.js','view-capture.js','bootstrap.js','runtime-inventory.js','main.js','policy.js','branding.js','close-guard.js','service-supervisor.js','service-process.js','icon.png','icon-black.png','icon-white.png','package.json'],
   extraResources:process.platform==='win32'?[]:[{from:'dist/desktop-resources',to:'.',filter:['**/*','!**/.package-lock.json']}]},asar:true,nativeModules:{npmRebuild:false},
  forceCodeSigning:true,
