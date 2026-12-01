@@ -850,7 +850,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const authoring=opened&&!form&&!stale&&!composing&&!choosingTarget&&!['menu','regions','exchange','destination','folder'].includes(mode);
   const currentTask=taskLabel();
   // Save, preview and one way to publish: the Publish panel holds every publishing step.
-  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+brief('preview','previewShort','preview','data-website-file-requires-clean')+button('publishOpen','publish-panel','aria-pressed="'+(mode==='publish')+'"')+'</div>':'';
+  // While the saved website is previewed, the same button takes the author back to editing, in the same place.
+  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+button('publishOpen','publish-panel','aria-pressed="'+(mode==='publish')+'"')+'</div>':'';
   const guideButton='<button type="button" class="button subtle" data-action="context-help" data-saved-website-guide title="'+esc(tr('websiteGuide'))+'">'+esc(tr('help'))+'</button>';
   let body,tools='';
   if(stale)body=conflictingPage?conflicts.view():awaitingAccess?'<section class="panel"><h2>'+esc(tr('savedPageWaiting'))+'</h2><p>'+esc(tr('savedPageWaitingDetail'))+'</p>'+button('retry','check-access')+'</section>':'';
@@ -862,7 +863,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='destination')body=destinationView();
   else if(docked()){body=editorView(panelView());tools=editorTools(true);}
   else if(composing)body=figures.view(picker.view());
-  else if(mode==='preview')body='<div class="website-files-toolbar">'+button('prevPage','preview-back',step>0?'':'disabled')+button('nextPage','preview-forward',step<trail.length-1?'':'disabled')+button('closePreview','visual')+viewport.controls()+'</div>'+viewport.frame('website-files-preview',tr('preview'));
+  else if(mode==='preview')body='<div class="website-files-toolbar">'+button('prevPage','preview-back',step>0?'':'disabled')+button('nextPage','preview-forward',step<trail.length-1?'':'disabled')+viewport.controls()+'</div>'+viewport.frame('website-files-preview',tr('preview'));
   else{body=editorView();tools=editorTools(false);}
   // While authoring, one bar holds the website and page, the page tools, the save
   // state, search and help, and saving, preview and publishing.

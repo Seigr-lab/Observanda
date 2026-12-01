@@ -2173,5 +2173,7 @@
   "partClassesPlaceholder": "per exemple targeta destacat",
   "partClassesHelp": "Les classes connecten aquesta part amb regles del full d’estil del lloc web. Separa’n diverses amb espais.",
   "partClassesInvalid": "Una classe comença amb una lletra i conté lletres, xifres, - i _.",
-  "partClassesMany": "Fes servir com a màxim 20 classes."
+  "partClassesMany": "Fes servir com a màxim 20 classes.",
+  "previewLeave": "Torna a editar la pàgina",
+  "previewLeaveShort": "Torna a editar"
 }

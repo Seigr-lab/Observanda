@@ -2173,5 +2173,7 @@
   "partClassesPlaceholder": "por ejemplo tarjeta destacado",
   "partClassesHelp": "Las clases conectan esta parte con reglas de la hoja de estilo del sitio web. Separa varias con espacios.",
   "partClassesInvalid": "Una clase empieza con una letra y contiene letras, cifras, - y _.",
-  "partClassesMany": "Usa como máximo 20 clases."
+  "partClassesMany": "Usa como máximo 20 clases.",
+  "previewLeave": "Volver a editar la página",
+  "previewLeaveShort": "Volver a editar"
 }

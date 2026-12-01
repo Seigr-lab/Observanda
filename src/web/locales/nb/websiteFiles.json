@@ -2173,5 +2173,7 @@
   "partClassesPlaceholder": "for eksempel kort utheving",
   "partClassesHelp": "Klasser kobler denne delen til regler i nettstedets stilark. Skill flere med mellomrom.",
   "partClassesInvalid": "En klasse starter med en bokstav og inneholder bokstaver, sifre, - og _.",
-  "partClassesMany": "Bruk høyst 20 klasser."
+  "partClassesMany": "Bruk høyst 20 klasser.",
+  "previewLeave": "Tilbake til å redigere siden",
+  "previewLeaveShort": "Tilbake til redigering"
 }
