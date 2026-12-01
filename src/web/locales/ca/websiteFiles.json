@@ -2126,5 +2126,13 @@
   "layoutPositionNormal": "Al fil de la pàgina",
   "layoutPositionRelative": "Desplaçat del seu lloc",
   "layoutPositionSticky": "Es manté a la vista en desplaçar",
-  "layoutTop": "Distància des de dalt"
+  "layoutTop": "Distància des de dalt",
+  "pageActionShort_rename": "Canvia el nom",
+  "pageActionShort_move": "Canvia l’adreça",
+  "pageActionShort_duplicate": "Copia",
+  "pageActionShort_archive": "Arxiva",
+  "pageAction_rename": "Canvia el nom de «{page}»",
+  "pageAction_move": "Canvia l’adreça de «{page}»",
+  "pageAction_duplicate": "Copia «{page}»",
+  "pageAction_archive": "Arxiva «{page}»"
 }

@@ -602,3 +602,8 @@
 .website-picture-choice input { position:absolute; inset-block-start:var(--ui-space-1); inset-inline-start:var(--ui-space-1); margin:0 }
 .website-picture-choice:has(input:checked) { border-color:var(--ui-accent); box-shadow:0 0 0 2px var(--ui-accent) }
 .website-picture-choice:has(input:focus-visible) { outline:3px solid var(--ui-accent); outline-offset:2px }
+
+/* A page in the list with its own actions beside it. */
+.website-file-pages li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2) }
+.website-page-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
+.website-page-actions .button { min-height:2rem; padding-block:var(--ui-space-1); font-size:.875rem }

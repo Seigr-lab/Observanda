@@ -11,8 +11,12 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
   title=choice==='duplicate'?'':scope==='site'?site.name:current?.title??'';
   destination=choice==='move'?path:'';offset=0;
  }
- function open(area){
-  reset();scope=area;site=active()?.site;path=active()?.path??'';configure('rename');render();
+ // Opened from the page list it acts on that page, starting with the chosen action; an action
+ // that needs nothing more (archiving) goes straight to its review.
+ function open(area,{page=null,choice='rename'}={}){
+  reset();scope=area;site=active()?.site;path=page??active()?.path??'';configure(choice);
+  if(choice==='archive'||choice==='restore')void showReview(0).catch(()=>render());else render();
+  requestAnimationFrame(()=>document.querySelector('[data-lifecycle-field="title"],[data-lifecycle-field="destination"]')?.focus());
  }
  function pin(){return {siteId:site.id,expectedRevision:site.revision};}
  function payload(){

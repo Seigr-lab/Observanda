@@ -2126,5 +2126,13 @@
   "layoutPositionNormal": "En el flujo de la página",
   "layoutPositionRelative": "Desplazado de su lugar",
   "layoutPositionSticky": "Se mantiene a la vista al desplazar",
-  "layoutTop": "Distancia desde arriba"
+  "layoutTop": "Distancia desde arriba",
+  "pageActionShort_rename": "Cambiar nombre",
+  "pageActionShort_move": "Cambiar dirección",
+  "pageActionShort_duplicate": "Copiar",
+  "pageActionShort_archive": "Archivar",
+  "pageAction_rename": "Cambiar el nombre de «{page}»",
+  "pageAction_move": "Cambiar la dirección de «{page}»",
+  "pageAction_duplicate": "Copiar «{page}»",
+  "pageAction_archive": "Archivar «{page}»"
 }

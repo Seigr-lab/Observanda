@@ -2126,5 +2126,13 @@
   "layoutPositionNormal": "In the flow of the page",
   "layoutPositionRelative": "Shifted from its place",
   "layoutPositionSticky": "Stays in view while scrolling",
-  "layoutTop": "Distance from the top"
+  "layoutTop": "Distance from the top",
+  "pageActionShort_rename": "Rename",
+  "pageActionShort_move": "Change address",
+  "pageActionShort_duplicate": "Copy",
+  "pageActionShort_archive": "Archive",
+  "pageAction_rename": "Rename “{page}”",
+  "pageAction_move": "Change the address of “{page}”",
+  "pageAction_duplicate": "Copy “{page}”",
+  "pageAction_archive": "Archive “{page}”"
 }

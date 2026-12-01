@@ -2126,5 +2126,13 @@
   "layoutPositionNormal": "I sidens flyt",
   "layoutPositionRelative": "Flyttet fra plassen sin",
   "layoutPositionSticky": "Blir synlig når du ruller",
-  "layoutTop": "Avstand fra toppen"
+  "layoutTop": "Avstand fra toppen",
+  "pageActionShort_rename": "Gi nytt navn",
+  "pageActionShort_move": "Endre adresse",
+  "pageActionShort_duplicate": "Kopier",
+  "pageActionShort_archive": "Arkiver",
+  "pageAction_rename": "Gi «{page}» nytt navn",
+  "pageAction_move": "Endre adressen til «{page}»",
+  "pageAction_duplicate": "Kopier «{page}»",
+  "pageAction_archive": "Arkiver «{page}»"
 }

@@ -28,6 +28,15 @@ test('the editor moves, copies, archives and restores saved pages and sites offl
   const review=async()=>{await page.locator('[data-action="website-files-life-review"]').click();await expect(page.locator('[data-action="website-files-life-apply"]')).toBeVisible();};
   const apply=()=>page.locator('[data-action="website-files-life-apply"]').click();
   await openWebsitePage(page,'field.html');
+  // A page that is not open is renamed from its own row in the page list: its title field is ready at once.
+  await button('Website pages').click();
+  await page.locator('[data-action="website-files-pages-life"][data-life-choice="rename"][data-saved-page="index.html"]').click();
+  await expect(field('title')).toBeFocused();await field('title').fill('Home station');await review();await apply();
+  await button('Website pages').click();await expect(page.locator('[data-action="website-files-pages-open"][data-saved-page="index.html"]')).toContainText('Home station');
+  // Archiving from the list needs nothing more, so it goes straight to its review.
+  await page.locator('[data-action="website-files-pages-life"][data-life-choice="archive"][data-saved-page="field.html"]').click();
+  await expect(page.locator('[data-action="website-files-life-apply"]')).toBeVisible();await page.locator('[data-action="website-files-life-close"]').click();
+  await openWebsitePage(page,'field.html');
   await managePage();await field('operation').selectOption('move');await field('destination').fill('studies/2026/field.html');await review();
   await expect(page.locator('.website-page-form')).toContainText('index.html');await apply();
   await expect(canvas.getByRole('heading',{name:'Station observations'})).toBeVisible();

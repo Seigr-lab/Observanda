@@ -1278,6 +1278,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    if(operation==='notice-dismiss'){notice=null;paintNotice();return;}
    if(operation.startsWith('recovery-'))await recovery.action(operation.slice(9),element.dataset.recoveryId);
    else if((operation==='manage-site'||operation==='manage-page')&&opened&&await beforeLeave(true)){mode='lifecycle';lifecycle.open(operation==='manage-site'?'site':'page');}
+   else if(operation==='pages-life'&&opened&&await beforeLeave(true)){mode='lifecycle';lifecycle.open('page',{page:element.dataset.savedPage,choice:element.dataset.lifeChoice});}
    else if(operation==='archived-sites'){mode='lifecycle';await lifecycle.archivedSites();}
    else if(mode==='lifecycle'&&operation.startsWith('life-'))await lifecycle.action(operation.slice(5),element);
    else if(operation==='versions'&&await beforeLeave(true)){mode='versions';await versions.open();}
