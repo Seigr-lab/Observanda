@@ -7,7 +7,7 @@ function field(parent,label,node){const wrap=make('label');wrap.append(label,nod
 // Inserts a link that offers a file to visitors. A new file is uploaded with
 // the edited page in one save; an existing file is linked like any edit.
 // place, when given, puts the new download where it was dropped instead of after the selection.
-export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,notify,place=null}){
+export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,notify,removed=()=>{},place=null}){
  const modal=make('dialog');modal.className='website-author-dialog website-download-dialog';
  const heading=make('h2',t('downloadBlock'));heading.id='website-dialog-'+crypto.randomUUID();modal.setAttribute('aria-labelledby',heading.id);
  const form=make('form'),status=make('p');status.setAttribute('role','status');
@@ -32,7 +32,7 @@ export function openDownloadDialog({doc,at,t,path,site,request,apply,upload,noti
    choice.append(radio,' ',item.name.replace(/^downloads\//,''),' ',meta);row.append(choice);
    if(!item.used){
     const remove=make('button',t('downloadRemove'));remove.type='button';remove.className='button';
-    remove.onclick=async()=>{if(busy)return;busy=true;try{await request('downloads/remove',{siteId:site.id,expectedRevision:site.revision,name:item.name});modal.close();notify(t('downloadRemoved'));}catch(error){status.textContent=error.message;}finally{busy=false;}};
+    remove.onclick=async()=>{if(busy)return;busy=true;try{const result=await request('downloads/remove',{siteId:site.id,expectedRevision:site.revision,name:item.name});removed(result.revision);modal.close();notify(t('downloadRemoved'));}catch(error){status.textContent=error.message;}finally{busy=false;}};
     row.append(remove);
    }
    return row;

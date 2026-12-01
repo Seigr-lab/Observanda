@@ -551,6 +551,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
   openDownloadDialog({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,path:site.path,site:site.site,request,notify,
+   // Removing an unused file gives the site a new revision; the open page keeps working on it.
+   removed:revision=>{if(opened===site)opened={...opened,site:{...opened.site,revision}};},
    apply:value=>{if(!current()){notify(tr('changed'),true);return;}checkpoint(true);html=authoredHTML(value);changed();render();},
    upload:async(value,file)=>{
     if(!current())throw Error(tr('changed'));
