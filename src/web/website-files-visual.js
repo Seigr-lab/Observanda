@@ -39,7 +39,9 @@ export function websiteVisualSections(document,{includeContents=false}={}) {
   while (stack.length) {
     const row = stack.pop();
     if (row.node.matches(chrome+',script,style,template,svg,[hidden]')) continue;
-    const section = row.node.matches(blocks)||(includeContents&&row.node.matches(outlineContents));
+    // Layers hold every part a click can choose (boxes and list items too), so the layer list
+    // and the breadcrumb always show the chosen part; lab book content stays one part.
+    const section = row.node.matches(blocks)||(includeContents&&(row.node.matches(outlineContents)||row.node.matches(clickParts)&&!row.node.parentElement.closest(protectedNodes)));
     if (section) entries.push(row);
     if(!row.node.hasAttribute('data-website-feed'))children(row.node, row.path+'/', row.depth+(section ? 1 : 0));
   }
