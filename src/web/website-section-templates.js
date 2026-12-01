@@ -15,7 +15,7 @@ export const sectionCSS=`
 .ow-feature-grid p{margin:0}
 .ow-cta{padding:clamp(1.8rem,4vw,3rem);text-align:center;color:var(--on-accent,#fff);background:var(--accent,#2457d6);border-radius:var(--corner-radius,12px)}
 .ow-cta h2{color:inherit;margin:0 0 .5rem}
-.ow-cta p{margin:0 0 1.2rem}
+.ow-cta p{margin:0 auto 1.2rem}
 .ow-cta .website-button{color:inherit}
 .ow-quote blockquote{margin:0;padding:1.5rem 1.75rem;font-size:1.35em;line-height:1.45;border-left:4px solid var(--accent,#2457d6);background:var(--page-surface,#f4f6fa);border-radius:0 var(--corner-radius,12px) var(--corner-radius,12px) 0}
 .ow-quote p{margin:.75rem 0 0;color:var(--page-muted,#5b6575)}
