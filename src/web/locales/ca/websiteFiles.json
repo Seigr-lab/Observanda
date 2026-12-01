@@ -2052,5 +2052,9 @@
   "anchorInvalid": "Comenceu amb una lletra i feu servir només lletres, xifres, - i _.",
   "anchorTaken": "Una altra part d'aquesta pàgina ja té aquest nom.",
   "linkBadAddress": "Escriviu una adreça web completa, que comenci per https://",
-  "linkBadEmail": "Escriviu una adreça electrònica, com ara nom@exemple.org"
+  "linkBadEmail": "Escriviu una adreça electrònica, com ara nom@exemple.org",
+  "discoverySiteIcon": "Icona del lloc",
+  "discoverySiteIconHelp": "Es mostra a les pestanyes i als preferits del navegador. Una imatge quadrada és la millor.",
+  "discoveryPictureNumber": "Imatge {number}",
+  "discoveryNoIcon": "Sense icona"
 }

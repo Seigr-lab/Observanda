@@ -35,11 +35,12 @@ function headInsertion(html){
  return body?body.startOffset:0;
 }
 function declared(html){
- const document=parse(html),found={canonical:false,robots:false,properties:new Set(),names:new Set(),title:'',description:''};
+ const document=parse(html),found={canonical:false,icon:false,robots:false,properties:new Set(),names:new Set(),title:'',description:''};
  const head=document.childNodes.find(node=>node.tagName==='html')?.childNodes.find(node=>node.tagName==='head');
  for(const node of head?.childNodes??[]){
   const attr=name=>node.attrs?.find(row=>row.name===name)?.value;
   if(node.tagName==='link'&&attr('rel')?.toLowerCase().split(/\s+/).includes('canonical'))found.canonical=true;
+  if(node.tagName==='link'&&attr('rel')?.toLowerCase().split(/\s+/).includes('icon'))found.icon=true;
   if(node.tagName==='meta'){
    const name=attr('name')?.toLowerCase(),property=attr('property')?.toLowerCase();
    if(name==='robots')found.robots=true;
@@ -77,6 +78,10 @@ export async function applyDiscovery(manifest,files,{site,signal}={}){
   const html=texts.get(page.path),found=declared(html),lines=[];
   const url=base?publicPageURL(base,page.path):null,language=languages.get(page.path),group=groups.get(page.path);
   if(url&&!found.canonical)lines.push('<link rel="canonical" href="'+escape(url)+'">');
+  if(settings.siteIcon&&files.has(settings.siteIcon)&&!found.icon){
+   const href='../'.repeat(page.path.split('/').length-1)+settings.siteIcon,type=settings.siteIcon.endsWith('.svg')?'image/svg+xml':settings.siteIcon.endsWith('.ico')?'image/x-icon':'image/png';
+   lines.push('<link rel="icon" type="'+type+'" href="'+escape(href)+'">');
+  }
   if(url&&group){
    const seen=new Set();
    for(const member of group.members){

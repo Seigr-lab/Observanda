@@ -2052,5 +2052,9 @@
   "anchorInvalid": "Start with a letter and use only letters, digits, - and _.",
   "anchorTaken": "Another part of this page already has this name.",
   "linkBadAddress": "Type a full web address, starting with https://",
-  "linkBadEmail": "Type an email address, such as name@example.org"
+  "linkBadEmail": "Type an email address, such as name@example.org",
+  "discoverySiteIcon": "Site icon",
+  "discoverySiteIconHelp": "Shown in browser tabs and bookmarks. A square picture works best.",
+  "discoveryPictureNumber": "Picture {number}",
+  "discoveryNoIcon": "No icon"
 }

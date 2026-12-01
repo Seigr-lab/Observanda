@@ -39,7 +39,10 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
   await assert.rejects(call('discovery/save',{expectedRevision:state.site.revision,settings:{baseUrl,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}}),{code:'INVALID'});
  await assert.rejects(call('discovery/save',{expectedRevision:state.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:'pictures/missing.png',socialImageAlt:''}}),{code:'INVALID'});
  assert.equal(normalizeBaseUrl('https://example.org/atlas'),'https://example.org/atlas/');
- let saved=await call('discovery/save',{expectedRevision:state.site.revision,settings:{baseUrl:'https://example.org/atlas',indexing:true,sitemap:true,socialImage:picture,socialImageAlt:'Estuary at dawn'}});
+ // The site icon is one of the site's own pictures.
+ await assert.rejects(call('discovery/save',{expectedRevision:state.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:'pictures/missing.png'}}),{code:'INVALID'});
+ let saved=await call('discovery/save',{expectedRevision:state.site.revision,settings:{baseUrl:'https://example.org/atlas',indexing:true,sitemap:true,socialImage:picture,socialImageAlt:'Estuary at dawn',siteIcon:picture}});
+ assert.equal(saved.discovery.settings.siteIcon,picture);assert.ok(saved.discovery.icons.includes(picture));
  assert.equal(saved.discovery.settings.baseUrl,'https://example.org/atlas/');
  const home=saved.discovery.pages.find(page=>page.path==='index.html');
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,path:'ca/index.html',translation:{of:home.pageId,status:'outdated'}});
@@ -56,8 +59,10 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  assert.match(published,/<meta property="og:description" content="Field notes from the estuary">/);
  assert.match(published,new RegExp('<meta property="og:image" content="https://example\\.org/atlas/'+picture.replace('.','\\.')+'">'));
  assert.match(published,/<meta name="twitter:card" content="summary_large_image">/);
+ // Every public page names the site icon, from its own folder.
+ assert.ok(published.includes('<link rel="icon" type="image/png" href="'+picture+'">'));
  const catalan=await text(files.get('ca/index.html'));
- assert.match(catalan,/<link rel="canonical" href="https:\/\/example\.org\/atlas\/ca\/">/);assert.match(catalan,/<meta property="og:locale" content="ca">/);
+ assert.match(catalan,/<link rel="canonical" href="https:\/\/example\.org\/atlas\/ca\/">/);assert.match(catalan,/<meta property="og:locale" content="ca">/);assert.ok(catalan.includes('<link rel="icon" type="image/png" href="../'+picture+'">'));
  const sitemap=await text(files.get('sitemap.xml'));
  assert.match(sitemap,/<loc>https:\/\/example\.org\/atlas\/<\/loc>/);assert.match(sitemap,/<loc>https:\/\/example\.org\/atlas\/ca\/<\/loc>/);
  assert.match(sitemap,/<xhtml:link rel="alternate" hreflang="ca" href="https:\/\/example\.org\/atlas\/ca\/"\/>/);
@@ -76,7 +81,9 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  // Leaving a translation group and clearing settings returns the site to
  // byte-identical publication of the authored files.
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,path:'ca/index.html',translation:{of:null}});assert.deepEqual(saved.discovery.group,[]);
- saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}});
+ // A save that leaves the site icon out keeps it; clearing every setting names it too.
+ saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}});assert.equal(saved.discovery.settings.siteIcon,picture);
+ saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null}});
  assert.equal(await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html')),authoredHome);
 
  // Authored HTML policy is unchanged: absolute metadata links stay generated declarations.

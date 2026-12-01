@@ -8,7 +8,7 @@ import {websitePageIdentity} from './website-page-paths.js';
 // declarations written into the published files. Nothing here is fetched,
 // and authored HTML policy is unchanged.
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
-const images=/\.(?:png|jpe?g|webp|gif)$/i;
+const images=/\.(?:png|jpe?g|webp|gif)$/i,icons=/\.(?:png|svg|ico)$/i;
 export const maxTranslationGroups=500,maxGroupPages=40,maxAltLength=300;
 
 export function normalizeBaseUrl(value){
@@ -19,17 +19,18 @@ export function normalizeBaseUrl(value){
  if(!url.pathname.endsWith('/'))url.pathname+='/';
  return url.href;
 }
-export function emptyDiscovery(){return {baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',translations:[]};}
+export function emptyDiscovery(){return {baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null,translations:[]};}
 export function validateDiscovery(value){
  if(value===undefined)return;
  const bad=()=>{throw new AppError('FORMAT');};
  if(!value||typeof value!=='object'||Array.isArray(value))bad();
- const keys=['baseUrl','indexing','sitemap','socialImage','socialImageAlt','translations'];
+ const keys=['baseUrl','indexing','sitemap','socialImage','socialImageAlt','siteIcon','translations'];
  if(Object.keys(value).some(key=>!keys.includes(key)))bad();
  if(value.baseUrl!==null){try{if(normalizeBaseUrl(value.baseUrl)!==value.baseUrl)bad();}catch{bad();}}
  if(typeof value.indexing!=='boolean'||typeof value.sitemap!=='boolean')bad();
  if(value.socialImage!==null&&(typeof value.socialImage!=='string'||!images.test(value.socialImage)))bad();
  if(typeof value.socialImageAlt!=='string'||value.socialImageAlt.length>maxAltLength)bad();
+ if(value.siteIcon!==undefined&&value.siteIcon!==null&&(typeof value.siteIcon!=='string'||!icons.test(value.siteIcon)))bad();
  if(!Array.isArray(value.translations)||value.translations.length>maxTranslationGroups)bad();
  const seen=new Set();
  for(const group of value.translations){
@@ -63,8 +64,9 @@ async function readView(store,manifest,path,signal){
   members.push({...pageView(manifest,page),language:file?pageLanguage(await store.readText(file,{signal})):'',source:member===group.source,outdated:group.outdated.includes(member)});
  }
  const pictures=manifest.files.filter(file=>!file.draft&&images.test(file.name)&&!file.sourceId).map(file=>file.name).sort().slice(0,500);
- return {revision:manifest.revision,path,pageId:id,settings:{baseUrl:settings.baseUrl,indexing:settings.indexing,sitemap:settings.sitemap,socialImage:settings.socialImage,socialImageAlt:settings.socialImageAlt},
-  pages:pages.map(page=>pageView(manifest,page)),group:members,pictures};
+ const iconFiles=manifest.files.filter(file=>!file.draft&&icons.test(file.name)&&!file.sourceId).map(file=>file.name).sort().slice(0,500);
+ return {revision:manifest.revision,path,pageId:id,settings:{baseUrl:settings.baseUrl,indexing:settings.indexing,sitemap:settings.sitemap,socialImage:settings.socialImage,socialImageAlt:settings.socialImageAlt,siteIcon:settings.siteIcon??null},
+  pages:pages.map(page=>pageView(manifest,page)),group:members,pictures,icons:iconFiles};
 }
 function applyTranslation(manifest,translations,path,{of,status}){
  const pages=manifest.pages.filter(page=>!page.archived),identity=page=>websitePageIdentity(manifest.id,page);
@@ -106,6 +108,13 @@ export function websiteDiscovery(store,siteId,{expectedRevision,path='index.html
     const file=manifest.files.find(row=>row.name===socialImage);
     if(!file||file.draft||file.sourceId||!images.test(file.name))throw new AppError('INVALID');
     next.socialImage=file.name;
+   }
+   // The site icon is kept as it is when a save does not name it.
+   if(settings.siteIcon===null||settings.siteIcon==='')next.siteIcon=null;
+   else if(settings.siteIcon!==undefined){
+    const file=manifest.files.find(row=>row.name===settings.siteIcon);
+    if(!file||file.draft||file.sourceId||!icons.test(file.name))throw new AppError('INVALID');
+    next.siteIcon=file.name;
    }
   }
   if(translation!==undefined){

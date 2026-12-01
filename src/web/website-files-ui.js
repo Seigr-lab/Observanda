@@ -181,7 +181,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const releases=websiteFilesReleases({request,site:()=>opened,esc,tr,t,signal:()=>controller?.signal});
  const review=websiteFilesReview({request,site:()=>opened,esc,tr,signal:()=>controller?.signal,document:()=>websiteHTML(html),selection:()=>selected,
   locate:path=>{review.reset();locatedPlacement=path;mode='visual';render();}});
- const discovery=websiteFilesDiscovery({request,site:()=>opened,esc,tr,signal:()=>controller?.signal,adopt:value=>adoptRelated(value)});
+ const discovery=websiteFilesDiscovery({request,site:()=>opened,esc,tr,signal:()=>controller?.signal,adopt:value=>adoptRelated(value),pictureURL:name=>canvasURL(name)});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  const menu=websiteFilesMenu({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,baseURL,run,close:()=>{mode='visual';render();},changed:()=>{onDirty(dirty||destinationDirty||menu.dirty());paintStatus();}});
  const repository=websiteFilesRepository({request,siteId:()=>siteId(),destination:()=>destination,reload:async()=>{destination=await request('destination',{siteId:siteId()});destinationDirty=false;render();},esc,tr,render});

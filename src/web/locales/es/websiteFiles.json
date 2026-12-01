@@ -2052,5 +2052,9 @@
   "anchorInvalid": "Empiece con una letra y use solo letras, cifras, - y _.",
   "anchorTaken": "Otra parte de esta página ya tiene este nombre.",
   "linkBadAddress": "Escriba una dirección web completa que empiece por https://",
-  "linkBadEmail": "Escriba una dirección de correo, como nombre@ejemplo.org"
+  "linkBadEmail": "Escriba una dirección de correo, como nombre@ejemplo.org",
+  "discoverySiteIcon": "Icono del sitio",
+  "discoverySiteIconHelp": "Se muestra en las pestañas y los marcadores del navegador. Una imagen cuadrada es lo mejor.",
+  "discoveryPictureNumber": "Imagen {number}",
+  "discoveryNoIcon": "Sin icono"
 }

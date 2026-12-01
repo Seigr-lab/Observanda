@@ -593,3 +593,12 @@
 /* The sidebar scrolls within the window even where the editor is not given the window's height, and
    a part scrolled into view stops below the sticky sidebar and section headings, never under them. */
 .website-files-editor>.website-sidebar { max-height:calc(100dvh - 1rem); position:sticky; top:.5rem; scroll-padding-block-start:5.75rem }
+
+/* A picture chosen by seeing it: a grid of thumbnails, the chosen one outlined. */
+.website-picture-choices { display:grid; grid-template-columns:repeat(auto-fill,minmax(5rem,1fr)); gap:var(--ui-space-2); margin:0; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-radius); max-block-size:16rem; overflow:auto }
+.website-picture-choices legend { font-weight:600; padding-inline:var(--ui-space-1) }
+.website-picture-choice { position:relative; display:grid; place-items:center; aspect-ratio:1; border:2px solid var(--ui-border); border-radius:var(--ui-control-radius); background:var(--ui-soft); cursor:pointer; overflow:hidden; font-size:.8rem; text-align:center; padding:var(--ui-space-1) }
+.website-picture-choice img { inline-size:100%; block-size:100%; object-fit:contain }
+.website-picture-choice input { position:absolute; inset-block-start:var(--ui-space-1); inset-inline-start:var(--ui-space-1); margin:0 }
+.website-picture-choice:has(input:checked) { border-color:var(--ui-accent); box-shadow:0 0 0 2px var(--ui-accent) }
+.website-picture-choice:has(input:focus-visible) { outline:3px solid var(--ui-accent); outline-offset:2px }

@@ -20,7 +20,9 @@ test('a bilingual project publishes search and sharing declarations for its publ
   await mkdir(out);fixture=await encryptedFixture(dir,createNotebook('Survey'));const id=randomUUID();
   const html=(title,lang)=>'<!doctype html><html lang="'+lang+'"><head><title>'+title+'</title><link rel="stylesheet" href="'+(lang==='ca'?'../':'')+'style.css"></head><body><main><h1>'+title+'</h1><p>Sampling stations.</p></main></body></html>';
   const store=new WebsiteFileStore(fixture.workspace);
-  await store.importFiles(id,{name:'Estuary survey',files:new Map([['index.html',html('Estuary survey','en')],['ca/index.html',html('Estudi de l’estuari','ca')],['notes.html',html('Unpublished canary','en')],['style.css','main{max-width:40rem}']])});
+  // A picture of the site, chosen below as its icon.
+  const icon='pictures/'+randomUUID()+'.png',iconBytes=await readFile('src/preview-assets/image.png');
+  await store.importFiles(id,{name:'Estuary survey',files:new Map([[icon,iconBytes],['index.html',html('Estuary survey','en').replace('</main>','<img src="'+icon+'" alt="Station"></main>')],['ca/index.html',html('Estudi de l’estuari','ca')],['notes.html',html('Unpublished canary','en')],['style.css','main{max-width:40rem}']])});
   const opened=await store.open(id),privately={expectedRevision:opened.site.revision,path:'notes.html',inclusion:'private'};
   await pageInclusion(store,id,{...privately,reviewId:(await pageInclusion(store,id,privately,false)).reviewId},true);
   process.env.OBSERVANDA_DATABASE_URL='postgresql://unavailable:unavailable@127.0.0.1:1/unavailable';
@@ -37,6 +39,10 @@ test('a bilingual project publishes search and sharing declarations for its publ
   await (await publishPanel(page)).getByRole('button',{name:'Search and sharing',exact:true}).click();
   await expect(panel.getByRole('heading',{name:'Search and sharing'})).toBeFocused();
   const address=panel.getByLabel('Public address');await address.fill('https://example.org/estuary');
+  // The site icon is chosen by seeing the site's pictures.
+  const icons=panel.getByRole('group',{name:'Site icon'});await expect(icons.locator('img')).toHaveCount(1);
+  await expect.poll(()=>icons.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await icons.getByRole('radio',{name:'Picture 1'}).check();await page.screenshot({path:test.info().outputPath('site-icon.png')});
   await panel.getByRole('button',{name:'Save settings'}).click();
   await expect(address).toHaveValue('https://example.org/estuary/');
   await expect(panel).toContainText('Search engines read robots.txt only at the root of a site');
@@ -59,6 +65,7 @@ test('a bilingual project publishes search and sharing declarations for its publ
 
   const home=await readFile(path.join(out,'index.html'),'utf8'),catalan=await readFile(path.join(out,'ca','index.html'),'utf8');
   expect(home).toContain('<link rel="canonical" href="https://example.org/estuary/">');
+  expect(home).toContain('<link rel="icon" type="image/png" href="'+icon+'">');expect(catalan).toContain('<link rel="icon" type="image/png" href="../'+icon+'">');
   expect(home).toContain('<link rel="alternate" hreflang="ca" href="https://example.org/estuary/ca/">');
   expect(home).toContain('<link rel="alternate" hreflang="x-default" href="https://example.org/estuary/">');
   expect(catalan).toContain('<link rel="canonical" href="https://example.org/estuary/ca/">');

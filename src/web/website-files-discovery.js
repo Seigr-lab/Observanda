@@ -1,22 +1,25 @@
 // Search and sharing settings for the published website, and the language
 // versions of the open page. Values are saved as declarations; the editor
 // never requests the public address or the preview image from the network.
-export function websiteFilesDiscovery({request,site,esc,tr,signal,adopt}){
+export function websiteFilesDiscovery({request,site,esc,tr,signal,adopt,pictureURL=name=>name}){
  let value=null,draft=null,link={of:'',status:'current'},error=null,ticket=0;
  const button=(key,op,extra='')=>'<button type="button" class="button" data-action="website-files-discovery-'+op+'" '+extra+'>'+esc(tr(key))+'</button>';
  const checkbox=(key,field,checked,extra='')=>'<label class="website-inline-check"><input type="checkbox" data-discovery-field="'+field+'" '+(checked?'checked ':'')+extra+'>'+esc(tr(key))+'</label>';
  const pin=()=>({siteId:site().site.id,expectedRevision:site().site.revision,path:site().path});
  function subdirectory(){try{return !!draft.baseUrl&&new URL(draft.baseUrl).pathname!=='/';}catch{return false;}}
  function settingsView(){
-  const pictures=['<option value="">'+esc(tr('discoveryNoImage'))+'</option>',...value.pictures.map(name=>'<option value="'+esc(name)+'"'+(draft.socialImage===name?' selected':'')+'>'+esc(name)+'</option>')].join('');
+  // A picture is chosen by seeing it; none is a choice too.
+  const choices=(field,names,label)=>'<fieldset class="website-picture-choices"><legend>'+esc(tr(label))+'</legend><label class="website-picture-choice"><input type="radio" name="discovery-'+field+'" value="" data-discovery-field="'+field+'"'+(draft[field]?'':' checked')+'><span>'+esc(tr(field==='siteIcon'?'discoveryNoIcon':'discoveryNoImage'))+'</span></label>'+
+   names.map((name,i)=>'<label class="website-picture-choice"><input type="radio" name="discovery-'+field+'" value="'+esc(name)+'" data-discovery-field="'+field+'" aria-label="'+esc(tr('discoveryPictureNumber',{number:i+1}))+'"'+(draft[field]===name?' checked':'')+'><img loading="lazy" alt="" src="'+esc(pictureURL(name))+'"></label>').join('')+'</fieldset>';
   return '<form data-discovery-settings><fieldset><legend>'+esc(tr('discoveryPublic'))+'</legend>'+
    '<label>'+esc(tr('discoveryBaseUrl'))+'<input type="url" inputmode="url" spellcheck="false" autocomplete="off" maxlength="2048" data-discovery-field="baseUrl" value="'+esc(draft.baseUrl??'')+'" aria-describedby="discovery-base-help"></label>'+
    '<p class="hint" id="discovery-base-help">'+esc(tr('discoveryBaseHelp'))+'</p>'+
    checkbox('discoveryIndexing','indexing',draft.indexing)+checkbox('discoverySitemap','sitemap',draft.sitemap,draft.baseUrl&&draft.indexing?'':'disabled')+
    (subdirectory()?'<p class="hint">'+esc(tr('discoveryRobotsSubdirectory'))+'</p>':'')+
-   '<label>'+esc(tr('discoverySocialImage'))+'<select data-discovery-field="socialImage">'+pictures+'</select></label>'+
+   choices('socialImage',value.pictures,'discoverySocialImage')+
    '<label>'+esc(tr('discoverySocialAlt'))+'<input maxlength="300" data-discovery-field="socialImageAlt" value="'+esc(draft.socialImageAlt)+'"'+(draft.socialImage?'':' disabled')+'></label>'+
    (draft.socialImage&&!draft.baseUrl?'<p class="hint">'+esc(tr('discoveryImageNeedsAddress'))+'</p>':'')+
+   choices('siteIcon',value.icons??[],'discoverySiteIcon')+'<p class="hint">'+esc(tr('discoverySiteIconHelp'))+'</p>'+
    '</fieldset>'+button('discoverySave','save')+'</form>';
  }
  function languagesView(){
@@ -56,13 +59,13 @@ export function websiteFilesDiscovery({request,site,esc,tr,signal,adopt}){
   const field=element.dataset.discoveryField,linkField=element.dataset.discoveryLink;
   if(!field&&!linkField||!draft)return false;
   if(linkField){link[linkField]=element.value;const action=document.querySelector('[data-action="website-files-discovery-link"]');if(action)action.disabled=!link.of;return true;}
-  draft[field]=element.type==='checkbox'?element.checked:field==='socialImage'?element.value||null:element.value;
+  draft[field]=element.type==='checkbox'?element.checked:['socialImage','siteIcon'].includes(field)?element.value||null:element.value;
   return 'rerender';
  }
  async function action(op){
   if(op==='save'){
    const form=document.querySelector('[data-discovery-settings]');if(form&&!form.reportValidity())return;
-   await write({settings:{baseUrl:draft.baseUrl?.trim()||null,indexing:draft.indexing,sitemap:draft.sitemap,socialImage:draft.socialImage,socialImageAlt:draft.socialImageAlt}});
+   await write({settings:{baseUrl:draft.baseUrl?.trim()||null,indexing:draft.indexing,sitemap:draft.sitemap,socialImage:draft.socialImage,socialImageAlt:draft.socialImageAlt,siteIcon:draft.siteIcon}});
   }else if(op==='link'){if(!link.of)return;await write({translation:{of:link.of,status:link.status}});}
   else if(op==='leave')await write({translation:{of:null}});
  }

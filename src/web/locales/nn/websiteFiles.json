@@ -2052,5 +2052,9 @@
   "anchorInvalid": "Byrj med ein bokstav og bruk berre bokstavar, siffer, - og _.",
   "anchorTaken": "Ein annan del av denne sida har allereie dette namnet.",
   "linkBadAddress": "Skriv ei fullstendig nettadresse som byrjar med https://",
-  "linkBadEmail": "Skriv ei e-postadresse, til dømes namn@døme.no"
+  "linkBadEmail": "Skriv ei e-postadresse, til dømes namn@døme.no",
+  "discoverySiteIcon": "Nettstadikon",
+  "discoverySiteIconHelp": "Blir vist i nettlesarfaner og bokmerke. Eit kvadratisk bilete fungerer best.",
+  "discoveryPictureNumber": "Bilete {number}",
+  "discoveryNoIcon": "Utan ikon"
 }
