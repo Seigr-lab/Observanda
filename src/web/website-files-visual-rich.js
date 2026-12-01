@@ -7,7 +7,7 @@ const owned='[data-observanda-part],[data-observanda-source],[data-observanda-li
 const element=node=>node?.nodeType===1?node:node?.parentElement;
 
 
-export function websiteRichText({document,host,t,listen,make,beforeChange,change,safeRange}) {
+export function websiteRichText({document,host,t,listen,make,beforeChange,change,safeRange,linkContext=null}) {
   const toolbar=make('fieldset');toolbar.className='website-visual-rich';
   toolbar.append(make('legend',t('richText')));
   const context=make('p');context.className='website-rich-context';context.id='website-rich-context';
@@ -79,7 +79,7 @@ export function websiteRichText({document,host,t,listen,make,beforeChange,change
   for(let i=1;i<=6;i++)option('h'+i,t('richHeading')+' '+i);
   listen(heading,'change',()=>{if(heading.value)command('formatBlock',heading.value);});
 
-  websiteTextLinks({document,tools,t,listen,safeRange,beforeChange,change});
+  websiteTextLinks({document,tools,t,listen,safeRange,beforeChange,change,linkContext});
   function sync(){
     const range=current(),marks=selectionMarkStates(range);
     for(const [name,button] of controls){

@@ -91,3 +91,11 @@
 .website-element-choose input { position:absolute; inset:0; opacity:0; cursor:pointer }
 .website-element-popup { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2) }
 .website-element-popup>span { flex:1 1 8rem; min-width:0; overflow-wrap:anywhere }
+
+/* Where a link goes: its kind, page or part, address, and whether it opens in a new tab. */
+.website-link-target { display:grid; gap:var(--ui-space-2); margin:0; padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-3); border:1px solid var(--ui-border); border-radius:var(--ui-radius); min-width:0 }
+.website-link-target legend { font-weight:600; padding-inline:var(--ui-space-1) }
+.website-link-target>label { display:grid; gap:var(--ui-space-1) }
+.website-link-target>label[hidden] { display:none }
+.website-link-target :is(select,input:not([type=checkbox])) { width:100%; min-width:0; box-sizing:border-box }
+.website-link-target>.website-link-tab { display:flex; align-items:center; gap:var(--ui-space-2); font-weight:400 }

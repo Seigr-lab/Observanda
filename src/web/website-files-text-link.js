@@ -1,4 +1,5 @@
 import {websiteReferencePath} from './website-local-fragment.js';
+import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 
 const textBlock='p,h1,h2,h3,h4,h5,h6,li,blockquote,figcaption,caption,td,th,summary,pre,dt,dd';
 const element=node=>node?.nodeType===1?node:node?.parentElement;
@@ -27,7 +28,7 @@ export function validWebsiteLink(value,base){
 
 // Hold the actual editable range while its window gives focus to the dialog.
 // A link update changes only href; removing it preserves its inline children.
-export function websiteTextLinks({document,tools,t,listen,safeRange,beforeChange,change}){
+export function websiteTextLinks({document,tools,t,listen,safeRange,beforeChange,change,linkContext=null}){
  const host=tools.ownerDocument;
  const make=(tag,text)=>{const node=host.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
  const button=(parent,label)=>{const node=make('button',t(label));node.type='button';parent.append(node);return node;};
@@ -39,7 +40,9 @@ export function websiteTextLinks({document,tools,t,listen,safeRange,beforeChange
  const label=make('input'),address=make('input'),actions=make('div');actions.className='inline-actions';
  address.type='text';address.spellcheck=false;address.autocomplete='off';
  function field(key,control){const row=make('label',t(key));row.append(control);return row;}
- dialog.append(make('h2',t('richLink')),make('p',t('richLinkHelp')),field('richLinkFor',label),field('richLinkAddress',address),actions);
+ // In the website editor a link's destination is chosen from the site's pages and parts; elsewhere it is typed.
+ const target=linkContext?websiteLinkTarget({make,t,context:linkContext,doc:()=>document}):null;
+ dialog.append(make('h2',t('richLink')),make('p',t('richLinkHelp')),field('richLinkFor',label),target?target.node:field('richLinkAddress',address),actions);
  const apply=button(actions,'richApplyLink'),cancel=button(actions,'cancel');
  // Keep the native dialog alongside its host; leaving this editor also
  // removes the dialog and prevents writes into an obsolete frame.
@@ -74,18 +77,19 @@ export function websiteTextLinks({document,tools,t,listen,safeRange,beforeChange
   if(!usable(saved)||!tools.isConnected)return false;
   const node=anchor(saved);label.value=node?.textContent??saved.toString();
   label.readOnly=Boolean(node||!saved.collapsed);address.value=node?.getAttribute('href')??'';
-  address.setCustomValidity('');dialog.showModal();address.focus();address.select();return true;
+  address.setCustomValidity('');dialog.showModal();
+  if(target){target.set(node?.getAttribute('href')??'',node?.getAttribute('target')==='_blank');target.focus();}else{address.focus();address.select();}return true;
  }
  function submit(){
-  const href=address.value.trim();
-  if(!validWebsiteLink(href,document.location.href)){address.setCustomValidity(t('badLink'));address.reportValidity();return;}
+  const chosen=target?target.get():{href:address.value.trim(),blank:false};if(!chosen)return;const href=chosen.href;
+  if(!target&&!validWebsiteLink(href,document.location.href)){address.setCustomValidity(t('badLink'));address.reportValidity();return;}
   if(!usable(saved)){dialog.close();return;}
   const range=saved.cloneRange(),node=anchor(range);dialog.close();saved=range;
   if(!restore())return;
   beforeChange();
-  if(node)node.setAttribute('href',href);
+  if(node){node.setAttribute('href',href);if(target)applyLinkTab(node,chosen.blank);}
   else{
-   const a=document.createElement('a');a.setAttribute('href',href);
+   const a=document.createElement('a');a.setAttribute('href',href);if(target)applyLinkTab(a,chosen.blank);
    if(range.collapsed)a.textContent=label.value.trim()||href;
    else{includeCompleteMarks(range);a.append(range.extractContents());}
    range.insertNode(a);range.selectNodeContents(a);

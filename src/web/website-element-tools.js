@@ -1,4 +1,5 @@
 import {pagePopups,popupName,createPopup,clickAction,setClickAction,removePopup,openPopup,closePopup,popupCSS} from './website-popups.js';
+import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 
 // The selected part's pictures, buttons and links, and the page's pop-up windows, in the
 // inspector's Content tab: a picture is replaced by choosing a file (it keeps its place, size
@@ -11,7 +12,7 @@ const LIMIT=12;
 // Attributes that belong to the picture itself, not to its place and look in the page.
 const ownAttributes=new Set(['src','srcset','sizes','width','height','alt','role','aria-label','viewbox','xmlns','loading','decoding','data-observanda-editor-image','data-observanda-editor-srcset','fill','stroke','preserveaspectratio']);
 
-export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point}){
+export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext}){
  const panel=make('section');panel.className='website-element-tools';panel.dataset.websiteElementTools='';host.prepend(panel);
  let part=null,busy=false;
  const usable=node=>!node.closest(protectedArea);
@@ -52,16 +53,22 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   const inside=node.closest('[popover][id]');if(inside)option('close:'+inside.id,t('elementClickClose',{name:popupName(inside)}));
   option('none',t('elementClickNone'));
   label.append(select);row.append(label);
-  if(current.kind==='link'){const address=make('label',t('elementAddress')),input=make('input');input.value=current.href;input.dataset.elementHref=String(index);address.append(input);row.append(address);}
+  if(current.kind==='link'&&linkContext){
+   const target=websiteLinkTarget({make,t,context:linkContext,doc:()=>document,idPrefix:String(index)});target.set(current.href,node.getAttribute('target')==='_blank');
+   const apply=button(t('linkApply'),{elementLinkApply:String(index)});targets.set(String(index),target);row.append(target.node,apply);
+  }
   const actions=make('div');actions.className='website-element-actions';
   if(current.kind==='open')actions.append(button(t('popupEdit'),{popupOpen:current.target}));
   actions.append(button(t('elementNewPopup'),{elementNewPopup:String(index)}));
   row.append(actions);return row;
  }
+ const targets=new Map();
  function render(){
-  panel.replaceChildren();
+  panel.replaceChildren();targets.clear();
   const pictures=picturesIn(part),actions=actionsIn(part),popups=pagePopups(document);
-  panel.hidden=!pictures.length&&!actions.length&&!popups.length;if(panel.hidden)return;
+  // A part that can carry a link name always shows the panel, whatever else it holds.
+  const nameable=Boolean(part&&usable(part)&&part!==document.body&&!part.matches('main'));
+  panel.hidden=!pictures.length&&!actions.length&&!popups.length&&!nameable;if(panel.hidden)return;
   if(pictures.length){
    panel.append(make('h3',t('elementPictures')));
    const list=make('ol');list.className='website-element-list';pictures.forEach((item,index)=>list.append(pictureRow(item,index)));panel.append(list);
@@ -72,6 +79,12 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const list=make('ol');list.className='website-element-list';actions.forEach((node,index)=>list.append(actionRow(node,index,popups)));panel.append(list);
   }
   // Every pop-up window of the page, so one that no button opens yet is still found.
+  // The selected part's link name, which links on this and other pages go to.
+  if(part&&usable(part)&&part!==document.body&&!part.matches('main')){
+   panel.append(make('h3',t('anchorHeading')));
+   const label=make('label',t('anchorName')),input=make('input');input.value=part.id;input.dataset.elementAnchor='';input.spellcheck=false;input.setAttribute('aria-label',t('anchorName'));input.placeholder=t('anchorPlaceholder');label.append(input);
+   const note=make('small',part.id?t('anchorAddress',{address:'#'+part.id}):t('anchorHelp'));label.append(note);panel.append(label);
+  }
   panel.append(make('h3',t('popupsOnPage')));
   if(!popups.length)panel.append(make('p',t('popupsNone')));
   else{
@@ -86,7 +99,9 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   panel.append(button(t('popupNew'),{popupNew:''}));
  }
  const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt)];
- const actionAt=control=>actionsIn(part)[Number(control.dataset.elementClick??control.dataset.elementHref??control.dataset.elementNewPopup)];
+ const actionAt=control=>actionsIn(part)[Number(control.dataset.elementClick??control.dataset.elementLinkApply??control.dataset.elementNewPopup)];
+ // A link name starts with a letter, holds letters, digits, - and _, and is used by one part of the page only.
+ function anchorProblem(value,node){if(!value)return '';if(!/^[A-Za-z][\w-]{0,63}$/.test(value))return t('anchorInvalid');const other=document.getElementById(value);return other&&other!==node?t('anchorTaken'):'';}
  async function replace(item,file){
   if(!file||!pictureTypes.split(',').includes(file.type)||busy)return;
   busy=true;render();
@@ -112,7 +127,14 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    beforeChange();setClickAction(node,kind==='link'?{kind,href:node.getAttribute('href')??'#'}:{kind,target});change();render();
    panel.querySelector('[data-element-click="'+control.dataset.elementClick+'"]')?.focus();return;
   }
-  if(control.matches('[data-element-href]')){const node=actionAt(control);if(!node)return;beforeChange();node.setAttribute('href',control.value.trim()||'#');change();return;}
+  if(control.matches('[data-element-anchor]')){
+   const value=control.value.trim(),problem=anchorProblem(value,part);control.setCustomValidity(problem);if(problem){control.reportValidity();return;}
+   if(value===part.id)return;
+   // Links to the old name, on this page, follow the new one.
+   const old=part.id;beforeChange();if(value)part.id=value;else part.removeAttribute('id');
+   if(old)for(const link of document.querySelectorAll('a[href="#'+CSS.escape(old)+'"]'))link.setAttribute('href',value?'#'+value:'#');
+   change();render();panel.querySelector('[data-element-anchor]')?.focus();return;
+  }
  });
  let typing=null;
  listen(panel,'input',event=>{
@@ -122,6 +144,10 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  listen(panel,'focusout',event=>{if(event.target===typing)typing=null;});
  listen(panel,'click',event=>{
   const control=event.target.closest('button');if(!control)return;const data=control.dataset;
+  if(data.elementLinkApply!==undefined){
+   const node=actionAt(control),target=targets.get(data.elementLinkApply);if(!node||!target)return;const value=target.get();if(!value)return;
+   beforeChange();const link=setClickAction(node,{kind:'link',href:value.href});applyLinkTab(link,value.blank);change();render();return;
+  }
   if(data.elementRemove!==undefined){const item=pictureAt(control);if(!item)return;beforeChange();item.remove();change();render();return;}
   if(data.popupOpen!==undefined){showPopup(data.popupOpen,true);return;}
   if(data.popupClose!==undefined){showPopup(data.popupClose,false);return;}

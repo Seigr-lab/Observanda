@@ -83,7 +83,7 @@ function styleRange(range, body) {
  * websiteCanvasValue. Selection and pointer events are delegated once per frame. */
 // The properties tab the author chose stays while they select other parts.
 let inspectorTab='style';
-export function bindWebsiteVisual({galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
+export function bindWebsiteVisual({linkContext=null,galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
   const win=document.defaultView, body=document.body, host=inspector.ownerDocument;
   const controller=new AbortController(), signal=controller.signal;
   const listen=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal});
@@ -191,7 +191,7 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
   const apply=make('button',t('sectionApply')), reset=make('button',t('sectionReset'));
   reset.type='button';apply.type='submit';reset.className='button';apply.className='button primary';
   const styleActions=make('div');styleActions.className='website-visual-actions';styleActions.append(apply,reset);
-  const rich=websiteRichText({document,host,t,listen,make,beforeChange,change,safeRange:range=>safeRange(range,body)});
+  const rich=websiteRichText({document,host,t,listen,make,beforeChange,change,linkContext,safeRange:range=>safeRange(range,body)});
   const tableHost=make('div');
   // A rule a tool needs goes into the site's stylesheet once, and into the page shown here.
   // A tool may give several rules at once, and earlier versions of its rules that it replaces.
@@ -217,7 +217,7 @@ export function bindWebsiteVisual({galleryPictures,document, inspector, t, befor
    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
   }
   // The section's texts as fields; the one in use is outlined in the page.
-  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();}});
+  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext});
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});

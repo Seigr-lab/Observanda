@@ -1,4 +1,4 @@
-import {savedPageLink} from './website-files-navigation.js';
+import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 
 function dialog(title,build){
  const modal=document.createElement('dialog');modal.className='website-author-dialog';
@@ -39,21 +39,21 @@ export function editActionLink({doc,at,t,path,directory,pages,apply,place=null})
   links.forEach((link,i)=>choose.add(new Option(link.textContent.trim()||link.getAttribute('href'),String(i))));
   if(links.length){control(form,t('actionLink'),choose);choose.value='0';}
   const label=control(form,t('linkLabel'),document.createElement('input'));label.required=true;
-  const target=control(form,t('linkTarget'),document.createElement('input'));target.required=true;
-  const blank=control(form,t('newWindow'),document.createElement('input'));blank.type='checkbox';
-  function display(){const link=links[Number(choose.value)];label.value=link?.textContent.trim()??'';target.value=link?.getAttribute('href')??'';blank.checked=link?.target==='_blank';}
-  choose.onchange=display;display();target.oninput=()=>target.setCustomValidity('');
+  // Where the button goes: a page, a part of this page, another website or an email address.
+  const target=websiteLinkTarget({make:(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;},t,doc:()=>doc,
+   context:()=>({pages:pages.map(page=>({path:page.path,title:page.title})),path,base:new URL(path,directory).href})});
+  form.append(target.node);
+  function display(){const link=links[Number(choose.value)];label.value=link?.textContent.trim()??'';target.set(link?.getAttribute('href')??'',link?.target==='_blank');}
+  choose.onchange=display;display();
   const submit=document.createElement('button');submit.type='submit';submit.className='button primary';submit.textContent=t('applyButton');form.append(submit);action(form,t('cancel'),()=>modal.close());
   form.onsubmit=e=>{
-   e.preventDefault();const href=target.value.trim(),value=label.value.trim();let url;
-   try{url=new URL(href,new URL(path,directory));}catch{}
-   const local=href.startsWith('#')||savedPageLink(href,new URL(path,directory),directory,pages);
-   if(!value||!url||!local&&(!/^(https?:\/\/|mailto:)/i.test(href)||url.username||url.password||url.origin===directory.origin||/^(localhost|127\.|\[::1\])/.test(url.hostname)||/^\/api(?:\/|$)/i.test(url.pathname))){target.setCustomValidity(t('badLink'));target.reportValidity();return;}
+   e.preventDefault();const value=label.value.trim(),chosen=target.get();
+   if(!value){label.reportValidity();return;}if(!chosen)return;const href=chosen.href;
    const link=links[Number(choose.value)]??doc.createElement('a');
    if(!link.parentElement){const box=doc.createElement('p');box.append(link);if(place)place(box);else if(scope&&scope.parentElement&&!scope.closest('header,nav,footer'))scope.after(box);else (doc.querySelector('main:not([hidden])')??doc.body).append(box);}
    if(link.textContent.trim()!==value)link.textContent=value;
    link.classList.add('website-button');link.setAttribute('href',href);
-   if(blank.checked){link.target='_blank';link.relList.add('noopener','noreferrer');}else link.removeAttribute('target');
+   applyLinkTab(link,chosen.blank);
    modal.close();apply(doc);
   };
  });

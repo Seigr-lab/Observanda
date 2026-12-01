@@ -554,6 +554,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const authoredHTML=doc=>serializeWebsiteHTML(doc,html,()=>sourceNote());
  // A change to the page's parts is made in the page shown in the canvas when it shows the current text:
  // the canvas is not loaded again. Otherwise it is made in the page text and the canvas follows.
+ // What a link can go to: the website's pages, from the page being edited.
+ function linkContext(){return {pages:opened.site.pages.map(page=>({path:page.path,title:page.title})),path:opened.path,base:baseURL()};}
  function documentChange(operation){
   flushCanvas();checkpoint(true);
   const live=liveCanvas();
@@ -1092,7 +1094,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    editWebsiteCanvas(doc);
    components.bindCanvas(doc);library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    const inspector=document.querySelector('[data-website-visual-inspector]');
-   visual=bindWebsiteVisual({document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
+   visual=bindWebsiteVisual({linkContext,document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
     // A lab book gallery's look is saved by the service, which writes its markup; the page then follows.
     // Quick changes wait for each other: a save starting while another task runs would otherwise be skipped.
     saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
