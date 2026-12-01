@@ -134,13 +134,35 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   panel.append(button(t('popupNew'),{popupNew:''}));
  }
  const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt??control.dataset.elementFromSite)];
+ // A card and the pop-up window it opens usually show one picture twice. A picture there is the same one when it
+ // shows the same file or the same drawn placeholder (same name); choosing a picture for one puts it in the other.
+ const pictureKey=node=>node.localName==='img'?'img '+node.getAttribute('src'):'svg '+(node.getAttribute('aria-label')||node.outerHTML);
+ function twinsOf(item){
+  const places=[],popup=item.closest('[popover]');
+  if(popup?.id)places.push(...document.querySelectorAll('[popovertarget="'+CSS.escape(popup.id)+'"]'));
+  else{
+   const opener=item.closest('[popovertarget]')??part?.closest('[popovertarget]')??part?.querySelector('[popovertarget]:not([popovertargetaction="hide"])');
+   const target=opener&&document.getElementById(opener.getAttribute('popovertarget'));if(target?.matches('[popover]'))places.push(target);
+  }
+  const key=pictureKey(item);
+  return places.flatMap(place=>[...place.querySelectorAll('img,svg')]).filter(node=>node!==item&&!node.parentElement.closest('svg')&&pictureKey(node)===key);
+ }
+ // The new picture takes a place's own look (classes, identity, section marks) and keeps its description.
+ function placeLike(target,picture){
+  const image=document.createElement('img');
+  for(const {name,value} of [...picture.attributes])if(ownAttributes.has(name.toLowerCase()))image.setAttribute(name,value);
+  for(const {name,value} of [...target.attributes])if(!ownAttributes.has(name.toLowerCase()))image.setAttribute(name,value);
+  image.alt=target.localName==='img'?target.alt:picture.alt;
+  target.replaceWith(image);return image;
+ }
  // The chosen site picture takes the old one's place and look, like a new file does.
  function useSitePicture(item,{name,sizes}){
   const image=document.createElement('img'),page=linkContext?.().path??'index.html',up='../'.repeat(page.split('/').length-1);
   for(const {name:attribute,value} of [...item.attributes])if(!ownAttributes.has(attribute.toLowerCase()))image.setAttribute(attribute,value);
   image.setAttribute('src',up+name);image.alt=item.localName==='img'?item.alt:'';image.loading='lazy';
   if(sizes){image.setAttribute('srcset',sizes.map(size=>up+size.name+' '+size.width+'w').join(', '));image.setAttribute('sizes','auto, 100vw');}
-  beforeChange();item.replaceWith(image);change();render();panel.querySelector('[data-element-alt]')?.focus();
+  const twins=twinsOf(item);
+  beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);change();render();panel.querySelector('[data-element-alt]')?.focus();
  }
  const actionAt=control=>actionsIn(part)[Number(control.dataset.elementClick??control.dataset.elementLinkApply??control.dataset.elementNewPopup)];
  // A link name starts with a letter, holds letters, digits, - and _, and is used by one part of the page only.
@@ -153,7 +175,8 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    // The new picture takes the old one's place and look: its classes, identity and section marks.
    for(const {name,value} of [...item.attributes])if(!ownAttributes.has(name.toLowerCase()))image.setAttribute(name,value);
    image.alt=item.localName==='img'?item.alt:'';
-   beforeChange();item.replaceWith(image);change();
+   const twins=twinsOf(item);
+   beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);change();
   }finally{busy=false;render();panel.querySelector('[data-element-alt]')?.focus();}
  }
  function showPopup(id,show){
@@ -194,7 +217,9 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  let typing=null;
  listen(panel,'input',event=>{
   const control=event.target;if(!control.matches('[data-element-alt]'))return;
-  const item=pictureAt(control);if(!item)return;if(typing!==control){beforeChange();typing=control;}item.alt=control.value;change();
+  const item=pictureAt(control);if(!item)return;if(typing!==control){beforeChange();typing=control;}
+  // The same picture in the card's pop-up window (or the card a window belongs to) is described alike.
+  for(const node of [item,...twinsOf(item)])if(node.localName==='img')node.alt=control.value;change();
  });
  listen(panel,'focusout',event=>{if(event.target===typing)typing=null;});
  listen(panel,'click',event=>{
