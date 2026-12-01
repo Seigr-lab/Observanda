@@ -1559,12 +1559,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else{result=await request('page/create',{siteId:siteId(),expectedRevision:opened.site.revision,path,title,language,inclusion});starter=element.querySelector('[data-website-file-field="pageStarter"]:checked')?.value;}
   }
   else return;
-  form=null;mode='visual';adopt(result);address(fileRoute(result.site.id));render();
-  // A page layout adds its sections to the new page, which is then saved.
+  form=null;mode='visual';adopt(result);address(fileRoute(result.site.id));
+  // A page layout adds its sections to the new page before it is first drawn, so the
+  // canvas loads once, with the finished page; the page is then saved.
   if(starter&&starter!=='blank'){
    documentChange(doc=>{if(pageStarters.apply(starter,doc,main(doc))){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}}});
    await save();render();
-  }
+  }else render();
  });return true;}
  async function openRecovery(row){
   if(!row||row.surface!=='website'||row.owner?.workspaceId!==session?.workspaceId)throw Error(tr('changed'));
