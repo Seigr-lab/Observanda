@@ -33,6 +33,8 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   await canvas.locator('.product-card').first().locator('img').click();await page.getByRole('tab',{name:'Content',exact:true}).click();await shot('2-content');
   // The inspector's tabs are in view with a part chosen and the cursor in its text.
   for(const name of ['Content','Style','Layout'])await expect(page.getByRole('tab',{name,exact:true})).toBeInViewport();
+  // The breadcrumb names the list by its items, and the chosen card by its own text.
+  await expect(page.locator('[data-layer-trail]')).toContainText('Effects');await expect(page.locator('[data-layer-trail] button').last()).toHaveText('Kråka, Kua');
   await page.getByRole('tab',{name:'Style',exact:true}).click();await shot('4-style');
   await page.getByRole('tab',{name:'Layout',exact:true}).click();await shot('5-layout');
   await page.getByRole('tab',{name:'Content',exact:true}).click();await page.getByRole('button',{name:'Choose from this website',exact:true}).first().click();const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser.getByRole('radio')).toHaveCount(1);await shot('6-chooser');

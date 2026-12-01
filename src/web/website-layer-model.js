@@ -68,6 +68,11 @@ function label(node){
  const heading=node.matches(leafText)?node:node.querySelector(':scope > :is(h1,h2,h3,h4,h5,h6,summary,figcaption),:scope > .container-content > :is(h1,h2,h3,h4,h5,h6)');
  const attribute=node.getAttribute('aria-label')||node.getAttribute('alt')||node.id;
  if(!heading&&attribute)return attribute.slice(0,90);
+ // A list is named by its first items, not by the first item alone (which names that item's own row).
+ if(!heading&&node.matches('ul,ol')){
+  const items=[...node.children].filter(child=>child.localName==='li'),names=items.slice(0,3).map(item=>item.textContent.trim().replace(/\s+/g,' ').slice(0,30)).filter(Boolean);
+  if(names.length)return (names.join(', ')+(items.length>3?', …':'')).slice(0,90);
+ }
  const walker=node.ownerDocument.createTreeWalker(heading??node,4);let value='';
  for(let i=0,text=walker.nextNode();i<12&&text;i++,text=walker.nextNode()){
   if(text.parentElement.closest('script,style,[hidden]'))continue;
