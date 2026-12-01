@@ -72,9 +72,9 @@ export function websitePageWindow(rows,{search='',state='all',offset=0}={}){
  const start=Math.min(wanted,Math.max(0,Math.ceil(total/windowSize)-1)*windowSize);
  return {rows:start===wanted?selected:last,total,start,end:Math.min(start+windowSize,total),previous:Math.max(0,start-windowSize)};
 }
-export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDocument,request,adopt,changed=()=>{},close,addPicture,pictureURL,notify=()=>{}}){
+export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDocument,request,adopt,changed=()=>{},close,addPicture,pictureURL,notify=()=>{},revised=()=>{},addNotFound=null}){
  let signature='',pageSignature='',base=null,draft=null,rows=[],search='',state='all',offset=0,touched=false;
- let review=null,delivery=null;
+ let review=null,delivery=null,addresses=null;
  const key=()=>{const current=site();return current?current.site.id+'/'+current.site.revision+'/'+current.path:'';};
  function reset(){signature=pageSignature='';base=draft=null;rows=[];search='';state='all';offset=0;touched=false;review=delivery=null;}
  function sync(){
@@ -85,7 +85,26 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
    base=properties(websiteHTML(current.html));draft={...base,logos:base.logos.map(logo=>({...logo}))};pageSignature=key();review=delivery=null;
   }
  }
- function open(){sync();render();}
+ function open(){sync();render();void loadAddresses().catch(error=>notify(error.message,true));}
+ // The page for missing addresses and the old addresses of moved pages, read once per revision.
+ async function loadAddresses(){
+  const current=site();if(!current)return;
+  if(addresses?.siteId===current.site.id&&addresses.revision===current.site.revision)return;
+  const result=await request('addresses/read',{siteId:current.site.id,expectedRevision:current.site.revision});
+  if(site()?.site.id!==current.site.id)return;
+  addresses={...result,siteId:current.site.id};repaintAddresses();
+ }
+ function repaintAddresses(){const host=document.querySelector('[data-pages-addresses]');if(host)host.innerHTML=addressesView();}
+ function addressesView(){
+  if(!addresses)return '<p role="status">'+esc(tr('pageAddressesLoading'))+'</p>';
+  const missing=addresses.notFound;
+  const notFound='<h4>'+esc(tr('notFoundPageTitle'))+'</h4><p class="muted">'+esc(tr('notFoundPageHelp'))+'</p>'+
+   (missing?'<p><button type="button" class="button" data-action="website-files-pages-open" data-saved-page="'+esc(missing.path)+'">'+esc(tr('notFoundPageOpen'))+'</button></p>'+(missing.state!=='public'?'<p class="hint">'+esc(tr('notFoundPagePrivate'))+'</p>':'')+(addresses.publicAddress?'':'<p class="hint">'+esc(tr('notFoundPageAddress'))+'</p>')
+   :addNotFound?'<p>'+button('notFoundPageAdd','not-found')+'</p>':'');
+  const rows=addresses.forwards.map(row=>'<li><span><code>'+esc(row.from)+'</code> → '+(row.path?'<strong>'+esc(row.title||row.path)+'</strong> <code>'+esc(row.path)+'</code>':'')+(row.state!=='public'?' · '+esc(tr('forward_'+row.state)):'')+'</span><button type="button" class="button" data-action="website-files-pages-unforward" data-forward-from="'+esc(row.from)+'" aria-label="'+esc(tr('forwardStopLabel',{address:row.from}))+'">'+esc(tr('forwardStop'))+'</button></li>').join('');
+  const forwards='<h4>'+esc(tr('forwardsTitle'))+'</h4><p class="muted">'+esc(tr('forwardsHelp'))+'</p>'+(rows?'<ul class="website-page-forwards">'+rows+'</ul>':'<p>'+esc(tr('forwardsNone'))+'</p>');
+  return '<section class="website-page-addresses" aria-labelledby="website-page-addresses-title"><h3 id="website-page-addresses-title" tabindex="-1">'+esc(tr('pageAddresses'))+'</h3>'+notFound+forwards+'</section>';
+ }
  const button=(key,id,disabled=false)=>'<button type="button" class="button" data-action="website-files-pages-'+id+'"'+(disabled?' disabled':'')+'>'+esc(tr(key))+'</button>';
  const differs=()=>['title','description','language'].some(k=>draft[k]!==base[k])||!sameLogos(draft.logos,base.logos);
  function markTouched(){touched=differs();changed();const save=document.querySelector('[data-action="website-files-pages-save"]');if(save)save.disabled=!touched;}
@@ -128,7 +147,7 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   const conflict=touched&&pageSignature!==key();
   return '<section class="panel website-file-pages"><h2>'+esc(tr('pagePanel'))+'</h2><label>'+esc(tr('pageSearch'))+'<input type="search" data-pages-search value="'+esc(search)+'"></label>'+
    '<label>'+esc(tr('pageVisibility'))+'<select data-pages-state>'+[['all','allPages'],['public','pagePublic'],['draft','pagePrivate']].map(([value,label])=>'<option value="'+value+'"'+(state===value?' selected':'')+'>'+esc(tr(label))+'</option>').join('')+'</select></label>'+
-   '<div data-pages-results>'+results()+'</div><h3>'+esc(tr('pageSettings'))+'</h3><p><code>'+esc(site().path)+'</code></p><button type="button" class="button" data-action="website-files-manage-page">'+esc(tr('lifeManagePage'))+'</button>'+inclusionView()+
+   '<div data-pages-results>'+results()+'</div><div data-pages-addresses>'+addressesView()+'</div><h3>'+esc(tr('pageSettings'))+'</h3><p><code>'+esc(site().path)+'</code></p><button type="button" class="button" data-action="website-files-manage-page">'+esc(tr('lifeManagePage'))+'</button>'+inclusionView()+
    (conflict?'<p role="alert">'+esc(tr('changed'))+'</p>'+button('reopen','reload'):
    '<label>'+esc(tr('pageTitle'))+'<input data-page-setting="title" value="'+esc(draft.title)+'" maxlength="200"'+(base.titleManaged?' readonly':'')+'></label>'+
    '<label>'+esc(tr('pageDescription'))+'<textarea data-page-setting="description"'+(base.descriptionManaged?' readonly':'')+'>'+esc(draft.description)+'</textarea></label>'+
@@ -191,6 +210,15 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   if(action==='open'){
    if(touched){if(!await confirmAction(tr('saveBeforeLeave'),{action:'save'}))return true;await save();}
    await openPage(el.dataset.savedPage);return true;
+  }
+  if(action==='not-found'&&addNotFound){await addNotFound();return true;}
+  if(action==='unforward'){
+   const current=site(),from=el.dataset.forwardFrom;if(!current||!from)return true;
+   const result=await request('addresses/remove-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from});
+   revised(result.revision);addresses={...result,siteId:current.site.id};repaintAddresses();
+   // The removed row is gone, so focus returns to the section's heading.
+   document.getElementById('website-page-addresses-title')?.focus();
+   return true;
   }
   if(action==='back'||action==='forward'){offset+=action==='back'?-windowSize:windowSize;repaintResults();return true;}
   return false;

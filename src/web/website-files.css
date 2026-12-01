@@ -614,3 +614,11 @@
 .website-picture-library .website-picture-choice { aspect-ratio:auto; grid-template-rows:6.5rem auto; align-content:start }
 .website-picture-library .website-picture-choice img { block-size:6.5rem }
 .website-picture-library small { color:var(--ui-muted); overflow-wrap:anywhere }
+
+/* The page for missing addresses and the old addresses of moved pages, under the page list. */
+.website-page-addresses { display:grid; gap:var(--ui-space-2); margin-block:var(--ui-space-3); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border) }
+.website-page-addresses h4 { margin:var(--ui-space-2) 0 0 }
+.website-page-addresses p { margin:0 }
+.website-page-forwards { display:grid; gap:var(--ui-space-1); margin:0; padding:0; list-style:none }
+.website-page-forwards li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ui-space-2) }
+.website-page-forwards code { overflow-wrap:anywhere }

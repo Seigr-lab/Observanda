@@ -171,7 +171,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const recoveredResource=url=>{const base=directory(opened.historyAssetStamp??opened.assetStamp).href;return url.startsWith(base)?recoveredPicture(url.slice(base.length))??gallery.pendingURL(url.slice(base.length)):null;};
  const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,// The gallery tool changes the page shown in the canvas when it shows the current text.
   read:()=>liveCanvas()??websiteHTML(html),update:doc=>{if(doc===liveCanvas()){pendingCanvas=doc;flushCanvas();}else{html=authoredHTML(doc);changed();}},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
- const pagesPanel=websiteFilesPages({site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
+ const pagesPanel=websiteFilesPages({revised:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},addNotFound:()=>addNotFoundPage(),site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
  // The page finder in the bar: the open page's name, and a search over all of the site's pages.
  const pageFinder=websitePageFinder({t:tr,esc,pages:()=>opened?.site.pages??[],current:()=>mode==='preview'?trail[step]?.path??opened?.path:opened?.path,
   open:path=>{const id=siteId();void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});}});
@@ -1567,6 +1567,16 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    await save();render();
   }else render();
  });return true;}
+ // The page shown for addresses that do not exist, made like any new page with its own starter.
+ async function addNotFoundPage(){
+  if(!opened||!await beforeLeave(true))return;
+  const language=websiteHTML(opened.html).documentElement.lang||document.documentElement.lang||'en';
+  const result=await request('page/create',{siteId:siteId(),expectedRevision:opened.site.revision,path:'404.html',title:tr('notFoundPageName'),language,inclusion:'included'});
+  // Its text is added before the page is first drawn, so the canvas loads once.
+  mode='visual';adopt(result);address(fileRoute(result.site.id));
+  documentChange(doc=>{if(pageStarters.notFound(doc,main(doc))&&!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}});
+  await save();render();
+ }
  async function openRecovery(row){
   if(!row||row.surface!=='website'||row.owner?.workspaceId!==session?.workspaceId)throw Error(tr('changed'));
   if(!await beforeLeave())return;mode='visual';

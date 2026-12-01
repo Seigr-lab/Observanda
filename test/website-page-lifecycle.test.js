@@ -47,7 +47,12 @@ test('review and move into and out of a folder revise incoming and outgoing URLs
   for(const [name,wanted] of [['index.html',destination+'#plots'],['style.css',destination+'#plots'],[destination,image],[destination,homePath],[destination,'#plots'],[destination,'https://example.org/external']]){
    const bytes=await text(candidate.files.get(name));assert.ok(bytes.includes(wanted),name+' is missing '+wanted);
   }
-  assert.equal(candidate.files.has(source),false);assert.equal(result.path,destination);source=destination;
+  // The old address now holds only a forwarding file that sends visitors on to the new one.
+  assert.ok(review.items.some(r=>r.kind==='forward'&&r.name===source));
+  const forward=await text(candidate.files.get(source)),onward='../'.repeat(source.split('/').length-1)+destination;
+  assert.ok(forward.includes('<meta http-equiv="refresh" content="0; url='+onward+'">'),forward);assert.ok(forward.includes('<meta name="robots" content="noindex">'));
+  assert.equal(candidate.files.has(destination),true);assert.ok((await text(candidate.files.get(destination))).includes('Here'));
+  assert.equal(result.path,destination);source=destination;
   assert.ok((await text(candidate.files.get('style.css'))).startsWith(literal));
  }
  for(const [path,destination,code] of [['index.html','root.html','WEBSITE_HOME_REQUIRED'],['field.html','FIELD.html','EXISTS'],['field.html','STYLE.css/deep.html','EXISTS']]){
@@ -192,11 +197,15 @@ test('a move retains its own history across path reuse, protects recovery receip
   };
   await assert.rejects(websitePageLifecycle(store,id,{...request,reviewId:reviewed.reviewId},true),{code:'EIO'});
   store=new WebsiteFileStore(initial.workspace);const edition=await store.export(id);
-  assert.equal(edition.files.has(destination),afterHead);assert.equal(edition.files.has(source),!afterHead);
+  // Either the page is still at its old address, or it has moved and the old address forwards to it.
+  assert.equal(edition.files.has(destination),afterHead);
+  const old=await text(edition.files.get(source));assert.equal(old.includes('Later method'),!afterHead);assert.equal(old.includes('http-equiv="refresh"'),afterHead);
   assert.ok((await text(edition.files.get('index.html'))).includes('href="'+(afterHead?destination:source)+'"'));
  }
  saved=await store.open(id,{path:destination});
  saved=await store.createPage(id,{expectedRevision:saved.site.revision,path:source,title:'Different document'});
+ // The new page takes the old address over from the forward.
+ assert.equal((await store.scope(()=>store.raw(id))).forwards.some(row=>row.from===source),false);
  for(const kind of ['themeBook','pageDesigns']){
   const request={expectedRevision:saved.site.revision,path:destination,kind,version},review=await websiteVersionDesign(store,id,request);
   assert.equal(review.total,0);assert.equal(review.status,'ready');

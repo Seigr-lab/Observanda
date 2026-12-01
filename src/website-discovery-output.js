@@ -60,6 +60,8 @@ export async function applyDiscovery(manifest,files,{site,signal}={}){
  const settings={...emptyDiscovery(),...(manifest.discovery??{})};
  if(!manifest.discovery)return [];
  const base=settings.baseUrl,publicPages=manifest.pages.filter(page=>!page.draft&&!page.archived&&files.has(page.path));
+ // The not-found page is shown at addresses that do not exist: it has no address of its own to name or list.
+ const missing=page=>page.path==='404.html';
  const identity=page=>websitePageIdentity(manifest.id,page),byId=new Map(publicPages.map(page=>[identity(page),page]));
  const languages=new Map(),texts=new Map();
  for(const page of publicPages){
@@ -76,7 +78,7 @@ export async function applyDiscovery(manifest,files,{site,signal}={}){
  const image=base&&settings.socialImage&&files.has(settings.socialImage)?publicPageURL(base,settings.socialImage):null;
  for(const page of publicPages){
   const html=texts.get(page.path),found=declared(html),lines=[];
-  const url=base?publicPageURL(base,page.path):null,language=languages.get(page.path),group=groups.get(page.path);
+  const url=base&&!missing(page)?publicPageURL(base,page.path):null,language=languages.get(page.path),group=groups.get(page.path);
   if(url&&!found.canonical)lines.push('<link rel="canonical" href="'+escape(url)+'">');
   if(settings.siteIcon&&files.has(settings.siteIcon)&&!found.icon){
    const href='../'.repeat(page.path.split('/').length-1)+settings.siteIcon,type=settings.siteIcon.endsWith('.svg')?'image/svg+xml':settings.siteIcon.endsWith('.ico')?'image/x-icon':'image/png';
@@ -102,7 +104,7 @@ export async function applyDiscovery(manifest,files,{site,signal}={}){
  }
  const generated=[];
  if(base&&settings.sitemap&&settings.indexing&&!files.has('sitemap.xml')){
-  const rows=publicPages.map(page=>{
+  const rows=publicPages.filter(page=>!missing(page)).map(page=>{
    const group=groups.get(page.path),alternates=group?group.members.map(member=>'<xhtml:link rel="alternate" hreflang="'+xml(languages.get(member.path))+'" href="'+xml(publicPageURL(base,member.path))+'"/>').join(''):'';
    return '<url><loc>'+xml(publicPageURL(base,page.path))+'</loc>'+alternates+'</url>';
   });

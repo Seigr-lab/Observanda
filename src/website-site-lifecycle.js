@@ -26,6 +26,8 @@ async function duplicateSite(store,source,options){
  const feedCopies=duplicatedFeedIds(includeEntries?source.feeds:[]);
  const ids={components:idsFor(source.components),themes:idsFor(source.themeBook?.items),tokens:idsFor(source.styleBook?.tokens),menus:new Map(),feeds:feedCopies.ids,feedPaths:feedCopies.paths,pageAnchors:new Map()};
  const assets=new Map(),original=new Map(source.files.map(file=>[file.name,file])),governed=governedResources(source);
+ // A copy is a new website at its own address: the original's public address, search
+ // declarations and old addresses of moved pages stay with the original.
  const candidate={id,name:title,cssPath:source.cssPath,pages:[],sources:[],files:[],copyReceipt:reviewId};
  if(source.pictureStyles)candidate.pictureStyles=structuredClone(source.pictureStyles);
  if(source.appearance)candidate.appearance=structuredClone(source.appearance);

@@ -7,6 +7,7 @@ import {websiteSourcePlacements} from './website-file-html.js';
 import {hasWebsitePageRecovery} from './website-recovery.js';
 import {pageInclusion} from './website-page-inclusion.js';
 import {duplicateWebsitePage} from './website-page-duplicate.js';
+import {movedPageForwards} from './website-page-forwards.js';
 
 const openReviews=new WeakMap();
 const fold=name=>name.normalize('NFC').toLowerCase();
@@ -38,6 +39,8 @@ function reviewRows(manifest,page,action){
  if(manifest.themeBook?.pages[page.path])rows.push({kind:'theme',name:page.path,count:1});
  for(const design of manifest.pageDesigns??[])if(design.source===page.path)rows.push({kind:'design',name:design.name,count:1});
  if(!page.draft&&action!=='rename')rows.push({kind:'publication',name:page.path,count:1});
+ // Its old address keeps working: visitors and links there are sent on to the new one.
+ if(action==='move')rows.push({kind:'forward',name:page.path,count:1});
  return rows;
 }
 async function planPage(store,manifest,page,action,signal){
@@ -91,7 +94,9 @@ async function moveOrRename(store,manifest,owner,plan,{action,destination,title,
    pages.set(name,{...page,placements});
   }
  }
- const candidate={...manifest,files:[...files.values()],pages:manifest.pages.map(p=>pages.get(changeAddress(p.path,path,target)))};
+ let forwards=manifest.forwards;
+ if(move){const moved=movedPageForwards(manifest,pages.get(target),path,target);pages.set(target,moved.page);forwards=moved.forwards;}
+ const candidate={...manifest,files:[...files.values()],pages:manifest.pages.map(p=>pages.get(changeAddress(p.path,path,target))),...(forwards?{forwards}:{})};
  if(move){
   if(manifest.components)candidate.components=manifest.components.map(main=>plan.masters.has(main.id)?{...main,html:movedWebsiteText(main.html,'index.html','index.html',path,target)}:main);
   if(manifest.pageDesigns)candidate.pageDesigns=manifest.pageDesigns.map(d=>d.source===path?{...d,source:target}:d);

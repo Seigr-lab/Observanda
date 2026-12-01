@@ -27,7 +27,7 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
   if(operation==='duplicate'){data.includeEntries=includeEntries;if(scope==='site')data.copyId=copyId;}
   return data;
  }
- const kindKeys={page:'pageImpact_page',menu:'pageImpact_menu',link:'pageImpact_link',asset:'pageImpact_asset',component:'pageImpact_component',feed:'pageImpact_feed',source:'lifeEntry',sourceLink:'lifeEntryLink',instance:'lifeInstance',gallery:'gallery',design:'designName',theme:'designThemes',publication:'lifePublication',archivedPage:'lifeArchive',privatePage:'pagePrivate'};
+ const kindKeys={page:'pageImpact_page',menu:'pageImpact_menu',link:'pageImpact_link',asset:'pageImpact_asset',component:'pageImpact_component',feed:'pageImpact_feed',source:'lifeEntry',sourceLink:'lifeEntryLink',instance:'lifeInstance',gallery:'gallery',design:'designName',theme:'designThemes',publication:'lifePublication',forward:'lifeForward',archivedPage:'lifeArchive',privatePage:'pagePrivate'};
  function view(){
   const subject=scope==='site'?'lifeManageSite':'lifeManagePage';
   const heading='<h2>'+esc(tr(subject))+'</h2>';

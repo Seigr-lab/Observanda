@@ -43,5 +43,11 @@ export function websitePageStarters({t,esc}){
   for(const type of types)main.append(createSection(doc,type,t));
   return types.length>0;
  }
- return {view,paint,apply};
+ // The page shown for addresses that do not exist: what happened, and the way home.
+ function notFound(doc,main){
+  const text=doc.createElement('p');text.textContent=t('notFoundPageText');
+  const back=doc.createElement('p'),link=doc.createElement('a');link.className='website-button';link.href='index.html';link.textContent=t('notFoundPageHome');back.append(link);
+  main.append(text,back);return true;
+ }
+ return {view,paint,apply,notFound};
 }

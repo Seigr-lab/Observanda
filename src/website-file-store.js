@@ -25,6 +25,7 @@ import {websiteFileName,websiteHTMLByteLimit,validateWebsiteHTML,validateWebsite
 import {websiteSourceLocation} from './website-source-location.js';
 import {validateDiscovery} from './website-discovery-settings.js';
 import {applyDiscovery,discoveryNames} from './website-discovery-output.js';
+import {applyForwards,applyNotFoundPage,forwardNames,validateForwards,withoutForwardAt} from './website-page-forwards.js';
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {cssStructureIssue} from './web/website-source-text.js';
@@ -308,6 +309,7 @@ export class WebsiteFileStore{
   validateWebsiteThemes(value);
   validateStyleResources(value);
   if(value.breakpoints!==undefined&&!validBreakpoints(value.breakpoints))throw new AppError('FORMAT');
+  validateForwards(value.forwards);
   validateDiscovery(value.discovery);
   checkComponentManifest(value,names);
   checkRegions(value);
@@ -684,6 +686,8 @@ export class WebsiteFileStore{
   for(let index=files.length-1;index>=0;index--)if(REGION_FILES.includes(files[index].name))files.splice(index,1);
   files.push(...await regionFiles(this,id,{...manifest,pages},{signal}));
   const candidate={...manifest,files,pages,sources:[...sources.values()]};
+  // A new page takes its address over from a moved page's forward.
+  if(!former&&manifest.forwards)candidate.forwards=withoutForwardAt(manifest,page);
   if(creation?.styleTokens?.length)candidate.styleBook={...manifest.styleBook,pages:{...manifest.styleBook.pages,[page]:creation.styleTokens}};
   await this.assertSources(candidate);
   const recovered=recovery?await recoveryAssets(this,manifest,page,recovery,new Set([...htmlPictures,...cssPictures]),recordingNames):null;
@@ -774,6 +778,8 @@ export class WebsiteFileStore{
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});
+  await applyNotFoundPage(manifest,files,{signal});
+  applyForwards(manifest,files);
   return {revision:manifest.revision,site,files};
  },{signal});}
  publicationInventory(id,{expectedRevision,signal}={}){return this.scope(async()=>{
@@ -782,6 +788,7 @@ export class WebsiteFileStore{
   const pages=new Map([...descriptors].filter(([name])=>name.endsWith('.html')).map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
   names.push(...await applyWebsiteLogos(this,manifest,pages,descriptors,{signal}));
   names.push(...discoveryNames(manifest,descriptors));
+  names.push(...forwardNames(manifest,descriptors));
   return {revision:manifest.revision,pages:[...site.pages,...(site.feedPages??[])],files:names};
  },{signal});}
  async publicationFiles(manifest,signal,renderPages){

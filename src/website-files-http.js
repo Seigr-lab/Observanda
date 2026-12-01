@@ -57,7 +57,7 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 
 const prefix='/api/website-files/';
-const writes=new Set(['create','import/folder','downloads/remove','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -376,6 +376,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='feed/save')await observed(task);else json(await task());return true;
   }
   if(operation.startsWith('library/saved-searches/')){json(await savedWebsiteSearches(store,operation.slice('library/saved-searches/'.length),{...options,siteId,signal}));return true;}
+  // Old addresses of moved pages, and the page shown for addresses that do not exist.
+  if(operation==='addresses/read'){const {websiteAddresses}=await import('./website-page-forwards.js');json(await websiteAddresses(store,siteId,{expectedRevision,signal}));return true;}
+  if(operation==='addresses/remove-forward'){const {removeForward}=await import('./website-page-forwards.js');json(await removeForward(store,siteId,{expectedRevision,from:options.from,signal}));return true;}
   // The website's own pictures, for choosing one already in the site.
   if(operation==='pictures/list'){const {websitePictureLibrary}=await import('./website-picture-library.js');json(await websitePictureLibrary(store,siteId,{expectedRevision,offset:options.offset??0,signal}));return true;}
   // What the public pages send to or load from other websites, reviewed before publishing.

@@ -1,0 +1,124 @@
+import {parse} from 'parse5';
+import {AppError} from './errors.js';
+import {FileContent,contentSize,contentStream} from './file-content.js';
+import {websiteFileName} from './website-file-policy.js';
+import {websitePageIdentity} from './website-page-paths.js';
+import {imageCandidates} from './web/website-image-candidates.js';
+
+// Addresses that keep working after a page moves, and the page shown for
+// addresses that do not exist.
+//
+// A moved page leaves its old address behind as a forward: {from, page}, where
+// page is the page's lasting identity, so the forward follows the page through
+// later moves. Static hosts have no server redirects, so publishing writes a
+// small file at each old address that sends visitors on (the same files static
+// site generators write for moved pages). A forward is never a page of its own;
+// it gives way when a page is made at its address, and it is left out while its
+// page is private or archived, so the old address then shows the not-found page.
+export const notFoundPage='404.html';
+export const maxForwards=2000;
+const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+
+export function validateForwards(value){
+ const bad=()=>{throw new AppError('FORMAT');};
+ if(value===undefined)return;
+ if(!Array.isArray(value)||value.length>maxForwards)bad();
+ const seen=new Set();
+ for(const row of value){
+  if(!row||typeof row!=='object'||Object.keys(row).some(key=>key!=='from'&&key!=='page')||!hex(row.page)||typeof row.from!=='string'||!row.from.endsWith('.html')||row.from.includes('#'))bad();
+  try{websiteFileName(row.from);}catch{bad();}
+  const key=row.from.toLowerCase();if(seen.has(key))bad();seen.add(key);
+ }
+}
+// After a page moves from `from` to `to`: the page keeps its identity, its old
+// address forwards to it, and an address now used by a page stops forwarding.
+export function movedPageForwards(manifest,page,from,to){
+ const id=websitePageIdentity(manifest.id,{...page,path:from}),taken=to.toLowerCase();
+ const kept=(manifest.forwards??[]).filter(row=>row.from.toLowerCase()!==taken&&row.from.toLowerCase()!==from.toLowerCase());
+ return {page:{...page,pageId:id},forwards:[...kept,{from,page:id}].slice(-maxForwards)};
+}
+// A page made at an address takes it over from a forward.
+export function withoutForwardAt(manifest,path){
+ if(!manifest.forwards?.some(row=>row.from.toLowerCase()===path.toLowerCase()))return manifest.forwards;
+ return manifest.forwards.filter(row=>row.from.toLowerCase()!==path.toLowerCase());
+}
+const relative=(from,to)=>'../'.repeat(from.split('/').length-1)+to;
+function activeForwards(manifest,has){
+ const pages=new Map(manifest.pages.filter(page=>!page.draft&&!page.archived).map(page=>[websitePageIdentity(manifest.id,page),page]));
+ return (manifest.forwards??[]).map(row=>({from:row.from,page:pages.get(row.page)})).filter(row=>row.page&&has(row.page.path)&&!has(row.from));
+}
+// The forwarding file: it goes on at once, names the page for search engines
+// and asks not to be listed itself; its link serves anyone it does not send on.
+function forwardHTML(from,page){
+ const href=escape(relative(from,page.path)),title=escape(page.title||page.path);
+ return '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>'+title+'</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="'+href+'">\n<meta http-equiv="refresh" content="0; url='+href+'">\n</head>\n<body>\n<p><a href="'+href+'">'+title+'</a></p>\n</body>\n</html>\n';
+}
+export function forwardNames(manifest,existing){
+ return activeForwards(manifest,name=>existing.has(name)).map(row=>row.from);
+}
+export function applyForwards(manifest,files){
+ const written=[];
+ for(const {from,page} of activeForwards(manifest,name=>files.has(name))){files.set(from,Buffer.from(forwardHTML(from,page)));written.push(from);}
+ return written;
+}
+// The forwards for the page list: where each old address leads now.
+export function websiteAddresses(store,siteId,{expectedRevision,signal}){
+ return store.scope(async()=>{
+  const manifest=await store.current(siteId,expectedRevision);
+  const pages=new Map(manifest.pages.map(page=>[websitePageIdentity(manifest.id,page),page]));
+  const forwards=(manifest.forwards??[]).map(row=>{const page=pages.get(row.page);return {from:row.from,path:page?.path??null,title:page?.title??'',state:!page?'missing':page.archived?'archived':page.draft?'private':'public'};});
+  const missing=manifest.pages.find(page=>page.path===notFoundPage);
+  signal?.throwIfAborted();
+  return {revision:manifest.revision,forwards,notFound:missing?{path:missing.path,state:missing.archived?'archived':missing.draft?'private':'public'}:null,publicAddress:Boolean(manifest.discovery?.baseUrl)};
+ },{signal});
+}
+export function removeForward(store,siteId,{expectedRevision,from,signal}){
+ if(!hex(expectedRevision)||typeof from!=='string')throw new AppError('INVALID');
+ return store.scope(async()=>{
+  const manifest=await store.current(siteId,expectedRevision);
+  if(!manifest.forwards?.some(row=>row.from===from))throw new AppError('NOT_FOUND');
+  const committed=await store.commit({...manifest,forwards:manifest.forwards.filter(row=>row.from!==from)},{signal});
+  return websiteAddresses(store,siteId,{expectedRevision:committed.revision,signal});
+ },{write:true,signal});
+}
+
+// The not-found page is served at whatever address was missed, so a link that
+// is relative to it would point somewhere else for a deeper address. With the
+// site's public address known, its links become full addresses. It is never
+// listed for search engines.
+const linkAttributes=new Set(['href','src','poster','srcset']);
+const external=value=>/^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\/)/i.test(value.trim());
+async function text(content,signal){
+ const size=contentSize(content);if(size>16*1024*1024)throw new AppError('LIMIT');if(!size)return '';
+ const parts=[],stream=content instanceof FileContent?content.stream(0,size-1,{signal}):contentStream(content);
+ for await(const bytes of stream){signal?.throwIfAborted();parts.push(bytes);}
+ return Buffer.concat(parts).toString('utf8');
+}
+export async function applyNotFoundPage(manifest,files,{signal}={}){
+ const page=manifest.pages.find(row=>row.path===notFoundPage);
+ if(!page||page.draft||page.archived||!files.has(notFoundPage))return;
+ const html=await text(files.get(notFoundPage),signal),base=manifest.discovery?.baseUrl??null,edits=[];
+ const document=parse(html,{sourceCodeLocationInfo:true});
+ let robots=false,headEnd=null;
+ const visit=node=>{
+  if(node.tagName==='head')headEnd=node.sourceCodeLocation?.endTag?.startOffset??null;
+  if(node.tagName==='meta'&&node.attrs?.some(a=>a.name==='name'&&a.value.toLowerCase()==='robots'))robots=true;
+  if(base)for(const attr of node.attrs??[]){
+   if(!linkAttributes.has(attr.name))continue;
+   const at=node.sourceCodeLocation?.attrs?.[attr.name];if(!at)continue;
+   let value=null;
+   if(attr.name==='srcset'){const candidates=imageCandidates(attr.value);if(candidates?.some(c=>!external(c.url)))value=candidates.map(({url,descriptor})=>(external(url)?url:new URL(url,base).href)+(descriptor?' '+descriptor:'')).join(', ');}
+   else if(attr.value.trim()&&!external(attr.value))value=new URL(attr.value.trim(),base).href;
+   if(value!==null)edits.push({start:at.startOffset,end:at.endOffset,text:attr.name+'="'+escape(value)+'"'});
+  }
+  for(const child of node.childNodes??[])visit(child);
+  if(node.content)visit(node.content);
+ };
+ visit(document);
+ if(!robots&&headEnd!==null)edits.push({start:headEnd,end:headEnd,text:'<meta name="robots" content="noindex">\n'});
+ if(!edits.length)return;
+ let output=html;
+ for(const edit of edits.sort((a,b)=>b.start-a.start))output=output.slice(0,edit.start)+edit.text+output.slice(edit.end);
+ files.set(notFoundPage,Buffer.from(output));
+}

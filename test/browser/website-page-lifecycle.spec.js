@@ -56,6 +56,7 @@ test('the editor moves, copies, archives and restores saved pages and sites offl
   await button('Review file changes').click();await page.locator('[data-website-file-folder-confirm]').check();await button('Write reviewed files').click();
   await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
   expect(await readFile(path.join(folder,'index.html'),'utf8')).toContain('studies/2026/field.html#observations');
+  // The published copy is a new website: the original's old addresses stay with the original.
   for(const absent of ['field.html','private-field-copy.html'])await expect(stat(path.join(folder,absent))).rejects.toMatchObject({code:'ENOENT'});
   reader=await browser.newPage();await reader.goto(pathToFileURL(path.join(folder,'index.html')).href);
   await reader.getByRole('link',{name:'Field report'}).click();await expect(reader.getByRole('heading',{name:'Station observations'})).toBeVisible();

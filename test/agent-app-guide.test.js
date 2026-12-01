@@ -62,6 +62,7 @@ test('every command in the published agent guide works as documented, in order, 
   'website-saved-search-save':reply=>{assert.equal(reply.id,values.newId);assert.equal(reply.name,'Experiments');assert.equal(reply.criteria.recordType,'experiment');},
   'website-saved-search-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.newId,'Experiments']]);assert.equal(reply.next,null);},
   'website-pictures-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.total,0);assert.equal(reply.next,null);assert.equal(reply.revision,values.siteRevision);},
+  'website-addresses':reply=>{assert.deepEqual(reply.forwards,[]);assert.equal(reply.notFound,null);assert.equal(typeof reply.publicAddress,'boolean');assert.equal(reply.revision,values.siteRevision);},
   'website-publish-target':reply=>{assert.equal(reply.kind,'choose');},
   'website-destination':reply=>{assert.equal(reply.configured,false);},
   'pdf-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.next,null);}
