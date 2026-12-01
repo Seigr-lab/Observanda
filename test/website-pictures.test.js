@@ -107,4 +107,9 @@ test('the website picture library lists each picture once with its sizes and the
  const opened=await store.importFiles(imported,{name:'Imported',files:new Map([['index.html','<!doctype html><html lang="en"><head><title>Home</title><link rel="stylesheet" href="style.css"></head><body><img src="images/lake.png" alt="Lake"></body></html>'],['style.css','body{background:url(images/sky.png)}'],['images/lake.png',png],['images/sky.png',png]])});
  const found=await websitePictureLibrary(store,imported,{expectedRevision:opened.site.revision});
  assert.deepEqual(found.items.map(item=>[item.name,item.pages.map(page=>page.path),item.styles]),[['images/lake.png',['index.html'],[]],['images/sky.png',[],['style.css']]]);
+ // A page brought in with several sizes of one picture lists it once, with its sizes.
+ const sized=randomUUID();
+ const brought=await store.importFiles(sized,{name:'Sized',files:new Map([['index.html','<!doctype html><html lang="en"><head><title>Home</title></head><body><img src="images/kua-480.png" srcset="images/kua-240.png 240w, images/kua-480.png 480w" alt="Kua"></body></html>'],['images/kua-240.png',png],['images/kua-480.png',png]])});
+ const grouped=await websitePictureLibrary(store,sized,{expectedRevision:brought.site.revision});
+ assert.deepEqual(grouped.items.map(item=>[item.name,item.sizes]),[['images/kua-480.png',[{name:'images/kua-240.png',width:240},{name:'images/kua-480.png',width:480}]]]);
 });

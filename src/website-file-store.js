@@ -575,7 +575,7 @@ export class WebsiteFileStore{
    await onFile?.(descriptors.length,files.size+draftFiles.size);
   }
   const scripts=await this.scripts(descriptors),pages=[],sources=new Map();
-  for(const descriptor of descriptors){if(descriptor.name.endsWith('.html')){const html=await this.readText(descriptor,{signal});validateWebsiteHTML(html,{scripts,file:descriptor.name});const placements=websiteSourcePlacements(html);pages.push({path:descriptor.name,title:websiteDocumentTitle(html),placements,...(descriptor.draft?{draft:true}:{})});for(const source of placements)sources.set(source.id,source);}else if(descriptor.name.endsWith('.css'))validateWebsiteCSS(await this.readText(descriptor,{signal}),{file:descriptor.name});}
+  for(const descriptor of descriptors){if(descriptor.name.endsWith('.html')){const html=await this.readText(descriptor,{signal});const pictureSets=new Map();validateWebsiteHTML(html,{scripts,file:descriptor.name,pictureSets});const placements=websiteSourcePlacements(html);pages.push({path:descriptor.name,title:websiteDocumentTitle(html),placements,...(pictureSets.size?{pictureSets:[...pictureSets.values()]}:{}),...(descriptor.draft?{draft:true}:{})});for(const source of placements)sources.set(source.id,source);}else if(descriptor.name.endsWith('.css'))validateWebsiteCSS(await this.readText(descriptor,{signal}),{file:descriptor.name});}
   const placements=[...sources.values()],candidate={id,name,pages,cssPath:files.has('style.css')?'style.css':files.has('styles.css')?'styles.css':'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements};await this.assertSources(candidate);
   return this.present(await this.commit(candidate,{signal}),'index.html',{signal});
  },{write:true,signal});}
