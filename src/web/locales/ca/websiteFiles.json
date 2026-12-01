@@ -2177,5 +2177,6 @@
   "popupOpenBar": "Edita la seva finestra emergent",
   "popupCloseBar": "Tanca la finestra emergent",
   "previewLeave": "Torna a editar la pàgina",
-  "previewLeaveShort": "Torna a editar"
+  "previewLeaveShort": "Torna a editar",
+  "saveBeforeMenu": "Vols desar primer els canvis? El menú del lloc web s’escriu a cada pàgina, així que parteix de les pàgines desades. Cancel·la per continuar editant la pàgina."
 }

@@ -7,5 +7,6 @@
   "save": "Save and leave",
   "restore": "Restore",
   "detach": "Detach",
-  "release": "Release"
+  "release": "Release",
+  "saveFirst": "Save and continue"
 }

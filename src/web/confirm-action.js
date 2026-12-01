@@ -2,9 +2,9 @@
 // The question is the dialog's accessible name, the buttons name the action, and Cancel has initial focus.
 import {t} from './i18n/index.js';
 
-const ACTIONS=new Set(['remove','delete','discard','replace','save','restore','detach','release']);
+const ACTIONS=new Set(['remove','delete','discard','replace','save','saveFirst','restore','detach','release']);
 // Only an action that removes or overwrites something looks dangerous; keeping work looks like any main action.
-const SAFE=new Set(['save','restore','release']);
+const SAFE=new Set(['save','saveFirst','restore','release']);
 
 export function confirmAction(question,{action}){
  if(!ACTIONS.has(action))throw new TypeError('Unknown confirmation action');

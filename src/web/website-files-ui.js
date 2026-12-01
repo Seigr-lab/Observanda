@@ -192,7 +192,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const repository=websiteFilesRepository({request,siteId:()=>siteId(),destination:()=>destination,reload:async()=>{destination=await request('destination',{siteId:siteId()});destinationDirty=false;render();},esc,tr,render});
  const regions=websiteFilesRegions({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  const exchange=websiteFilesDesignExchange({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,close:()=>{mode='visual';render();}});
- async function openMenu(id=null){if(await beforeLeave(true)){await menu.open(id,false);mode='menu';render();}}
+ async function openMenu(id=null){if(await beforeLeave(true,{question:'saveBeforeMenu',action:'saveFirst'})){await menu.open(id,false);mode='menu';render();}}
  const library=websiteElementLibrary({t:tr,esc}),sidebar=websiteEditorSidebar({t:tr,esc,layout}),siteMenu=websiteSiteMenu({esc}),sizeMenu=websiteSiteMenu({esc,name:'size'}),pageStarters=websitePageStarters({t:tr,esc});
  const components=websiteFilesComponents({request,t,tr,esc,site:()=>opened,selected:()=>selected,save,adopt:adoptRelated,render,run,notify,
   async showInstance({path,instance},expectedRevision){
@@ -718,12 +718,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   editWebsiteBreakpoints({site:base.site,t:tr,current,trigger,signal:controller.signal,review:ranges=>command('review',ranges),
    apply:async(ranges,reviewId)=>{const result=await command('apply',ranges,reviewId);adoptRelated(result);render();}});
  }
- async function beforeLeave(fromAction=false){
+ // A step that needs the saved pages (the website menu, written into every page) asks to save first, in its own words.
+ async function beforeLeave(fromAction=false,{question='saveBeforeLeave',action='save'}={}){
   if(busy&&!fromAction)return false;
   if(recordings.dirty()){if(!await confirmAction(tr('recordingDiscard'),{action:'discard'}))return false;await recovery.forget();recordings.reset();}
   if(figures.dirty()&&!figures.canSave()){if(!await confirmAction(tr('discardConfirm'),{action:'discard'}))return false;figures.reset();onDirty(dirty);}
   if(!dirty&&!destinationDirty&&!menu.dirty()&&!pagesPanel.dirty()&&!figures.dirty())return true;
-  if(!await confirmAction(tr('saveBeforeLeave'),{action:'save'}))return false;
+  if(!await confirmAction(tr(question),{action}))return false;
   if(figures.dirty())await figures.action('apply');
   if(dirty)await save();if(destinationDirty)await saveDestination();if(menu.dirty())await menu.save();if(pagesPanel.dirty())await pagesPanel.save();return true;
  }

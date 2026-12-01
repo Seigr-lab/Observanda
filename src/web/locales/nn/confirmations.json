@@ -7,5 +7,6 @@
   "save": "Lagre og gå ut",
   "restore": "Gjenopprett",
   "detach": "Kople frå",
-  "release": "Frigje"
+  "release": "Frigje",
+  "saveFirst": "Lagre og hald fram"
 }

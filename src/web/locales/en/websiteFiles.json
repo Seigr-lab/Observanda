@@ -2177,5 +2177,6 @@
   "popupOpenBar": "Edit its pop-up window",
   "popupCloseBar": "Close pop-up window",
   "previewLeave": "Back to editing the page",
-  "previewLeaveShort": "Back to editing"
+  "previewLeaveShort": "Back to editing",
+  "saveBeforeMenu": "Save your changes first? The website menu is written into every page, so it starts from the saved pages. Cancel keeps editing the page."
 }

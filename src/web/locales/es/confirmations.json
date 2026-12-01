@@ -7,5 +7,6 @@
   "save": "Guardar y salir",
   "restore": "Restaurar",
   "detach": "Desvincular",
-  "release": "Liberar"
+  "release": "Liberar",
+  "saveFirst": "Guardar y continuar"
 }
