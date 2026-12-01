@@ -21,7 +21,7 @@ test('a download file no page links to is removed, and the page saves straight a
   const store=new WebsiteFileStore(fixture.workspace),id=randomUUID(),report=path.join(directory,'report.txt');await writeFile(report,'Field report');
   await store.importFiles(id,{name:'Files',files:new Map([['index.html',html],['style.css','main{padding:1rem}']])});
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[],loads=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',request=>{if(request.url().includes('?canvas=1'))loads.push(request.url());});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),status=page.locator('[data-website-files-status]');
   await expect(canvas.getByText('Our reports.',{exact:true})).toBeVisible();
@@ -29,8 +29,10 @@ test('a download file no page links to is removed, and the page saves straight a
   // A file is uploaded with a link to it, then the link is taken out of the page again.
   let dialog=await addDownload();await dialog.getByLabel('File',{exact:true}).setInputFiles(report);await dialog.getByRole('button',{name:'Insert download link',exact:true}).click();
   await expect(canvas.getByRole('link',{name:'report',exact:true})).toBeVisible();await expect(status).toHaveText('Website saved.');
+  // Removing a part is made in the page shown in the canvas: the page is not loaded into it again.
+  const before=loads.length;
   await page.locator('.website-sidebar').getByRole('button',{name:'Layers',exact:true}).click();
-  await page.locator('.website-layer-label').filter({hasText:'report'}).last().click();await page.locator('li[aria-current="true"]').getByRole('button',{name:'Remove',exact:true}).click();await expect(canvas.getByRole('link',{name:'report',exact:true})).toHaveCount(0);
+  await page.locator('.website-layer-label').filter({hasText:'report'}).last().click();await page.locator('li[aria-current="true"]').getByRole('button',{name:'Remove',exact:true}).click();await expect(canvas.getByRole('link',{name:'report',exact:true})).toHaveCount(0);expect(loads.length).toBe(before);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(status).toHaveText('Website saved.');
   // The file no page uses is removed; the page is then changed and saved at once.
   dialog=await addDownload();await dialog.getByRole('button',{name:'Remove file',exact:true}).click();

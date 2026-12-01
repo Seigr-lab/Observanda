@@ -91,6 +91,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  let waitingView=null,openingAfterFence=false;
  let locatedPlacement=null,editPlacement=false;
  let pendingCanvas=null,canvasTimer=null;
+ // The loaded page in the editing canvas: its address, the page text and styles it shows, and
+ // whether it was opened beside a site tool. While these still hold, a redraw of the editor keeps
+ // the canvas and its Edit section as they are instead of loading the page again.
+ let canvasLoaded=null,keptCanvas=null;
  let undo=[],redo=[],lastCheckpoint=0,historyBytes=0,historyKey;
  let pendingHistoryFocus=null;
  let recoveringSource=false;
@@ -361,7 +365,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const field=(key,value,extra='')=>'<label>'+esc(tr(key))+'<input data-website-file-field="'+key+'" value="'+esc(value)+'" '+extra+'></label>';
  function flushCanvas(){
   clearTimeout(canvasTimer);canvasTimer=null;if(!pendingCanvas)return;
-  const document=pendingCanvas;pendingCanvas=null;html=websiteCanvasValue(document,html,()=>sourceNote());changed();
+  const document=pendingCanvas;pendingCanvas=null;html=websiteCanvasValue(document,html,()=>sourceNote());
+  if(canvasLoaded&&canvasLoaded.frame.contentDocument===document)canvasLoaded.html=html;
+  changed();
  }
  function canvasInput(document){pendingCanvas=document;dirty=true;recovery.edited();plan=null;onDirty(true);paintStatus();clearTimeout(canvasTimer);canvasTimer=setTimeout(flushCanvas,180);}
  function changed(){dirty=html!==opened?.html||css!==opened?.css;if(dirty)recovery.edited();plan=null;onDirty(dirty||destinationDirty);paintStatus();sourcePane.sync();for(const op of ['undo','redo']){const node=document.querySelector('[data-action="website-files-'+op+'"]');if(node)node.disabled=!(op==='undo'?undo:redo).length;}}
@@ -545,8 +551,39 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  function historyEntry(){return {html,css,sourceStamp:opened?.sourceStamp,selection:canvasSelection(document.getElementById('website-files-canvas')?.contentDocument)};}
  function checkpoint(force=false){const now=Date.now();if(force||now-lastCheckpoint>350||!undo.length){flushCanvas();undo.push(historyEntry());historyBytes+=html.length+css.length;while(undo.length>50||historyBytes>8*1024*1024&&undo.length>1){const oldest=undo.shift();historyBytes-=oldest.html.length+oldest.css.length;}lastCheckpoint=now;}redo=[];gallery.trimHistory(html,undo.toReversed());}
  const authoredHTML=doc=>serializeWebsiteHTML(doc,html,()=>sourceNote());
- function documentChange(operation){flushCanvas();checkpoint(true);const document=websiteHTML(html);operation(document);html=authoredHTML(document);changed();render();}
- function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"][href]')].some(link=>new URL(link.getAttribute('href'),baseURL()).href===url)){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
+ // A change to the page's parts is made in the page shown in the canvas when it shows the current text:
+ // the canvas is not loaded again. Otherwise it is made in the page text and the canvas follows.
+ function documentChange(operation){
+  flushCanvas();checkpoint(true);
+  const live=liveCanvas();
+  if(live){operation(live);pendingCanvas=live;flushCanvas();render();return;}
+  const document=websiteHTML(html);operation(document);html=authoredHTML(document);changed();render();
+ }
+ function liveCanvas(){
+  const frame=document.getElementById('website-files-canvas');
+  return canvasLoaded&&canvasLoaded.frame===frame&&mode==='visual'&&!docked()&&!stale&&canvasLoaded.html===html&&canvasLoaded.url===canvasURL()?frame.contentDocument:null;
+ }
+ // Before the editor is drawn again its live canvas and Edit section are set aside, moved (not
+ // copied) so the page in the canvas is not loaded again; bind() puts them back when they still fit.
+ function keepCanvas(){
+  // A canvas set aside by a drawing that never reached bind() is let go.
+  if(keptCanvas){keptCanvas.holder.remove();keptCanvas=null;visual?.destroy();visual=null;canvasLoaded=null;}
+  const frame=document.getElementById('website-files-canvas'),body=document.getElementById('website-inspector-body');
+  if(!frame||!body||canvasLoaded?.frame!==frame||typeof frame.parentNode.moveBefore!=='function')return;
+  const holder=document.createElement('div');holder.hidden=true;holder.dataset.websiteKeptCanvas='';document.documentElement.append(holder);
+  holder.moveBefore(frame,null);const parts=[...body.childNodes];for(const part of parts)holder.moveBefore(part,null);
+  keptCanvas={holder,frame,parts};
+ }
+ function restoreCanvas(){
+  const kept=keptCanvas;keptCanvas=null;if(!kept)return false;
+  const slot=document.getElementById('website-files-canvas'),body=document.getElementById('website-inspector-body');
+  const fits=slot&&body&&slot!==kept.frame&&mode==='visual'&&!stale&&canvasLoaded?.frame===kept.frame&&canvasLoaded.url===canvasURL()&&canvasLoaded.docked===docked()&&canvasLoaded.html===sourcePane.accepted().html;
+  if(!fits){visual?.destroy();visual=null;if(canvasLoaded?.frame===kept.frame)canvasLoaded=null;kept.holder.remove();return false;}
+  slot.parentNode.moveBefore(kept.frame,slot);slot.remove();
+  body.replaceChildren();for(const part of kept.parts)body.moveBefore(part,null);kept.holder.remove();
+  return true;
+ }
+ function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"]')].some(link=>{const href=link.dataset.observandaEditorStylesheet??link.getAttribute('href');return href!==null&&new URL(href,baseURL()).href===url;})){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
  function downloadDialog(place=null){
   const doc=websiteHTML(html),site=opened,original=html;
   const current=()=>opened===site&&html===original&&!stale;
@@ -586,7 +623,12 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const newer=html!==submitted.html||css!==submitted.css;
   if(newer&&opened.sourceStamp!==value.sourceStamp)updateFromSaved(value);
   else if(newer){opened=value;stale=false;error='';changed();}
-  else adopt(value,{savedCheckpoint:true});
+  else{
+   const shown=canvasLoaded?.html===submitted.html&&canvasLoaded.url===canvasURL();
+   adopt(value,{savedCheckpoint:true});
+   // The canvas already shows what was saved; the service only writes the same page in its own form.
+   if(shown&&!upload&&canvasLoaded.url===canvasURL()){canvasLoaded.html=html;canvasLoaded.css=css;}
+  }
   return value;
  }
  async function saveAuthoring(){
@@ -731,7 +773,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The name of the task on screen, for the heading and an open tool panel.
  function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
-  flushCanvas();
+  flushCanvas();keepCanvas();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
   const back=leave?'<button type="button" class="button subtle website-leave" data-action="website-files-back" aria-label="'+esc(tr('workspace'))+'" title="'+esc(tr('workspace'))+'"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>':'';
   if(!session)return back+'<p role="status">'+esc(tr('loading'))+'</p>';
@@ -999,7 +1041,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   viewport.bind();
   sidebar.bind(document);
   sourcePane.bind();
-  visual?.destroy();visual=null;
+  const reused=restoreCanvas();
+  if(!reused){visual?.destroy();visual=null;}
   const designFilter=document.querySelector('[data-website-file-field="designSearch"]');
   if(designFilter)designFilter.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();designFilter.form.querySelector('[data-action="website-files-design-search"]').click();}};
   for(const name of ['website-files','website-files-visual','website-files-hierarchy','website-files-menu','website-files-regions','website-files-starters']){
@@ -1028,9 +1071,20 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     }else scrollToAnchor(doc,entry.hash);
    },()=>notify(tr('failed'),true));
   }
-  const frame=document.getElementById('website-files-canvas'),historyFocus=pendingHistoryFocus;pendingHistoryFocus=null;if(frame){frame.onload=()=>{
+  const frame=document.getElementById('website-files-canvas'),historyFocus=pendingHistoryFocus;pendingHistoryFocus=null;
+  if(frame&&reused){
+   // The kept canvas shows the current page: only its styles, its state and the outline are brought up to date.
+   const doc=frame.contentDocument,draft=sourcePane.accepted(),style=doc.querySelector('style[data-observanda-editor="css"]');
+   if(style&&canvasLoaded.css!==draft.css){applyCanvasCSS(style,draft.css,canvasURL(opened.site.cssPath),recoveredResource);canvasLoaded.css=draft.css;}
+   frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);paintStructure(doc);
+   // A part just added is chosen once the editor is drawn, so its Edit section keeps the focus.
+   if(locatedPlacement!==null){const path=locatedPlacement,edit=editPlacement;editPlacement=false;locatedPlacement=null;requestAnimationFrame(()=>{if(frame.contentDocument!==doc)return;const target=blockAt(doc,path);if(target&&!visual?.select(path,{edit}))target.scrollIntoView({block:'center',inline:'nearest'});});}
+   else if(selected!==null)selectSourcePath(selected);
+  }
+  if(frame&&!reused){frame.onload=()=>{
    const doc=frame.contentDocument;if(!doc||!frame.isConnected||!opened)return;
-   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource);frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
+   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource);
+   canvasLoaded={frame,url:canvasURL(),html:draft.html,css:draft.css,docked:docked()};frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
    if(docked()){referenceOnly(doc);return;}
    editWebsiteCanvas(doc);

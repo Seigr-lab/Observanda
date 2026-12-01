@@ -27,7 +27,7 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   const store=new WebsiteFileStore(fixture.workspace),id=randomUUID();
   await store.importFiles(id,{name:'Instruments',files:new Map([['index.html',html],['style.css',css]])});
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[],canvasLoads=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',request=>{if(request.url().includes('?canvas=1'))canvasLoads.push(request.url());});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('[data-website-element-tools]');
   const kraaka=canvas.locator('.product-card').first(),popupOpen=name=>canvas.locator('#'+name).evaluate(node=>node.matches(':popover-open'));
@@ -65,10 +65,12 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await expect.poll(()=>canvas.locator('.site-popup').evaluate(node=>node.matches(':popover-open'))).toBe(true);
   const newId=await canvas.locator('.site-popup').getAttribute('id');await expect(canvas.locator('.product-card').nth(1)).toHaveAttribute('popovertarget',newId);
   await tools.locator('.website-element-popup').filter({hasText:'More about this'}).getByRole('button',{name:'Close it',exact:true}).click();
+  // None of these changes loaded the page into the canvas again: they were made in the page shown there.
+  expect(canvasLoads).toHaveLength(1);
   // The Add panel offers a button with its own pop-up window.
   const card=page.locator('.element-card[data-block="popupButton"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
   await card.click();await expect(canvas.locator('button.website-button')).toHaveText('Read more');
-  await expect(canvas.locator('.site-popup')).toHaveCount(2);
+  await expect(canvas.locator('.site-popup')).toHaveCount(2);expect(canvasLoads).toHaveLength(1);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const saved=await store.open(id);
   const kraakaCard=/<button type="button" class="product-card" popovertarget="kraaka">(<img [^>]*>)/.exec(saved.html)[1];expect(kraakaCard).toContain('class="picture"');expect(kraakaCard).toContain('alt="Kråka pedal"');expect(saved.html).not.toContain('style=""');
