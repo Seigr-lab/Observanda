@@ -1090,7 +1090,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    // The kept canvas shows the current page: only its styles, its state and the outline are brought up to date.
    const doc=frame.contentDocument,draft=sourcePane.accepted(),style=doc.querySelector('style[data-observanda-editor="css"]');
    if(style&&canvasLoaded.css!==draft.css){applyCanvasCSS(style,draft.css,canvasURL(opened.site.cssPath),recoveredResource);canvasLoaded.css=draft.css;}
-   frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);paintStructure(doc);
+   // The layer list's listeners on the page (drops onto it, the finder key) end with each drawing of the editor.
+   frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);hierarchy.bindCanvas(doc);paintStructure(doc);
    // A part just added is chosen once the editor is drawn, so its Edit section keeps the focus.
    if(locatedPlacement!==null){const path=locatedPlacement,edit=editPlacement;editPlacement=false;locatedPlacement=null;requestAnimationFrame(()=>{if(frame.contentDocument!==doc)return;const target=blockAt(doc,path);if(target&&!visual?.select(path,{edit}))target.scrollIntoView({block:'center',inline:'nearest'});});}
    else if(selected!==null)selectSourcePath(selected);

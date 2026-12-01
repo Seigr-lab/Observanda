@@ -5,7 +5,7 @@ export {websiteLayerAt,movableWebsiteLayer,websiteLayerMove} from './website-lay
 
 const pageSize=48,dragType='application/x-observanda-website-layer';
 export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,button,escape,openPage,selectLayer,retainSelection,notify,elements,panelTools}){
- let root,list,controls,model,observer,chosen=null,query='',offset=0,expanded=new Set(),drag=null,marker,line,closeDialog,hostEvents;
+ let root,list,controls,model,previous=null,observer,chosen=null,query='',offset=0,expanded=new Set(),drag=null,marker,line,closeDialog,hostEvents;
  let scope='';
  const siteKey=()=>{const entry=site();return entry?[entry.site.id,entry.site.revision,entry.path].join('|'):'';};
  const ready=()=>root?.isConnected&&enabled()&&available();
@@ -73,7 +73,17 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
  function paint(host,doc){
   if(host&&host!==list)bindList(host);
   observer?.disconnect();
-  model=indexWebsiteLayers(doc);draw();paintTrail();
+  // The page kept in the canvas may have changed since the last model (a part moved): the chosen
+  // part and the open branches keep their rows by what they are, not by their old positions.
+  const prior=model??previous;previous=null;let follow=null;
+  const kept=prior?.byPath.get(chosen)?.node,branches=[...expanded].map(path=>prior?.byPath.get(path)?.node);
+  model=indexWebsiteLayers(doc);
+  if(kept?.ownerDocument===doc){
+   expanded=new Set(branches.map(node=>model.byNode.get(node)?.path).filter(Boolean));
+   const path=model.byNode.get(kept)?.path??null;if(path&&path!==chosen){follow=path;retainSelection(path);}
+  }
+  // A part that moved is shown where it is now: its row opens its branch and its page of rows.
+  if(follow){chosen=null;selection(follow);}else{draw();paintTrail();}
   observer=new MutationObserver(records=>updateRows(doc,records));
   observer.observe(doc.body,{subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:['id','aria-label','alt','class','hidden','data-section-id','data-region-kind','data-observanda-source','data-observanda-link','data-observanda-part','data-observanda-editor','data-image-gallery','data-website-source-gallery','data-website-recording','data-website-feed','data-website-instance','data-website-region','data-website-menu','data-website-annotation']});
  }
@@ -148,7 +158,7 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
  }
  function bindHost(doc){
   const key=siteKey();if(key!==scope||!enabled()){reset();scope=key;}
-  else{closeDialog?.();hostEvents?.abort();model=list=controls=null;drag=null;removeMark();}
+  else{closeDialog?.();hostEvents?.abort();previous=model;model=list=controls=null;drag=null;removeMark();}
   root=doc.querySelector('[data-website-file-controls]');if(!root||!enabled())return;
   hostEvents=new AbortController();hostEvents.signal.addEventListener('abort',()=>{observer?.disconnect();observer=null;},{once:true});bindKeys(doc);
   const trail=root.querySelector('[data-layer-trail]');if(trail)trail.onclick=event=>{const at=event.target.closest('[data-layer-ancestor]');if(at)choose(at.dataset.layerAncestor,true);};
