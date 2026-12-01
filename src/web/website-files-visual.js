@@ -19,6 +19,14 @@ const blocks = 'section,article,header,footer,aside,nav,figure,table,[data-secti
   ',:is(body,main) > :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,table,hr,img,video,audio,details,pre),:is(body,main) > div:not(.page-composition,.container-content)';
 const protectedNodes = source+','+part+','+linked+',[data-website-feed]';
 const interactiveSelector='button,input,select,textarea,a[href]';
+// A click chooses the nearest card-like part (a list item or any box), not only whole sections, as
+// site builders do; the section is one step up in the breadcrumb. Lab book content and menus are
+// chosen whole.
+const clickParts = blocks+',li,div:not(.page-composition,.container-content)';
+function clickedPart(target){
+  if(!target||target.closest(chrome))return null;
+  return target.closest(protectedNodes+',nav')?target.closest(blocks):target.closest(clickParts);
+}
 const outlineContents='h1,h2,h3,h4,h5,h6,p,ul,ol,li,dl,dt,dd,blockquote,details,summary,figcaption,pre,hr,img,video,audio,.website-columns>div,[data-website-instance],'+interactiveSelector;
 
 /** Paths are relative to body and use element-child indices in the saved HTML. */
@@ -300,7 +308,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   }
   function setSelected(node, scroll=false, fromOutline=false) {
     node=node?.closest('[data-website-feed]')??node;
-    if (!node || !(node.matches(blocks)||(fromOutline&&node.matches(outlineContents))) || node.closest(chrome)) return;
+    if (!node || !(node.matches(clickParts)||(fromOutline&&node.matches(outlineContents))) || node.closest(chrome)) return;
     const same=node===selected;
     selected=node;hover=null;
     if(!same){
@@ -326,7 +334,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
   listen(scope,'change',refresh);listen(state,'change',refresh);
   listen(body,'pointerover',event=>{
     if(frame.contains(event.target))return;
-    const node=element(event.target)?.closest(blocks),pointedLink=pageLink(element(event.target));
+    const node=clickedPart(element(event.target)),pointedLink=pageLink(element(event.target));
     if(hover!==node||link!==pointedLink){hover=node;link=pointedLink;schedule();}
   });
   listen(body,'pointerleave',()=>{hover=null;link=null;schedule();});
@@ -337,14 +345,14 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
     table.select(event.target);
     const target=element(event.target),control=target?.closest(interactiveSelector);
     if(control&&!control.closest('nav,'+chrome+','+protectedNodes))setSelected(control,false,true);
-    else{const node=target?.closest(blocks);if(node)setSelected(node);}
+    else{const node=clickedPart(target);if(node)setSelected(node);}
   });
   listen(document,'selectionchange',()=>{
     const selection=win.getSelection();if(!selection.rangeCount)return;
     const next=selection.getRangeAt(0);
     table.select(next.startContainer);
     if(styleRange(next,body)){
-      const node=element(next.startContainer).closest(blocks);
+      const node=selected?.contains(next.startContainer)?selected:clickedPart(element(next.startContainer));
       if(node)setSelected(node);
       range=next.cloneRange();scope.querySelector('[value="selection"]').disabled=false;
     }else if(host.activeElement?.contentDocument===document){
