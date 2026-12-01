@@ -91,12 +91,14 @@ test('saving an unrelated page stylesheet leaves the current editor mounted and 
  const style=other.site.cssPath,updated=await store.save(id,{...other,expectedRevision:other.site.revision,css:'p{color:green}'});
  assert.equal((await store.versionStatus(id,{path:home.path,expectedRevision:home.site.revision})).surfaceStamp,home.surfaceStamp);
  await store.file(id,home.site.cssPath,{editor:true,revision:home.assetStamp});
- await assert.rejects(store.file(id,style,{editor:true,revision:other.assetStamp}),{code:'CONFLICT'});
+ // A page view's earlier stamp serves the current stylesheet; the editor learns of the change from the surface stamp.
+ assert.equal((await contentBuffer((await store.file(id,style,{editor:true,revision:other.assetStamp})).content)).toString(),'p{color:green}');
  const linked=await store.save(id,{...home,expectedRevision:updated.site.revision,html:home.html.replace('</head>','<link rel="stylesheet" href="'+style+'"></head>')});
  await store.file(id,style,{editor:true,revision:linked.assetStamp});
  const latest=await store.save(id,{...updated,expectedRevision:linked.site.revision,css:'p{color:purple}'});
  assert.notEqual((await store.versionStatus(id,{path:home.path,expectedRevision:linked.site.revision})).surfaceStamp,linked.surfaceStamp);
- await assert.rejects(store.file(id,style,{editor:true,revision:linked.assetStamp}),{code:'CONFLICT'});
+ assert.equal((await contentBuffer((await store.file(id,style,{editor:true,revision:linked.assetStamp})).content)).toString(),'p{color:purple}');
+ await assert.rejects(store.file(id,style,{editor:true,revision:'f'.repeat(64)}),{code:'CONFLICT'});
  assert.equal((await store.open(id)).site.revision,latest.site.revision);
 });
 

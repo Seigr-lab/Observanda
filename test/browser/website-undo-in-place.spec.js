@@ -40,7 +40,17 @@ test('undo and redo change the page in place, without loading it or its pictures
   await page.getByRole('tab',{name:'Style',exact:true}).click();
   await page.locator('[data-website-visual-inspector] [data-visual-property="background-color"]').fill('#eef4f8');await page.keyboard.press('Tab');
   await expect(canvas.locator('section.card')).toHaveCSS('background-color','rgb(238, 244, 248)');
+  // Saving a style change does not load the page view again: it already shows what was saved.
+  loads.length=0;
   await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
+  await page.waitForTimeout(500);expect(loads).toEqual([]);
+  // The kept page view goes on loading the site's files: a picture placed after the save is shown.
+  await canvas.getByRole('img',{name:'Hive'}).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await page.locator('[data-website-element-tools]').getByRole('button',{name:'Choose from this website',exact:true}).click();
+  const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await chooser.getByRole('radio').first().check();await chooser.getByRole('button',{name:'Use this picture'}).click();
+  await expect.poll(()=>canvas.getByRole('img',{name:'Hive'}).evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
+  expect(loads.filter(url=>url.includes('?canvas=1'))).toEqual([]);
   const saved=await store.open(id);expect(saved.html).toContain('Visits daily');expect(saved.html).not.toContain('today');expect(saved.css).toContain('background-color: rgb(238, 244, 248)');
   expect(errors).toEqual([]);
  }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

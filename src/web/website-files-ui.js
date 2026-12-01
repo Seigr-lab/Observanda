@@ -691,8 +691,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else{
    const shown=canvasLoaded?.html===submitted.html&&canvasLoaded.url===canvasURL();
    adopt(value,{savedCheckpoint:true});
-   // The canvas already shows what was saved; the service only writes the same page in its own form.
-   if(shown&&!upload&&canvasLoaded.url===canvasURL()){canvasLoaded.html=html;canvasLoaded.css=css;}
+   // The canvas already shows what was saved; the service only writes the same page in its own form. A save that
+   // changes the site's styles gives a new address stamp, and the canvas keeps the one it has (the service goes on
+   // serving the current files there), so it is not loaded again.
+   if(shown&&!upload){canvasLoaded.html=html;canvasLoaded.css=css;canvasLoaded.url=canvasURL();}
   }
   return value;
  }

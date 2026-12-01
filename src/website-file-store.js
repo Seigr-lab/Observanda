@@ -87,6 +87,16 @@ function assetSources(pages){
 }
 const sourceURL=(page,name)=>path.posix.relative(path.posix.dirname(page),name);
 const fileIdentity=file=>[file.name,file.blob,file.sha256,file.size,file.contentType,!!file.draft,file.sourceId??null];
+// The page-view stamps this service has given the editor, a few per site, in memory. A save that changes the
+// site's styles gives a new stamp; a page view already open keeps its address under the earlier one and goes
+// on loading the site's current files, allowed exactly as under that page's current stamp. The page view is
+// therefore not loaded again after a save, and it still loads only from its own stamp's address.
+const issuedStamps=new Map(),issuedLimit=32;
+function rememberStamp(root,site,stamp,page){
+ const key=root+'\n'+site;let stamps=issuedStamps.get(key);if(!stamps){stamps=new Map();issuedStamps.set(key,stamps);}
+ stamps.delete(stamp);stamps.set(stamp,page);if(stamps.size>issuedLimit)stamps.delete(stamps.keys().next().value);
+}
+const issuedPage=(root,site,stamp)=>issuedStamps.get(root+'\n'+site)?.get(stamp);
 function canvasAssetStamp(manifest,owned=new Set()){
  const ordered=manifest.files.filter(file=>!file.name.endsWith('.html')&&!owned.has(file.name)).map(fileIdentity).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
  return hash(plain(['canvas-assets',manifest.id,ordered]));
@@ -498,7 +508,7 @@ export class WebsiteFileStore{
   if(manifest.pages.some(p=>p.path===page&&p.archived))throw new AppError('NOT_FOUND');
   websiteFileName(page);const selected=manifest.files.find(file=>file.name===page),site=this.site(manifest,manifest.pages.find(p=>p.path===page)),css=manifest.files.find(file=>file.name===site.cssPath);if(!selected||selected.feedPage||!page.endsWith('.html'))throw new AppError('NOT_FOUND');
   const html=await this.readText(selected,{signal}),legacy=selected.entryStyle!==entryStyleHash;
-  const assetStamp=this.assetStamp(manifest,page);
+  const assetStamp=this.assetStamp(manifest,page);rememberStamp(this.workspace.root,manifest.id,assetStamp,page);
   const styles=css?await this.readText(css,{signal}):'';
   let protectedFiles;
   if(manifest.sources.length||manifest.feeds?.length){
@@ -709,7 +719,7 @@ export class WebsiteFileStore{
  checkRevision(id,revision){return this.scope(async()=>this.site(await this.current(id,revision)));}
  canvasDocument(id,page,token,{signal}={}){return this.scope(async()=>{
   const manifest=await this.current(id);
-  if(!hex(token)||manifest.revision!==token&&this.assetStamp(manifest,page)!==token&&editHistoryStamp(manifest)!==token)throw new AppError('CONFLICT');
+  if(!hex(token)||manifest.revision!==token&&this.assetStamp(manifest,page)!==token&&editHistoryStamp(manifest)!==token&&issuedPage(this.workspace.root,id,token)!==page)throw new AppError('CONFLICT');
   if(!manifest.pages.some(p=>p.path===page&&!p.archived))throw new AppError('NOT_FOUND');
  },{signal});}
  siteVersion(id,options={}){return this.versionStatus(id,options).then(value=>value.revision);}
@@ -744,7 +754,9 @@ export class WebsiteFileStore{
   }
   if(follow&&manifest.revision!==revision&&!historyAccess){
    const owned=original?.tokenSheet||original?.tokenFont||manifest.pages.some(page=>page.stylePath===name);
-   const allowed=!owned&&this.assetStamp(manifest)===revision||manifest.pages.some(page=>page.canvasStyles?.stamp===revision&&(!owned||page.canvasStyles.all||page.canvasStyles.members.includes(name)));
+   // An earlier stamp given for a page counts as that page's current stamp.
+   const earlier=issuedPage(this.workspace.root,id,revision),stamp=earlier!==undefined&&manifest.pages.some(page=>page.path===earlier&&!page.archived)?this.assetStamp(manifest,earlier):revision;
+   const allowed=!owned&&this.assetStamp(manifest)===stamp||manifest.pages.some(page=>page.canvasStyles?.stamp===stamp&&(!owned||page.canvasStyles.all||page.canvasStyles.members.includes(name)));
    if(!allowed)throw new AppError('CONFLICT');
   }
   if(name===entryStyleName&&(!descriptor||descriptor.draft&&!editor)){

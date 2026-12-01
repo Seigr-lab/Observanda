@@ -179,7 +179,10 @@ test('version polling uses compact files and observes PDF fences, cancellation, 
   const mounted=await reader.file(id,placed.site.cssPath,{revision:placed.assetStamp,editor:true});
   assert.equal((await contentBuffer(mounted.content)).toString(),placed.css);
   await writer.save(id,{path:'index.html',expectedRevision:unchanged.site.revision,html:placed.html,css:'body { color: teal }'});
-  await assert.rejects(reader.file(id,placed.site.cssPath,{revision:placed.assetStamp,editor:true}),{code:'CONFLICT'});
+  // A page view keeps the address stamp it was given: its files are the current ones, so a save does not reload it.
+  // A stamp this service never gave is refused, and pages are never served under an earlier stamp.
+  const followed=await reader.file(id,placed.site.cssPath,{revision:placed.assetStamp,editor:true});assert.equal((await contentBuffer(followed.content)).toString(),'body { color: teal }');
+  await assert.rejects(reader.file(id,placed.site.cssPath,{revision:'f'.repeat(64),editor:true}),{code:'CONFLICT'});
   await assert.rejects(reader.file(id,'index.html',{revision:placed.assetStamp,editor:true}),{code:'CONFLICT'});
   await assert.rejects(contentBuffer(content),{code:'CONFLICT'});
  }finally{
