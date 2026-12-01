@@ -4,11 +4,9 @@ import {mkdtemp,realpath,rm,stat} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {retainDatasetOriginal as retainOriginal} from './fixtures/dataset-original.js';
-import {clearVault} from '../src/encryption.js';
 import {FileContent} from '../src/file-content.js';
 import {withDatasetExchangeAuthority} from '../src/dataset-exchange-authority.js';
 import {prepareExchangeFiles,removeExchangeAttempt} from '../src/dataset-exchange-files.js';
@@ -19,8 +17,9 @@ import {defaultColumn} from '../src/web/dataset-schema.js';
 // gets its own process run and disposable workspace for memory measurements.
 async function fixture(t){
  const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-exchange-capacity-'));
- const book=sampleNotebook(),f=await encryptedFixture(directory,book),m=new ResearchMaterials(f.workspace),recordId=book.entries[0].id;
- t.after(async()=>{await clearVault(f.vault);assert.equal(path.dirname(directory),parent);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The records are kept in a lab book: `workspace` is the lab book's store and `book` its content.
+ const lab=await labBookWorkspace(directory),f={...lab,workspace:lab.book.storage,vault:lab.book.key,labBook:lab.book},book=(await f.workspace.read()).book,m=new ResearchMaterials(f.workspace),recordId=lab.records[0].id;
+ t.after(async()=>{await lab.close();assert.equal(path.dirname(directory),parent);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  return {...f,m,book,recordId};
 }
 
@@ -38,7 +37,7 @@ async function roundTrip(f,source,t){
  const descriptor=files.files['dataset.jsonl'],file=path.join(workspace.root,'.observanda','materials','exchanges',job,attempt,'dataset.jsonl');
  assert.ok((await stat(file)).size>descriptor.size);
  const typed=new FileContent(workspace,file,descriptor.size,descriptor.sha256);
- const recipient=f.book.entries[1].id;
+ const recipient=f.records[1].id;
  const artifact=await retainOriginal(m,recipient,'dataset.jsonl',descriptor.size,typed.readStaged({signal}));
  await removeExchangeAttempt(workspace,job,attempt);
  phase='reimport';last=0;

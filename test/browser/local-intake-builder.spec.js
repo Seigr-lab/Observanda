@@ -23,9 +23,9 @@ test('select a named target, build and download a manifest, stage ten files, rev
  const request=(material,data)=>executeMaterialRequest(f.ws,{material},data);
  const {review}=await request('dataset-profile-revision',{command,offset:0,limit:16});await request('dataset-profile-save',{command,review});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- const app=await startServer({root:f.ws.root,deviceStore:f.deviceStore,headless:true,preferencesFile:path.join(f.directory,'ui-preferences.json')});
+ const app=await startServer({root:f.root,deviceStore:f.deviceStore,headless:true,preferencesFile:path.join(f.directory,'ui-preferences.json')});
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id);
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.address);
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await openEvidence(page);
   const dialog=page.locator('#dialog');

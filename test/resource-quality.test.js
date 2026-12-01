@@ -4,19 +4,15 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {fixture as projectFixture} from './project-domain-fixture.js';
-import {TestDeviceStore} from './device-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {clearVault} from '../src/encryption.js';
 import {AppError} from '../src/errors.js';
 import {workspaceModules} from '../src/modules/index.js';
 import {ModuleCatalogue} from '../src/modules/catalogue.js';
 import {ProjectDomains} from '../src/project-domains.js';
 import {ProjectModuleCommands} from '../src/project-module-commands.js';
-import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
-import {initializeProjectLocation} from '../src/project-storage.js';
+import {ProjectApplication} from '../src/project-application.js';
+import {moduleReferenceFactory} from '../src/module-reference-access.js';
 import {blankBOM,bomLine} from '../src/web/modules/bom-model.js';
 import {balance} from '../src/web/modules/quantities.js';
 import {validResourceQuality,qualityAssessment,qualityDay} from '../src/web/modules/resource-quality.js';
@@ -108,15 +104,21 @@ test('the readiness format marker is accepted only in owning domains and only at
 });
 
 async function workspace(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-quality-')),book=upgradeNotebook(sampleNotebook());
- const f=await encryptedFixture(directory,book),store=workspaceModules(f.workspace);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
- const cmd=(action,payload,commandId=randomUUID())=>store.execute({workspaceId:book.id,commandId,action,payload});
+ // Workspace modules are kept in the workspace store; a BOM names a record kept in the workspace's lab book.
+ // Commands run as the workspace's module route runs them (/api/modules/command): through the module
+ // commands of the workspace store, with the reference access that reaches a record in a lab book.
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-resource-quality-')),f=await labBookWorkspace(directory),book={id:f.metadata.id},store=workspaceModules(f.workspace);
+ let app=null;const client={};
+ t.after(async()=>{try{await app?.close();await f.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const commands=new ProjectModuleCommands(f.workspace,book.id);await commands.initialize();
+ const referenceAccess=async(namespace,options)=>{if(!app){app=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore});await app.unlock(client,f.project.id,{});}return moduleReferenceFactory(app,client)(namespace,options);};
+ const bomRecord=(record=f.records[0])=>({recordId:record.id,links:[{workspaceId:f.book.workspaceId,type:'record',id:record.id}]});
+ const cmd=(action,payload,commandId=randomUUID())=>commands.execute({workspaceId:book.id,commandId,action,payload},{referenceAccess});
  const all=async()=>(await store.current()).entities,get=async id=>(await all()).find(e=>e.id===id);
  const create=async(name,kind,quality,quantity='100')=>{const id=randomUUID();await cmd('resource.create',{id,data:{projectId:null,placementId:null,name,code:'',kind,description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'',unit:kind==='material'?'mL':'',capacity:1,status:'available',links:[],...(quality?{quality}:{})},openingStock:{quantity:kind==='material'?quantity:'0',projectId:null}});return id;};
  const update=async(id,change)=>{const r=await get(id);return cmd('resource.save',{id,expectedRevision:r.revision,data:change(structuredClone(r.data))});};
  const move=async(id,delta,extra={})=>cmd('stock.move',{resourceId:id,expectedRevision:(await get(id)).revision,projectId:null,delta,reason:'Synthetic use',links:[],...extra});
- return {...f,book,store,cmd,all,get,create,update,move};
+ return {...f,book,store,commands,bomRecord,cmd,all,get,create,update,move};
 }
 
 test('stock use, reservations and their resolution observe the lot rule; snapshots keep the readiness of their moment',async t=>{
@@ -187,7 +189,7 @@ test('equipment bookings record readiness at reservation and refuse blocked work
 
 test('local bills of materials record reservation and use readiness and stop at a blocked lot',async t=>{
  const s=await workspace(t),id=await s.create('Resistor reel','material',lot({number:'R-2026',retestOn:'2000-01-01'}));
- const bom=async(quantity='2')=>{const bomId=randomUUID(),line={...bomLine(),resourceId:id,value:'4k7 resistor',unit:'mL',quantity};await s.cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Synthetic board',recordId:s.book.entries[0].id,lines:[line]}});
+ const bom=async(quantity='2')=>{const bomId=randomUUID(),line={...bomLine(),resourceId:id,value:'4k7 resistor',unit:'mL',quantity};await s.cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Synthetic board',...s.bomRecord(),lines:[line]}});
   const b=await s.get(bomId);await s.cmd('bom.reserve',{id:bomId,expectedRevision:b.revision,resources:[{id,revision:(await s.get(id)).revision}]});return {bomId,line};};
  const first=await bom(),reserved=await s.get(first.bomId),reservation=await s.get(reserved.data.allocations[0].reservationId);
  assert.equal(reservation.data.qualityAtUse.workflow,'reserve');assert.deepEqual(reservation.data.qualityAtUse.issues,['retest']);
@@ -207,7 +209,7 @@ test('local bills of materials record reservation and use readiness and stop at 
  assert.equal(disposed.data.status,'finished','A blocked lot can still be scrapped');assert.equal(disposal.length,1);assert.equal(disposal[0].data.delta,'-2');assert.equal(Object.hasOwn(disposal[0].data,'qualityAtUse'),false);
  await s.update(id,d=>({...d,quality:{...d.quality,policy:policy({reserve:'block'})}}));
  const draftId=randomUUID(),line={...bomLine(),resourceId:id,value:'4k7 resistor',unit:'mL',quantity:'1'};
- await s.cmd('bom.save',{id:draftId,expectedRevision:null,data:{...blankBOM(),title:'Blocked board',recordId:s.book.entries[0].id,lines:[line]}});
+ await s.cmd('bom.save',{id:draftId,expectedRevision:null,data:{...blankBOM(),title:'Blocked board',...s.bomRecord(),lines:[line]}});
  await assert.rejects(s.cmd('bom.reserve',{id:draftId,expectedRevision:(await s.get(draftId)).revision,resources:[{id,revision:(await s.get(id)).revision}]}),blocked());
  assert.equal((await s.get(draftId)).data.status,'draft');
  await s.workspace.catalogue(store=>s.store.verifyCatalogue(store,s.book.id));
@@ -219,20 +221,19 @@ const entities=(owner,domain)=>owner.domains.run([domain],async access=>{const c
 const verify=owner=>owner.storage.catalogue(store=>store.verify({format:'observanda-research-catalogue',version:2,workspaceId:owner.book.id}));
 
 test('mixed-owner inventory operations carry each source lot readiness through prepare, apply and verification',{timeout:240000},async t=>{
- const f=await projectFixture(t),book=sampleNotebook();book.title=book.projects[0].title='Stock owner';
- const access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(f.root,'source-device')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const storage=await initializeProjectLocation(path.join(f.workspace.root,'Stock owner'),book.projects[0].id,book,access,vault),source={book,storage,vault,domains:new ProjectDomains(storage,book.id)};
+ const f=await projectFixture(t),project=await f.addProject('Stock owner'),storage=project.storage,book=(await storage.read()).book;
+ const source={book,storage,vault:project.key,domains:new ProjectDomains(storage,book.id)};
  f.commands=new ProjectModuleCommands(f.storage,f.book.id);source.commands=new ProjectModuleCommands(storage,book.id);await f.commands.initialize();await source.commands.initialize();
  const owners=new Map([[f.book.id,f],[source.book.id,source]]);
  f.inventorySourceAccess=async()=>({useOwner:async(id,consume)=>consume(owners.get(id).storage,{workspaceId:id},{check:async()=>{}}),verify:async()=>{},close:async()=>{}});
- const options={inventorySourceAccess:f.inventorySourceAccess},resourceId=randomUUID();
+ const options={inventorySourceAccess:f.inventorySourceAccess,referenceAccess:f.referenceAccess},resourceId=randomUUID();
  const create=(owner,quality)=>owner.commands.execute(command(owner,'resource.create',{id:resourceId,data:{projectId:null,placementId:null,name:'Shared reagent',code:resourceId,kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'',unit:'items',capacity:1,status:'available',links:[],...(quality?{quality}:{})},openingStock:{quantity:'100',projectId:null}}));
  await create(f,null);await create(source,lot({number:'SRC-7',retestOn:'2000-01-01'}));
  const setPolicy=async rules=>{const r=await selected(source,'inventory',resourceId);await source.commands.execute(command(source,'resource.save',{id:resourceId,expectedRevision:r.revision,data:{...r.data,quality:{...r.data.quality,policy:policy(rules)}}}));};
  const foreign={workspaceId:source.book.id,type:'resource',id:resourceId};
  async function reserve(title){
   const bomId=randomUUID(),lines=[{...bomLine(),value:'Local part',resourceId,quantity:'2'},{...bomLine(),value:'Foreign part',resourceId:foreign,quantity:'3'}];
-  await f.commands.execute(command(f,'bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title,recordId:f.book.entries[0].id,lines}}),options);
+  await f.commands.execute(command(f,'bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title,...f.bomRecord(),lines}}),options);
   const resources=[{id:resourceId,revision:(await selected(f,'inventory',resourceId)).revision},{id:foreign,revision:(await selected(source,'inventory',resourceId)).revision}];
   return {bomId,lines,result:await f.commands.execute(command(f,'bom.reserve',{id:bomId,expectedRevision:1,resources}),options)};
  }

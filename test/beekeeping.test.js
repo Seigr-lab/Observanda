@@ -1,11 +1,12 @@
 import {test} from 'node:test';
+import {backupLabBook} from './lab-book-fixture.js';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {beekeepingFixture} from './beekeeping-fixture.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {beekeepingFixture,beekeepingLabBook} from './beekeeping-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {validateNotebook} from '../src/model.js';
 import {enabledLabBookTypes,labBookTypeModules,validLabBookTypeSelection} from '../src/web/feature-modules.js';
 import {activityContext,documentRecord} from '../src/web/record-activity.js';
@@ -15,8 +16,6 @@ import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {recordBrowse} from '../src/web/record-query.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {recordCopies,copiesText} from './fixtures/record-copies.js';
 import {RecordValues} from '../src/record-values.js';
 import {relationValue} from '../src/web/record-relation-value.js';
@@ -37,11 +36,11 @@ test('beekeeping is opt-in in the shared registry and retains editable independe
 });
 
 test('linked history stays paged, private and revision-anchored across saves and backup',async t=>{
- const {book,hive,other,colony,inspection,record}=beekeepingFixture();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bees-')),lab=await beekeepingLabBook(directory),{book,hive,other,colony,inspection,record}=beekeepingFixture({book:lab.content});
  for(let i=0;i<24;i++){const r=record('inspection','Visit '+i,'2026-09-'+String(i+1).padStart(2,'0'));r.status=i===23?'incomplete':'completed';r.body='PRIVATE BODY '.repeat(200);documentRecord(book.id,r,hive);book.entries.push(r);}
  const external=record('inspection','Same ID in another workspace'),foreign=randomUUID();documentRecord(foreign,external,hive);book.entries.push(external);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bees-')),f=await encryptedFixture(directory,book),queries=new RecordQuery(f.workspace),records=new ResearchRecords(f.workspace,{});
- t.after(async()=>{await clearVault(f.vault);await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true});});
+ const f=await lab.keep(book),queries=new RecordQuery(f.workspace),records=new ResearchRecords(f.workspace,{});
+ t.after(async()=>{await lab.close();await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const command={workspaceId:book.id,query:query(),relatedTo:relatedTo(book,hive.id),limit:10},read=ResearchCatalogue.prototype.read,load=ResearchCatalogue.prototype.record;let first;
  ResearchCatalogue.prototype.read=()=>{throw Error('Whole workspace loaded for hive history');};ResearchCatalogue.prototype.record=()=>{throw Error('Record body loaded for hive history');};
  try{
@@ -54,9 +53,9 @@ test('linked history stays paged, private and revision-anchored across saves and
  // A subject in another workspace or store is a different subject with the same identifier (record-reference namespaces).
  const elsewhere=await queries.list({...command,relatedTo:{workspaceId:foreign,id:hive.id}});assert.equal(elsewhere.total,1);assert.equal(elsewhere.records[0].id,external.id);
  assert.equal((await queries.list({...command,relatedTo:{workspaceId:randomUUID(),id:hive.id}})).total,0);
- const copy=await copyWorkspace(await copyPlan(f.workspace.root,path.join(directory,'backup'),{vault:f.vault}),{vault:f.vault});
- assert.deepEqual((await new RecordQuery(new Workspace(copy,f.vault)).list({...command,cursor:first.nextCursor})).records,next.records);
- const restored=(await new Workspace(copy,f.vault).read()).book;assert.equal(restored.entries.find(r=>r.id===inspection.id).template.values.queen,'Not seen');
+ const copy=(await backupLabBook(f.workspace,f.project)).root;
+ assert.deepEqual((await new RecordQuery(new LabBookStorage(copy,f.labBook.id,f.vault)).list({...command,cursor:first.nextCursor})).records,next.records);
+ const restored=(await new LabBookStorage(copy,f.labBook.id,f.vault).read()).book;assert.equal(restored.entries.find(r=>r.id===inspection.id).template.values.queen,'Not seen');
  clearVault(f.vault);await assert.rejects(queries.list(command),{code:'ACCESS_LOCKED'});
 });
 
@@ -69,8 +68,8 @@ test('a published hive never discloses its private linked inspections or query m
 // The record editor links a saved inspection to its hive or colony as one new research link of the
 // inspection's own values (record-activity-ui.js linkSubject), never through a workspace read.
 test('a saved inspection gains its subject through its own values without reading the workspace or the subject',async t=>{
- const {book,other,inspection}=beekeepingFixture(),directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bees-subject-')),f=await encryptedFixture(directory,book);
- t.after(async()=>{await clearVault(f.vault);await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bees-subject-')),lab=await beekeepingLabBook(directory),{book,other,inspection}=beekeepingFixture({book:lab.content}),f=await lab.keep(book);
+ t.after(async()=>{await lab.close();await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const values=new RecordValues(f.workspace),read=ResearchCatalogue.prototype.read,load=ResearchCatalogue.prototype.record,bodies=[];
  ResearchCatalogue.prototype.read=()=>{throw Error('Whole workspace loaded to link a subject');};ResearchCatalogue.prototype.record=function(id,...args){bodies.push(id);return load.call(this,id,...args);};
  const before=(await new RecordQuery(f.workspace).list({workspaceId:book.id,query:query(),relatedTo:relatedTo(book,other.id)})).total;

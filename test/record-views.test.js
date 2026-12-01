@@ -9,7 +9,7 @@ import {Workspace} from '../src/storage.js';
 import {RecordViews} from '../src/record-views.js';
 import {viewQuery,validViewQuery,viewScopeIssue,viewScopeLabel} from '../src/web/record-view-model.js';
 import {queryRecords} from './record-query-helpers.js';
-import {queryFixture} from './record-query-fixture.js';
+import {labBookContent,sampleRecords} from './lab-book-fixture.js';
 import {createWorkspaceAccess,takeCreatedVault,verifyAccess,readAccess} from '../src/access.js';
 import {initializeLocation,copyPlan,copyWorkspace} from '../src/locations.js';
 import {clearVault} from '../src/encryption.js';
@@ -17,17 +17,37 @@ import {recordCopies,copiesText} from './fixtures/record-copies.js';
 import {testServer,TestDeviceStore} from './device-fixture.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 
+// The query records in memory, in one book content holding three projects and three lab books (the stored
+// form these checks were written for): Field journal (Field visit, Untyped summer note), Session book in
+// "Music studies" (the three takes) and Other book in "Separate team" (Summer elsewhere).
+function scopeBook(){
+ const book=labBookContent('Field journal'),project=book.projects[0],notebook=book.notebooks[0],source=sampleRecords(notebook.id)[0];
+ const child={...project,id:randomUUID(),title:'Music studies',parentId:project.id},outside={...project,id:randomUUID(),title:'Separate team'};
+ book.projects.push(child,outside);
+ const second={...notebook,id:randomUUID(),projectId:child.id,title:'Session book'},third={...notebook,id:randomUUID(),projectId:outside.id,title:'Other book'};book.notebooks.push(second,third);
+ const template=id=>({id:randomUUID(),profileId:id,label:'Study',description:'',fields:[],values:{}});
+ const record=(title,date,tags,extra={})=>({...structuredClone(source),id:randomUUID(),title,occurredOn:date,tags,figures:[],sections:[],body:'Shared measurement notes',status:'completed',...extra});
+ book.entries=[
+  record('Summer take 1','2026-06-01',['sound','summer'],{notebookId:second.id,template:template('arts-creative'),share:false}),
+  record('Summer take 2','2026-06-30',['sound','summer'],{notebookId:second.id,template:template('arts-creative'),status:'incomplete',outcome:'Recorder stopped early'}),
+  record('Field visit','2026-06-15',['summer','wildlife'],{template:template('environmental-agricultural')}),
+  record('Winter take','2026-01-10',['sound'],{notebookId:second.id,template:template('arts-creative')}),
+  record('Summer elsewhere','2026-06-15',['sound','summer'],{notebookId:third.id,template:template('arts-creative')}),
+  record('Untyped summer note','2026-06-20',['summer'],{type:'note'})
+ ];
+ return book;
+}
 const baseQuery=()=>viewQuery({filter:'all',recordBrowse:{tags:'sound,summer',sort:'date-asc',from:'2026-06-01',to:'2026-06-30'}});
 const view=(name='Summer takes',query=baseQuery())=>({id:randomUUID(),name,query});
 const command=(book,value,expectedRevision=null)=>({workspaceId:book.id,view:value,expectedRevision});
 async function fixture(t){
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-views-')),book=queryFixture(),{workspace:ws,vault}=await encryptedFixture(parent,book);
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-views-')),book=scopeBook(),{workspace:ws,vault}=await encryptedFixture(parent,book);
  t.after(async()=>{await clearVault(vault);await rm(parent,{recursive:true,force:true});});return {root:ws.root,book,ws,store:new RecordViews(ws)};
 }
 
 test('saved queries retain declared filters, reject malformed scopes and ranges, and query current records',()=>{
  const q=baseQuery();assert.equal(validViewQuery(q),true);
- const book=queryFixture(),before=JSON.stringify(book);
+ const book=scopeBook(),before=JSON.stringify(book);
  assert.equal(queryRecords(book.entries,{browse:q.browse}).length,3);
  const bookQuery=viewQuery({notebook:book.notebooks[1].id,project:book.projects[0].id});
  assert.equal(bookQuery.projectId,null);assert.equal(bookQuery.notebookId,book.notebooks[1].id);
@@ -74,7 +94,7 @@ test('missing scope is retained without broadening; malformed catalogs are prese
 });
 
 test('encrypted saved views survive verified copies and never enter publication output',async()=>{
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-view-copy-')),root=path.join(parent,'source'),book=queryFixture(),deviceStore=new TestDeviceStore({file:path.join(parent,'device.key')}),access=await createWorkspaceAccess('','synthetic view password',deviceStore),vault=takeCreatedVault(access);
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-view-copy-')),root=path.join(parent,'source'),book=scopeBook(),deviceStore=new TestDeviceStore({file:path.join(parent,'device.key')}),access=await createWorkspaceAccess('','synthetic view password',deviceStore),vault=takeCreatedVault(access);
  let restoredVault;
  try{
   await initializeLocation(root,book,access,vault);const ws=new Workspace(root,vault),store=new RecordViews(ws),value=view('PRIVATE VIEW SENTINEL',{...baseQuery(),search:'PRIVATE SEARCH SENTINEL'});
@@ -91,7 +111,7 @@ test('encrypted saved views survive verified copies and never enter publication 
 });
 
 test('saved-view endpoints use authenticated workspace context, reject conflicts, and stop while locked',async t=>{
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-view-service-')),root=path.join(parent,'source'),book=queryFixture(),password='synthetic service password',deviceStore=new TestDeviceStore({file:path.join(parent,'device.key')}),access=await createWorkspaceAccess('',password,deviceStore),vault=takeCreatedVault(access);
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-view-service-')),root=path.join(parent,'source'),book=scopeBook(),password='synthetic service password',deviceStore=new TestDeviceStore({file:path.join(parent,'device.key')}),access=await createWorkspaceAccess('',password,deviceStore),vault=takeCreatedVault(access);
  await initializeLocation(root,book,access,vault);const app=await testServer({root,port:0,headless:true,deviceStore});t.after(async()=>{await app.close();await clearVault(vault);await rm(parent,{recursive:true,force:true});});
  const auth=await fetch(app.origin+'/api/session',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:JSON.stringify({token:app.launchToken})});
  const headers={Origin:app.origin,'X-Observanda-Session':auth.headers.get('x-observanda-session').split(';')[0],'Content-Type':'application/json'};

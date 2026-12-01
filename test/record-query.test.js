@@ -1,10 +1,12 @@
 import {test} from 'node:test';
+import {randomUUID} from 'node:crypto';
 import {parseRecordTagList,formatRecordTagList} from '../src/web/record-tags-model.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {workDirectory} from '../scripts/work-directory.js';
-import {queryFixture,queryLabBooks} from './record-query-fixture.js';
+import {queryLabBooks} from './record-query-fixture.js';
+import {sampleRecords} from './lab-book-fixture.js';
 import {recordBrowse,browseIssue} from '../src/web/record-query.js';
 import {queryRecords} from './record-query-helpers.js';
 // The project "Patterns in the everyday" holds two lab books (Field journal and Session book);
@@ -37,14 +39,14 @@ test('tag any/all, exact names, inclusive boundaries, record types and lab book 
 test('literal tag filters distinguish case and preserve commas, quotes and authored whitespace',()=>{
  const tags=['Co','CO','Cr, Ni','standard "A"',' baseline '];
  assert.deepEqual(parseRecordTagList(formatRecordTagList(tags)),tags);
- const book=queryFixture(),model=book.entries[0],entries=tags.map((tag,index)=>({...model,id:String(index),tags:[tag]}));
+ const book={entries:sampleRecords(randomUUID())},model=book.entries[0],entries=tags.map((tag,index)=>({...model,id:String(index),tags:[tag]}));
  const find=query=>queryRecords(entries,{browse:{tags:query}}).map(r=>r.tags[0]);
  assert.deepEqual(find('Co'),['Co']);assert.deepEqual(find('CO'),['CO']);assert.deepEqual(find('co'),[]);
  assert.deepEqual(find('"Cr, Ni"'),['Cr, Ni']);assert.deepEqual(find('"standard ""A"""'),['standard "A"']);
  assert.deepEqual(find('" baseline "'),[' baseline ']);
 });
 test('invalid date ranges explain empty results and sorting remains deterministic',()=>{
- const book=queryFixture();assert.equal(browseIssue(recordBrowse({from:'2026-02-30'})),'invalidRecordDate');
+ const book={entries:sampleRecords(randomUUID())};assert.equal(browseIssue(recordBrowse({from:'2026-02-30'})),'invalidRecordDate');
  assert.equal(browseIssue(recordBrowse({from:'2026-06-30',to:'2026-06-01'})),'reversedDateRange');
  assert.equal(browseIssue(recordBrowse({dateKnowledge:'unknown',to:'2026-06-01'})),'unknownDateRange');
  assert.deepEqual(queryRecords(book.entries,{browse:{from:'2026-02-30'}}),[]);

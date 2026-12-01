@@ -10,7 +10,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {Workspace} from '../src/storage.js';
 import {copyPlan,encryptedCopy} from '../src/locations.js';
@@ -32,7 +32,7 @@ async function setup(t){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-workspace-domains-'));
  const runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),vaults=[];
  t.after(async()=>{await runtime.close();detach();for(const vault of vaults)await clearVault(vault);assert.equal(path.dirname(path.resolve(directory)),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-workspace-domains-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
- const book=sampleNotebook(),f=await encryptedFixture(directory,book);vaults.push(f.vault);
+ const book=createNotebook('A closer look'),f=await encryptedFixture(directory,book);vaults.push(f.vault);
  return {...f,directory,runtime,vaults,book,projectId:null,storage:f.workspace,domains:new ProjectDomains(f.workspace,book.id)};
 }
 const verify=f=>f.storage.catalogue(store=>store.verify({format:'observanda-research-catalogue',version:2,workspaceId:f.book.id}));

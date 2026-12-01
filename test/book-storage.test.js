@@ -6,17 +6,14 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID,createHash} from 'node:crypto';
 import {journeyBook,block} from './book-fixture.js';
-import {labBookWorkspace} from './lab-book-fixture.js';
+import {labBookWorkspace,labBookDraft,backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {researchReference} from '../src/web/research-reference.js';
 import {applyRecordLinks} from '../src/website-record-links.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {populateImageEvidence} from './image-evidence-fixture.js';
-import {clearVault} from '../src/encryption.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {bookSelectors,selectorExists} from '../src/web/book-selectors.js';
-import {copyWorkspace,copyPlan} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {migrationFixture} from './migration-fixture.js';
 import {inventorySource} from '../src/migration/inventory.js';
 import {MigrationImport} from '../src/migration/import-service.js';
@@ -24,14 +21,14 @@ import {renderRichText} from '../src/web/rich-text-model.js';
 import {assertPublicFields} from '../src/privacy.js';
 
 test('content selectors survive rename, reorder, retained archive and encrypted backup',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-archive-')),f=journeyBook(),storage=await encryptedFixture(directory,f.book),materials=new ResearchMaterials(storage.workspace),records=new ResearchRecords(storage.workspace,{});
- t.after(async()=>{await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-archive-')),lab=await labBookDraft(directory),f=journeyBook({book:lab.content}),storage=await lab.keep(f.book),materials=new ResearchMaterials(storage.workspace),records=new ResearchRecords(storage.workspace,{});
+ t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
  const selector={version:1,kind:'table',id:f.table.attrs.id},old=await storage.workspace.withLock(()=>materials.retainRecord(f.concept)),changed=structuredClone(f.concept);changed.title='Changed definition';changed.body.content.reverse();changed.body.content.find(n=>n.type==='book_table').attrs.title='Changed table heading';
  await records.save({workspaceId:f.book.id,changes:[{id:changed.id,expectedRevision:recordRevision(f.concept),record:changed}]});
  assert.ok(selectorExists(changed,selector));assert.ok(selectorExists(await materials.read(old),selector));assert.equal(bookSelectors(changed).find(s=>s.id===selector.id).label,'Changed table heading');
  const saved=(await storage.workspace.read()).book.entries.find(r=>r.id===changed.id);await records.remove({workspaceId:f.book.id,recordId:changed.id,expectedRevision:recordRevision(saved)});
  assert.ok(!(await storage.workspace.read()).book.entries.some(r=>r.id===changed.id));assert.deepEqual(await materials.read(old),f.concept);
- const copy=await copyWorkspace(await copyPlan(storage.workspace.root,path.join(directory,'archive'),{vault:storage.vault}),{vault:storage.vault}),restored=new ResearchMaterials(new Workspace(copy,storage.vault));assert.deepEqual(await restored.read(old),f.concept);assert.ok(selectorExists(await restored.read(old),selector));
+ const copy=(await backupLabBook(storage.workspace,storage.project)).root,restored=new ResearchMaterials(new LabBookStorage(copy,storage.labBook.id,storage.vault));assert.deepEqual(await restored.read(old),f.concept);assert.ok(selectorExists(await restored.read(old),selector));
  assert.doesNotThrow(()=>assertPublicFields([{field:'equation',value:f.concept.body}]));
  for(const privateText of [String.raw`\\server\private\capture`,String.raw`C:\private\source`, 'github_pat_'+ 'a'.repeat(30)])assert.throws(()=>assertPublicFields([{field:'source',value:{nested:[privateText]}}]),{code:'PRIVACY'});
 });
@@ -53,11 +50,11 @@ test('book import requires preservation review and commits source mappings with 
 });
 
 test('retained card excerpts and book pages share public reference and inline figure admission',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-public-')),f=journeyBook(),privateImage=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-public-')),lab=await labBookDraft(directory),f=journeyBook({book:lab.content}),privateImage=randomUUID();t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
  f.concept.attachments=[{id:privateImage,kind:'image',caption:'PRIVATE diagram caption',alt:'PRIVATE image description',transcript:'Private steps',share:false}];
  const linked=record=>({type:'text',text:record.title,marks:[{type:'link',attrs:{href:researchReference({workspaceId:f.book.id,kind:'record',id:record.id}),title:'',target:'_self',nofollow:false}}]});
  f.concept.body.content.unshift(block('figure',{figureId:privateImage,alternative:'PRIVATE inline diagram narrative'}),{type:'paragraph',content:[linked(f.privateRecord),{type:'text',text:' then '},linked(f.method)]});
- const storage=await encryptedFixture(directory,f.book,{populate:workspace=>populateImageEvidence(workspace,[privateImage])});t.after(async()=>{await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});});
+ await populateImageEvidence(lab.book.storage,[privateImage]);const storage=await lab.keep(f.book);
  // Every shared record's website copy keeps private material out.
  const {book}=await storage.workspace.read();let copies=0;
  for(const record of book.entries.filter(item=>item.share)){

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {rekeyLabBook} from './lab-book-fixture.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -23,8 +24,6 @@ import {withDraftDocument} from '../src/record-draft-document.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {emptyAttempt,validAttempt,validAttemptFact} from '../src/web/attempt-model.js';
 import {attemptDraft,attemptDraftRow} from '../src/web/attempt-draft.js';
 import {RecordAttemptIndex} from '../src/record-attempt-index.js';
@@ -78,7 +77,7 @@ test('unfinished run facts on heavy records recover with a new key and prove the
    const changed=await new RecordDocument(doc.blocks,doc.root,{mutable:true}).replace(path,value);await changed.blocks.flush();await assert.rejects(verifyRecordValueDraft(store,{...retained.draft,document:{...retained.draft.document,root:changed.root}}),{code:'CATALOGUE_DAMAGED'});
   }
  })));
- const access=await createWorkspaceAccess('','synthetic attempt recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const root=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'recovered'),{vault:f.vault}),access,vault,f.vault),workspace=new Workspace(root,vault),recovered=await new RecordValueDrafts(workspace).read(lookup);
+ const access=await createWorkspaceAccess('','synthetic attempt recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const root=(await rekeyLabBook(f,f.workspace,{access,vault})).root,workspace=new LabBookStorage(root,f.labBook.id,vault),recovered=await new RecordValueDrafts(workspace).read(lookup);
  assert.deepEqual(recovered.value,command.value);recovered.value.value.applicability='Later acquisition';for(const input of recovered.value.value.inputs)input.hash='a'.repeat(64);
  await new RecordValues(workspace).save({...target(f,'preparation',p.id),expectedRevision:base.revision,value:recovered.value});await workspace.catalogue(store=>store.verifySnapshot(undefined,f.book.id));assert.equal(await read(f,['attempt']),undefined);
 });

@@ -6,7 +6,7 @@ import {mediaCreditLine,mediaMetadataList,mediaMetadataDetails} from '../src/web
 import {mediaMetadataIssue} from '../src/web/record-media-values-ui.js';
 import {sourcePublicationRecord,publicRecordAttachments} from '../src/web/source-publication-permissions.js';
 import {validateNotebook,upgradeNotebook} from '../src/model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookContent} from './lab-book-fixture.js';
 import {mediaValueFixture} from './record-media-values-fixture.js';
 import {RecordContent} from '../src/record-content.js';
 
@@ -35,7 +35,7 @@ test('media values and stored records accept details only in their exact shape',
  assert.equal(validMediaDetails({...value,metadata:{creator:'x'}}),false);
  assert.deepEqual(mediaDetails({id:randomUUID(),kind:'image',...value,metadata:details()}),{...value,metadata:details()});
  assert.deepEqual(mediaDetails({id:randomUUID(),kind:'image',...value}),value);
- const book=upgradeNotebook(sampleNotebook()),record=book.entries[0],attachment={id:randomUUID(),kind:'image',...value};
+ const book=upgradeNotebook(labBookContent('Field journal')),record=book.entries[0],attachment={id:randomUUID(),kind:'image',...value};
  record.attachments=[{...attachment,metadata:details()}];assert.doesNotThrow(()=>validateNotebook(book));
  record.attachments=[{...attachment,metadata:{...details(),capturedTime:'25:00'}}];assert.throws(()=>validateNotebook(book));
 });

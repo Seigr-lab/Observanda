@@ -4,28 +4,26 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
+import {labBookWorkspace,backupLabBook} from './lab-book-fixture.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
-import {clearVault} from '../src/encryption.js';
 import {blankAnalysisMethod,blankAnalysisSource,validComparison,addressedComparisonInputs} from '../src/web/analysis-model.js';
 import {defaultDatasetResourcePolicy} from '../src/web/dataset-resource-policy.js';
 import {localSourceAccess} from './analysis-comparison-fixture.js';
 import {retryComparison} from '../src/comparison-job-admission.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {contentBuffer} from '../src/file-content.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {workspaceJobs} from '../src/workspace-jobs.js';
 import {enqueueComparison,datasetJobs} from '../src/dataset-jobs.js';
 import {AppError} from '../src/errors.js';
 import {websiteRecordCopy} from './fixtures/website-record-copy.js';
 const col=(name,representation='text')=>({name,representation,radix:10,unit:'',missing:[{value:'',meaning:'Not acquired'}],time:{kind:'none',reference:'',resolution:'',uncertainty:''}});
 const columns=[col('key'),col('value','integer'),col('status'),col('lower','integer'),col('upper','integer'),col('exclusion'),col('before'),col('after'),col('concurrent')];
-async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-analysis-')),book=upgradeNotebook(sampleNotebook()),f=await encryptedFixture(directory,book),m=new ResearchMaterials(f.workspace),recordId=book.entries[0].id;
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+// The record is kept in a lab book: `workspace` is the lab book's store, `vault` its key and `book` its stored content.
+async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-analysis-')),lab=await labBookWorkspace(directory);
+ t.after(async()=>{try{await lab.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const f={...lab,workspace:lab.book.storage,vault:lab.book.key,labBook:lab.book},book=(await f.workspace.read()).book,m=new ResearchMaterials(f.workspace),recordId=lab.records[0].id;
  const upload=async(name,text)=>{const bytes=Buffer.from(text),s=await m.startImport({recordId,name,size:bytes.length});await m.appendImport(s.id,0,[bytes]);return m.finishImport(s.id);};
  const one=await upload('first.csv','key,value,status,lower,upper,exclusion,before,after,concurrent\na,9007199254740993,correct,9007199254740992,9007199254740994,,idle,request,read\nb,9007199254740995,mismatched,9007199254740992,9007199254740994,,request,return,write\nc,,correct,9007199254740992,9007199254740994,,return,,read\nd,0,excluded,-1,1,Declared warmup,,,\ne,1,unresolved,0,2,,,,');
  const two=await upload('second.csv','key,value,status,lower,upper,exclusion,before,after,concurrent\na,2,correct,1,3,,,,\nb,4,mismatched,1,3,,,,');
@@ -65,7 +63,7 @@ test('result statements retain their sources, publish without private analysis d
  // The website copy of the shared conclusion carries the result, never the private analysis details.
  const copy=await websiteRecordCopy(f.workspace,(await f.workspace.read()).book.entries.find(item=>item.id===conclusion.id));
  assert.ok(copy.html.includes(result.text));assert.ok(!copy.html.includes('PRIVATE_ANALYSIS_TITLE'));assert.ok(!copy.html.includes(f.one.id));assert.ok(copy.html.includes('Supporting analysis retained privately'));
- const copied=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'restored'),{vault:f.vault}),{vault:f.vault}),restored=new ResearchMaterials(new Workspace(copied,f.vault));assert.deepEqual(await restored.read(analysis),await f.m.read(analysis));assert.deepEqual(await contentBuffer((await restored.artifact(f.one)).content),await contentBuffer((await f.m.artifact(f.one)).content));await restored.verify();
+ const copied=(await backupLabBook(f.workspace,f.project)).root,restored=new ResearchMaterials(new LabBookStorage(copied,f.labBook.id,f.vault));assert.deepEqual(await restored.read(analysis),await f.m.read(analysis));assert.deepEqual(await contentBuffer((await restored.artifact(f.one)).content),await contentBuffer((await f.m.artifact(f.one)).content));await restored.verify();
 });
 
 test('comparison jobs fence interrupted commits, cancellation, retries and stale workers',async t=>{

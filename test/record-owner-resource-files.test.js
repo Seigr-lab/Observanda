@@ -1,11 +1,12 @@
 import {test} from 'node:test';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {lstat} from 'node:fs/promises';
 import path from 'node:path';
 import {intakeFixture} from './fixtures/local-intake.js';
 import {digest,serialize} from '../src/storage-format.js';
-import {privateDirectory,Workspace} from '../src/storage.js';
+import {privateDirectory} from '../src/storage.js';
 import {FileContent} from '../src/file-content.js';
 import {checkpointedFileName} from '../src/checkpointed-file-copy.js';
 import {recordOwnerTransferFingerprint,writeRecordOwnerTransfer,setRecordOwnerFence,withRecordOwnerTransferWrite} from '../src/record-owner-transfer-state.js';
@@ -78,7 +79,7 @@ test('cancellation reclaims interrupted original copies, preserves preexisting a
 
 
 test('resource adoption follows transactions on reused connections and explicit commit boundaries',{timeout:90000},async t=>{
- const f=await intakeFixture(t),ws=f.ws,other=new Workspace(ws.root,ws.vault),sourceOwner={projectId:null,labBookId:null,workspaceId:randomUUID()},targetOwner={projectId:null,labBookId:null,workspaceId:f.book.id},sourceSnapshotId=await ws.catalogue(store=>store.head()),createdAt='2026-01-01T00:00:00.000Z';
+ const f=await intakeFixture(t),ws=f.ws,other=new LabBookStorage(ws.root,f.labBook.id,f.vault),sourceOwner={projectId:null,labBookId:null,workspaceId:randomUUID()},targetOwner={projectId:null,labBookId:null,workspaceId:f.book.id},sourceSnapshotId=await ws.catalogue(store=>store.head()),createdAt='2026-01-01T00:00:00.000Z';
  const receipt=()=>{const id=randomUUID(),command={id,workspaceId:sourceOwner.workspaceId,recordId:f.record.id,sourceNotebookId:randomUUID(),expectedStorageRevision:digest('synthetic retained source'),targetWorkspaceId:f.book.id,targetNotebookId:f.record.notebookId};return {version:1,id,command,sourceOwner,targetOwner,fingerprint:recordOwnerTransferFingerprint(command,sourceOwner,targetOwner),phase:'copying',sourceSnapshotId,createdAt,updatedAt:createdAt,progress:{},result:null};};
  const write=value=>operation=>other.withLock(()=>other.catalogue(store=>withRecordOwnerTransferWrite(store,value,()=>operation(store))));
  const install=(active,value)=>write(active)(async store=>{

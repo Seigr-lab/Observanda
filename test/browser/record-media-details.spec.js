@@ -14,14 +14,14 @@ function withExif(jpeg){
 
 test('media details show technical facts and offer camera details without changing the original',async({page})=>{
  test.setTimeout(120000);
- const f=await mediaValueFixture({count:3}),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
+ const f=await mediaValueFixture({count:3}),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const file=path.join(f.directory,'camera.jpg');execFileSync('ffmpeg',['-v','error','-n','-f','lavfi','-i','color=c=green:s=96x64','-frames:v','1',file],{windowsHide:true,stdio:'pipe',timeout:30000});
  const photo=await f.media.import(withExif(await readFile(file)),'image');
  const ready=await f.workspace.read(),record=ready.book.entries.find(item=>item.id===f.record.id);record.attachments.unshift({...photo,caption:'Camera photograph',alt:'',transcript:'',share:false});await f.workspace.save(ready.book,ready.etag);
  const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true});
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   // A recording shows its sample rate, channels and duration.
   await page.getByRole('button',{name:'Edit media details for Media 1',exact:true}).click();

@@ -79,17 +79,17 @@ test('extra identity routes cannot pass a full audit', {timeout:120000},async t=
 test('BOM and inventory changes roll back together and replay complete participant receipts', {timeout:120000},async t=>{
  const f=await setup(t),id=randomUUID(),bomId=randomUUID(),line={...bomLine(),resourceId:id,value:'Resistor',quantity:'2'},cmd=(action,payload,commandId=randomUUID())=>({workspaceId:f.book.id,commandId,action,payload});
  await f.commands.execute(cmd('resource.create',{id,data:{projectId:null,placementId:null,name:'Parts',code:id,kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'',unit:'items',capacity:1,status:'available',links:[]},openingStock:{quantity:'10',projectId:null}}));
- await f.commands.execute(cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Build',recordId:f.book.entries[0].id,lines:[line]}}));
+ await f.commands.execute(cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Build',...f.bomRecord(),lines:[line]}}),{referenceAccess:f.referenceAccess});
  const get=async(domain,id)=>f.domains.run([domain],async access=>{const c=new ModuleCatalogue(access(domain));return c.selected(await c.head(f.book.id),id);});
  const resource=await get('inventory',id),reserve=cmd('bom.reserve',{id:bomId,expectedRevision:1,resources:[{id,revision:resource.revision}]}),original=ModuleCatalogue.prototype.writeChanges;
  let persistedFirst=false;
  ModuleCatalogue.prototype.writeChanges=async function(...args){if(this.store.domain==='inventory'){assert.ok(persistedFirst);throw new Error('isolated failure after first domain persisted');}const value=await original.apply(this,args);if(this.store.domain==='bom')persistedFirst=true;return value;};
- try{await assert.rejects(f.commands.execute(reserve),/isolated failure/);}finally{ModuleCatalogue.prototype.writeChanges=original;}
+ try{await assert.rejects(f.commands.execute(reserve,{referenceAccess:f.referenceAccess}),/isolated failure/);}finally{ModuleCatalogue.prototype.writeChanges=original;}
  assert.equal((await get('bom',bomId)).data.status,'draft');assert.equal((await get('inventory',id)).revision,resource.revision);await verify(f);
- const saved=await f.commands.execute(reserve);assert.equal(saved.revisions.bom,2);assert.equal(saved.revisions.inventory,2);assert.equal(saved.entities.filter(e=>e.type==='reservation').length,1);
- const replay=await f.commands.execute(reserve);assert.equal(replay.replayed,true);assert.deepEqual(new Set(replay.changedIds),new Set(saved.changedIds));
- const cancelled=await f.commands.execute(cmd('bom.cancel',{id:bomId,expectedRevision:2}));assert.equal(cancelled.revisions.bom,3);assert.equal(cancelled.revisions.inventory,3);
- const after=await f.commands.execute(reserve);assert.equal(after.entities.find(e=>e.type==='bom').data.status,'cancelled');assert.equal(after.entities.find(e=>e.type==='reservation').data.status,'released');await verify(f);
+ const saved=await f.commands.execute(reserve,{referenceAccess:f.referenceAccess});assert.equal(saved.revisions.bom,2);assert.equal(saved.revisions.inventory,2);assert.equal(saved.entities.filter(e=>e.type==='reservation').length,1);
+ const replay=await f.commands.execute(reserve,{referenceAccess:f.referenceAccess});assert.equal(replay.replayed,true);assert.deepEqual(new Set(replay.changedIds),new Set(saved.changedIds));
+ const cancelled=await f.commands.execute(cmd('bom.cancel',{id:bomId,expectedRevision:2}),{referenceAccess:f.referenceAccess});assert.equal(cancelled.revisions.bom,3);assert.equal(cancelled.revisions.inventory,3);
+ const after=await f.commands.execute(reserve,{referenceAccess:f.referenceAccess});assert.equal(after.entities.find(e=>e.type==='bom').data.status,'cancelled');assert.equal(after.entities.find(e=>e.type==='reservation').data.status,'released');await verify(f);
  // A truncated descriptor cannot acknowledge only one half of a command.
  await assert.rejects(f.storage.withLock(()=>f.storage.catalogue(async store=>{const slot=moduleIdentityPrefix+'command:'+reserve.commandId,row=await store.db.get('SELECT payload FROM state WHERE slot=$1',slot),value=store.decode('state',slot,row.payload);value.fragments=value.fragments.filter(p=>p.domain==='bom');await store.db.run('UPDATE state SET payload=$2 WHERE slot=$1',slot,store.encode('state',slot,value));await store.verify(descriptor(f));})),{code:'CATALOGUE_DAMAGED'});
 });

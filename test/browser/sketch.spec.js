@@ -3,18 +3,17 @@ import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {journeyBook} from '../book-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookDraft} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {convertPublicationRecord} from '../../src/publication-conversion-render.js';
 import {routeRecordCopy} from './record-copy-page.js';
 
 test('editable sketches support pointer and keyboard authoring, downloads, history-safe saves and static reading',async({page,browser},testInfo)=>{
- test.setTimeout(120000);page.setDefaultTimeout(15000);const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-sketch-ui-')),f=journeyBook();f.concept.body='Draw the apparatus here.';const storage=await encryptedFixture(dir,f.book),app=await startServer({root:storage.workspace.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(dir,'preferences')}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+ test.setTimeout(120000);page.setDefaultTimeout(15000);const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-sketch-ui-')),lab=await labBookDraft(dir),f=journeyBook({book:lab.content});f.concept.body='Draw the apparatus here.';const storage=await lab.keep(f.book),app=await startServer({root:storage.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(dir,'preferences')}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
  const panel=page.getByRole('dialog',{name:'Book content',exact:true}),editor=page.locator('dialog.record-writing[open]'),tool=panel.getByRole('combobox',{name:'Drawing tool',exact:true}),canvas=panel.locator('[data-sketch-canvas]');
  const add=async kind=>{await tool.selectOption(kind);await panel.getByRole('button',{name:'Add element',exact:true}).click();};
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,f.concept.id);await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();await editor.getByRole('textbox',{name:'Writing',exact:true}).click();await page.keyboard.press('Control+End');await editor.getByRole('button',{name:'Book content',exact:true}).click();await panel.getByLabel('Content kind').selectOption('book_sketch');await panel.getByLabel('Title / caption',{exact:true}).fill('Authored apparatus sketch');await panel.getByLabel('Sketch description',{exact:true}).fill('The arrow connects the source to the sensor. Not to scale.');
+  await page.goto(app.url);await page.evaluate(hash=>location.hash=hash,storage.addressOf(f.concept.id));await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();await editor.getByRole('textbox',{name:'Writing',exact:true}).click();await page.keyboard.press('Control+End');await editor.getByRole('button',{name:'Book content',exact:true}).click();await panel.getByLabel('Content kind').selectOption('book_sketch');await panel.getByLabel('Title / caption',{exact:true}).fill('Authored apparatus sketch');await panel.getByLabel('Sketch description',{exact:true}).fill('The arrow connects the source to the sensor. Not to scale.');
   await add('rectangle');let properties=panel.locator('[data-sketch-selected]');await properties.getByLabel('End X',{exact:true}).fill('400');await properties.getByLabel('End X',{exact:true}).press('Tab');await expect(canvas.locator('[data-sketch-item] rect')).toHaveAttribute('width','320');
   await add('arrow');await tool.selectOption('text');await panel.locator('[data-sketch-text]').fill('Sensor α');await add('text');await expect(canvas.locator('text')).toHaveText('Sensor α');await canvas.focus();await page.keyboard.press('Shift+ArrowRight');await expect(properties.getByLabel('Start X',{exact:true})).toHaveValue('90');
   await tool.selectOption('stroke');await canvas.scrollIntoViewIfNeeded();const bounds=await canvas.boundingBox();await page.mouse.move(bounds.x+30,bounds.y+30);await page.mouse.down();await page.mouse.move(bounds.x+100,bounds.y+80,{steps:10});await page.mouse.up();await expect(canvas.locator('[data-sketch-item]')).toHaveCount(4);
@@ -31,5 +30,5 @@ test('editable sketches support pointer and keyboard authoring, downloads, histo
   const saved=(await storage.workspace.read()).book,record=saved.entries.find(r=>r.id===f.concept.id),attrs=record.body.content.find(n=>n.type==='book_sketch').attrs;expect(attrs.items).toHaveLength(4);expect(attrs.items.find(i=>i.kind==='text').x).toBe(90);
   const copy=await convertPublicationRecord(storage.workspace,saved,record),ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});try{const published=await ctx.newPage();await published.goto(await routeRecordCopy(ctx,'https://sketch.invalid',copy));const drawing=published.locator('.book-sketch');await expect(drawing.locator('text')).toHaveText('Sensor α');await drawing.getByRole('checkbox',{name:'Enlarge figure'}).check();await expect.poll(()=>drawing.locator('.figure-reading-viewport').evaluate(e=>e.scrollWidth>e.clientWidth+100)).toBe(true);expect(await published.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await published.emulateMedia({media:'print'});await expect(drawing.getByRole('checkbox')).toBeHidden();await expect(drawing.locator('svg')).toBeVisible();}finally{await ctx.close();}
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(storage.vault);await rm(dir,{recursive:true,force:true});}
+ }finally{await app.close();await lab.close();await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

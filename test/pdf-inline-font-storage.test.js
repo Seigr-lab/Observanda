@@ -5,8 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile,mkdir,copyFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fixture} from './project-domain-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {initializeProjectLocation,ProjectStorage} from '../src/project-storage.js';
+import {ProjectStorage} from '../src/project-storage.js';
 import {WorkspaceFonts} from '../src/workspace-fonts.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {MediaStore} from '../src/media.js';
@@ -24,10 +23,10 @@ import {verifyCatalogueArchive} from '../src/research-catalogue.js';
 const prose=(font,text)=>({type:'doc',content:[{type:'paragraph',content:[{type:'text',text,marks:[{type:'font_family',attrs:{font}}]}]}]});
 async function compiled(documents,id,revision){return documents.domains.run(['pdf'],async get=>{const store=get('pdf'),owner=new PdfDocumentStore(store),saved=await owner.open(id,{revision}),customFonts=new Map();for(const pin of saved.header.fonts??[])customFonts.set(pin.id,await readPdfDocumentFont(store,id,pin));return embedPdfFonts(await compilePdfDocument(saved.header,owner.content(id,revision)),{customFonts});});}
 test('inline research fonts use the actual source owner and remain exact through replay, editing and archive reopen',{timeout:150000},async t=>{
- const f=await fixture(t),bytes=await readFile(new URL('../src/fonts/atkinson.ttf',import.meta.url)),access=JSON.parse(await readFile(path.join(f.storage.root,'.observanda/access.json'),'utf8')),book=sampleNotebook();book.title=book.projects[0].title='source';const source=await initializeProjectLocation(path.join(f.workspace.root,'source'),book.projects[0].id,book,access,f.vault),font=await new WorkspaceFonts(source).import(bytes,{embed:true});
+ const f=await fixture(t),bytes=await readFile(new URL('../src/fonts/atkinson.ttf',import.meta.url)),source=f.labBook.storage,book=(await source.read()).book,font=await new WorkspaceFonts(source).import(bytes,{embed:true});
  // The host has the identical bytes but explicitly denies embedding. Capture
- // must use the authenticated selected source, not the destination library.
- await new WorkspaceFonts(f.storage).import(bytes,{embed:false});const record=structuredClone(book.entries[0]),expectedRevision=recordRevision(record);record.body=prose(font.id,'Selected source typography');
+ // must use the authenticated selected source (the project's lab book), not the destination library.
+ await new WorkspaceFonts(f.storage).import(bytes,{embed:false});const record=structuredClone(book.entries.find(r=>r.id===f.records[0].id)),expectedRevision=recordRevision(record);record.body=prose(font.id,'Selected source typography');
  await new ResearchRecords(source,new MediaStore(source)).save({workspaceId:book.id,changes:[{id:record.id,expectedRevision,record}]});
  const files=new WebsiteFileStore(f.storage),provenance={workspaceId:book.id,projectId:book.projects[0].id,notebookId:record.notebookId,recordId:record.id,target:'pdf',recordRevision:recordRevision(record)},sourceId=websiteSourceId(provenance),converted=await files.putSource({sourceId,target:'pdf',provenance,title:record.title,html:'',assets:[{path:'assets/'+font.id.slice(7)+'.ttf',bytes,contentType:'font/ttf'}],pdfParts:{version:1,body:record.body,sections:[],figures:[],images:[],entry:record.body}},{token:await files.beginSourceUpdate({sourceId})});
  const snapshotId=converted.revision,documents=new PdfDocuments(f.storage,f.book.id,{publicationFiles:files}),id=randomUUID(),sectionId=randomUUID(),header={version:1,id,name:'Independent inline fonts',language:'en',direction:'ltr',layout:pdfLayoutPreset()},empty={id:randomUUID(),title:'Introduction',content:'Bundled text',layout:null,start:null};

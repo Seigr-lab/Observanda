@@ -23,7 +23,7 @@ test('value, writing and figure recovery copies are based on a new record draft 
  const workspaceId=f.book.id,notebookId=f.book.notebooks[0].id,recordId=randomUUID(),now=new Date().toISOString(),sectionId=randomUUID();
  const record={id:recordId,notebookId,type:'observation',title:'Untitled observation',body:'',contributors:[],relations:[],tags:[],occurredOn:'2026-11-27',createdAt:now,updatedAt:now,share:false,figures:[],status:'draft',sections:[{id:sectionId,title:'Observation',body:''}],attachments:[]};
  const receipt=await new RecordConfigurationSeed(f.workspace).seed({id:randomUUID(),workspaceId,notebookId,recordId,configurationPin:null,sectionId:null,record});
- const review=new RecordDraftReview(f.workspace,new MediaStore(f.workspace.root,f.workspace.vault));
+ const review=new RecordDraftReview(f.workspace,new MediaStore(f.workspace));
  const plan=await review.prepare({id:receipt.draft.id,workspaceId,expectedRevision:receipt.revision}),target={id:plan.id,workspaceId,expectedRevision:plan.revision};
  const read=field=>review.editRead({...target,field});
  const base=selected=>({id:plan.id,edit:selected.editRevision});

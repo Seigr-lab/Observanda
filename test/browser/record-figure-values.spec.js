@@ -2,7 +2,7 @@ import {figureProperty,discardFigureEdit} from './figure-authoring-controls.js';
 import {RetainedFigureDocuments} from '../../src/retained-figure-document.js';
 import {test,expect} from '@playwright/test';
 import path from 'node:path';
-import {figureValueFixture} from '../record-figure-values-fixture.js';
+import {figureValueFixture,labBookRoute} from '../record-figure-values-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {ResearchDrafts} from '../../src/research-drafts.js';
@@ -10,14 +10,14 @@ import {openEvidence,revealInEditor} from './record-editor-helper.js';
 
 test('reader figures recover unfinished work, resolve conflicts and save without loading the full record',async({page},info)=>{
  page.setDefaultTimeout(15000);
- test.setTimeout(240000);const f=await figureValueFixture(),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),original=ResearchCatalogue.prototype.record;
+ test.setTimeout(240000);const f=await figureValueFixture(),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),original=ResearchCatalogue.prototype.record;
  ResearchCatalogue.prototype.record=()=>{throw Error('Reader figure editing reconstructed the full record');};
- const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/api/'))requests.push(new URL(r.url()).pathname);});page.on('dialog',d=>d.accept());
+ const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/api/'))requests.push(labBookRoute(new URL(r.url()).pathname));});page.on('dialog',d=>d.accept());
  const dialog=page.getByRole('dialog',{name:/^(Add|Edit) figure$/}),save=()=>dialog.getByRole('button',{name:'Save changes',exact:true}).click(),compound=f.record.figures[8];
  const area=async value=>{await expect(dialog.locator('[data-fe-part]')).toBeEnabled();await dialog.locator('[data-fe-part]').selectOption(value);await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');};
  const edit=async(property,value)=>{await figureProperty(dialog,property);await expect(dialog.locator('[data-fe-value]')).toBeEnabled();await dialog.locator('[data-fe-value]').fill(value);await dialog.locator('[data-fe="apply"]').click();await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.locator('.book-figure-placement').getByRole('button',{name:'Edit figure Panel comparison',exact:true}).click();await expect(dialog.locator('[data-fe-value]')).toHaveValue('Panel comparison');
   await area('panels');await dialog.locator('[data-fe="remove"]').click();await dialog.locator('[data-fe="remove"]').click();await expect(dialog.locator('[data-fe-panel]')).toHaveAttribute('max','2');await save();await expect(dialog.locator('[data-writing-error]')).not.toBeEmpty();expect((await f.values.read(f.target(compound.id))).value.value).toEqual(compound);await discardFigureEdit(dialog);
   await page.locator('.book-figure-placement').getByRole('button',{name:'Edit figure Panel comparison',exact:true}).click();await edit('title','Recovered comparison');await dialog.locator('[data-fe-panel]').fill('2');await dialog.locator('[data-fe="panel"]').click();await area('points');await edit('y','3.25');
@@ -27,7 +27,7 @@ test('reader figures recover unfinished work, resolve conflicts and save without
   const base=await f.values.read(f.target(compound.id)),other=structuredClone(base.value.value);other.title='Other session comparison';await f.save(base,other);
   await save();await expect(dialog.locator('.record-writing-conflict')).toContainText('Other session comparison');await dialog.getByRole('button',{name:'Keep my edit after review',exact:true}).click();
   const first=await f.values.read(f.target(f.record.figures[0].id));await f.save(first,{...first.value.value,title:'Concurrent unrelated plot'});
-  let dropped=false;await page.context().route('**/api/research/records/values/save',async route=>{if(dropped)return route.continue();dropped=true;await route.fetch();await route.abort('failed');});await save();await expect(dialog.locator('[data-writing-error]')).not.toBeEmpty();await save();await expect(dialog).not.toBeVisible();await page.context().unroute('**/api/research/records/values/save');
+  let dropped=false;await page.context().route('**/lab-books/*/research/records/values/save',async route=>{if(dropped)return route.continue();dropped=true;await route.fetch();await route.abort('failed');});await save();await expect(dialog.locator('[data-writing-error]')).not.toBeEmpty();await save();await expect(dialog).not.toBeVisible();await page.context().unroute('**/lab-books/*/research/records/values/save');
   await expect(page.locator('.book-figure-placement')).toContainText('Recovered comparison');const saved=(await f.values.read(f.target(compound.id))).value.value,reader=await new RetainedFigureDocuments(f.workspace).open(saved),panel=(await reader.window({collection:'panels',offset:1,limit:1})).items[0],series=(await reader.window({collection:'series',plotId:panel.plotId,offset:0,limit:1})).items[0],point=(await reader.window({collection:'points',plotId:panel.plotId,seriesId:series.id,offset:0,limit:1})).items[0];expect(point.value.y).toBe(3.25);expect((await f.values.read(f.target(first.value.value.id))).value.value.title).toBe('Concurrent unrelated plot');
   await (await revealInEditor(page,page.getByRole('button',{name:'Edit figure Recovered comparison',exact:true}),'Evidence and results')).click();await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath('reader-figure-narrow.png')});await discardFigureEdit(dialog);
   await expect.poll(async()=>(await new ResearchDrafts(f.workspace).list({workspaceId:f.book.id})).drafts.length).toBe(0);expect(requests.filter(route=>/^\/api\/workspace\/read\/(selection|page)$/.test(route)||route==='/api/research/records/save')).toEqual([]);expect(errors).toEqual([]);
@@ -36,7 +36,7 @@ test('reader figures recover unfinished work, resolve conflicts and save without
 
 test('reader plot controls inspect original calculations and import mapped data through retained jobs',async({page},info)=>{
  page.setDefaultTimeout(15000);test.setTimeout(180000);
- const f=await figureValueFixture(),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),original=ResearchCatalogue.prototype.record;
+ const f=await figureValueFixture(),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),original=ResearchCatalogue.prototype.record;
  ResearchCatalogue.prototype.record=()=>{throw Error('Reader plot editing reconstructed the full record');};const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const dialog=page.getByRole('dialog',{name:/^(Add|Edit) figure$/}),evidence=page.locator('#dialog'),first=f.record.figures[0];
  const area=async value=>{await expect(dialog.locator('[data-fe-part]')).toBeEnabled();await dialog.locator('[data-fe-part]').selectOption(value);await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');};
@@ -44,7 +44,7 @@ test('reader plot controls inspect original calculations and import mapped data 
  const save=async()=>{await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();};
  const content=async figure=>{const reader=await new RetainedFigureDocuments(f.workspace).open(figure);let json='';for await(const chunk of reader.json())json+=chunk;return JSON.parse(json);};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await (await revealInEditor(page,page.getByRole('button',{name:'Edit figure Observation 0',exact:true}),'Evidence and results')).click();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await (await revealInEditor(page,page.getByRole('button',{name:'Edit figure Observation 0',exact:true}),'Evidence and results')).click();
   await area('points');await dialog.getByRole('button',{name:'Inspect original calculation',exact:true}).click();await expect(evidence.getByRole('heading',{name:'Retained plot calculation',exact:true})).toBeVisible();await expect(evidence).toContainText(f.analysis.revision);await evidence.getByRole('button',{name:'Close',exact:true}).click();await expect(dialog).toBeVisible();
   await area('figure');await edit('title','Retained figure presentation');await edit('x.label','Time (s)');await save();
   const presented=(await f.values.read(f.target(first.id))).value.value,presentedReader=await new RetainedFigureDocuments(f.workspace).open(presented),presentedSeries=(await presentedReader.window({collection:'series',plotId:presented.id,offset:0,limit:1})).items[0],origin=(await presentedReader.window({collection:'points',plotId:presented.id,seriesId:presentedSeries.id,offset:0,limit:1})).items[0].value.source.origin;

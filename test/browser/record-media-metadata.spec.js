@@ -5,11 +5,11 @@ import {testServer} from '../device-fixture.js';
 
 test('a photograph records its creator, licence, capture date with uncertain precision, subject and private location',async({page})=>{
  test.setTimeout(120000);
- const f=await mediaValueFixture({count:3}),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
+ const f=await mediaValueFixture({count:3}),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true}),image=f.record.attachments[0];
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await page.getByRole('button',{name:'Edit media details for Media 0',exact:true}).click();
   const details=dialog.getByRole('group',{name:'Source and capture',exact:true});

@@ -6,7 +6,7 @@ import {ProjectModuleCommands} from '../src/project-module-commands.js';
 import {ProjectModuleQueries} from '../src/project-module-queries.js';
 import {ModuleCatalogue} from '../src/modules/catalogue.js';
 import {blankBOM,bomLine} from '../src/web/modules/bom-model.js';
-async function setup(t){const f=await fixture(t);f.commands=new ProjectModuleCommands(f.storage,f.book.id);await f.commands.initialize();f.queries=new ProjectModuleQueries(f.storage,f.book.id);f.cmd=(action,payload)=>f.commands.execute({workspaceId:f.book.id,commandId:randomUUID(),action,payload});return f;}
+async function setup(t){const f=await fixture(t);f.commands=new ProjectModuleCommands(f.storage,f.book.id);await f.commands.initialize();f.queries=new ProjectModuleQueries(f.storage,f.book.id);f.cmd=(action,payload)=>f.commands.execute({workspaceId:f.book.id,commandId:randomUUID(),action,payload},{referenceAccess:f.referenceAccess});return f;}
 
 test('planning pages use only their declared parent facts and retain cursors across unrelated writes', {timeout:120000},async t=>{
  const f=await setup(t),a=calendar(f);a.payload.data.projectId=null;await f.commands.execute(a);const ids=[];
@@ -24,7 +24,7 @@ test('planning pages use only their declared parent facts and retain cursors acr
 
 test('inventory stock and ledger queries include BOM ownership without reading unrelated domains', {timeout:120000},async t=>{
  const f=await setup(t),id=randomUUID(),bomId=randomUUID();await f.cmd('resource.create',{id,data:{projectId:null,placementId:null,name:'Parts',code:id,kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'',unit:'items',capacity:1,status:'available',links:[]},openingStock:{quantity:'10',projectId:null}});
- await f.cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Build',recordId:f.book.entries[0].id,lines:[{...bomLine(),resourceId:id,value:'Resistor',quantity:'2'}]}});
+ await f.cmd('bom.save',{id:bomId,expectedRevision:null,data:{...blankBOM(),title:'Build',...f.bomRecord(),lines:[{...bomLine(),resourceId:id,value:'Resistor',quantity:'2'}]}});
  await f.cmd('bom.reserve',{id:bomId,expectedRevision:1,resources:[{id,revision:1}]});
  const head=ModuleCatalogue.prototype.head;t.mock.method(ModuleCatalogue.prototype,'head',async function(...args){assert.ok(['inventory','bom'].includes(this.store.domain));return head.apply(this,args);});
  const db=await f.storage.openCatalogue();try{await db.run('BEGIN');await db.lock();

@@ -8,9 +8,9 @@ test('comparison contexts and retained observations page independently and survi
  test.setTimeout(180000);const cleanup=[],f=await comparisonFixture({after:fn=>cleanup.push(fn)},{groups:25});let app;
  try{
   await f.m.comparisons.save(f.command);
-  app=await startServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(f.directory,'preferences.json')});
+  app=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(f.directory,'preferences.json')});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.evaluate(id=>location.hash='#/records/'+id,f.recordId);
+  await page.goto(app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.evaluate(hash=>location.hash=hash,f.address);
   await openEvidence(page);const dialog=page.locator('#dialog');
   await dialog.locator('.material-list li').filter({hasText:f.command.title}).getByRole('button',{name:'Inspect',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:f.command.title,exact:true})).toBeVisible();

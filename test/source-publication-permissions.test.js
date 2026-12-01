@@ -5,14 +5,14 @@ import {mkdtemp,mkdir,copyFile,readFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {selectionBook} from './publication-selection-fixture.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {labBookDraft,backupLabBook,rekeyLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {clearVault} from '../src/encryption.js';
 import {RecordWriting} from '../src/record-writing.js';
 import {defaultEditionRecord} from '../src/web/publication-selection.js';
 import {websiteRecordShare} from '../src/web/website-selection.js';
 import {recordRevision} from '../src/research.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace,workspaceFile,atomicWrite} from '../src/storage.js';
+import {workspaceFile,atomicWrite} from '../src/storage.js';
 import {MediaStore} from '../src/media.js';
 import {serialize} from '../src/storage-format.js';
 import {catalogueFormat,catalogueRequiresSourcePublicationControls,configurationCatalogueFeatures,requireSourcePublicationControls,requireWebsiteSourceSelections} from '../src/catalogue-format.js';
@@ -22,13 +22,15 @@ import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-source-permissions-')),data=selectionBook();
+ // The records are kept in a lab book: `workspace` is the lab book's store and `vault` its key.
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-source-permissions-')),lab=await labBookDraft(directory);
+ t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ const data=selectionBook(2,{book:lab.content});
  // Keep this test focused on the source permissions, without a deliberate link
  // to the withheld section (that belongs to publication reference validation).
  data.other.body='Another allowed observation.';data.record.sections[1].body='An initially allowed procedure.';
- const f=await encryptedFixture(directory,data.book);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
- return {...data,...f,directory};
+ const f=await lab.keep(data.book);
+ return {...f,...data,directory}; // `book` is the lab book's stored content: its id is the store's own.
 }
 
 test('website and edition choices cannot authorize source-private records or writing sections',()=>{
@@ -49,8 +51,8 @@ test('section permission saves with its source revision and bounds the website c
  const saved=await f.workspace.read(),record=saved.book.entries.find(r=>r.id===f.record.id),output=(await websiteRecordCopy(f.workspace,record)).text;
  assert.ok(!output.includes('WITHHELD_SECTION_TITLE'));
  assert.ok(!output.includes(target.sectionId));assert.ok(output.includes('Public steps for the method.'));
- const destination=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'Portable copy'),{vault:f.vault}),{vault:f.vault});
- const restored=new Workspace(destination,f.vault),copied=await new RecordWriting(restored).read(target);
+ const destination=(await backupLabBook(f.workspace,f.project)).root;
+ const restored=new LabBookStorage(destination,f.labBook.id,f.vault),copied=await new RecordWriting(restored).read({...target,workspaceId:(await restored.outline()).metadata.id}); // A copy is its own lab book store.
  assert.deepEqual(copied.value,{...before.value,share:false});
  assert.deepEqual(await f.workspace.read(),saved);
 });
@@ -75,7 +77,7 @@ test('a website copy survives text edits while withdrawn sharing reaches it',asy
 });
 
 test('withdrawing attachment permission removes the attachment from the website copy',async t=>{
- const f=await fixture(t),media=new MediaStore(f.workspace.root,f.vault),asset=await media.import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="3"/></svg>'),'image');
+ const f=await fixture(t),media=new MediaStore(f.workspace),asset=await media.import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="3"/></svg>'),'image');
  const before=await f.workspace.read();before.book.entries[0].attachments=[{id:asset.id,kind:'image',caption:'Selected evidence',alt:'Circle',transcript:'',share:true}];await f.workspace.save(before.book,before.etag);
  const record=(await f.workspace.read()).book.entries[0];assert.ok((await websiteRecordCopy(f.workspace,record)).text.includes('Selected evidence'));
  const saved=await f.workspace.read();saved.book.entries[0].attachments[0].share=false;
@@ -93,21 +95,18 @@ test('paged website source admission rolls back atomically and survives portable
   const current=await format(workspace);assert.equal(current,generation);assert.equal(catalogueRequiresSourcePublicationControls(current),true);assert.equal(configurationCatalogueFeatures(current).sourceSelections,true);
   assert.deepEqual(await workspace.read(),expected);await verifyCatalogueArchive(workspace,descriptor);
  }
- await check(new Workspace(f.workspace.root,f.vault));
- const copied=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'Portable source choices'),{vault:f.vault}),{vault:f.vault});await check(new Workspace(copied,f.vault));
+ await check(new LabBookStorage(f.workspace.root,f.labBook.id,f.vault));
+ const copied=(await backupLabBook(f.workspace,f.project)).root;await check(new LabBookStorage(copied,f.labBook.id,f.vault));
  async function archive(name){
-  const root=path.join(f.directory,name);await mkdir(path.join(root,'.observanda'),{recursive:true});
+  // A lab book opens only inside a project of a workspace: its archive is placed in its own project.
+  const root=path.join(f.project.root,name,path.basename(f.workspace.root));await mkdir(path.join(root,'.observanda'),{recursive:true});
   for(const file of [path.basename(await workspaceFile(f.workspace.root)),'.observanda/access.json'])await copyFile(path.join(f.workspace.root,file),path.join(root,file));
   const db=await f.workspace.openCatalogue();try{await backupCatalogue(f.workspace.root,root,{connection:db});}finally{await db.close();}
   const header=JSON.parse((await readFile(path.join(root,CATALOGUE_ARCHIVE),'utf8')).split('\n')[0]);assert.equal(header.catalogueVersion,generation);
-  return new Workspace(root,f.vault);
+  return new LabBookStorage(root,f.labBook.id,f.vault);
  }
  await check(await archive('Archived source choices'));
- async function rekey(source,name){
-  const access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(f.directory,name+'-device')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
-  const destination=new Workspace(path.join(f.directory,name),vault);await mkdir(path.join(destination.root,'.observanda'),{recursive:true});
-  await atomicWrite(path.join(destination.root,'.observanda/access.json'),serialize(access));await destination.writeFile(await workspaceFile(destination.root),descriptorText);
-  await rekeyCatalogue(source,destination,descriptor);await check(destination);
- }
+ // A re-keyed copy goes to another open workspace: a database role holds one key per workspace.
+ async function rekey(source,name){await check(await rekeyLabBook(f,source,{name}));}
  await rekey(f.workspace,'Recovered live source choices');await rekey(await archive('Source choices for recovery'),'Recovered archived source choices');
 });

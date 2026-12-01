@@ -14,7 +14,7 @@ import {initializeProjectLocation} from '../src/project-storage.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
 import {TestDeviceStore} from './device-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {projectContent} from './lab-book-fixture.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 
 const database=(endpoint,index)=>({endpoint,physical:endpoint+'/'+index});
@@ -101,8 +101,8 @@ test('competing graph closures leave database headroom and reject an unreserved 
  const detach=installDatabaseProvider({environment:async(root,{projectId})=>({...process.env,OBSERVANDA_PROJECT_DATABASE_ROOT:root,OBSERVANDA_PROJECT_ID:projectId}),scratch:async()=>process.env});
  t.after(async()=>{detach();for(const vault of vaults)await clearVault(vault);assert.equal(path.dirname(root),path.resolve(os.tmpdir()));assert.ok(path.basename(root).startsWith('observanda-task-headroom-'));await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  for(let i=0;i<5;i++){
-  const book=sampleNotebook(),access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(root,'device'+i)})),vault=takeCreatedVault(access);vaults.push(vault);
-  book.title=book.projects[0].title='Owner '+i;
+  const book=projectContent('Owner '+i),access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(root,'device'+i)})),vault=takeCreatedVault(access);vaults.push(vault);
+  book.title=book.projects[0].title;
   const storage=await initializeProjectLocation(path.join(root,book.title),book.projects[0].id,book,access,vault);
   await new ProjectDomains(storage,book.id).initialize(['tasks']);owners.push({namespace:book.id,storage});
  }

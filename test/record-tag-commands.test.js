@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {rekeyLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -12,8 +14,6 @@ import {RecordDocument,withRecordDocument} from '../src/record-document.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 const target=f=>({workspaceId:f.book.id,recordId:f.record.id,pagedHeader:true});
 async function command(f,action,position,tag){const page=await new RecordContent(f.workspace).read(target(f));return {workspaceId:f.book.id,recordId:f.record.id,id:randomUUID(),action,position,tag,expectedRevision:page.collections.tags.revision};}
 const forbid=t=>t.mock.method(ResearchCatalogue.prototype,'record',()=>{throw Error('Tag operation reconstructed a full record');});
@@ -33,7 +33,7 @@ test('tag changes page growing labels, preserve search/publication/history and g
 
 test('tag commands and retry receipts recover with a new key on a heavy record',async t=>{
  const f=await figureValueFixture({large:true,tags:Array.from({length:33},(_,i)=>'review-'+i)});t.after(f.close);forbid(t);const service=new RecordTagCommands(f.workspace),remove=await command(f,'remove',32,null),receipt=await service.run(remove);await service.run(await command(f,'add',null,'Later replacement'));
- const access=await createWorkspaceAccess('','synthetic tag recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const root=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'recovered'),{vault:f.vault}),access,vault,f.vault),workspace=new Workspace(root,vault);
+ const access=await createWorkspaceAccess('','synthetic tag recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const root=(await rekeyLabBook(f,f.workspace,{access,vault})).root,workspace=new LabBookStorage(root,f.labBook.id,vault);
  assert.deepEqual(await new RecordTagCommands(workspace).run(remove),receipt);const page=await new RecordContent(workspace).read({...target(f),windows:{tags:32}});assert.deepEqual(page.header.tags,['Later replacement']);
  await workspace.catalogue(async store=>{const row=await store.member(await store.snapshot(),f.record.id);await withRecordDocument(store,row.id,row.revision,async doc=>{assert.deepEqual((await doc.field(['body'])).value,f.record.body);assert.deepEqual((await doc.field(['sections','72'])).value,f.record.sections[72]);});await store.verifySnapshot(undefined,f.book.id);});
 });

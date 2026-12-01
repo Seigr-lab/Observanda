@@ -4,16 +4,16 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {labBookDraft,backupLabBook,rekeyLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {largeRecordBook} from './record-capacity-fixture.js';
 import {ResearchDrafts} from '../src/research-drafts.js';
 import {ResearchDraftTransfer} from '../src/research-draft-transfer.js';
 import {RecordDraftChunks} from '../src/record-draft-chunks.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {recordRevision} from '../src/research.js';
-import {digest,Workspace} from '../src/storage.js';
+import {digest} from '../src/storage.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,copyWorkspace,encryptedCopy} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {writeDraftTransfer,readDraftTransfer} from './record-draft-transfer-helper.js';
@@ -31,8 +31,8 @@ function apiFor(workspace,observe=()=>{}){
  };
 }
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-draft-blocks-')),book=largeRecordBook(),f=await encryptedFixture(directory,book);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-draft-blocks-')),lab=await labBookDraft(directory),book=largeRecordBook({book:lab.content}),f=await lab.keep(book);
+ t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const base=book.entries[0],record={...base,title:'Large unfinished observation',sections:Array.from({length:42},(_,i)=>({id:randomUUID(),title:'Observation '+i,body:'界𝛑'.repeat(20000)}))};
  const command={id:randomUUID(),workspaceId:book.id,expectedRevision:null,changes:[{record,expectedRevision:recordRevision(base),baseRevision:recordRevision(base)}]};
  return {...f,directory,book,base,command};
@@ -51,9 +51,9 @@ test('large checkpoints use bounded authenticated requests, preserve base histor
  assert.deepEqual(last.sections.values,f.command.changes[0].record.sections.slice(40));assert.equal(last.sections.total,42);assert.equal(last.body,null);assert.deepEqual(selected,['Observation 40','Observation 41']);assert.deepEqual(reads,[]);
  await assert.rejects(content.read({id:f.command.id,workspaceId:f.book.id,expectedRevision:'0'.repeat(64),offset:40}),{code:'DRAFT_CHANGED'});
  const recovered=await readDraftTransfer(api,f.command.id);assert.deepEqual(recovered.draft.changes[0].record,f.command.changes[0].record);assert.deepEqual(recovered.draft.changes[0].base,f.base);assert.deepEqual(reads,[f.base.id]);t.mock.restoreAll();
- const backup=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'backup'),{vault:f.vault}),{vault:f.vault}),access=await createWorkspaceAccess('','record blocks recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const fresh=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'fresh'),{vault:f.vault}),access,vault,f.vault);
- for(const ws of [new Workspace(backup,f.vault),new Workspace(fresh,vault)]){
+ const backup=(await backupLabBook(f.workspace,f.project)).root,access=await createWorkspaceAccess('','record blocks recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
+ const fresh=(await rekeyLabBook(f,f.workspace,{access,vault})).root;
+ for(const ws of [new LabBookStorage(backup,f.labBook.id,f.vault),new LabBookStorage(fresh,f.labBook.id,vault)]){
   const result=await readDraftTransfer(apiFor(ws),f.command.id);assert.equal(result.revision,saved.revision);assert.deepEqual(result.draft.changes,recovered.draft.changes);
   assert.deepEqual((await new ResearchDraftContent(ws).read({id:f.command.id,workspaceId:f.book.id,expectedRevision:saved.revision,offset:40})).sections,last.sections);
  }
@@ -87,7 +87,7 @@ test('interrupted and failed replacements preserve the last checkpoint; stale, i
  const put=ResearchCatalogue.prototype.putObject;t.mock.method(ResearchCatalogue.prototype,'putObject',function(id,...args){if(id.startsWith('metadata:.observanda/draft-list/'))throw Object.assign(Error('Synthetic disk full'),{code:'ENOSPC'});return put.call(this,id,...args);});
  await assert.rejects(writeDraftTransfer(api,next),{code:'ENOSPC'});t.mock.restoreAll();assert.equal((await drafts.read(next.id,{header:true})).revision,saved.revision);
  const controller=new AbortController();controller.abort();await assert.rejects(transfer.finish({id:next.id,workspaceId:next.workspaceId,transferHash:manifest.content.sha256},{signal:controller.signal}),{name:'AbortError'});
- const resumed=await writeDraftTransfer(apiFor(new Workspace(f.workspace.root,f.vault)),next);assert.notEqual(resumed.revision,saved.revision);
+ const resumed=await writeDraftTransfer(apiFor(new LabBookStorage(f.workspace.root,f.labBook.id,f.vault)),next);assert.notEqual(resumed.revision,saved.revision);
  await assert.rejects(transfer.readPart({id:next.id,workspaceId:next.workspaceId,expectedRevision:saved.revision,index:0}),{code:'DRAFT_CHANGED'});
  await assert.rejects(writeDraftTransfer(api,f.command),{code:'DRAFT_CHANGED'});
  const header=await drafts.read(next.id,{header:true}),chunks=new RecordDraftChunks(f.workspace,next.id);

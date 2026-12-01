@@ -10,7 +10,7 @@ import {withDatabaseRequest} from '../src/database-request-context.js';
 import {withWorkspaceMetadataBatch} from '../src/metadata-batch.js';
 import {ResearchRecords} from '../src/research.js';
 import {ResearchMaterials} from '../src/research-materials.js';
-import {Workspace} from '../src/storage.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {addressedComparisonInputs} from '../src/web/analysis-model.js';
 import {defaultDatasetResourcePolicy} from '../src/web/dataset-resource-policy.js';
 
@@ -136,7 +136,7 @@ test('paced comparison requests preserve exact retained results and foreground e
   const after=await own(()=>storage(f.workspace));assert.ok(after.objects>before.objects);assert.ok(after.objectPayloadBytes>before.objectPayloadBytes);
   const unchanged=await own(()=>f.m.read(f.dataset));assert.deepEqual(unchanged,sourceDoc);
   await own(async()=>{
-   const reopened=new ResearchMaterials(new Workspace(f.workspace.root,f.vault)),ref=requests[0].ref;
+   const reopened=new ResearchMaterials(new LabBookStorage(f.workspace.root,f.labBook.id,f.vault)),ref=requests[0].ref;
    assert.deepEqual(await reopened.read(ref),await f.m.read(ref));
    const tail=await reopened.comparisons.page({ref,view:'all',offset:expected.length-1,limit:1},{signal});
    assert.equal(tail.items.length,1);assert.equal(tail.next,null);assert.equal(tail.items[0].id,expected.at(-1).id);assert.equal(tail.items[0].locator.ref.revision,f.dataset.revision);

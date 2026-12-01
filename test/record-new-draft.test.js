@@ -30,7 +30,7 @@ test('a new built-in record is kept as a draft, read like a saved record, edited
  const missingBook=randomUUID(),missingRecord=randomUUID();
  await assert.rejects(seed.seed({...command,id:randomUUID(),recordId:missingRecord,notebookId:missingBook,record:{...record,id:missingRecord,notebookId:missingBook}}),{code:'NOT_FOUND'});
 
- const media=new MediaStore(f.workspace.root,f.workspace.vault),review=new RecordDraftReview(f.workspace,media);
+ const media=new MediaStore(f.workspace),review=new RecordDraftReview(f.workspace,media);
  const plan=await review.prepare({id:receipt.draft.id,workspaceId:f.book.id,expectedRevision:receipt.revision});
  assert.equal(plan.newRecord,true);assert.equal(plan.recordId,recordId);
 
@@ -95,7 +95,7 @@ test('a new built-in record is kept as a draft, read like a saved record, edited
 // A saved or discarded new record keeps nothing that leads to what was written into its draft.
 test('a saved or discarded new record draft leaves no edit history behind, and a repeated save still answers',async t=>{
  const f=await figureValueFixture();t.after(f.close);
- const notebookId=f.book.notebooks[0].id,now=new Date().toISOString(),review=new RecordDraftReview(f.workspace,new MediaStore(f.workspace.root,f.workspace.vault)),drafts=new ResearchDrafts(f.workspace);
+ const notebookId=f.book.notebooks[0].id,now=new Date().toISOString(),review=new RecordDraftReview(f.workspace,new MediaStore(f.workspace)),drafts=new ResearchDrafts(f.workspace);
  const remaining=draftId=>f.workspace.catalogue(async store=>{const found=[];for(const prefix of ['record-draft-edit:','record-draft-edit-head:','record-draft-edit-operation:','record-draft-edit-title:'])for await(const id of store.objectIdEntries(prefix)){const value=await store.object(id);if(value?.owner?.draftId===draftId||id.endsWith(draftId)||prefix==='record-draft-edit-operation:')found.push(id);}const plans=[];for await(const id of store.objectIdEntries('record-draft-review:')){const plan=await store.object(id);if(plan.draftId===draftId)plans.push(plan);}return {found,plans};});
  async function written(title){
   const recordId=randomUUID(),record={id:recordId,notebookId,type:'observation',title:'Untitled observation',body:'',contributors:[],relations:[],tags:[],occurredOn:'2026-11-28',createdAt:now,updatedAt:now,share:false,figures:[],status:'draft',sections:[],attachments:[]};

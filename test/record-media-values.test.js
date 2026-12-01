@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -14,8 +16,6 @@ import {withDraftDocument} from '../src/record-draft-document.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,copyWorkspace,encryptedCopy} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {digest} from '../src/storage-format.js';
 import {MediaStore} from '../src/media.js';
 import {convertPublicationRecord} from '../src/publication-conversion-render.js';
@@ -37,9 +37,9 @@ test('media descriptions compose by attachment, retain old revisions and update 
  await f.workspace.catalogue(async store=>{const snapshot=await store.snapshot(),row=await store.member(snapshot,f.record.id),[query]=await Array.fromAsync(new RecordQueryDocuments(store).read([row],snapshot.metadata,{search:false,cards:true,publication:true,inventory:true}));assert.equal(query.publicationCard.attachments[0].caption,a.caption);assert.deepEqual(query.publication.attachments.map(item=>item.share),[true,false,false,false,false,false,false,false,true]);assert.deepEqual(query.editionInventory.choice.attachments,[f.record.attachments[0].id,f.record.attachments[8].id]);publication.entries[0].attachments=await withRecordDocument(store,row.id,row.revision,async document=>(await document.field(['attachments'])).value);await store.verifySnapshot(undefined,f.book.id);});
  const {html}=await convertPublicationRecord(f.workspace,publication,publication.entries.find(item=>item.id===f.record.id));
  assert.match(html,/Reviewed image/);assert.match(html,/A green rectangle/);assert.match(html,/Reviewed video/);assert.ok(html.includes('data-media-id="'+f.record.attachments[8].id+'"'));assert.ok(!html.includes(f.record.attachments[1].id));
- const copy=await copyWorkspace(await copyPlan(f.workspace.root,path.join(f.directory,'copy'),{vault:f.vault}),{vault:f.vault}),access=await createWorkspaceAccess('','Filtered media recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const fresh=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'fresh'),{vault:f.vault}),access,vault,f.vault);
- for(const workspace of [f.workspace,new Workspace(copy,f.vault),new Workspace(fresh,vault)])await workspace.catalogue(async store=>{
+ const copy=(await backupLabBook(f.workspace,f.project)).root,access=await createWorkspaceAccess('','Filtered media recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
+ const fresh=(await backupLabBook(f.workspace,f.project)).root;
+ for(const workspace of [f.workspace,new LabBookStorage(copy,f.labBook.id,f.vault),new LabBookStorage(fresh,f.labBook.id,f.vault)])await workspace.catalogue(async store=>{
   const snapshot=await store.snapshot(),row=await store.member(snapshot,f.record.id),source={revision:row.queryRevision,slot:'record-query:'+row.id+':'+row.queryRevision},found=await store.db.get('SELECT payload FROM state WHERE slot=$1',source.slot);
   await withQueryValue(store,store.decode('state',source.slot,found.payload),source,row,async({value,tree})=>{
    assert.equal(value.version,6);const target=await tree.select(value.root,['editionInventory','choice','attachments']);assert.equal((await tree.node(target.revision)).type,'keyed-array');
@@ -64,14 +64,14 @@ test('media detail checkpoints survive fresh-key recovery on a heavy record and 
   }
  })));
  const access=await createWorkspaceAccess('','synthetic media recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const root=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'recovered'),{vault:f.vault}),access,vault,f.vault),workspace=new Workspace(root,vault),recovered=await new RecordValueDrafts(workspace).read(lookup);
+ const root=(await backupLabBook(f.workspace,f.project)).root,workspace=new LabBookStorage(root,f.labBook.id,f.vault),recovered=await new RecordValueDrafts(workspace).read(lookup);
  assert.deepEqual(recovered.value,command.value);assert.equal(recovered.definition.mediaKind,'video');await new RecordValues(workspace).save({...f.target(last.id),expectedRevision:base.revision,value:recovered.value});
  await workspace.catalogue(async store=>{const row=await store.member(await store.snapshot(),f.record.id);await withRecordDocument(store,row.id,row.revision,async document=>{
   assert.equal(document.blocks.scopeId,f.record.notebookId);assert.equal((await document.field(['body'])).value,f.record.body);
   for(let i=0;i<f.record.sections.length;i++)assert.deepEqual((await document.field(['sections',String(i)])).value,f.record.sections[i]);
   for(let i=0;i<f.record.attachments.length;i++)assert.deepEqual((await document.field(['attachments',String(i)])).value,{...f.record.attachments[i],...(i===8?value:{})});
  });});
- for(const item of f.record.attachments){assert.equal(digest(await workspace.readFile(path.join(root,'.observanda/media',item.id,'original'))),digest(f.files[item.kind].bytes));await new MediaStore(root,vault).get(item.id);}
+ for(const item of f.record.attachments){assert.equal(digest(await workspace.readFile(path.join(root,'.observanda/media',item.id,'original'))),digest(f.files[item.kind].bytes));await new MediaStore(new LabBookStorage(root,f.labBook.id,f.vault)).get(item.id);}
 });
 
 test('failed media detail commits roll back record, history and publication indexes together',async t=>{

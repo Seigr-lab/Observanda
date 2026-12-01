@@ -7,7 +7,7 @@ import {MediaStore} from '../src/media.js';
 // display copies for discovery tests which require many attachment identities.
 export async function populateImageEvidence(workspace,ids){
  ids=[...new Set(ids)];if(!ids.length)return;
- const media=new MediaStore(workspace.root,workspace.vault),asset=await media.import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="black"/></svg>'),'image');
+ const media=new MediaStore(workspace),asset=await media.import(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="black"/></svg>'),'image');
  const source=await media.metadata(asset.id),original=await workspace.readFile(path.join(source.directory,'original')),display=await workspace.readFile(path.join(source.directory,'public.png'));
  for(const id of ids){
   const target=path.join(workspace.root,'.observanda/media',id);await mkdir(target,{mode:0o700});

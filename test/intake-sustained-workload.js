@@ -8,8 +8,7 @@ import {getHeapSpaceStatistics} from 'node:v8';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {ResearchMaterials,EVIDENCE_CHUNK} from '../src/research-materials.js';
 import {appendMaterialUploadBatch} from '../src/material-upload-batch.js';
 import {UPLOAD_BATCH_FRAMES} from '../src/web/evidence-upload-batch.js';
@@ -18,7 +17,6 @@ import {workspaceJobs} from '../src/workspace-jobs.js';
 import {databaseCapacity} from '../src/postgres.js';
 import {withDatabaseRequest} from '../src/database-request-context.js';
 import {requestWriterWait} from '../src/writer-wait.js';
-import {clearVault} from '../src/encryption.js';
 import {digest} from '../src/storage-format.js';
 import {fileFingerprint} from '../src/web/evidence-fingerprint.js';
 import {sampleWorkloadCpu} from './workload-cpu-sample.js';
@@ -175,13 +173,14 @@ async function runProfile(profile,t){
   await boundedCleanup((async()=>{await Promise.allSettled(tasks);await stopOnAbort;await jobs?.worker.stop();await jobs?.queue.pendingWrite;})());
   clearInterval(sampler);runSignal?.removeEventListener('abort',stop);
   t.diagnostic(JSON.stringify({profile:profile.name,cpuObserved:cpu.stop(),offeredBatches:counts.offered,enqueuedBatches:counts.enqueued,completedJobs:completed.size,connections:metrics}));
-  if(fixture)await clearVault(fixture.vault);
+  if(fixture)await fixture.close();
   assert.equal(path.dirname(path.resolve(directory)),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-intake-sustained-'));
   await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});
   }finally{if(memory)t.diagnostic(JSON.stringify({profile:profile.name,memoryDiagnostics:memory.stop()}));await allocations?.drain();}
  });
  workload=(async()=>{
-  fixture=await encryptedFixture(directory,sampleNotebook());
+  // The record is kept in a lab book: `workspace` is the lab book's store.
+  const lab=await labBookWorkspace(directory);fixture={...lab,workspace:lab.book.storage,vault:lab.book.key};
   memory?.checkpoint('fixture created');
   const {workspace}=fixture,materials=new ResearchMaterials(workspace),book=(await workspace.read()).book,recordId=book.entries[0].id,admitted=()=>{const {idle,...value}=databaseCapacity();return value;},baseline=admitted();
   memory?.checkpoint('workspace read');

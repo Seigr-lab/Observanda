@@ -10,12 +10,12 @@ const captions='WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nThe queen crosses the f
 
 test('a video gets a caption track in the media dialog, plays it in the reader, in an earlier version and on a published page',async({page})=>{
  test.setTimeout(150000);
- const f=await mediaValueFixture({count:3}),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
+ const f=await mediaValueFixture({count:3}),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true}),video=f.record.attachments[2];
  try{
   expect(video.kind).toBe('video');
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await page.getByRole('button',{name:'Evidence and results',exact:true}).click();
   await page.getByRole('button',{name:'Edit media details for Media 2',exact:true}).click();
   const group=dialog.getByRole('group',{name:'Captions',exact:true});
@@ -32,7 +32,7 @@ test('a video gets a caption track in the media dialog, plays it in the reader, 
   await page.getByRole('button',{name:'Read record',exact:true}).click();
   const track=page.locator('video track[srclang="en"]').first();
   await expect(track).toHaveAttribute('kind','captions');await expect(track).toHaveAttribute('label','English');
-  const src=await track.getAttribute('src');expect(src).toContain('/api/media/'+video.id+'/captions/en');expect(src).toContain('record='+f.record.id);
+  const src=await track.getAttribute('src');expect(src).toContain('/media/'+video.id+'/captions/en');expect(src).toContain('record='+f.record.id);
   const served=await page.evaluate(async url=>{const response=await fetch(url);return {status:response.status,type:response.headers.get('content-type'),text:await response.text()};},src);
   expect(served.status).toBe(200);expect(served.type).toContain('text/vtt');
   // The unreadable cue is left out; markup is shown as text.
@@ -60,7 +60,8 @@ test('a video gets a caption track in the media dialog, plays it in the reader, 
   const metadata={id:read.book.id,projects:[{...project,share:true}],notebooks:[{...book,share:true}]};
   const output=await convertPublicationRecord(f.workspace,metadata,shared,{target:'website'});
   expect(output.html).toMatch(/<track kind="captions" src="assets\/[a-f0-9]{64}\.vtt" srclang="en" label="English" default="">/);
-  const store=new WebsiteFileStore(f.workspace),siteId=randomUUID(),provenance={workspaceId:read.book.id,projectId:project.id,notebookId:book.id,recordId:record.id},sourceId=websiteSourceId({...provenance,target:'website'});
+  // Editor websites keep their own files in the workspace's store.
+  const store=new WebsiteFileStore(f.home),siteId=randomUUID(),provenance={workspaceId:read.book.id,projectId:project.id,notebookId:book.id,recordId:record.id},sourceId=websiteSourceId({...provenance,target:'website'});
   const source=await store.putSource({sourceId,provenance,title:record.title,...output},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance})});
   let opened=await store.importFiles(siteId,{name:'Inspections',files:new Map([['index.html','<!doctype html><html lang="en"><head><title>Inspections</title></head><body><main><h1>Inspections</h1></main></body></html>'],['style.css','']])});
   opened=await store.insertSource(siteId,{path:'index.html',expectedRevision:opened.site.revision,sourceId,sourceRevision:source.revision});

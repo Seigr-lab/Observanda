@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -7,8 +9,6 @@ import {RunReadiness} from '../src/run-readiness.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {editorWebsites} from './fixtures/editor-website-releases.js';
 
 const validation=(f,view)=>({...f.command,id:randomUUID(),kind:'validation',expectedRevision:view.revision,expectedEvidenceRevision:view.evidenceRevision,sourceRevision:'PRIVATE source revision one',sourceSha256:hash('private source'),statement:'PRIVATE validation scope',tool:'Synthetic validator',toolVersion:'1',toolSha256:hash('validator')});
@@ -43,7 +43,7 @@ test('manual receipts pin record and evidence, reject stale forms, replay lost r
  assert.deepEqual((await ready.view(f.command)).missing,[]);
  assert.deepEqual(await ready.link(initial),receipt);await assert.rejects(ready.link({...initial,statement:'Changed request'}),{code:'INTAKE_CHANGED'});
  const read=ResearchCatalogue.prototype.read;ResearchCatalogue.prototype.read=()=>{throw Error('Readiness must not load the whole book');};try{await ready.view(f.command);}finally{ResearchCatalogue.prototype.read=read;}
- const backup=await copyWorkspace(await copyPlan(f.ws.root,path.join(f.directory,'backup'),{vault:f.vault}),{vault:f.vault}),restored=new RunReadiness(new Workspace(backup,f.vault));assert.deepEqual(await restored.view(f.command),await ready.view(f.command));
+ const backup=(await backupLabBook(f.ws,f.project)).root,restored=new RunReadiness(new LabBookStorage(backup,f.labBook.id,f.vault));assert.deepEqual(await restored.view(f.command),await ready.view(f.command));
 });
 
 test('publication receipts cite a published website version that showed the exact record revision',async t=>{

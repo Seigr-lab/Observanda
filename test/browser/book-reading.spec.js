@@ -4,9 +4,8 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {journeyBook,block} from '../book-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookDraft,labBookRoute} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
-import {clearVault} from '../../src/encryption.js';
 import {ResearchMaterials} from '../../src/research-materials.js';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
 import {MediaStore} from '../../src/media.js';
@@ -14,15 +13,15 @@ import {convertPublicationRecord} from '../../src/publication-conversion-render.
 import {routeRecordCopy} from './record-copy-page.js';
 
 test('author book blocks and follow a saved reading journey through exact methods and linked results',async({page,browser},testInfo)=>{
- test.setTimeout(180000);page.setDefaultTimeout(15000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-ui-')),f=journeyBook(),{book,concept,experiment,run2,method,result}=f,storage=await encryptedFixture(directory,book),materials=new ResearchMaterials(storage.workspace);
+ test.setTimeout(180000);page.setDefaultTimeout(15000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-book-ui-')),lab=await labBookDraft(directory),f=journeyBook({book:lab.content}),{book,concept,experiment,run2,method,result}=f,storage=await lab.keep(book),materials=new ResearchMaterials(storage.workspace);
  for(const r of book.entries)await storage.workspace.withLock(()=>materials.retainRecord(r));
- const media=new MediaStore(storage.workspace.root,storage.vault),original=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><path d="M10 10H110V70H10Z" fill="orange"/></svg>'),asset=await media.import(original,'image');
+ const media=new MediaStore(storage.workspace),original=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><path d="M10 10H110V70H10Z" fill="orange"/></svg>'),asset=await media.import(original,'image');
  const current={...concept,attachments:[{id:asset.id,kind:'image',alt:'Apparatus path',caption:'Apparatus diagram',transcript:'Input then output.',share:true}]};
  await new ResearchRecords(storage.workspace,media).save({workspaceId:book.id,changes:[{id:concept.id,expectedRevision:recordRevision(concept),record:current},{id:method.id,expectedRevision:recordRevision(method),record:{...method,body:'Later method; original retained.'}}]});
- const app=await startServer({root:storage.workspace.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[],requests=[],dialog=page.locator('#dialog');page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
+ const app=await startServer({root:storage.root,deviceStore:storage.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')}),errors=[],requests=[],dialog=page.locator('#dialog');page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(labBookRoute(new URL(r.url()).pathname)));
  const writing=page.locator('dialog.record-writing[open]'),save=async()=>{await writing.getByRole('button',{name:'Save changes',exact:true}).click();await expect(writing).toHaveCount(0);};
  try{
-  await page.goto(app.url);await page.evaluate(id=>location.hash='#/records/'+id,concept.id);await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();
+  await page.goto(app.url);await page.evaluate(hash=>location.hash=hash,storage.addressOf(concept.id));await page.getByRole('button',{name:'Edit summary / context',exact:true}).click();
   const editor=writing,panel=page.getByRole('dialog',{name:'Book content',exact:true});
   // Expanded formatting belongs to the toolbar and must not obscure writing.
   for(const width of [1440,800]){
@@ -57,7 +56,7 @@ test('author book blocks and follow a saved reading journey through exact method
   await page.setViewportSize({width:1440,height:1000});
   const current=(await storage.workspace.read()).book,copy=await convertPublicationRecord(storage.workspace,current,{...current.entries.find(e=>e.id===concept.id),share:true}),context=await browser.newContext(),published=await context.newPage();
   try{await published.goto(await routeRecordCopy(context,'https://book.invalid',copy));await expect(published.locator('.book-figure-placement img')).toBeVisible();await expect(published.locator('body')).not.toContainText(f.privateRecord.title);}finally{await context.close();}
-  expect(requests.filter(p=>p==='/api/notebook'||p==='/api/workspace/read/page')).toEqual([]);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(storage.vault);await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});}
+  expect(requests.filter(p=>p==='/api/workspace/read/page')).toEqual([]);expect(errors).toEqual([]);
+ }finally{await app.close();await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:4,retryDelay:100});}
 });
 

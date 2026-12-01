@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {comparisonFixture,localSourceAccess} from './analysis-comparison-fixture.js';
@@ -8,11 +10,9 @@ import {enqueueComparison} from '../src/dataset-jobs.js';
 import {withWorkspaceMetadataBatch} from '../src/metadata-batch.js';
 import {AppError} from '../src/errors.js';
 import path from 'node:path';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {Workspace} from '../src/storage.js';
 
 test('retained comparisons exceed former group, distribution and transition totals with bounded direct inspection',async t=>{
  const f=await comparisonFixture(t,{groups:2101}),started=Date.now();let last=0,longest=0;
@@ -64,8 +64,8 @@ test('a cancelled comparison resumes from an encrypted restored checkpoint and r
  const f=await comparisonFixture(t,{groups:15}),id=randomUUID(),file='.observanda/materials/comparison-work/'+id+'.json',controller=new AbortController();
  await assert.rejects(f.m.comparisons.prepare(f.command,{jobId:id,signal:controller.signal,progress:p=>{if(p.done===32)controller.abort();}}),{name:'AbortError'});
  const checkpoint=JSON.parse(await f.workspace.readMetadata(file,1048576));assert.equal(checkpoint.summary.rows,32);
- const access=await createWorkspaceAccess('','comparison recovery qualification',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const destination=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'restored'),{vault:f.vault}),access,vault,f.vault),workspace=new Workspace(destination,vault),restored=new ResearchMaterials(workspace);
+ // The lab book is restored from its own backup, which carries its retained materials with its catalogue.
+ const workspace=await backupLabBook(f.workspace,f.project),restored=new ResearchMaterials(workspace);
  const next=await restored.comparisons.prepare(f.command,{jobId:id}),ref=await workspace.withLock(()=>restored.comparisons.commit(f.command,next));
  assert.equal(next.content.summary.rows,45);assert.equal(next.content.summary.raw.mismatched,15);assert.equal(await workspace.readMetadata(file,1048576),null);
  const late=await restored.comparisons.page({ref,view:'distribution',offset:44});assert.equal(late.items[0].exact.numerator,String(9007199254740993n+44n));assert.equal(late.items[0].locator.ref.revision,f.dataset.revision);

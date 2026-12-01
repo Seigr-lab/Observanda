@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -11,11 +13,9 @@ import {RecordQueryDocuments} from '../src/record-query-documents.js';
 import {withRecordDocument} from '../src/record-document.js';
 import {FileContent} from '../src/file-content.js';
 import {digest} from '../src/storage-format.js';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {Workspace} from '../src/storage.js';
 import {MediaStore} from '../src/media.js';
 
 const command=(f,mediaId,extra={})=>({workspaceId:f.book.id,recordId:f.record.id,mediaId,action:'attach',...extra});
@@ -50,10 +50,10 @@ test('reader media intake exceeds thirty attachments on a heavy record, composes
  });
  await commands.run(command(f,shared.id));assert.equal((await f.values.read(f.target(shared.id))).value.value.share,false);
  const access=await createWorkspaceAccess('','synthetic media association recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const root=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'recovered'),{vault:f.vault}),access,vault,f.vault),recovered=new Workspace(root,vault),reopened=await new RecordContent(recovered).read({...target,windows:{attachments:30}});
+ const root=(await backupLabBook(f.workspace,f.project)).root,recovered=new LabBookStorage(root,f.labBook.id,f.vault),reopened=await new RecordContent(recovered).read({...target,windows:{attachments:30}});
  assert.equal(reopened.collections.attachments.total,32);assert.deepEqual(reopened.header.attachments.map(item=>item.id),[asset.id,shared.id]);
  assert.equal((await new RecordContent(recovered).read({...target,snapshotId:prior})).collections.attachments.total,31);
- assert.equal(digest(await recovered.readFile(path.join(root,'.observanda/media',asset.id,'original'))),digest(f.files.audio.bytes));await new MediaStore(root,vault).get(asset.id);
+ assert.equal(digest(await recovered.readFile(path.join(root,'.observanda/media',asset.id,'original'))),digest(f.files.audio.bytes));await new MediaStore(new LabBookStorage(root,f.labBook.id,f.vault)).get(asset.id);
 });
 
 test('media removal protects inline placements beyond the reading window, validates admission and rolls back atomically',async t=>{

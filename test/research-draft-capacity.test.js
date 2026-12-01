@@ -4,21 +4,20 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {labBookDraft,backupLabBook,rekeyLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {largeRecordBook} from './record-capacity-fixture.js';
 import {ResearchDrafts} from '../src/research-drafts.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
-import {Workspace} from '../src/storage.js';
 import {clearVault} from '../src/encryption.js';
-import {copyPlan,copyWorkspace,encryptedCopy} from '../src/locations.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
 import {MAX_BYTES} from '../src/model.js';
 
 test('near-limit record checkpoints pin one base and survive concurrency, failed writes and both recovery modes',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-capacity-')),book=largeRecordBook(),f=await encryptedFixture(directory,book),base=book.entries[0],drafts=new ResearchDrafts(f.workspace);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-capacity-')),lab=await labBookDraft(directory),book=largeRecordBook({book:lab.content}),f=await lab.keep(book),base=book.entries[0],drafts=new ResearchDrafts(f.workspace);
+ t.after(async()=>{await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const change={record:{...base,title:'Unfinished large record'},expectedRevision:recordRevision(base),baseRevision:recordRevision(base)},command={id:randomUUID(),workspaceId:book.id,expectedRevision:null,changes:[change]};
  const record=ResearchCatalogue.prototype.record,reads=[];t.mock.method(ResearchCatalogue.prototype,'record',function(id,...args){reads.push(id);return record.call(this,id,...args);});
  const start=performance.now(),saved=await drafts.write(command),elapsed=performance.now()-start;
@@ -27,7 +26,7 @@ test('near-limit record checkpoints pin one base and survive concurrency, failed
  const ordinary=(await drafts.list()).drafts;assert.equal(ordinary.length,1);assert.equal(ordinary[0].recovery,undefined);
  const [row]=(await drafts.list({includeRecovery:true})).drafts;
  assert.deepEqual(row.recovery,{surface:'record',id:command.id,
-  owner:{workspaceId:book.id,projectId:null,labBookId:null,recordId:base.id},documentKey:base.id,
+  owner:{workspaceId:book.id,projectId:f.project.id,labBookId:f.labBook.id,recordId:base.id},documentKey:base.id,
   revision:saved.revision,baseRevision:recordRevision(base),updatedAt:row.updatedAt,state:'unchecked',
   capabilities:{recover:false,compare:true,discard:true}});
  assert.ok(Buffer.byteLength(JSON.stringify(row))<2048);assert.deepEqual(reads,[]);
@@ -38,9 +37,9 @@ test('near-limit record checkpoints pin one base and survive concurrency, failed
  await assert.rejects(drafts.write({...command,expectedRevision:saved.revision,changes:[{...change,record:{...change.record,title:'Failed checkpoint'}}]}),{code:'ENOSPC'});t.mock.restoreAll();assert.equal((await drafts.read(command.id)).revision,saved.revision);
  await assert.rejects(drafts.write({...command,expectedRevision:saved.revision,changes:[{...change,record:{...base,id:randomUUID()}}]}),{code:'RECORD_HISTORY_MISSING'});
  const next=await drafts.write({...command,expectedRevision:saved.revision,changes:[{...change,record:{...change.record,title:'Newer checkpoint'}}]});await assert.rejects(drafts.write(command),{code:'DRAFT_CHANGED'});
- const backup=await copyWorkspace(await copyPlan(f.workspace.root,path.join(directory,'backup'),{vault:f.vault}),{vault:f.vault}),access=await createWorkspaceAccess('','fresh record draft recovery',new TestDeviceStore({file:path.join(directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
- const fresh=await encryptedCopy(await copyPlan(f.workspace.root,path.join(directory,'fresh'),{vault:f.vault}),access,vault,f.vault);
- for(const ws of [new Workspace(backup,f.vault),new Workspace(fresh,vault)]){const restored=await new ResearchDrafts(ws).read(command.id);assert.equal(restored.revision,next.revision);assert.deepEqual(restored.draft.changes[0].base,base);assert.equal(restored.draft.changes[0].record.title,'Newer checkpoint');}
+ const backup=(await backupLabBook(f.workspace,f.project)).root,access=await createWorkspaceAccess('','fresh record draft recovery',new TestDeviceStore({file:path.join(directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));
+ const fresh=(await rekeyLabBook(f,f.workspace,{access,vault})).root;
+ for(const ws of [new LabBookStorage(backup,f.labBook.id,f.vault),new LabBookStorage(fresh,f.labBook.id,vault)]){const restored=await new ResearchDrafts(ws).read(command.id);assert.equal(restored.revision,next.revision);assert.deepEqual(restored.draft.changes[0].base,base);assert.equal(restored.draft.changes[0].record.title,'Newer checkpoint');}
  // Missing pinned history never turns a recoverable comparison into a new record.
  await f.workspace.withLock(()=>f.workspace.catalogue(store=>store.db.run('DELETE FROM state WHERE slot=$1','history-index:'+base.id+':view:'+change.baseRevision)));
  await assert.rejects(drafts.read(command.id),{code:'RECORD_HISTORY_MISSING'});

@@ -9,12 +9,10 @@ import {renderSketch} from '../src/web/sketch-renderer.js';
 import {validRichText,renderRichText,richTextPlain} from '../src/web/rich-text-model.js';
 import {bookSelectors} from '../src/web/book-selectors.js';
 import {journeyBook} from './book-fixture.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookDraft,backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {RecordHistory} from '../src/record-history.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {recordCopies} from './fixtures/record-copies.js';
 import {starterRecord,validStarter} from '../src/web/record-starter-model.js';
 function sketch(){return {...newSketch(randomUUID()),title:'Apparatus drawing',description:'Follow the input to the sensor. This drawing is not to scale.',items:[{id:randomUUID(),kind:'stroke',colour:'#123456',weight:2,points:[[20,30],[40.125,60],[80,70]]},...['line','arrow','rectangle','ellipse'].map(kind=>({id:randomUUID(),kind,colour:'#202a3a',weight:3,fill:'none',x:100,y:100,x2:300,y2:180})),{id:randomUUID(),kind:'text',colour:'#202a3a',x:320,y:100,size:24,text:'Sensor <A> & B'}]};}
@@ -28,10 +26,10 @@ test('sketch primitives have bounded portable geometry, safe SVG and stable cont
  const template={name:'Drawing instructions',type:'note',title:'Apparatus',body:doc(a),sections:[],tags:[]};assert.ok(validStarter(template));const record=starterRecord(template,{id:randomUUID(),notebookId:randomUUID(),uuid:randomUUID,now:new Date().toISOString()});assert.notEqual(record.body.content[0].attrs.id,a.id);assert.deepEqual(record.body.content[0].attrs.items,a.items);assert.equal(record.share,false);
 });
 test('saved sketches retain prior geometry, restore encrypted, and render only in selected public records',async t=>{
- const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-sketch-')),f=journeyBook(),a=sketch();f.concept.body=doc(a);f.privateRecord.body=doc({...sketch(),title:'Private sketch marker'});const storage=await encryptedFixture(dir,f.book);t.after(async()=>{await clearVault(storage.vault);await rm(dir,{recursive:true,force:true});});
+ const dir=await mkdtemp(path.join(os.tmpdir(),'observanda-sketch-')),lab=await labBookDraft(dir),f=journeyBook({book:lab.content}),a=sketch();f.concept.body=doc(a);f.privateRecord.body=doc({...sketch(),title:'Private sketch marker'});const storage=await lab.keep(f.book);t.after(async()=>{await lab.close();await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const service=new ResearchRecords(storage.workspace,{}),before=f.concept,edited={...before,body:doc({...a,items:a.items.map(i=>i.kind==='text'?{...i,text:'Changed sensor annotation'}:i)})};await service.save({workspaceId:f.book.id,changes:[{id:before.id,expectedRevision:recordRevision(before),record:edited}]});
  const history=new RecordHistory(storage.workspace,{}),query={workspaceId:f.book.id,recordId:before.id},listing=await history.list(query),old=listing.versions.find(v=>v.revision===recordRevision(before));assert.ok(old);assert.deepEqual((await history.read({...query,...old})).record.body,doc(a));
  await assert.rejects(service.save({workspaceId:f.book.id,changes:[{id:before.id,expectedRevision:recordRevision(before),record:edited}]}),{code:'RECORD_CHANGED'});
- const backup=await copyWorkspace(await copyPlan(storage.workspace.root,path.join(dir,'backup'),{vault:storage.vault}),{vault:storage.vault}),restored=await new Workspace(backup,storage.vault).read();assert.deepEqual(restored.book.entries.find(r=>r.id===before.id).body,edited.body);
+ const backup=(await backupLabBook(storage.workspace,storage.project)).root,restored=await new LabBookStorage(backup,storage.labBook.id,storage.vault).read();assert.deepEqual(restored.book.entries.find(r=>r.id===before.id).body,edited.body);
  const copies=await recordCopies(restored.book),html=copies.get(before.id).html;assert.match(html,/Changed sensor annotation/);assert.match(html,new RegExp('record-block-'+a.id));assert.match(html,/<svg/);assert.match(html,/Follow the input/);for(const copy of copies.values())assert.ok(!(copy.html+copy.css).includes('Private sketch marker'));
 });

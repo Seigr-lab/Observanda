@@ -1,12 +1,13 @@
 import {test} from 'node:test';
+import {RECORD_SECTION_WINDOW} from '../src/web/record-header-windows.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
+import {labBookWorkspace,sampleRecords,backupLabBook} from './lab-book-fixture.js';
 import {figureValueFixture} from './record-figure-values-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
 import {clearVault} from '../src/encryption.js';
 import {RetainedRecordDocuments} from '../src/retained-record-documents.js';
 import {ResearchMaterials} from '../src/research-materials.js';
@@ -19,12 +20,11 @@ import {ResearchRecords,recordRevision} from '../src/research.js';
 import {catalogueFormat} from '../src/catalogue-format.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {TestDeviceStore} from './device-fixture.js';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
 import {admitParts} from '../src/collaboration/research-package.js';
 
 const file=ref=>'.observanda/materials/records/'+ref.id+'/'+ref.revision+'.json';
-async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-retained-doc-')),book=sampleNotebook();book.entries=[book.entries[0]];const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});return {...f,directory,book,record:book.entries[0],materials:new ResearchMaterials(f.workspace),reader:new RetainedRecordDocuments(f.workspace)};}
+// One record kept in a lab book: `workspace` is the lab book's store and `vault` its key.
+async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-retained-doc-')),lab=await labBookWorkspace(directory,{records:id=>sampleRecords(id).slice(0,1)});t.after(async()=>{try{await lab.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});const workspace=lab.book.storage,book=(await workspace.read()).book;return {...lab,workspace,vault:lab.book.key,labBook:lab.book,directory,book,record:book.entries[0],materials:new ResearchMaterials(workspace),reader:new RetainedRecordDocuments(workspace)};}
 async function revision(workspace,id){return workspace.catalogue(async store=>{const row=await store.member(await store.snapshot(),id),index=store.historyIndex(id),found=await index.lookup(await index.head(),'version',row.revision);return (await index.display(found.item)).revision;});}
 function noReconstruction(t){t.mock.method(ResearchCatalogue.prototype,'record',()=>{throw Error('Retaining a reference reconstructed a whole record');});const read=RecordValueTree.prototype.read;t.mock.method(RecordValueTree.prototype,'read',async function(ref){const result=await read.call(this,ref);if(result&&typeof result==='object'&&'notebookId'in result&&'sections'in result)throw Error('Reading a reference reconstructed its root');return result;});}
 
@@ -54,7 +54,7 @@ test('comparison anchors search their own fixed revision after sections move',as
  const values=new RecordValues(f.workspace),target={workspaceId:f.book.id,recordId:f.record.id,field:'title'},before=await values.read(target);await values.save({...target,expectedRevision:before.revision,value:{value:'Changed while searching'}});
  const result=await reader.read({ref,compare:true,anchor,anchorCurrent:true,cursor:first.search.nextCursor,currentSnapshotId:first.currentSnapshotId});
  assert.equal(result.currentSnapshotId,first.currentSnapshotId);assert.equal(result.current.header.title,f.record.title);assert.equal(result.current.sections.offset,68);assert.equal(result.current.sections.values[0].id,f.record.sections[70].id);assert.equal(result.found,68);
- assert.equal(result.previous.sections.offset,0);assert.equal(result.previous.sections.values[0].id,f.record.sections[0].id);assert.equal(result.previous.record.id,ref.id);assert.ok(result.current.sections.values.length<=4);assert.ok(result.previous.sections.values.length<=4);
+ assert.equal(result.previous.sections.offset,0);assert.equal(result.previous.sections.values[0].id,f.record.sections[0].id);assert.equal(result.previous.record.id,ref.id);assert.ok(result.current.sections.values.length<=RECORD_SECTION_WINDOW);assert.ok(result.previous.sections.values.length<=4);
  await assert.rejects(reader.read({ref,compare:false,anchor,anchorCurrent:true}),{code:'INVALID'});
  await assert.rejects(reader.read({ref,compare:true,anchor,cursor:first.search.nextCursor}),{code:'WORKSPACE_READ_CURSOR'});
 });
@@ -63,7 +63,7 @@ test('retained pointers roll back failed admission and survive fresh-key backup'
  const f=await fixture(t),canonical=await revision(f.workspace,f.record.id),before=await f.workspace.catalogue(store=>catalogueFormat(store.db)),write=f.workspace.writeMetadata.bind(f.workspace);
  t.mock.method(f.workspace,'writeMetadata',async(...args)=>{await write(...args);throw Error('Injected pointer write failure');});await assert.rejects(f.materials.pinRecord(f.record.id,canonical),/Injected/);f.workspace.writeMetadata.mock.restore();assert.equal(await f.workspace.catalogue(store=>catalogueFormat(store.db)),before);assert.equal(await f.workspace.readMetadata(file({id:f.record.id,revision:canonical}),4096),null);
  const ref=await f.materials.pinRecord(f.record.id,canonical);assert.equal(await f.workspace.catalogue(store=>catalogueFormat(store.db)),Math.max(before,8));
- const access=await createWorkspaceAccess('','retained reference recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const copied=await encryptedCopy(await copyPlan(f.workspace.root,path.join(f.directory,'backup'),{vault:f.vault}),access,vault,f.vault),restored=new Workspace(copied,vault),materials=new ResearchMaterials(restored);await materials.verify();assert.equal((await new RetainedRecordDocuments(restored).read({ref})).previous.header.title,f.record.title);
+ const access=await createWorkspaceAccess('','retained reference recovery',new TestDeviceStore({file:path.join(f.directory,'device.key')})),vault=takeCreatedVault(access);t.after(()=>clearVault(vault));const copied=(await backupLabBook(f.workspace,f.project)).root,restored=new LabBookStorage(copied,f.labBook.id,f.vault),materials=new ResearchMaterials(restored);await materials.verify();assert.equal((await new RetainedRecordDocuments(restored).read({ref})).previous.header.title,f.record.title);
  const original=await restored.readMetadata(file(ref),4096),pointer=JSON.parse(original);pointer.revision='a'.repeat(64);await restored.withLock(()=>restored.writeMetadata(file(ref),JSON.stringify(pointer)));await assert.rejects(materials.checkReference(ref),{code:'MATERIAL_MISSING'});
 });
 

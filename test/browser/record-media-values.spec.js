@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {mediaValueFixture} from '../record-media-values-fixture.js';
+import {mediaValueFixture,labBookRoute} from '../record-media-values-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {ResearchCatalogue} from '../../src/research-catalogue.js';
 import {ResearchDrafts} from '../../src/research-drafts.js';
@@ -9,13 +9,13 @@ import {RecordWriting} from '../../src/record-writing.js';
 
 test('reader media details recover, resolve conflicts, retry a lost acknowledgement and preserve late media and accessible descriptions',async({page},info)=>{
  test.setTimeout(240000);
- const f=await mediaValueFixture(),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),read=ResearchCatalogue.prototype.record;
+ const f=await mediaValueFixture(),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),read=ResearchCatalogue.prototype.record;
  ResearchCatalogue.prototype.record=()=>{throw Error('Media detail UI reconstructed a full record');};
- const errors=[],requests=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.url().includes('/api/'))requests.push(new URL(request.url()).pathname);});
+ const errors=[],requests=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.url().includes('/api/'))requests.push(labBookRoute(new URL(request.url()).pathname));});
  const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true}),save=()=>dialog.getByRole('button',{name:'Save changes',exact:true}).click(),last=f.record.attachments[8];
  const tail=async()=>{await page.getByRole('button',{name:'Evidence and results',exact:true}).click();/* Nine attachments fit in one gallery window of 24, so no paging is needed. */await expect(page.locator('[data-record-media="'+last.id+'"]')).toBeVisible();};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await tail();
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await tail();
   await page.getByRole('button',{name:'Edit media details for Media 8',exact:true}).click();await expect(dialog.getByLabel('Accessible description',{exact:true})).toHaveValue('Description 8');
   await dialog.getByLabel('Transcript / extended description',{exact:true}).fill('First line\nSecond line');await dialog.getByLabel('Caption',{exact:true}).fill('');
   await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await page.reload();
@@ -41,9 +41,9 @@ test('an inline image keeps its placement when its description changes and all m
  test.setTimeout(180000);const f=await mediaValueFixture(),image=f.record.attachments[0],writing=new RecordWriting(f.workspace),target={workspaceId:f.book.id,recordId:f.record.id,sectionId:null},base=await writing.read(target);
  const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Observation before image'}]},{type:'book_figure',attrs:{version:1,id:randomUUID(),figureId:image.id,alternative:'Context for this image'}},{type:'paragraph',content:[{type:'text',text:'Observation after image'}]}]};
  await writing.save({...target,expectedRevision:base.revision,value:{body}});
- const app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),read=ResearchCatalogue.prototype.record;ResearchCatalogue.prototype.record=()=>{throw Error('Inline media editing reconstructed a full record');};
+ const app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(f.directory,'preferences.json')}),read=ResearchCatalogue.prototype.record;ResearchCatalogue.prototype.record=()=>{throw Error('Inline media editing reconstructed a full record');};
  try{
-  await page.goto(app.url);await page.goto(app.origin+'/#/records/'+f.record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await page.getByRole('button',{name:'Evidence and results',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true});
+  await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await page.getByRole('button',{name:'Evidence and results',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Edit media details',exact:true});
   await page.getByRole('button',{name:'Edit media details for Media 0',exact:true}).click();await dialog.getByLabel('Alternative text',{exact:true}).fill('Measured green target');await dialog.getByLabel('Caption',{exact:true}).fill('Inline caption <not HTML>');await dialog.getByLabel('Transcript / extended description',{exact:true}).fill('Image reading retained');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();
   const figure=page.locator('.book-figure-placement figure');await expect(figure).toHaveCount(1);await expect(figure.locator('img')).toHaveAttribute('alt','Measured green target');await expect(figure.locator('figcaption')).toHaveText('Inline caption <not HTML>');await expect(figure.locator('.book-diagram-reading')).toHaveText('Image reading retained');expect((await writing.read(target)).value.body).toEqual(body);
   await page.getByRole('button',{name:'Edit media details for Media 1',exact:true}).click();await expect(dialog.getByLabel('Accessible description',{exact:true})).toHaveValue('Description 1');await dialog.getByLabel('Accessible description',{exact:true}).fill('Calibration tone');await dialog.getByLabel('Transcript / extended description',{exact:true}).fill('Tone starts\nTone ends');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await expect(page.locator('[data-record-media="'+f.record.attachments[1].id+'"] audio')).toHaveAttribute('aria-label','Calibration tone');

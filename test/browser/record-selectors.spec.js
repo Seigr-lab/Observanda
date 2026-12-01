@@ -5,22 +5,21 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {richBook} from '../book-fixture.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookDraft,labBookRoute} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {ResearchRecords,recordRevision} from '../../src/research.js';
 import {parseResearchReference} from '../../src/web/research-reference.js';
 
 async function fixture(){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-reference-picker-')),data=richBook(),record=data.concept;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-reference-picker-')),lab=await labBookDraft(directory),data=richBook({book:lab.content}),record=data.concept;
  record.sections=Array.from({length:81},(_,i)=>({id:randomUUID(),title:'Observation '+(i+1),body:'Retained observations '.repeat(40)}));
- const f=await encryptedFixture(directory,data.book),app=await testServer({root:f.workspace.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
- return {...data,record,f,app,async close(){await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}};
+ const f=await lab.keep(data.book),app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,preferencesFile:path.join(directory,'preferences.json')});
+ return {...data,record,f,app,async close(){await app.close();await lab.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
 }
 test('reference picker searches saved destinations, pins exact references and never hydrates the record editor',async({page},info)=>{
- test.setTimeout(120000);const f=await fixture(),errors=[],requests=[],dialog=page.locator('.record-reference-picker');page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
+ test.setTimeout(120000);const f=await fixture(),errors=[],requests=[],dialog=page.locator('.record-reference-picker');page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(labBookRoute(new URL(r.url()).pathname)));
  try{
-  await page.goto(f.app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.goto(f.app.origin+'/#/records/'+f.record.id+'/read');await expect(page.locator('.record-reader h1')).toHaveText(f.record.title);
+  await page.goto(f.app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.goto(f.app.origin+'/'+f.f.addressOf(f.record.id)+'/read');await expect(page.locator('.record-reader h1')).toHaveText(f.record.title);
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);await page.getByRole('button',{name:'Copy record reference',exact:true}).click();expect(parseResearchReference(await page.evaluate(()=>navigator.clipboard.readText()))).toEqual({workspaceId:f.book.id,kind:'record',id:f.record.id});
   await openRecordActions(page);await page.getByRole('button',{name:'Copy section, figure or table reference',exact:true}).click();
   await expect(dialog.getByLabel('Content destination')).toBeEnabled();await expect(dialog.getByLabel('Content destination').locator('option')).toHaveCount(20);
@@ -49,16 +48,16 @@ test('reference picker searches saved destinations, pins exact references and ne
 test('reference searches retry the exact failed window, cancel promptly and ignore responses after navigation',async({page})=>{
  test.setTimeout(90000);const f=await fixture(),dialog=page.locator('.record-reference-picker'),cursors=[];let failed=false;
  try{
-  await page.goto(f.app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.goto(f.app.origin+'/#/records/'+f.record.id+'/read');await expect(page.locator('.record-reader h1')).toHaveText(f.record.title);await openRecordActions(page);await page.getByRole('button',{name:'Copy section, figure or table reference',exact:true}).click();await expect(dialog.getByLabel('Content destination')).toBeEnabled();
-  await page.context().route('**/api/workspace/read/record-selectors',async route=>{const body=route.request().postDataJSON();if(body.search&&body.cursor){cursors.push(body.cursor);if(!failed){failed=true;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'IO',message:'Interrupted destination lookup'})});return;}}await route.continue();});
-  await dialog.getByLabel('Find a destination').fill('Observation 81');await dialog.getByRole('button',{name:'Find',exact:true}).click();await expect(dialog.getByRole('alert')).toHaveText('Interrupted destination lookup');await dialog.getByRole('button',{name:'Try again',exact:true}).click();await expect(dialog.getByLabel('Content destination').locator('option')).toHaveText(['Observation 81']);expect(cursors[0]).toBe(cursors[1]);await page.context().unroute('**/api/workspace/read/record-selectors');
+  await page.goto(f.app.url);await expect(page.locator('#main-navigation')).toBeVisible();await page.goto(f.app.origin+'/'+f.f.addressOf(f.record.id)+'/read');await expect(page.locator('.record-reader h1')).toHaveText(f.record.title);await openRecordActions(page);await page.getByRole('button',{name:'Copy section, figure or table reference',exact:true}).click();await expect(dialog.getByLabel('Content destination')).toBeEnabled();
+  await page.context().route('**/lab-books/*/workspace/read/record-selectors',async route=>{const body=route.request().postDataJSON();if(body.search&&body.cursor){cursors.push(body.cursor);if(!failed){failed=true;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'IO',message:'Interrupted destination lookup'})});return;}}await route.continue();});
+  await dialog.getByLabel('Find a destination').fill('Observation 81');await dialog.getByRole('button',{name:'Find',exact:true}).click();await expect(dialog.getByRole('alert')).toHaveText('Interrupted destination lookup');await dialog.getByRole('button',{name:'Try again',exact:true}).click();await expect(dialog.getByLabel('Content destination').locator('option')).toHaveText(['Observation 81']);expect(cursors[0]).toBe(cursors[1]);await page.context().unroute('**/lab-books/*/workspace/read/record-selectors');
   let resume,reached;const held=new Promise(resolve=>resume=resolve),waiting=new Promise(resolve=>reached=resolve);let pause=true;
-  await page.context().route('**/api/workspace/read/record-selectors',async route=>{if(pause&&route.request().postDataJSON().cursor){pause=false;reached();await held;}await route.continue().catch(()=>{});});
+  await page.context().route('**/lab-books/*/workspace/read/record-selectors',async route=>{if(pause&&route.request().postDataJSON().cursor){pause=false;reached();await held;}await route.continue().catch(()=>{});});
   await dialog.getByLabel('Find a destination').fill('No matching destination');await dialog.getByRole('button',{name:'Find',exact:true}).click();await waiting;await dialog.getByRole('button',{name:'Cancel loading',exact:true}).click();resume();await expect(dialog.getByRole('alert')).toContainText('Loading stopped');await expect(dialog.getByLabel('Content destination').locator('option')).toHaveText(['Observation 81']);
-  await dialog.getByRole('button',{name:'Try again',exact:true}).click();await expect(dialog.getByRole('status')).toHaveText('No matching destinations in this saved record.');await expect(dialog.getByRole('button',{name:'Copy reference',exact:true})).toBeDisabled();await page.context().unroute('**/api/workspace/read/record-selectors');
+  await dialog.getByRole('button',{name:'Try again',exact:true}).click();await expect(dialog.getByRole('status')).toHaveText('No matching destinations in this saved record.');await expect(dialog.getByRole('button',{name:'Copy reference',exact:true})).toBeDisabled();await page.context().unroute('**/lab-books/*/workspace/read/record-selectors');
   let releaseLate,enteredLate;const late=new Promise(resolve=>releaseLate=resolve),entered=new Promise(resolve=>enteredLate=resolve);
-  await page.context().route('**/api/workspace/read/record-selectors',async route=>{enteredLate();await late;await route.continue().catch(()=>{});});
+  await page.context().route('**/lab-books/*/workspace/read/record-selectors',async route=>{enteredLate();await late;await route.continue().catch(()=>{});});
   await dialog.getByRole('button',{name:'Refresh destinations',exact:true}).click();await entered;
-  await page.evaluate(id=>location.hash='#/records/'+id+'/read',f.experiment.id);await expect(dialog).not.toBeVisible();releaseLate();await expect(page.locator('.record-reader h1')).toHaveText(f.experiment.title);await expect(dialog).not.toBeVisible();
+  await page.evaluate(hash=>location.hash=hash,f.f.addressOf(f.experiment.id)+'/read');await expect(dialog).not.toBeVisible();releaseLate();await expect(page.locator('.record-reader h1')).toHaveText(f.experiment.title);await expect(dialog).not.toBeVisible();
  }finally{await f.close();}
 });

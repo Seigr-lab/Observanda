@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {queryFixture} from './record-query-fixture.js';
+import {labBookContent,sampleRecords} from './lab-book-fixture.js';
 import {upgradeNotebook} from '../src/model.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
@@ -17,8 +17,28 @@ import {timelineRecords} from './timeline-oracle.js';
 import {copyPlan,copyWorkspace} from '../src/locations.js';
 import {Workspace} from '../src/storage.js';
 
+// The query records in memory, in one book content holding three projects and three lab books (the stored
+// form these checks were written for): Field journal (Field visit, Untyped summer note), Session book in
+// "Music studies" (the three takes) and Other book in "Separate team" (Summer elsewhere).
+function scopeBook(){
+ const book=labBookContent('Field journal'),project=book.projects[0],notebook=book.notebooks[0],source=sampleRecords(notebook.id)[0];
+ const child={...project,id:randomUUID(),title:'Music studies',parentId:project.id},outside={...project,id:randomUUID(),title:'Separate team'};
+ book.projects.push(child,outside);
+ const second={...notebook,id:randomUUID(),projectId:child.id,title:'Session book'},third={...notebook,id:randomUUID(),projectId:outside.id,title:'Other book'};book.notebooks.push(second,third);
+ const template=id=>({id:randomUUID(),profileId:id,label:'Study',description:'',fields:[],values:{}});
+ const record=(title,date,tags,extra={})=>({...structuredClone(source),id:randomUUID(),title,occurredOn:date,tags,figures:[],sections:[],body:'Shared measurement notes',status:'completed',...extra});
+ book.entries=[
+  record('Summer take 1','2026-06-01',['sound','summer'],{notebookId:second.id,template:template('arts-creative'),share:false}),
+  record('Summer take 2','2026-06-30',['sound','summer'],{notebookId:second.id,template:template('arts-creative'),status:'incomplete',outcome:'Recorder stopped early'}),
+  record('Field visit','2026-06-15',['summer','wildlife'],{template:template('environmental-agricultural')}),
+  record('Winter take','2026-01-10',['sound'],{notebookId:second.id,template:template('arts-creative')}),
+  record('Summer elsewhere','2026-06-15',['sound','summer'],{notebookId:third.id,template:template('arts-creative')}),
+  record('Untyped summer note','2026-06-20',['summer'],{type:'note'})
+ ];
+ return book;
+}
 async function fixture(t,count=63){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-timeline-')),book=upgradeNotebook(queryFixture()),seeds=book.entries;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-timeline-')),book=upgradeNotebook(scopeBook()),seeds=book.entries;
  book.entries=Array.from({length:count},(_,i)=>({...structuredClone(seeds[i%seeds.length]),id:randomUUID(),title:'Take '+String(i).padStart(3,'0'),body:'PRIVATE_ORIGINAL_'+i,occurredOn:i%7===0?{kind:'unknown'}:i%7===1?{kind:'month',value:'2026-06',estimated:true}:seeds[i%seeds.length].occurredOn}));
  const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  return {...f,directory,book,service:new TimelineQuery(f.workspace),command:{workspaceId:book.id,query:timelineQuery(timelineDefaults()),limit:20}};

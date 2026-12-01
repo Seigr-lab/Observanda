@@ -5,16 +5,20 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {runFixture} from './run-fixture.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookDraft} from './lab-book-fixture.js';
 import {RecordRuns} from '../src/record-runs.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {validRunPage} from '../src/web/record-runs.js';
 
+// The runs are kept in a lab book: `workspace` is the lab book's store. A test that opens a further fixture
+// first closes its previous one: a process runs one database provider.
+const opened=new WeakMap();
 async function fixture(t,count=23,unrelated=5){
- const data=runFixture(count,unrelated),directory=await mkdtemp(path.join(os.tmpdir(),'observanda-run-pages-')),f=await encryptedFixture(directory,data.book);
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ await opened.get(t)?.();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-run-pages-')),lab=await labBookDraft(directory);
+ let closed=null;const close=()=>closed??=lab.close().finally(()=>rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100}));opened.set(t,close);t.after(close);
+ const data=runFixture(count,unrelated,{book:lab.content}),f=await lab.keep(data.book);
  return {...f,...data,service:new RecordRuns(f.workspace),command:{workspaceId:data.book.id,recordId:data.parent.id}};
 }
 test('run summaries and selected comparison fields never assemble record bodies across corpus growth',async t=>{

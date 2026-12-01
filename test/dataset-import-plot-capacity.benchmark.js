@@ -4,9 +4,7 @@ import {mkdtemp,open,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 import {ResearchMaterials,EVIDENCE_CHUNK} from '../src/research-materials.js';
 import {defaultColumn} from '../src/web/dataset-schema.js';
 import {workspaceJobs} from '../src/workspace-jobs.js';
@@ -21,10 +19,11 @@ import {OperationalDiagnostics,withDiagnostics,diagnostic} from '../src/operatio
 // Run explicitly with: node scripts/test.js --test-concurrency=1 test/dataset-import-plot-capacity.benchmark.js
 test('tenfold long-cell dataset preparation and reduction meet their declared workload budgets',{timeout:480000},async t=>{
  const cpu=sampleWorkloadCpu();t.after(()=>t.diagnostic(JSON.stringify({cpuObserved:cpu.stop()})));
- const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-dataset-capacity-')),book=sampleNotebook();let f,jobs,activeRun,peak=0;
+ const parent=path.resolve(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-dataset-capacity-'));let f,book,jobs,activeRun,peak=0;
  const sampler=setInterval(()=>{peak=Math.max(peak,process.memoryUsage().heapUsed);},25);sampler.unref();
- t.after(async()=>{clearInterval(sampler);await jobs?.worker.stop();await activeRun?.catch(()=>{});if(f)await clearVault(f.vault);assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-dataset-capacity-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
- f=await encryptedFixture(directory,book);jobs=workspaceJobs(f.workspace);const materials=new ResearchMaterials(f.workspace),recordId=book.entries[0].id,rows=43440;
+ t.after(async()=>{clearInterval(sampler);await jobs?.worker.stop();await activeRun?.catch(()=>{});if(f)await f.close();assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-dataset-capacity-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The record is kept in a lab book: `workspace` is the lab book's store.
+ const lab=await labBookWorkspace(directory);f={...lab,workspace:lab.book.storage,vault:lab.book.key};book=(await f.workspace.read()).book;jobs=workspaceJobs(f.workspace);const materials=new ResearchMaterials(f.workspace),recordId=lab.records[0].id,rows=43440;
  const names=['reading','counter','native','notes'],parts=Array.from({length:4},(_,reading)=>Buffer.from(JSON.stringify({reading,counter:'18446744073709551615',native:'105',notes:'Synthetic acquired detail. '.repeat(165)})+'\n')),size=rows*parts[0].length;
  assert.ok(parts.every(part=>part.length===parts[0].length));const source=await open(path.join(directory,'observations.jsonl'),'wx+');let artifact;
  try{

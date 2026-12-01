@@ -4,10 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookDraft,sampleRecords} from './lab-book-fixture.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
 import {WorkspaceReader} from '../src/workspace-reader.js';
@@ -17,10 +14,15 @@ import {validateRecordScope} from '../src/web/record-scope.js';
 import {SnapshotIndex} from '../src/snapshot-index.js';
 import {largeRecordBook} from './record-capacity-fixture.js';
 
+// The records are kept in a lab book: `workspace` is the lab book's store and `book` its content. A test
+// that opens a further fixture first closes its previous one: a process runs one database provider.
+const opened=new WeakMap();
 async function fixture(t,count=4){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-selection-')),book=upgradeNotebook(sampleNotebook()),source=book.entries[2];
+ await opened.get(t)?.();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-selection-')),lab=await labBookDraft(directory),book=lab.content,source=sampleRecords(book.notebooks[0].id)[2];
+ let closed=null;const close=()=>closed??=lab.close().finally(()=>rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100}));opened.set(t,close);t.after(close);
  book.entries=Array.from({length:count},(_,i)=>({...structuredClone(source),id:randomUUID(),title:'Selected work '+i,body:'Original observation '+i,relations:[],figures:[],attachments:[]}));
- const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const f=await lab.keep(book);
  return {...f,book,reader:new WorkspaceReader(f.workspace),records:new ResearchRecords(f.workspace,{})};
 }
 

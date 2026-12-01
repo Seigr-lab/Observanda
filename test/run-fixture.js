@@ -1,10 +1,12 @@
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookContent,sampleRecords} from './lab-book-fixture.js';
 import {upgradeNotebook} from '../src/model.js';
 import {recordRevision} from '../src/research.js';
 import {createRun} from '../src/web/record-workflow.js';
-export function runFixture(count=23,unrelated=5){
- const book=upgradeNotebook(sampleNotebook()),source=book.entries[0];
+// Built in a lab book's content: one made in memory unless a lab book's stored content is given (see
+// `labBookDraft` in lab-book-fixture.js), which then receives the records.
+export function runFixture(count=23,unrelated=5,{book=upgradeNotebook(labBookContent('Field journal'))}={}){
+ const source=sampleRecords(book.notebooks[0].id)[0];
  const record=(title,type='note')=>({...structuredClone(source),id:randomUUID(),type,title,body:'',sections:[],relations:[],figures:[],attachments:[],share:false});
  const parent=record('Surface study','experiment'),method=record('Lighting procedure','protocol');
  parent.relations=[{id:randomUUID(),type:'Uses method',role:'uses-method',label:method.title,target:{workspaceId:book.id,kind:'record',id:method.id,revision:recordRevision(method)}}];
