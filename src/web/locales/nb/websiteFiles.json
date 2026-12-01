@@ -2164,5 +2164,14 @@
   "forward_archived": "videresendes ikke mens siden er arkivert",
   "forward_missing": "siden finnes ikke lenger",
   "lifeForward": "Den gamle adressen sender besøkende videre til den nye",
-  "notFoundPageAddress": "Angi den offentlige adressen i Søk og deling, så lenkene virker på alle adresser."
+  "notFoundPageAddress": "Angi den offentlige adressen i Søk og deling, så lenkene virker på alle adresser.",
+  "partSpokenHeading": "For skjermlesere",
+  "partSpokenName": "Navn som leses opp",
+  "partSpokenHelp": "Leses i stedet for delens egen tekst, for eksempel for navigasjon, en seksjon uten overskrift eller en knapp med bare et ikon. La feltet stå tomt for å bruke den synlige teksten.",
+  "partClassesHeading": "Stilklasser",
+  "partClasses": "Klasser",
+  "partClassesPlaceholder": "for eksempel kort utheving",
+  "partClassesHelp": "Klasser kobler denne delen til regler i nettstedets stilark. Skill flere med mellomrom.",
+  "partClassesInvalid": "En klasse starter med en bokstav og inneholder bokstaver, sifre, - og _.",
+  "partClassesMany": "Bruk høyst 20 klasser."
 }

@@ -12,6 +12,12 @@ const galleries='.site-gallery,[data-image-gallery]';
 const pictureTypes='image/png,image/jpeg,image/webp,image/gif,image/avif';
 const LIMIT=12;
 // Attributes that belong to the picture itself, not to its place and look in the page.
+// Screen readers read a name given to these parts; a plain box or text has no name of its own
+// (ARIA forbids naming it), so the field is not offered there. Pictures are described by their alt text.
+const spokenParts='section,nav,aside,header,footer,article,form,figure,a[href],button,svg,ul,ol,table,dialog,[popover],[role]:not([role="presentation"],[role="none"],[role="generic"])';
+// Classes the editor makes for a part's own look and layout are kept, and not shown as the author's.
+const editorClass=/^ow-(?:visual|layout|section|token)-/;
+const authorClasses=node=>[...node.classList].filter(name=>!editorClass.test(name));
 const ownAttributes=new Set(['src','srcset','sizes','width','height','alt','role','aria-label','viewbox','xmlns','loading','decoding','data-observanda-editor-image','data-observanda-editor-srcset','fill','stroke','preserveaspectratio']);
 
 export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null,choosePicture=null}){
@@ -103,6 +109,16 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    panel.append(make('h3',t('anchorHeading')));
    const label=make('label',t('anchorName')),input=make('input');input.value=part.id;input.dataset.elementAnchor='';input.spellcheck=false;input.setAttribute('aria-label',t('anchorName'));input.placeholder=t('anchorPlaceholder');label.append(input);
    const note=make('small',part.id?t('anchorAddress',{address:'#'+part.id}):t('anchorHelp'));label.append(note);panel.append(label);
+   // What a screen reader says for the part, where a name is read.
+   if(part.matches(spokenParts)&&part.localName!=='img'){
+    panel.append(make('h3',t('partSpokenHeading')));
+    const spoken=make('label',t('partSpokenName')),field=make('input');field.value=part.getAttribute('aria-label')??'';field.dataset.elementSpoken='';field.maxLength=160;field.setAttribute('aria-label',t('partSpokenName'));
+    spoken.append(field,make('small',t('partSpokenHelp')));panel.append(spoken);
+   }
+   // The classes that connect the part to rules in the website's stylesheet.
+   panel.append(make('h3',t('partClassesHeading')));
+   const classes=make('label',t('partClasses')),list=make('input');list.value=authorClasses(part).join(' ');list.dataset.elementClasses='';list.spellcheck=false;list.autocapitalize='none';list.setAttribute('aria-label',t('partClasses'));list.placeholder=t('partClassesPlaceholder');
+   classes.append(list,make('small',t('partClassesHelp')));panel.append(classes);
   }
   panel.append(make('h3',t('popupsOnPage')));
   if(!popups.length)panel.append(make('p',t('popupsNone')));
@@ -153,6 +169,18 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const node=actionAt(control);if(!node)return;const [kind,target]=control.value.split(':');
    beforeChange();setClickAction(node,kind==='link'?{kind,href:node.getAttribute('href')??'#'}:{kind,target});change();render();
    panel.querySelector('[data-element-click="'+control.dataset.elementClick+'"]')?.focus();return;
+  }
+  if(control.matches('[data-element-spoken]')){
+   const value=control.value.trim();if(value===(part.getAttribute('aria-label')??''))return;
+   beforeChange();if(value)part.setAttribute('aria-label',value);else part.removeAttribute('aria-label');change();render();panel.querySelector('[data-element-spoken]')?.focus();return;
+  }
+  if(control.matches('[data-element-classes]')){
+   const names=[...new Set(control.value.trim().split(/\s+/).filter(Boolean))];
+   const problem=names.length>20?t('partClassesMany'):names.some(name=>!/^-?[_a-zA-Z][\w-]{0,63}$/.test(name)||editorClass.test(name))?t('partClassesInvalid'):'';
+   control.setCustomValidity(problem);if(problem){control.reportValidity();return;}
+   if(names.join(' ')===authorClasses(part).join(' '))return;
+   const kept=[...part.classList].filter(name=>editorClass.test(name));
+   beforeChange();part.className=[...names,...kept].join(' ');if(!part.className)part.removeAttribute('class');change();render();panel.querySelector('[data-element-classes]')?.focus();return;
   }
   if(control.matches('[data-element-anchor]')){
    const value=control.value.trim(),problem=anchorProblem(value,part);control.setCustomValidity(problem);if(problem){control.reportValidity();return;}

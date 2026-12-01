@@ -2164,5 +2164,14 @@
   "forward_archived": "no es redirigeix mentre la pàgina és arxivada",
   "forward_missing": "la pàgina ja no existeix",
   "lifeForward": "L’adreça antiga porta els visitants a la nova",
-  "notFoundPageAddress": "Indica l’adreça pública a Cerca i compartició perquè els enllaços funcionin a qualsevol adreça."
+  "notFoundPageAddress": "Indica l’adreça pública a Cerca i compartició perquè els enllaços funcionin a qualsevol adreça.",
+  "partSpokenHeading": "Per a lectors de pantalla",
+  "partSpokenName": "Nom llegit en veu alta",
+  "partSpokenHelp": "Es llegeix en lloc del text de la part, per exemple en una navegació, una secció sense títol o un botó només amb una icona. Deixa-ho buit per fer servir el text visible.",
+  "partClassesHeading": "Classes d’estil",
+  "partClasses": "Classes",
+  "partClassesPlaceholder": "per exemple targeta destacat",
+  "partClassesHelp": "Les classes connecten aquesta part amb regles del full d’estil del lloc web. Separa’n diverses amb espais.",
+  "partClassesInvalid": "Una classe comença amb una lletra i conté lletres, xifres, - i _.",
+  "partClassesMany": "Fes servir com a màxim 20 classes."
 }

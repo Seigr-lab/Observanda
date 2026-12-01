@@ -2164,5 +2164,14 @@
   "forward_archived": "no se redirige mientras la página está archivada",
   "forward_missing": "la página ya no existe",
   "lifeForward": "La dirección antigua lleva a los visitantes a la nueva",
-  "notFoundPageAddress": "Indica la dirección pública en Búsqueda y difusión para que sus enlaces funcionen en cualquier dirección."
+  "notFoundPageAddress": "Indica la dirección pública en Búsqueda y difusión para que sus enlaces funcionen en cualquier dirección.",
+  "partSpokenHeading": "Para lectores de pantalla",
+  "partSpokenName": "Nombre leído en voz alta",
+  "partSpokenHelp": "Se lee en lugar del texto de la parte, por ejemplo en una navegación, una sección sin título o un botón con solo un icono. Déjalo vacío para usar el texto visible.",
+  "partClassesHeading": "Clases de estilo",
+  "partClasses": "Clases",
+  "partClassesPlaceholder": "por ejemplo tarjeta destacado",
+  "partClassesHelp": "Las clases conectan esta parte con reglas de la hoja de estilo del sitio web. Separa varias con espacios.",
+  "partClassesInvalid": "Una clase empieza con una letra y contiene letras, cifras, - y _.",
+  "partClassesMany": "Usa como máximo 20 clases."
 }
