@@ -35,8 +35,8 @@ async function begin(storage,workspaceId,command,options){
  });if(!managed)return null;
  // A record held by another store is read before the writer opens; the writer
  // still requires the same pinned record and revision as the BOM it reserves.
- const pinned=action==='reserve'&&managed!==true?bomRecordReference(managed.data,workspaceId):null;let external=null;
- if(pinned&&pinned.workspaceId!==workspaceId){requireValue(!!options.referencedRecord,'Choose a saved record for this BOM','MODULE_REFERENCE');external=await options.referencedRecord(pinned);}
+ const pinned=action==='reserve'&&managed!==true?bomRecordReference(managed.data,workspaceId):null;let pinnedRecord=null;
+ if(pinned&&pinned.workspaceId!==workspaceId){requireValue(!!options.referencedRecord,'Choose a saved record for this BOM','MODULE_REFERENCE');pinnedRecord=await options.referencedRecord(pinned);}
  return local(storage,workspaceId,{...options,write:true},async tx=>{
   const saved=await state(tx,command.commandId);if(saved){if(saved.intent.fingerprint!==moduleCommandFingerprint(command))throw new AppError('MODULE_REPLAY');return saved;}
   // Existing ordinary command receipts retain their normal legacy replay path.
@@ -51,7 +51,7 @@ async function begin(storage,workspaceId,command,options){
   if(action==='reserve'){
    requireValue(Array.isArray(p.resources)&&p.resources.length<=200,'Stock choices');for(const item of p.resources){const ref=reference(item?.id,workspaceId);requireValue(exact(item,['id','revision'])&&exact(ref,['workspaceId','type','id'])&&uuid(ref.workspaceId)&&ref.type==='resource'&&uuid(ref.id)&&Number.isSafeInteger(item.revision)&&item.revision>0&&!resources.has(key(ref)),'Stock choice revision');resources.set(key(ref),item.revision);}
    const ref=bomRecordReference(bom.data,workspaceId);requireValue(ref.workspaceId===pinned?.workspaceId&&ref.id===pinned.id,'The bill of materials changed','MODULE_CHANGED');
-   const record=ref.workspaceId!==workspaceId?external:await(async()=>{const snapshot=await tx.context.research.snapshot();return materialRecordSummary(tx.context.research,await tx.context.research.member(snapshot,ref.id));})();requireValue(record&&record.id===ref.id&&record.revision===bom.data.recordRevision,'The linked record changed','MODULE_CHANGED');
+   const record=ref.workspaceId!==workspaceId?pinnedRecord:await(async()=>{const snapshot=await tx.context.research.snapshot();return materialRecordSummary(tx.context.research,await tx.context.research.member(snapshot,ref.id));})();requireValue(record&&record.id===ref.id&&record.revision===bom.data.recordRevision,'The linked record changed','MODULE_CHANGED');
   }
   if(action==='finish'){requireValue(Array.isArray(p.usage)&&p.usage.length===active.length&&new Set(p.usage.map(v=>v.lineId)).size===p.usage.length,'Actual usage');for(const use of p.usage)requireValue(exact(use,['lineId','used','scrapped'])&&active.some(l=>l.id===use.lineId)&&decimal(use.used)&&decimal(use.scrapped)&&compare(use.used,'0')>=0&&compare(use.scrapped,'0')>=0,'Actual usage');}
   requireValue(active.length>0,'Populate this bill of materials');const participants=new Map(),usedResources=new Set();
