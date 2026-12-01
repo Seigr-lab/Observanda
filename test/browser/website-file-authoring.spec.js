@@ -113,6 +113,8 @@ test('publish update shows the configured SSH site and its reviewed files before
   if(route.endsWith('/version'))return {revision:savedSite.revision};
   if(route.endsWith('/publish-target'))return {kind:'remote',destination:{config,etag:'selected',server}};
   if(route.endsWith('/plan'))return {id:'review-id',included:['index.html'],counts:{included:1},windows:{included:{offset:0,next:null}}};
+  // The page sends nothing to other websites, so that review has nothing to approve.
+  if(route.endsWith('/outgoing'))return {revision:savedSite.revision,items:[]};
   if(route.endsWith('/publish')){transfers.push(data);return {receipt:{status:'published'}};}
   throw Error('Unexpected route '+route);
  });
@@ -126,10 +128,14 @@ test('publish update shows the configured SSH site and its reviewed files before
 
 test('a pending grant hides the page and open review, then restores the current draft after cancellation',async({page})=>{
  let pending=false;
- await page.exposeFunction('filesAPI',route=>{
+ await page.exposeFunction('filesAPI',(route,data)=>{
   if(route.endsWith('/session'))return sessionWith([savedSite],{state:'ready'});
   if(route.endsWith('/open'))return savedPage;
   if(route.endsWith('/version'))return pending?{errorCode:'CONFLICT',message:'Workspace changed'}:{revision:savedSite.revision};
+  // The new writing is kept as a recovery copy, as the service does while a page is edited.
+  if(route.endsWith('/recovery/page'))return {items:[],next:null};
+  if(route.endsWith('/recovery/save'))return {surface:'website',state:'ready',capabilities:{recover:true},owner:{workspaceId:id,websiteId:data.siteId},id:data.id,documentKey:data.path,operationId:data.operationId,baseRevision:data.baseRevision,revision:'b'.repeat(64),updatedAt:new Date().toISOString(),pictures:[],recordings:[],inputs:[]};
+  if(route.endsWith('/recovery/discard'))return {};
   throw Error('Unexpected route '+route);
  });
  await page.clock.install();
