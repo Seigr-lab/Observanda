@@ -44,13 +44,17 @@ export function websiteFilesRecovery({request,documentState,upload,restore,tr,es
   }
   if(!node)return;
   node.hidden=!offers.length;
-  node.innerHTML=offers.map(row=>{
+  // The newest copy is offered in full; earlier copies wait in one closed group instead of stacking up.
+  const earlierOpen=Boolean(node.querySelector('details[data-recovery-earlier]')?.open)||Boolean(focusId&&offers.slice(1).some(row=>row.id===focusId));
+  const offer=row=>{
    const info=tr('recoveryFound',{time:new Date(row.updatedAt).toLocaleString(appLanguage()),revision:row.baseRevision.slice(0,12)});
    const control=(action,label)=>'<button type="button" class="button" data-action="website-files-recovery-'+action+'" data-recovery-id="'+esc(row.id)+'">'+esc(tr(label))+'</button>';
    return '<section data-draft-id="'+esc(row.id)+'" tabindex="-1"><strong>'+esc(info)+'</strong> '+(row.capabilities.recover?control('restore','recoveryRestore'):'')+
     (row.capabilities.compare?control('compare','recoveryCompare'):'')+control('discard','recoveryDiscard')+
     (row.capabilities.recover?'':'<p>'+esc(tr(row.state==='conflict'?'recoveryConflict':'recoveryUnavailable'))+'</p>')+'</section>';
-  }).join('')+(next?'<button type="button" class="button" data-action="website-files-recovery-more">'+esc(tr('more'))+'</button>':'');
+  };
+  const [newest,...earlier]=offers,more=next?'<button type="button" class="button" data-action="website-files-recovery-more">'+esc(tr('more'))+'</button>':'';
+  node.innerHTML=(newest?offer(newest):'')+(earlier.length||more?'<details data-recovery-earlier'+(earlierOpen?' open':'')+'><summary>'+esc(tr('recoveryEarlier',{count:earlier.length+(next?'+':'')}))+'</summary>'+earlier.map(offer).join('')+more+'</details>':'');
   if(focusId){const row=node.querySelector('[data-draft-id="'+CSS.escape(focusId)+'"]');if(row){row.focus();focusId=null;}}
   else if(keep)node.querySelector(keep)?.focus();
   focusKey=node.contains(document.activeElement)?focusSelector(document.activeElement):null;

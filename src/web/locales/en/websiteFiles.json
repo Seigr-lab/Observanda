@@ -2178,5 +2178,6 @@
   "popupCloseBar": "Close pop-up window",
   "previewLeave": "Back to editing the page",
   "previewLeaveShort": "Back to editing",
-  "saveBeforeMenu": "Save your changes first? The website menu is written into every page, so it starts from the saved pages. Cancel keeps editing the page."
+  "saveBeforeMenu": "Save your changes first? The website menu is written into every page, so it starts from the saved pages. Cancel keeps editing the page.",
+  "recoveryEarlier": "Earlier recovery copies ({count})"
 }

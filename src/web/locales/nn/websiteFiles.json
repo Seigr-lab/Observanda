@@ -2178,5 +2178,6 @@
   "popupCloseBar": "Lukk hurtigvindauget",
   "previewLeave": "Tilbake til å redigere sida",
   "previewLeaveShort": "Tilbake til redigering",
-  "saveBeforeMenu": "Lagre endringane først? Nettstadmenyen vert skriven inn på kvar side, så han tek utgangspunkt i dei lagra sidene. Avbryt for å halde fram med å redigere sida."
+  "saveBeforeMenu": "Lagre endringane først? Nettstadmenyen vert skriven inn på kvar side, så han tek utgangspunkt i dei lagra sidene. Avbryt for å halde fram med å redigere sida.",
+  "recoveryEarlier": "Tidlegare gjenopprettingskopiar ({count})"
 }
