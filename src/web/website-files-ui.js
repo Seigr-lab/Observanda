@@ -164,7 +164,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  });
  const recoveredPicture=name=>opened?recovery.restoreURL(name,directory(opened.assetStamp)):null;
  const recoveredResource=url=>{const base=directory(opened.historyAssetStamp??opened.assetStamp).href;return url.startsWith(base)?recoveredPicture(url.slice(base.length))??gallery.pendingURL(url.slice(base.length)):null;};
- const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,read:()=>websiteHTML(html),update:doc=>{html=authoredHTML(doc);changed();},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
+ const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,// The gallery tool changes the page shown in the canvas when it shows the current text.
+  read:()=>liveCanvas()??websiteHTML(html),update:doc=>{if(doc===liveCanvas()){pendingCanvas=doc;flushCanvas();}else{html=authoredHTML(doc);changed();}},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
  const pagesPanel=websiteFilesPages({site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
  // The page finder in the bar: the open page's name, and a search over all of the site's pages.
  const pageFinder=websitePageFinder({t:tr,esc,pages:()=>opened?.site.pages??[],current:()=>mode==='preview'?trail[step]?.path??opened?.path:opened?.path,
@@ -613,7 +614,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   flushCanvas();if(!opened||!dirty)return opened;if(stale)throw Error(tr('changed'));
   await recovery.settled();
   const submitted={html,css},epoch=generation,data={siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,historyKey,recovery:recovery.ref(),...submitted};
-  const upload=gallery.body(data);let value;
+  // The pictures to send are found in the page text being saved, where they have their own names.
+  const upload=gallery.body(data,data.path,websiteHTML(submitted.html));let value;
   try{value=await request(upload?'save-pictures':'save',upload??data,{signal:controller?.signal});}
   catch(reason){if(epoch===generation&&dirty)recovery.edited();throw reason;}
   if(epoch!==generation||data.siteId!==siteId()||data.path!==opened?.path)return;
