@@ -102,4 +102,9 @@ test('the website picture library lists each picture once with its sizes and the
  const second=await websitePictureLibrary(store,id,{expectedRevision:saved.site.revision,offset:1,limit:1});
  assert.equal(second.next,null);assert.notEqual(second.items[0].name,first.items[0].name);
  await assert.rejects(()=>websitePictureLibrary(store,id,{expectedRevision:saved.site.revision,offset:-1}),{code:'INVALID'});
+ // An imported site's pictures, anywhere in it, are found with the page and stylesheet that use them.
+ const imported=randomUUID();
+ const opened=await store.importFiles(imported,{name:'Imported',files:new Map([['index.html','<!doctype html><html lang="en"><head><title>Home</title><link rel="stylesheet" href="style.css"></head><body><img src="images/lake.png" alt="Lake"></body></html>'],['style.css','body{background:url(images/sky.png)}'],['images/lake.png',png],['images/sky.png',png]])});
+ const found=await websitePictureLibrary(store,imported,{expectedRevision:opened.site.revision});
+ assert.deepEqual(found.items.map(item=>[item.name,item.pages.map(page=>page.path),item.styles]),[['images/lake.png',['index.html'],[]],['images/sky.png',[],['style.css']]]);
 });
