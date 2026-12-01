@@ -107,6 +107,8 @@ export function websiteFilesMenu({request,site,esc,tr,render,adopt,close,baseURL
   if(!locate(uid,items))return;selected=uid;chooser=null;
   let i=visibleRows().findIndex(r=>r.item.uid===uid);if(i<0){filter='';panel().querySelector('[data-menu-filter]').value='';i=visibleRows().findIndex(r=>r.item.uid===uid);}
   offset=Math.floor(i/40)*40;paint(focus?'[data-menu-row] input:not(:disabled)':null);
+  // The chosen item's label and link are brought into view; the focus stays where it was.
+  panel()?.querySelector('[data-menu-row]')?.scrollIntoView({block:'nearest'});
  }
  function bind(){
   const root=panel(),frame=root?.querySelector('[data-menu-preview]');if(!frame)return;
