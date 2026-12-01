@@ -246,7 +246,8 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
   panels.style.append(labelled(t('sectionScope'),scope),labelled(t('sectionState'),state),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
   // Text formatting and table tools stay above the tabs: they follow the cursor in text and tables.
-  form.append(title,prompt,rich.toolbar,tableHost,tabList,panels.content,panels.style,panels.layout);showTab(inspectorTab);
+  // The tabs stay at the top, in one place; the text tools beneath them serve every tab.
+  form.append(title,prompt,tabList,rich.toolbar,tableHost,panels.content,panels.style,panels.layout);showTab(inspectorTab);
   const responsive=responsiveLayout({document,host:panels.layout,before:null,t,scope,selected:()=>selected,selectNode:node=>setSelected(node,true,true),getCSS,getViewport,getWidth,previewWidth,getRanges,manageRanges,beforeChange,change,make,listen,signal,
     write:(css,transform)=>{persistStyle(css,transform(savedStyle.textContent));schedule();}});
   for(const details of panels.layout.querySelectorAll(':scope > details'))details.open=true;
