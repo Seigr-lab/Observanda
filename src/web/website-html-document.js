@@ -62,6 +62,8 @@ export function websiteCanvasValue(document,original,normalized){
  for(const node of copy.querySelectorAll('[data-observanda-editor-editable]')){
   const value=node.dataset.observandaEditorEditable;if(value==='absent')node.removeAttribute('contenteditable');else node.setAttribute('contenteditable',value);node.removeAttribute('data-observanda-editor-editable');
  }
+ // An inline style emptied while editing (the browser keeps style="" once a property is removed) says nothing.
+ for(const node of copy.querySelectorAll('[style]'))if(!node.getAttribute('style').trim())node.removeAttribute('style');
  return serializeWebsiteHTML(copy,original,normalized);
 }
 export function editWebsiteCanvas(document){
