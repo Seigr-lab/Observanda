@@ -9,6 +9,7 @@ import {uiTheme} from './ui-theme-values.js';
 import {websiteContentFields} from './website-files-content-fields.js';
 import {websiteElementTools} from './website-element-tools.js';
 import {websiteGallerySettings} from './website-gallery-settings.js';
+import {openPopup,closePopup} from './website-popups.js';
 
 const chrome = '[data-observanda-editor]';
 const source = '[data-observanda-source]';
@@ -110,7 +111,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   frame.style.cssText='all:initial!important;position:fixed!important;top:0!important;left:0!important;z-index:2147483647!important;pointer-events:none!important;';
   body.append(frame);
   const shadow=frame.attachShadow({mode:'open'});
-  const outline=document.createElement('div'), actions=document.createElement('div'), action=document.createElement('button'), grip=document.createElement('button');
+  const outline=document.createElement('div'), actions=document.createElement('div'), action=document.createElement('button'), grip=document.createElement('button'), popupAction=document.createElement('button');
   const overlayStyle=document.createElement('style');
   outline.className='outline';actions.className='actions';grip.className='grip';
   // The selection marks are app chrome: they take the author's app theme, not the website's.
@@ -120,6 +121,8 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   overlayStyle.textContent='.outline{position:fixed;box-sizing:border-box;border:calc(2px * var(--unzoom,1)) solid '+accent+';pointer-events:none}.actions{display:flex;position:fixed;gap:calc(4px * var(--unzoom,1))}.actions button{pointer-events:auto;border:calc(1px * var(--unzoom,1)) solid '+accent+';border-radius:calc('+radius+' * var(--unzoom,1));background:'+surface+';color:'+ink+';font:600 calc(15px * var(--unzoom,1))/1.4 '+font+';padding:calc(6px * var(--unzoom,1)) calc(12px * var(--unzoom,1));white-space:nowrap;cursor:pointer}.actions button:hover{background:'+accent+';color:'+onAccent+'}.actions .grip{cursor:grab}.actions .grip:active{cursor:grabbing}button:focus-visible{outline:3px solid '+accent+';outline-offset:1px}[hidden]{display:none!important}';
   action.type='button'; action.textContent=t('sectionEdit');
   grip.type='button';grip.style.touchAction='none';grip.textContent='⠿ '+t('layerDrag');grip.hidden=true;
+  // A part that opens a pop-up window has its window one click away, beside it.
+  popupAction.type='button';popupAction.hidden=true;
   overlayStyle.textContent+='.actions.moving button{pointer-events:none}';
   // The text being edited from the Content tab has its own outline, apart from the pointer's.
   const editing=document.createElement('div');editing.className='outline editing';editing.hidden=true;
@@ -129,7 +132,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','tooltip');
   tip.textContent=t(/Mac|iPhone|iPad/.test(win.navigator.platform)?'linkOpenTipMac':'linkOpenTip');
   overlayStyle.textContent+='.tip{position:fixed;max-width:calc(22rem * var(--unzoom,1));padding:calc(3px * var(--unzoom,1)) calc(8px * var(--unzoom,1));border-radius:calc('+radius+' * var(--unzoom,1));background:'+ink+';color:'+surface+';font:500 calc(12px * var(--unzoom,1))/1.4 '+font+';pointer-events:none;white-space:nowrap}';
-  actions.append(grip,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
+  actions.append(grip,popupAction,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
 
   // A linked label and its destination belong to the linked entry's privacy
   // grant. Keep both intact even inside a freely editable source paragraph.
@@ -269,6 +272,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     grip.hidden=!layerDrag?.canMove(node);
     grip.title=t('layerDragHint',{name:node.getAttribute('aria-label')||node.localName});
     action.textContent=t(openMenu&&menuTarget?.(node)?'menuEdit':'sectionEdit');
+    const pop=popupFor(node);popupAction.hidden=!pop;if(pop)popupAction.textContent=t(pop.open?'popupCloseBar':'popupOpenBar');
     const host=win.frameElement,shown=host?.offsetWidth?host.getBoundingClientRect().width/host.offsetWidth:1;
     frame.style.setProperty('--unzoom',String(shown>0?1/shown:1));
     Object.assign(outline.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
@@ -280,6 +284,20 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     actions.style.left=Math.max(0,Math.min(win.innerWidth,rect.right)-actions.offsetWidth)+'px';
   }
   function schedule(){if(!timer)timer=win.requestAnimationFrame(position);}
+  // The pop-up window a part opens (a card or its button), or the open window the part is in.
+  function popupFor(node){
+    if(!node?.isConnected)return null;
+    const inside=node.closest('[popover]');if(inside?.matches(':popover-open'))return {popup:inside,open:true};
+    const opener=node.closest('[popovertarget]')??node.querySelector('[popovertarget]:not([popovertargetaction="hide"])');
+    const popup=opener&&document.getElementById(opener.getAttribute('popovertarget'));
+    return popup?.matches('[popover]')?{popup,open:popup.matches(':popover-open')}:null;
+  }
+  // Opened for editing, the window is chosen so its parts can be edited at once; closed, its opener is chosen again.
+  function togglePopup(pop,opener=null){
+    if(pop.open){closePopup(pop.popup);const back=opener??document.querySelector('[popovertarget="'+CSS.escape(pop.popup.id)+'"]');if(back)setSelected(clickedPart(back));}
+    else{openPopup(pop.popup);setSelected(pop.popup);}
+    schedule();
+  }
   function showPaint(control,name,value){
     const transparent=value==='transparent'||value==='rgba(0, 0, 0, 0)';
     control.style.setProperty('--website-paint',value);
@@ -342,6 +360,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     const text=editableText(selected,document);if(text)caretIn(text.parentElement);
   }
   listen(action,'click',()=>{const node=hover??selected,menu=openMenu&&menuTarget?.(node);if(menu){openMenu(menu);return;}setSelected(node);editSelected();});
+  listen(popupAction,'click',()=>{const node=hover??selected,pop=popupFor(node);if(pop)togglePopup(pop,pop.open?null:node);});
   layerDrag?.bindGrip(grip,()=>hover??selected,signal);
   listen(scope,'change',refresh);listen(state,'change',refresh);
   listen(body,'pointerover',event=>{
@@ -350,8 +369,14 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     if(hover!==node||link!==pointedLink){hover=node;link=pointedLink;schedule();}
   });
   listen(body,'pointerleave',()=>{hover=null;link=null;schedule();});
-  // A button that opens or closes a pop-up window is chosen here, not used: the pop-up is opened from the Content tab.
-  listen(document,'click',event=>{if(element(event.target)?.closest('[popovertarget]'))event.preventDefault();},{capture:true});
+  // A button that opens or closes a pop-up window is chosen by a click, not used; Ctrl+click (⌘+click) opens or
+  // closes its window for editing, as it opens a linked page.
+  listen(document,'click',event=>{
+    const opener=element(event.target)?.closest('[popovertarget]');if(!opener||frame.contains(event.target))return;
+    event.preventDefault();if(!event.ctrlKey&&!event.metaKey)return;
+    const popup=document.getElementById(opener.getAttribute('popovertarget'));if(!popup?.matches('[popover]'))return;
+    event.stopImmediatePropagation();togglePopup({popup,open:popup.matches(':popover-open')},opener);
+  },{capture:true});
   listen(document,'click',event=>{
     if(frame.contains(event.target))return;
     table.select(event.target);

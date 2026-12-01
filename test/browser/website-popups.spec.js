@@ -46,8 +46,12 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await expect(kraaka.locator('img.picture')).toHaveCount(1);await expect(kraaka.locator('svg')).toHaveCount(0);
   await expect.poll(()=>kraaka.locator('img').evaluate(img=>getComputedStyle(img).aspectRatio)).toBe('4 / 5');
   await tools.getByLabel('Image description (alt text)',{exact:true}).fill('Kråka pedal');await expect(kraaka.locator('img')).toHaveAttribute('alt','Kråka pedal');
-  // The card's pop-up window opens in the page to be edited, and closes again.
-  await tools.getByRole('button',{name:'Open to edit',exact:true}).first().click();
+  // The card's pop-up window shows the same picture: it got it too, with the same description.
+  await expect(canvas.locator('#kraaka img')).toHaveCount(1);await expect(canvas.locator('#kraaka svg')).toHaveCount(0);await expect(canvas.locator('#kraaka img')).toHaveAttribute('alt','Kråka pedal');
+  // The card's pop-up window opens from the bar beside the card, in the page to be edited, and closes again.
+  const bar=name=>canvas.locator('body').evaluate((body,name)=>{const host=[...body.children].find(node=>node.shadowRoot);const button=[...host.shadowRoot.querySelectorAll('.actions button')].find(node=>node.textContent===name&&!node.hidden);if(!button)return false;button.click();return true;},name);
+  await kraaka.hover();expect(await bar('Edit its pop-up window')).toBe(true);
+  await expect(page.locator('[data-layer-trail] [aria-current="location"]')).toHaveText('Kråka');
   await expect.poll(()=>popupOpen('kraaka')).toBe(true);
   const window=canvas.locator('#kraaka');await expect(window.getByRole('heading',{name:'Kråka',exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('popup-editing.png')});
@@ -59,6 +63,9 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await page.getByRole('tab',{name:'Content',exact:true}).click();
   await tools.locator('.website-element-popup').filter({hasText:'Kråka'}).getByRole('button',{name:'Close it',exact:true}).click();
   await expect.poll(()=>popupOpen('kraaka')).toBe(false);
+  // Ctrl+click on the card opens its window, as it opens a linked page; Ctrl+click on its Close closes it.
+  await kraaka.click({modifiers:['Control']});await expect.poll(()=>popupOpen('kraaka')).toBe(true);
+  await window.getByRole('button',{name:'Close',exact:true}).click({modifiers:['Control']});await expect.poll(()=>popupOpen('kraaka')).toBe(false);
   // Kua's card is made to open a new pop-up window instead.
   await canvas.locator('.product-card').nth(1).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
   await tools.getByRole('button',{name:'Open a new pop-up window',exact:true}).click();
@@ -80,6 +87,10 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await tools.getByRole('button',{name:'Delete this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(1);
   expect(canvasLoads).toHaveLength(1);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
+  // Preview is a toggle: in preview the same button, in the same place, takes the author back to editing.
+  await page.getByRole('button',{name:'Preview saved website',exact:true}).click();
+  const back=page.getByRole('button',{name:'Back to editing the page',exact:true});await expect(back).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('button',{name:'Back to the page',exact:true})).toHaveCount(0);
+  await back.click();await expect(page.getByRole('button',{name:'Preview saved website',exact:true})).toBeVisible();
   const saved=await store.open(id);
   const kraakaCard=/<button type="button" class="product-card" popovertarget="kraaka">(<img [^>]*>)/.exec(saved.html)[1];expect(kraakaCard).toContain('class="picture"');expect(kraakaCard).toContain('alt="Kråka pedal"');expect(saved.html).not.toContain('style=""');
   expect(saved.html).toContain('The one that bites hardest.');expect(saved.html).toContain('popovertarget="'+newId+'"');expect(saved.css).toContain('.site-popup{');

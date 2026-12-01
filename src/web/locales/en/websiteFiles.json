@@ -2174,6 +2174,8 @@
   "partClassesHelp": "Classes connect this part to rules in the website’s stylesheet. Separate several with spaces.",
   "partClassesInvalid": "A class starts with a letter and holds letters, digits, - and _.",
   "partClassesMany": "Use at most 20 classes.",
+  "popupOpenBar": "Edit its pop-up window",
+  "popupCloseBar": "Close pop-up window",
   "previewLeave": "Back to editing the page",
   "previewLeaveShort": "Back to editing"
 }
