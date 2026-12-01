@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {mkdir,stat} from 'node:fs/promises';
 import {discardNativeFiles,withNativeExport,nativeExportFingerprint,exportDirectoryIdentity} from './local-export-native-files.js';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
@@ -35,12 +36,23 @@ export class LocalExport {
   }));
  }
  async directory(value){
-  const directory=await destinationDirectory(value),workspace=await destinationDirectory(this.workspace.root),application=fileURLToPath(new URL('..',import.meta.url));
+  const workspace=await destinationDirectory(this.workspace.root),application=fileURLToPath(new URL('..',import.meta.url));
   // A source checkout's git-ignored test/run folder holds what test runs
   // create, not application files, so a destination strictly inside it is
   // not part of the application. The folder itself stays protected.
-  const localArea=path.join(application,'test','run'),applicationFiles=within(application,directory)&&!(directory!==localArea&&within(localArea,directory));
-  if(within(workspace,directory)||within(directory,workspace)||applicationFiles||within(directory,application)||path.resolve(os.homedir())===directory)throw new AppError('UNSAFE');
+  const localArea=path.join(application,'test','run');
+  const unsafe=directory=>within(workspace,directory)||within(directory,workspace)||within(application,directory)&&!(directory!==localArea&&within(localArea,directory))||within(directory,application)||path.resolve(os.homedir())===directory;
+  // A folder typed in that does not exist yet is made, once its place is known to be allowed, as
+  // site builders make their output folder; every check below then runs on the made folder.
+  if(typeof value==='string'&&path.isAbsolute(value)&&!value.includes('\0')){
+   const wanted=path.resolve(value);
+   if(!await stat(wanted).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error;})){
+    if(unsafe(wanted)||path.parse(wanted).root===wanted)throw new AppError('UNSAFE');
+    await mkdir(wanted,{recursive:true});
+   }
+  }
+  const directory=await destinationDirectory(value);
+  if(unsafe(directory))throw new AppError('UNSAFE');
   return directory;
  }
  // Folder publishing belongs to one website made in the website editor. Its
