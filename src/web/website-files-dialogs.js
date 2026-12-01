@@ -37,7 +37,8 @@ export function editActionLink({doc,at,t,path,directory,pages,apply,place=null})
   const form=document.createElement('form');modal.append(form);
   const choose=document.createElement('select');choose.add(new Option(t('addBlock'),'-1'));
   links.forEach((link,i)=>choose.add(new Option(link.textContent.trim()||link.getAttribute('href'),String(i))));
-  if(links.length){control(form,t('actionLink'),choose);choose.value='0';}
+  // Opened from Add, the dialog adds a new button; a link already in the part can still be chosen to change it.
+  if(links.length){control(form,t('actionLink'),choose);choose.value='-1';}
   const label=control(form,t('linkLabel'),document.createElement('input'));label.required=true;
   // Where the button goes: a page, a part of this page, another website or an email address.
   const target=websiteLinkTarget({make:(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;},t,doc:()=>doc,
