@@ -47,8 +47,10 @@ test('an author finds a public page by title or folder and saves the exact menu 
   await choose.press('Enter');await find.fill('north');await menu.getByRole('region',{name:'Choose a page'}).getByRole('button',{name:'Cancel'}).press('Enter');
   await expect(menu.getByLabel('Link',{exact:true})).toHaveValue(south);
   await menu.getByRole('button',{name:'Save menu'}).press('Enter');
-  await expect.poll(()=>calls.filter(route=>route.endsWith('/menu')).length,{timeout:45000}).toBe(2);
-  await expect(menu.getByRole('button',{name:'Save menu'})).toBeDisabled();
+  await expect.poll(async()=>(await store.menu(id,{expectedRevision:await store.siteVersion(id)})).items[0]?.href,{timeout:45000}).toBe(south);
+  await expect(menu.getByRole('button',{name:'Save menu'})).toBeDisabled();await expect(menu.getByLabel('Link',{exact:true})).toHaveValue(south);
+  // The save's answer carries the saved menu, so the menu is not read again.
+  expect(calls.filter(route=>route.endsWith('/menu'))).toHaveLength(1);
   const saved=await store.menu(id,{expectedRevision:await store.siteVersion(id)});expect(saved.items[0]).toMatchObject({label:'Southern protocol',href:south});
   const nested=await store.open(id,{path:north});expect(nested.html).toContain('href="../south/summary.html"');expect(nested.html).not.toContain('Private field summary');
   await page.reload();await page.getByRole('button',{name:'Website menu',exact:true}).click();await expect(menu.getByLabel('Link',{exact:true})).toHaveValue(south);

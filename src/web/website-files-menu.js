@@ -33,9 +33,9 @@ export function websiteFilesMenu({request,site,esc,tr,render,adopt,close,baseURL
   requestAnimationFrame(()=>{const el=panel()?.querySelector(selector);if(el){el.focus();if(selectText)el.select();}});
  }
  function reset(){epoch++;revision=siteId=menuId=null;items=[];menus=[];sequence=0;dirty=creating=false;chooser=pageRows=paintPreview=selected=null;filter='';offset=0;}
- async function open(id=null,paint=true){
+ async function open(id=null,paint=true,known=null){
   const current=site(),token=++epoch,selectedKey=menuId===id?locate(selected,items)?.item.key:null;
-  const result=await request('menu',{siteId:current.site.id,expectedRevision:current.site.revision,menuId:id});
+  const result=known??await request('menu',{siteId:current.site.id,expectedRevision:current.site.revision,menuId:id});
   if(token!==epoch||site()?.site.id!==current.site.id||site()?.site.revision!==result.revision)return;
   revision=result.revision;siteId=current.site.id;menus=result.menus??[];menuId=id;const definition=menus.find(m=>m.id===id);
   name=definition?.name??tr('menuPrimary');position=definition?.position??'header';items=decorate(result.items);
@@ -60,7 +60,7 @@ export function websiteFilesMenu({request,site,esc,tr,render,adopt,close,baseURL
   const host=panel(),progress=host?operationProgress({host,stageText:tr,title:()=>tr('menuSave'),compact:true,disableControls:false}):null;
   let next;try{next=await request('menu/save',data,progress?{onProgress:progress.update}:undefined);}finally{progress?.close();}
   if(token!==epoch||site()?.site.id!==siteId)return;
-  dirty=false;adopt(next);changed();await open(remove?null:menuId);
+  dirty=false;adopt(next);changed();await open(remove?null:menuId,true,next.panel??null);
  }
  function mark(){dirty=true;changed();const saveButton=panel()?.querySelector('[data-action="website-files-menu-save"]');if(saveButton)saveButton.disabled=false;}
  function visibleRows(){const q=filter.trim().toLocaleLowerCase();return flatten(items).filter(({item})=>!q||(item.label+' '+item.href).toLocaleLowerCase().includes(q));}

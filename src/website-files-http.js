@@ -403,9 +403,10 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='open'){json(await store.open(siteId,{...options,signal}));return true;}
   if(operation==='media/library'){json(await websiteRecordingLibrary(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='regions'){json(await regionOperation(store,'list',siteId,{...options,expectedRevision,signal}));return true;}
-  if(operation==='regions/assign'){await observed(()=>operationStage('regionSave',{unit:'files'},()=>regionOperation(store,'assign',siteId,{...options,expectedRevision,signal})));return true;}
+  // A save answers with the panel's own data at the new revision, so the panel need not ask again.
+  if(operation==='regions/assign'){await observed(()=>operationStage('regionSave',{unit:'files'},async()=>{const saved=await regionOperation(store,'assign',siteId,{...options,expectedRevision,signal});return {...saved,panel:await regionOperation(store,'list',siteId,{path:options.path,expectedRevision:saved.site.revision,signal})};}));return true;}
   if(operation==='menu'){json(await store.menu(siteId,{expectedRevision,menuId:options.menuId,signal}));return true;}
-  if(operation==='menu/save'){await observed(()=>operationStage('menuSave',{unit:'files'},()=>store.saveMenu(siteId,{...options,expectedRevision,signal})));return true;}
+  if(operation==='menu/save'){await observed(()=>operationStage('menuSave',{unit:'files'},async()=>{const saved=await store.saveMenu(siteId,{...options,expectedRevision,signal});return {...saved,panel:await store.menu(siteId,{expectedRevision:saved.site.revision,menuId:options.remove?null:options.menuId??null,signal})};}));return true;}
   if(operation==='version'){
    if(options.path!==undefined&&(typeof options.path!=='string'||!options.path.endsWith('.html')||!revision(expectedRevision)))throw new AppError('INVALID');
    json(await store.versionStatus(siteId,{path:options.path,historyKey:options.historyKey,media:options.media,expectedRevision,signal}));return true;

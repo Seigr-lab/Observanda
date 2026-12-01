@@ -12,9 +12,9 @@ export function websiteFilesRegions({request,site,esc,tr,render,adopt,close}){
  const action=(key,id,attributes='')=>'<button type="button" class="button" data-action="website-files-regions-'+id+'" '+attributes+'>'+esc(tr(key))+'</button>';
  const folderOf=page=>page.includes('/')?page.slice(0,page.lastIndexOf('/')):'';
  function reset(){epoch++;data=revision=siteId=path=null;notice='';}
- async function open(){
+ async function open(known=null){
   const current=site(),token=++epoch;
-  const result=await request('regions',{siteId:current.site.id,expectedRevision:current.site.revision,path:current.path});
+  const result=known??await request('regions',{siteId:current.site.id,expectedRevision:current.site.revision,path:current.path});
   if(token!==epoch||site()?.site.id!==current.site.id||site()?.site.revision!==result.revision)return;
   data=result;revision=result.revision;siteId=current.site.id;path=current.path;
  }
@@ -80,7 +80,7 @@ export function websiteFilesRegions({request,site,esc,tr,render,adopt,close}){
   const host=panel(),progress=host?operationProgress({host,stageText:tr,title:()=>tr('regionSave'),compact:true,disableControls:true}):null,token=epoch;
   let next;try{next=await request('regions/assign',{siteId,expectedRevision:revision,path,...change},progress?{onProgress:progress.update}:undefined);}finally{progress?.close();}
   if(token!==epoch)return;
-  adopt(next);await open();notice=tr('regionSaved');render();panel()?.querySelector('[role="status"]')?.focus?.();
+  adopt(next);await open(next.panel??null);notice=tr('regionSaved');render();panel()?.querySelector('[role="status"]')?.focus?.();
  }
  async function handle(operation,element){
   const name=operation.slice('regions-'.length),item=element.closest('[data-region-slot]'),slot=element.dataset.region;
