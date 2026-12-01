@@ -9,20 +9,21 @@ function fakeStyle(){
  return {setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k),get length(){return values.size;},get cssText(){return [...values].map(([k,v])=>k+': '+v+';').join(' ');},values};
 }
 
-test('the block inspector offers space around, opacity and shadow as ordinary declarations',()=>{
+test('the Style tab offers opacity and shadow as ordinary declarations; spacing is on the Layout tab',()=>{
  const fields=visualStyleFields({fonts:[]},key=>en[key]??key),byName=new Map(fields.map(f=>[f.name,f]));
- assert.equal(byName.get('margin').unit,'px');
+ // Space around a part is set on the Layout tab, per screen size, not here.
+ assert.equal(byName.has('margin'),false);assert.equal(byName.has('padding'),false);
  assert.deepEqual([byName.get('opacity').min,byName.get('opacity').max],[0,1]);
  assert.deepEqual(byName.get('box-shadow').options.map(([value])=>value)[0],'none');
  for(const field of fields)assert.ok(en[field.label],field.label);
- for(const name of ['margin','opacity','box-shadow'])assert.ok(generatedAppearanceProperties.has(name));
+ for(const name of ['opacity','box-shadow'])assert.ok(generatedAppearanceProperties.has(name));
  // These controls sit in the collapsed group, under its own label.
- for(const name of ['margin','opacity','box-shadow'])assert.equal(byName.get(name).group,'more');
+ for(const name of ['opacity','box-shadow'])assert.equal(byName.get(name).group,'more');
  assert.ok(en.sectionMoreAppearance);
  const style=fakeStyle();
- applyVisualStyle(style,[['margin','24px'],['opacity','0.8'],['box-shadow',byName.get('box-shadow').options[2][0]],['unknown','1']]);
- assert.deepEqual([...style.values.keys()].sort(),['box-shadow','margin','opacity']);
- assert.match(writeVisualStyle('',('ow-visual-'+'0'.repeat(8)+'-0000-4000-8000-'+'0'.repeat(12)),style),/margin: 24px; opacity: 0\.8; box-shadow: rgba\(0, 0, 0, 0\.16\) 0px 4px 12px 0px;/);
+ applyVisualStyle(style,[['opacity','0.8'],['box-shadow',byName.get('box-shadow').options[2][0]],['unknown','1']]);
+ assert.deepEqual([...style.values.keys()].sort(),['box-shadow','opacity']);
+ assert.match(writeVisualStyle('',('ow-visual-'+'0'.repeat(8)+'-0000-4000-8000-'+'0'.repeat(12)),style),/opacity: 0\.8; box-shadow: rgba\(0, 0, 0, 0\.16\) 0px 4px 12px 0px;/);
 });
 
 test('the block menu offers an image and a video next to the gallery, each labelled',()=>{
