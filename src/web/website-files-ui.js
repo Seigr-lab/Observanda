@@ -646,6 +646,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   body.replaceChildren();for(const part of kept.parts)body.moveBefore(part,null);kept.holder.remove();
   return true;
  }
+ // The shared button styles are in when their own rule is: a section's rule naming .website-button is not them.
+ const buttonRule=buttonCSS.trim().slice(0,buttonCSS.trim().indexOf('}')),hasButtonStyles=()=>css.includes(buttonRule);
  function ensureStyle(doc){const url=baseURL(opened.site.cssPath);if(![...doc.querySelectorAll('link[rel="stylesheet"]')].some(link=>{const href=link.dataset.observandaEditorStylesheet??link.getAttribute('href');return href!==null&&new URL(href,baseURL()).href===url;})){const link=doc.createElement('link');link.rel='stylesheet';link.href='../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath;doc.head.append(link);}}
  function downloadDialog(place=null){
   flushCanvas();const doc=websiteHTML(html),site=opened,original=html;
@@ -1010,11 +1012,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A video or map from another website, loaded on published pages only when a visitor asks.
   if(type==='embed'){blockDialog(editEmbed,outgoingCSS,place);return;}
   // A form, ready to be told where its answers are sent.
-  if(type==='form'){documentChange(doc=>{if(!css.includes(outgoingCSS)){ensureStyle(doc);css+='\n'+outgoingCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}const created=createForm(doc,tr);placeTool(doc,created);mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});return;}
+  if(type==='form'){documentChange(doc=>{if(!css.includes(outgoingCSS)){ensureStyle(doc);css+='\n'+outgoingCSS;}if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}const created=createForm(doc,tr);placeTool(doc,created);mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});return;}
   // A button with its pop-up window: the button goes where it was asked for, the pop-up at the end of the page; both open in Edit section.
   if(type==='popupButton'){
    documentChange(doc=>{
-    if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}if(!css.includes(popupCSS)){ensureStyle(doc);css+='\n'+popupCSS;}
+    if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}if(!css.includes(popupCSS)){ensureStyle(doc);css+='\n'+popupCSS;}
     const {holder}=createPopupButton(doc,tr);placeTool(doc,holder);mode='visual';locatedPlacement=layerPath(holder);editPlacement=true;
    });return;
   }
@@ -1033,7 +1035,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(type==='video'){await save();await recordings.open(null);mode='media';render();return;}
   documentChange(doc=>{if(type==='columns'&&!css.includes('.website-columns{')){ensureStyle(doc);css+=columnsCSS;}
    // Ready-made sections bring their shared styles into the site once, like columns.
-   if(sectionTemplates.includes(type)){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}}
+   if(sectionTemplates.includes(type)){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}}
    const created=sectionTemplates.includes(type)?createSection(doc,type,tr):createBlock(doc,type,tr),at=blockAt(doc,selected);
    if(place)place(doc,created);else if(movable(at)&&main(doc).contains(at))at.after(created);else main(doc).append(created);});
  }
@@ -1600,7 +1602,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A page layout adds its sections to the new page before it is first drawn, so the
   // canvas loads once, with the finished page; the page is then saved.
   if(starter&&starter!=='blank'){
-   documentChange(doc=>{if(pageStarters.apply(starter,doc,main(doc))){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}}});
+   documentChange(doc=>{if(pageStarters.apply(starter,doc,main(doc))){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}}});
    await save();render();
   }else render();
  });return true;}
@@ -1611,7 +1613,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const result=await request('page/create',{siteId:siteId(),expectedRevision:opened.site.revision,path:'404.html',title:tr('notFoundPageName'),language,inclusion:'included'});
   // Its text is added before the page is first drawn, so the canvas loads once.
   mode='visual';adopt(result);address(fileRoute(result.site.id));
-  documentChange(doc=>{if(pageStarters.notFound(doc,main(doc))&&!css.includes('.website-button{')){ensureStyle(doc);css+=buttonCSS;}});
+  documentChange(doc=>{if(pageStarters.notFound(doc,main(doc))&&!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}});
   await save();render();
  }
  async function openRecovery(row){
