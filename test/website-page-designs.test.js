@@ -26,6 +26,21 @@ test('designs copy only the selected generated declarations and keep their casca
  assert.equal(design.copiedRules(new Set()),valid.replaceAll(title,first)+valid.replaceAll(title,second)+'main section{color: navy;}');
 });
 
+test('a look with its pointed-at and keyboard states is copied whole',()=>{
+ const card='ow-visual-'+randomUUID(),button='ow-visual-'+randomUUID();
+ const css=writeVisualStyle(writeVisualStyle('',card,{length:1,cssText:'background-color: rgb(255, 232, 163);'}),card,{length:1,cssText:'background-color: rgb(32, 48, 64);'},'hover')+
+  writeVisualStyle(writeVisualStyle('',button,{length:1,cssText:'color: rgb(1, 2, 3);'}),button,{length:1,cssText:'color: rgb(4, 5, 6);'},'focus-visible');
+ const design=designStyleCopies(css);
+ // A stylesheet holding state looks is still made only of the editor's own rules.
+ assert.equal(design.admittedRules(new Set([card,button])).length,4);
+ const copied=design.copy(card),again=design.copy(button);
+ const rules=design.copiedRules(new Set());
+ assert.ok(rules.includes('.'+copied+' {background-color: rgb(255, 232, 163);}'),rules);
+ assert.ok(rules.includes('.'+copied+':hover {background-color: rgb(32, 48, 64);}'));
+ assert.ok(rules.includes('.'+again+' {color: rgb(1, 2, 3);}'));assert.ok(rules.includes('.'+again+':focus-visible {color: rgb(4, 5, 6);}'));
+ assert.ok(!rules.includes(card)&&!rules.includes(button));
+});
+
 const wrap=(title,body)=>'<html lang="en"><head><title>'+title+'</title></head><body><main><h1>'+title+'</h1>'+body+'</main></body></html>';
 test('a public page design uses the latest structure, new linked instances and public website-owned files only',async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-page-design-'));await mkdir(path.join(root,'.observanda'));

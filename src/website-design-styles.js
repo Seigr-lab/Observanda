@@ -5,7 +5,8 @@ import {generatedAppearanceProperties} from './web/website-files-visual-style.js
 import {defaultBreakpoints,parseLayoutLine} from './web/website-breakpoint-model.js';
 
 const identity = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
-const marker = new RegExp('\\n/\\* Observanda (appearance|layout) (ow-(?:visual|layout)-'+identity+') \\*/\\n', 'g');
+// A part's look may have rules for its states (pointed at, reached with the keyboard) beside its usual one.
+const marker = new RegExp('\\n/\\* Observanda (appearance|layout) (ow-(?:visual|layout)-'+identity+')(?: (hover|focus-visible))? \\*/\\n', 'g');
 const area = new RegExp('\\bowarea-'+identity+'\\b', 'g');
 const layoutProperties = new Set(('display visibility order flex-direction flex-wrap grid-template-columns grid-template-areas grid-area grid-column grid-row grid-auto-flow align-items align-content justify-content align-self justify-self text-align gap padding width height box-sizing min-width max-width flex-basis flex-grow border-width border-style border-color border-radius position top right bottom left z-index margin background-color color').split(' '));
 
@@ -44,39 +45,44 @@ export function designStyleCopies(css,ranges=defaultBreakpoints()){
  const rules=new Map(),areas=new Map();
  let size=Buffer.byteLength(css);
  for(const match of css.matchAll(marker)){
-  const [,kind,name]=match,at=match.index+match[0].length;
+  const [,kind,name,state]=match,at=match.index+match[0].length,key=name+(state?' '+state:'');
   let stop=null;
-  if(kind==='layout'&&name.startsWith('ow-layout-'))stop=layoutRule(css,at,name,ranges);
+  if(kind==='layout'&&name.startsWith('ow-layout-')&&!state)stop=layoutRule(css,at,name,ranges);
   if(kind==='appearance'&&name.startsWith('ow-visual-')){
-   const prefix='.'+name+' {',nextLine=css.indexOf('\n',at);
-   const line=css.slice(at,nextLine<0?undefined:nextLine);
+   const nextLine=css.indexOf('\n',at),line=css.slice(at,nextLine<0?undefined:nextLine);
+   const prefix='.'+name+(state?':'+state:'')+' {';
    if(line.startsWith(prefix)){
     const body=/^((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^}"'])*?)\}/.exec(line.slice(prefix.length));
     if(body&&admittedDeclarations(body[1],generatedAppearanceProperties))stop=at+prefix.length+body[0].length;
    }
   }
-  rules.set(name,rules.has(name)||stop===null?null:{text:css.slice(match.index,stop),start:match.index,stop,copies:[]});
+  rules.set(key,rules.has(key)||stop===null?null:{name,text:css.slice(match.index,stop),start:match.index,stop,copies:[]});
  }
  return {
   admittedRules(classes){
    const included=[];let at=0;
    for(const [name,rule] of rules){
     if(!rule||css.slice(at,rule.start).trim())return null;
-    if(classes.has(name))included.push(rule.text);
+    if(classes.has(rule.name))included.push(rule.text);
     at=rule.stop;
    }
    return css.slice(at).trim()?null:included;
   },
+  // A part's look is copied whole, with each of its states, under one new name.
   copy(name){
-   const rule=rules.get(name);if(!rule)return null;
+   const own=[...rules.values()].filter(rule=>rule?.name===name);
+   if(!own.length||[...rules].some(([key,rule])=>rule===null&&key.split(' ')[0]===name))return null;
    const next=name.slice(0,-36)+randomUUID();
-   size+=Buffer.byteLength(rule.text);if(size>websiteCSSByteLimit)throw new AppError('LIMIT');
-   const headerEnd=rule.text.indexOf('{');
-   const clone=name.startsWith('ow-visual-')?rule.text.slice(0,headerEnd).replaceAll(name,next)+rule.text.slice(headerEnd):rule.text.replaceAll(name,next).replace(area,id=>{
-    if(!areas.has(id))areas.set(id,'owarea-'+randomUUID());
-    return areas.get(id);
-   });
-   rule.copies.push(clone);return next;
+   for(const rule of own){
+    size+=Buffer.byteLength(rule.text);if(size>websiteCSSByteLimit)throw new AppError('LIMIT');
+    const headerEnd=rule.text.indexOf('{');
+    const clone=name.startsWith('ow-visual-')?rule.text.slice(0,headerEnd).replaceAll(name,next)+rule.text.slice(headerEnd):rule.text.replaceAll(name,next).replace(area,id=>{
+     if(!areas.has(id))areas.set(id,'owarea-'+randomUUID());
+     return areas.get(id);
+    });
+    rule.copies.push(clone);
+   }
+   return next;
   },
   stylesheet(){
    const output=[];let offset=0;
