@@ -11,7 +11,7 @@ export const AGENT_APP_PREFIX='/api/v1/agent/app/';
 const workspaceReads=new Set(['version','start'].map(name=>'/api/workspace/read/'+name));
 // Website editor commands that only read; any other is treated as a change.
 const websiteReads=new Set(['session','list','open','version','starters/preview','page/review-lifecycle','page/review-inclusion','page/delivery','page/archive-list','site/review-lifecycle',
- 'styles/read','themes/read','breakpoints/review','appearance/read','menu','regions','source/check','source/locate','feed/read','downloads/list','media/library','gallery/source-read',
+ 'styles/read','themes/read','breakpoints/review','appearance/read','menu','regions','source/check','source/locate','feed/read','downloads/list','pictures/list','media/library','gallery/source-read',
  'library','library/search','library/facets','library/sites','library/validate','library/preview','library/gallery-items','library/saved-searches/list','library/placements',
  'library/presentation-options','library/presentation-preview','publish-target','destination','release/overview','review/catalogue','discovery/read','preparation','export/check','sandbox-preview','plan/page']);
 const websiteGets=/^(preview|edition|gallery\/image)\/|^export$|^designs\/export$/;

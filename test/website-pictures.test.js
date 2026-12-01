@@ -73,3 +73,33 @@ test('session media retention admits only bounded website-owned files',()=>{
  const manifest={files,pages:[{path:page,pictures:files.map(f=>f.name)}]};
  assert.deepEqual(retainEditHistory(manifest,[],key,page).history.files,owned.slice(0,256));
 });
+
+test('the website picture library lists each picture once with its sizes and the pages that use it, a page at a time',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-website-picture-library-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ const workspace=new Workspace(root,{key:randomBytes(32),id:randomUUID()});
+ workspace.catalogue=()=>assert.fail('The picture library attempted to open a research database');
+ const store=new WebsiteFileStore(workspace),id=randomUUID(),created=await store.create({id,name:'Instruments'});
+ const png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url));
+ // One picture saved in two sizes, and a second picture on its own.
+ const [small,large,other]=[randomUUID(),randomUUID(),randomUUID()].map(id=>'pictures/'+id+'.png');
+ const html='<!doctype html><html lang="en"><head><title>Instruments</title></head><body><main><img alt="Pedal" src="'+large+'" srcset="'+small+' 320w, '+large+' 480w" sizes="auto, 100vw"><img alt="Case" src="'+other+'"></main></body></html>';
+ const header=Buffer.from(JSON.stringify({siteId:id,expectedRevision:created.site.revision,path:'index.html',html,css:'',pictures:[small,large,other].map(name=>({name,size:png.length}))}));
+ const prefix=Buffer.alloc(4);prefix.writeUInt32BE(header.length);
+ const {data,pictures}=await websitePictureUpload(Readable.from([prefix,header,png,png,png]));
+ const saved=await store.save(id,{...data,receivePictures:pictures});
+ const {websitePictureLibrary}=await import('../src/website-picture-library.js');
+ const library=await websitePictureLibrary(store,id,{expectedRevision:saved.site.revision});
+ assert.equal(library.total,2);assert.equal(library.next,null);
+ const pedal=library.items.find(item=>item.name===large);
+ assert.deepEqual(pedal.sizes,[{name:small,width:320},{name:large,width:480}]);
+ assert.deepEqual(pedal.pages,[{path:'index.html',title:'Instruments'}]);
+ assert.ok(!library.items.some(item=>item.name===small));
+ assert.equal(library.items.find(item=>item.name===other).sizes,undefined);
+ // Paging: one at a time.
+ const first=await websitePictureLibrary(store,id,{expectedRevision:saved.site.revision,limit:1});
+ assert.equal(first.items.length,1);assert.equal(first.next,1);
+ const second=await websitePictureLibrary(store,id,{expectedRevision:saved.site.revision,offset:1,limit:1});
+ assert.equal(second.next,null);assert.notEqual(second.items[0].name,first.items[0].name);
+ await assert.rejects(()=>websitePictureLibrary(store,id,{expectedRevision:saved.site.revision,offset:-1}),{code:'INVALID'});
+});

@@ -1044,7 +1044,7 @@
   "placementNoCover": "Uten forsidebilde",
   "placementCoverPhoto": "Fotografi",
   "placementShowDate": "Vis datoen for oppføringen",
-  "sectionMoreAppearance": "Bakgrunn, avstand og effekter",
+  "sectionMoreAppearance": "Bakgrunnsbilde og effekter",
   "sectionOverlayColour": "Farge på laget over bildet",
   "sectionOverlayStrength": "Styrke på laget (0 til 0,9)",
   "sectionUploadPicture": "Last opp et bilde …",
@@ -2134,5 +2134,15 @@
   "pageAction_rename": "Gi «{page}» nytt navn",
   "pageAction_move": "Endre adressen til «{page}»",
   "pageAction_duplicate": "Kopier «{page}»",
-  "pageAction_archive": "Arkiver «{page}»"
+  "pageAction_archive": "Arkiver «{page}»",
+  "elementFromSite": "Velg fra dette nettstedet",
+  "pictureChooserTitle": "Bilder på dette nettstedet",
+  "pictureChooserUse": "Bruk dette bildet",
+  "pictureChooserNone": "Dette nettstedet har ingen bilder ennå.",
+  "pictureChooserItem": "Bilde {number}, brukt på {pages}",
+  "pictureChooserUnused": "ikke brukt på en side ennå",
+  "pictureChooserRange": "{start}–{end} av {total}",
+  "pictureChooserBack": "Forrige bilder",
+  "pictureChooserForward": "Flere bilder",
+  "pictureChooserLoading": "Laster inn bilder …"
 }

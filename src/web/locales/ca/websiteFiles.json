@@ -1044,7 +1044,7 @@
   "placementNoCover": "Sense imatge de portada",
   "placementCoverPhoto": "Fotografia",
   "placementShowDate": "Mostra la data del registre",
-  "sectionMoreAppearance": "Fons, espaiat i efectes",
+  "sectionMoreAppearance": "Imatge de fons i efectes",
   "sectionOverlayColour": "Color de la capa sobre la imatge",
   "sectionOverlayStrength": "Intensitat de la capa (de 0 a 0,9)",
   "sectionUploadPicture": "Puja una imatge…",
@@ -2134,5 +2134,15 @@
   "pageAction_rename": "Canvia el nom de «{page}»",
   "pageAction_move": "Canvia l’adreça de «{page}»",
   "pageAction_duplicate": "Copia «{page}»",
-  "pageAction_archive": "Arxiva «{page}»"
+  "pageAction_archive": "Arxiva «{page}»",
+  "elementFromSite": "Tria d’aquest lloc web",
+  "pictureChooserTitle": "Imatges d’aquest lloc web",
+  "pictureChooserUse": "Fes servir aquesta imatge",
+  "pictureChooserNone": "Aquest lloc web encara no té imatges.",
+  "pictureChooserItem": "Imatge {number}, usada a {pages}",
+  "pictureChooserUnused": "encara no s’usa en cap pàgina",
+  "pictureChooserRange": "{start}–{end} de {total}",
+  "pictureChooserBack": "Imatges anteriors",
+  "pictureChooserForward": "Més imatges",
+  "pictureChooserLoading": "S’estan carregant les imatges…"
 }

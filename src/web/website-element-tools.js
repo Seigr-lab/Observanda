@@ -14,7 +14,7 @@ const LIMIT=12;
 // Attributes that belong to the picture itself, not to its place and look in the page.
 const ownAttributes=new Set(['src','srcset','sizes','width','height','alt','role','aria-label','viewbox','xmlns','loading','decoding','data-observanda-editor-image','data-observanda-editor-srcset','fill','stroke','preserveaspectratio']);
 
-export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null}){
+export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null,choosePicture=null}){
  const panel=make('section');panel.className='website-element-tools';panel.dataset.websiteElementTools='';host.prepend(panel);
  // A form or an embed in the chosen part has its own controls, above the others.
  const outgoing=websiteOutgoingTools({document,t,make,listen,beforeChange,change,addCSS,page:()=>linkContext?.().path??'index.html'});panel.before(outgoing.node);
@@ -48,7 +48,10 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   else fields.append(make('p',t('elementPlaceholderHelp')));
   const choose=make('label',item.localName==='img'?t('elementReplacePicture'):t('elementChoosePicture'));choose.className='button website-element-choose';
   const input=make('input');input.type='file';input.accept=pictureTypes;input.dataset.elementReplace=String(index);choose.append(input);
-  const actions=make('div');actions.className='website-element-actions';actions.append(choose,button(t('elementRemovePicture'),{elementRemove:String(index)}));
+  const actions=make('div');actions.className='website-element-actions';actions.append(choose);
+  // A picture already in the website can be used again instead of being added once more.
+  if(choosePicture)actions.append(button(t('elementFromSite'),{elementFromSite:String(index)}));
+  actions.append(button(t('elementRemovePicture'),{elementRemove:String(index)}));
   fields.append(actions);row.append(preview,fields);return row;
  }
  function actionRow(node,index,popups){
@@ -114,7 +117,15 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   }
   panel.append(button(t('popupNew'),{popupNew:''}));
  }
- const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt)];
+ const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt??control.dataset.elementFromSite)];
+ // The chosen site picture takes the old one's place and look, like a new file does.
+ function useSitePicture(item,{name,sizes}){
+  const image=document.createElement('img'),page=linkContext?.().path??'index.html',up='../'.repeat(page.split('/').length-1);
+  for(const {name:attribute,value} of [...item.attributes])if(!ownAttributes.has(attribute.toLowerCase()))image.setAttribute(attribute,value);
+  image.setAttribute('src',up+name);image.alt=item.localName==='img'?item.alt:'';image.loading='lazy';
+  if(sizes){image.setAttribute('srcset',sizes.map(size=>up+size.name+' '+size.width+'w').join(', '));image.setAttribute('sizes','auto, 100vw');}
+  beforeChange();item.replaceWith(image);change();render();panel.querySelector('[data-element-alt]')?.focus();
+ }
  const actionAt=control=>actionsIn(part)[Number(control.dataset.elementClick??control.dataset.elementLinkApply??control.dataset.elementNewPopup)];
  // A link name starts with a letter, holds letters, digits, - and _, and is used by one part of the page only.
  function anchorProblem(value,node){if(!value)return '';if(!/^[A-Za-z][\w-]{0,63}$/.test(value))return t('anchorInvalid');const other=document.getElementById(value);return other&&other!==node?t('anchorTaken'):'';}
@@ -164,6 +175,7 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const node=actionAt(control),target=targets.get(data.elementLinkApply);if(!node||!target)return;const value=target.get();if(!value)return;
    beforeChange();const link=setClickAction(node,{kind:'link',href:value.href});applyLinkTab(link,value.blank);change();render();return;
   }
+  if(data.elementFromSite!==undefined){const item=pictureAt(control);if(!item)return;void choosePicture().then(chosen=>{if(chosen&&item.isConnected)useSitePicture(item,chosen);});return;}
   if(data.elementRemove!==undefined){
    const item=pictureAt(control);if(!item)return;const figure=item.closest('figure');
    // A picture that was all a figure showed takes the figure, and its caption, with it.

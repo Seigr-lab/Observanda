@@ -1,0 +1,23 @@
+import {AppError} from './errors.js';
+
+// The pictures a website holds, each with the pages and stylesheets that use it, for choosing a
+// picture already in the site instead of adding it again. Pictures of lab book content belong to
+// their placements and are not listed. Pictures added in the editor leave the site when nothing
+// uses them, so every listed picture is in use or was brought in with the site's files. A picture
+// saved in several sizes is one item: its largest size, with all sizes for a srcset.
+const pictureName=/\.(?:png|jpe?g|webp|gif|avif|svg)$/i;
+export async function websitePictureLibrary(store,siteId,{expectedRevision,offset=0,limit=60,signal}){
+ if(!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>120)throw new AppError('INVALID');
+ return store.scope(async()=>{
+  const manifest=await store.current(siteId,expectedRevision);
+  const pages=new Map(),styles=new Map(Object.entries(manifest.pictureStyles??{}));
+  for(const page of manifest.pages)if(!page.archived)for(const name of page.pictures??[]){if(!pages.has(name))pages.set(name,[]);pages.get(name).push({path:page.path,title:page.title??''});}
+  const sizes=new Map(),smaller=new Set(),present=new Set(manifest.files.map(file=>file.name));
+  // A list of sizes counts only while all its files are still in the site.
+  for(const page of manifest.pages)if(!page.archived)for(const set of page.pictureSets??[]){if(!set.every(([name])=>present.has(name)))continue;const largest=set.at(-1)[0];sizes.set(largest,set);for(const [name] of set.slice(0,-1))smaller.add(name);}
+  const files=manifest.files.filter(file=>pictureName.test(file.name)&&!file.sourceId&&!file.download&&(!smaller.has(file.name)||sizes.has(file.name))).sort((a,b)=>a.name.localeCompare(b.name));
+  const items=files.slice(offset,offset+limit).map(file=>({name:file.name,size:file.size,pages:pages.get(file.name)??[],styles:[...styles].filter(([,names])=>names.includes(file.name)).map(([sheet])=>sheet),...(sizes.has(file.name)?{sizes:sizes.get(file.name).map(([name,width])=>({name,width}))}:{}),draft:Boolean(file.draft)}));
+  signal?.throwIfAborted();
+  return {revision:manifest.revision,items,total:files.length,next:offset+limit<files.length?offset+limit:null};
+ },{signal});
+}

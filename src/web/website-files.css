@@ -607,3 +607,10 @@
 .website-file-pages li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2) }
 .website-page-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
 .website-page-actions .button { min-height:2rem; padding-block:var(--ui-space-1); font-size:.875rem }
+
+/* Pictures of the website chosen by seeing them, with where each is used. */
+.website-picture-chooser { inline-size:min(56rem,92vw) }
+.website-picture-library { grid-template-columns:repeat(auto-fill,minmax(8rem,1fr)); max-block-size:min(60vh,32rem) }
+.website-picture-library .website-picture-choice { aspect-ratio:auto; grid-template-rows:6.5rem auto; align-content:start }
+.website-picture-library .website-picture-choice img { block-size:6.5rem }
+.website-picture-library small { color:var(--ui-muted); overflow-wrap:anywhere }

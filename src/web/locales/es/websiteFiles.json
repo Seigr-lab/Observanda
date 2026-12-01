@@ -1044,7 +1044,7 @@
   "placementNoCover": "Sin imagen de portada",
   "placementCoverPhoto": "Fotografía",
   "placementShowDate": "Mostrar la fecha del registro",
-  "sectionMoreAppearance": "Fondo, espaciado y efectos",
+  "sectionMoreAppearance": "Imagen de fondo y efectos",
   "sectionOverlayColour": "Color de la capa sobre la imagen",
   "sectionOverlayStrength": "Intensidad de la capa (de 0 a 0,9)",
   "sectionUploadPicture": "Subir una imagen…",
@@ -2134,5 +2134,15 @@
   "pageAction_rename": "Cambiar el nombre de «{page}»",
   "pageAction_move": "Cambiar la dirección de «{page}»",
   "pageAction_duplicate": "Copiar «{page}»",
-  "pageAction_archive": "Archivar «{page}»"
+  "pageAction_archive": "Archivar «{page}»",
+  "elementFromSite": "Elegir de este sitio web",
+  "pictureChooserTitle": "Imágenes de este sitio web",
+  "pictureChooserUse": "Usar esta imagen",
+  "pictureChooserNone": "Este sitio web aún no tiene imágenes.",
+  "pictureChooserItem": "Imagen {number}, usada en {pages}",
+  "pictureChooserUnused": "aún no se usa en ninguna página",
+  "pictureChooserRange": "{start}–{end} de {total}",
+  "pictureChooserBack": "Imágenes anteriores",
+  "pictureChooserForward": "Más imágenes",
+  "pictureChooserLoading": "Cargando imágenes…"
 }

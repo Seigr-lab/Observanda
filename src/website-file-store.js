@@ -577,13 +577,13 @@ export class WebsiteFileStore{
   if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
   const former=manifest.pages.find(item=>item.path===page),tree=parse(html,{sourceCodeLocationInfo:true});
   const draft=former?.draft||creation?.draft,cssPath=creation?.stylePath??pageStylesheet(manifest,former);
-  const scripts=await this.scripts(manifest.files),htmlPictures=new Set(),cssPictures=new Set(),recordingNames=new Set();
+  const scripts=await this.scripts(manifest.files),htmlPictures=new Set(),cssPictures=new Set(),recordingNames=new Set(),pictureSets=new Map();
   const addViewer=!scripts.has('public-gallery.js')&&typeof html==='string'&&html.includes('public-gallery.js');
   if(addViewer)scripts.add('public-gallery.js');
   // A page with a video or map from another website brings the script that loads it when asked.
   const addEmbed=!scripts.has('public-embed.js')&&typeof html==='string'&&html.includes('public-embed.js');
   if(addEmbed)scripts.add('public-embed.js');
-  validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames,diagnose,tree});validateWebsiteCSS(css,{file:cssPath,pictures:cssPictures,diagnose});
+  validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames,pictureSets,diagnose,tree});validateWebsiteCSS(css,{file:cssPath,pictures:cssPictures,diagnose});
   const placements=websiteSourcePlacements(html,former?.placements,tree);
   if(former?.placements.length||placements.length||former?.sourceGalleries?.length||manifest.feeds?.some(f=>f.path===page)||html.includes('data-website-feed')){
    const old=manifest.files.find(file=>file.name===page);const previous=old?await this.readText(old,{signal}):'';
@@ -600,7 +600,7 @@ export class WebsiteFileStore{
   }
   if(designInstances&&former)throw new AppError('CONFLICT');
   checkSavedComponents(manifest,designInstances?{path:page,instances:designInstances}:former,html);
-  return {former,placements,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer,addEmbed};
+  return {former,placements,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,pictureSets,addViewer,addEmbed};
  }
  checkDraft(id,{expectedRevision,path:page,html,css,signal}){return this.scope(async()=>{
   if(!hex(expectedRevision))throw new AppError('INVALID');
@@ -643,17 +643,17 @@ export class WebsiteFileStore{
   }
   if(!creation&&!manifest.pages.some(p=>p.path===page))throw new AppError('NOT_FOUND');
   const inspected=await this.inspectPageSource(manifest,page,html,css,signal,designInstances,creation);
-  const {former,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,addViewer,addEmbed}=inspected,sources=new Map();
+  const {former,draft,cssPath,scripts,htmlPictures,cssPictures,recordingNames,pictureSets,addViewer,addEmbed}=inspected,sources=new Map();
   let {placements}=inspected;
   if(!former)({html,placements}=await inheritSiteMenu(this,manifest,html,page,placements,{signal}));
   // Every saved or created page carries the regions its site resolves for it.
   const placed=placeSiteRegions(manifest,html,{path:page,draft,instances:designInstances??former?.instances}),pageInstances=placed.instances;
   if(placed.instances?.some(row=>row.region))scripts.add(REGION_SCRIPT);
-  if(!former||placed.html!==html){html=placed.html;validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames});}
+  if(!former||placed.html!==html){html=placed.html;validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames,pictureSets});}
   // A page with its own stylesheet always links it. Page code written by hand may
   // leave the link out; the styles edited for this page must still reach it.
   const ownStyle=creation?.stylePath??former?.stylePath;
-  if(ownStyle&&ownStyle===cssPath&&/<\/head\s*>/i.test(html)){const linked=addPageStyle(html,page,ownStyle);if(linked!==html){html=linked;validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames});}}
+  if(ownStyle&&ownStyle===cssPath&&/<\/head\s*>/i.test(html)){const linked=addPageStyle(html,page,ownStyle);if(linked!==html){html=linked;validateWebsiteHTML(html,{scripts,file:page,pictures:htmlPictures,recordings:recordingNames,pictureSets});}}
   const historyFiles=editHistory(manifest,historyKey,page);
   // The gallery viewer's files are the app's own: a page that uses them is saved with their
   // current version, so a site never keeps an earlier copy once one of its pages is saved.
@@ -673,7 +673,7 @@ export class WebsiteFileStore{
   if(html.includes('public-gallery.css')&&!files.some(file=>file.name==='public-gallery.css')){
    files.push(await canonicalGalleryFile(this,id,'public-gallery.css',signal));
   }
-  const pages=manifest.pages.filter(value=>value.path!==page);pages.push({path:page,title:pageTitle?title(pageTitle):websiteDocumentTitle(html),placements,pictures:[...htmlPictures],recordings:[...recordingNames],...(draft?{draft:true}:{})});
+  const pages=manifest.pages.filter(value=>value.path!==page);pages.push({path:page,title:pageTitle?title(pageTitle):websiteDocumentTitle(html),placements,pictures:[...htmlPictures],...(pictureSets.size?{pictureSets:[...pictureSets.values()]}:{}),recordings:[...recordingNames],...(draft?{draft:true}:{})});
   if(creation?.stylePath||former?.stylePath)pages.at(-1).stylePath=creation?.stylePath??former.stylePath;
   if(former?.sharedDraftBase)pages.at(-1).sharedDraftBase=true;
   if(pageInstances?.length)pages.at(-1).instances=pageInstances;

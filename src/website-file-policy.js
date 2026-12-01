@@ -62,7 +62,7 @@ function externalLink(value){
  try{const url=new URL(value);return url.protocol==='mailto:'||['http:','https:'].includes(url.protocol)&&!url.username&&!url.password&&!/^(?:localhost|127\.|\[::1\])/.test(url.hostname)&&!/^\/api(?:\/|$)/i.test(url.pathname);}catch{return false;}
 }
 export const websiteHTMLByteLimit=16*1024*1024;
-export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,diagnose=false,tree}={}){
+export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,pictureSets,diagnose=false,tree}={}){
  if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
  const root=tree??parse(html,diagnose?{sourceCodeLocationInfo:true}:undefined);
  // The addresses this page's forms send to and its embeds load from, for its policy.
@@ -105,6 +105,11 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
     for(const {url} of candidates){
      const resource=localURL(url,file);if(!resource||!/\.(?:png|jpe?g|svg|webp|gif|avif)$/i.test(resource))reject('localResource',name);
      if(resource.startsWith('pictures/'))pictures?.add(resource);
+    }
+    // The sizes of one picture, smallest first, so the picture can be used again with all of them.
+    if(pictureSets&&node.tagName==='img'){
+     const sizes=candidates.map(({url,descriptor})=>[localURL(url,file),Number.parseInt(descriptor,10)]).filter(([name,width])=>name?.startsWith('pictures/')&&width>0).sort((a,b)=>a[1]-b[1]);
+     if(sizes.length>1)pictureSets.set(sizes.map(([name])=>name).join(' '),sizes);
     }
     continue;
    }

@@ -1044,7 +1044,7 @@
   "placementNoCover": "No cover image",
   "placementCoverPhoto": "Photograph",
   "placementShowDate": "Show the record's date",
-  "sectionMoreAppearance": "Background, spacing and effects",
+  "sectionMoreAppearance": "Background picture and effects",
   "sectionOverlayColour": "Overlay colour on the picture",
   "sectionOverlayStrength": "Overlay strength (0 to 0.9)",
   "sectionUploadPicture": "Upload a picture…",
@@ -2134,5 +2134,15 @@
   "pageAction_rename": "Rename “{page}”",
   "pageAction_move": "Change the address of “{page}”",
   "pageAction_duplicate": "Copy “{page}”",
-  "pageAction_archive": "Archive “{page}”"
+  "pageAction_archive": "Archive “{page}”",
+  "elementFromSite": "Choose from this website",
+  "pictureChooserTitle": "Pictures in this website",
+  "pictureChooserUse": "Use this picture",
+  "pictureChooserNone": "This website has no pictures yet.",
+  "pictureChooserItem": "Picture {number}, used on {pages}",
+  "pictureChooserUnused": "not used on a page yet",
+  "pictureChooserRange": "{start}–{end} of {total}",
+  "pictureChooserBack": "Previous pictures",
+  "pictureChooserForward": "More pictures",
+  "pictureChooserLoading": "Loading pictures…"
 }

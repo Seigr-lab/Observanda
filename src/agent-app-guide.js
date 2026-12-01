@@ -42,6 +42,8 @@ export const AGENT_APP_GUIDE=Object.freeze([
   notes:'newId is a new UUID chosen by the agent; revision is null for a new search, or the saved search\'s revision to change it. criteria keys: search, searchField, filter, dateFrom, dateTo, dateKnowledge, recordType, status, tagMode, sort, projectId, notebookId and tags.'}),
  step({id:'website-saved-search-list',method:'POST',command:'website-files/library/saved-searches/list',summary:'List a website\'s saved searches.',body:{siteId:'{siteId}',after:'',query:''},
   notes:'Pass the reply\'s next as after to read the following page; query narrows by name.'}),
+ step({id:'website-pictures-list',method:'POST',command:'website-files/pictures/list',summary:'List the website\'s own pictures, each once with its sizes and the pages that use it, to use a picture again instead of adding it twice.',body:{siteId:'{siteId}',expectedRevision:'{siteRevision}',offset:0},
+  notes:'Up to 60 pictures a reply; pass the reply\'s next as offset for the following ones. A picture with sizes goes in an img as src (its largest size) and srcset; name paths relative to the page.'}),
  step({id:'website-publish-target',method:'POST',command:'website-files/publish-target',summary:'See where the website is published: a folder, a remote destination, or not chosen yet.',body:{siteId:'{siteId}'},
   notes:'The reply\'s kind is folder, remote or choose.'}),
  step({id:'website-destination',method:'POST',command:'website-files/destination',summary:'Read the website\'s remote publishing destination and the state of its last transfer.',body:{siteId:'{siteId}'},

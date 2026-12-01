@@ -91,7 +91,7 @@ function styleRange(range, body) {
  * websiteCanvasValue. Selection and pointer events are delegated once per frame. */
 // The properties tab the author chose stays while they select other parts.
 let inspectorTab='style';
-export function bindWebsiteVisual({linkContext=null,galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
+export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
   const win=document.defaultView, body=document.body, host=inspector.ownerDocument;
   const controller=new AbortController(), signal=controller.signal;
   const listen=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal});
@@ -185,9 +185,18 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
       try{
        const name=await uploadPicture(file),value=backgroundPictureValue(name,stylesheetPath);
        if(![...control.options].some(o=>o.value===value))control.append(option(value,t('sectionPictureNumber',{number:control.options.length-1,name:name.slice(9,17)})));
-       control.value=value;touched.add(field.name);apply.disabled=false;
+       // It applies at once, like every other look change.
+       control.value=value;touched.add(field.name);control.dispatchEvent(new Event('change',{bubbles:true}));
       }finally{upload.disabled=false;upload.focus();}
      });
+     // A picture already in the website can be the background too.
+     if(choosePicture){
+      const pick=make('button',t('elementFromSite'));pick.type='button';pick.className='button';
+      listen(pick,'click',async()=>{const name=(await choosePicture())?.name;if(!name)return;const value=backgroundPictureValue(name,stylesheetPath);
+       if(![...control.options].some(o=>o.value===value))control.append(option(value,t('sectionPictureNumber',{number:control.options.length-1,name:name.slice(9,17)})));
+       control.value=value;touched.add(field.name);control.dispatchEvent(new Event('change',{bubbles:true}));});
+      label.after(pick);
+     }
      label.after(upload,input);
     }
     if(field.type==='color'){
@@ -229,7 +238,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
   }
   // The section's texts as fields; the one in use is outlined in the page.
-  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body)});
+  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body),choosePicture});
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});

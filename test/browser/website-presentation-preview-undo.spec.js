@@ -49,7 +49,7 @@ test('a presentation is previewed live, undone and redone, and a block takes an 
   // its size, an overlay and a drop shadow chosen in the same place.
   await canvas.getByRole('heading',{name:'Welcome'}).click();
   const inspector=page.locator('.website-visual-style');
-  await inspector.getByText('Background, spacing and effects',{exact:true}).click();
+  await inspector.getByText('Background picture and effects',{exact:true}).click();
   await inspector.locator('input[data-visual-picture-upload]').setInputFiles({name:'hive.png',mimeType:'image/png',buffer:pixel});
   const pictureChoice=inspector.getByLabel('Background picture');
   await expect(pictureChoice).toHaveValue(/url\("pictures\/[a-f0-9-]{36}\.png"\)/);
@@ -71,7 +71,7 @@ test('a presentation is previewed live, undone and redone, and a block takes an 
   expect(uploaded).toBeTruthy();expect((await store.scope(()=>store.raw(siteId))).files.some(file=>file.name===uploaded&&file.picture)).toBe(true);
   // The saved picture is now offered among the site's pictures.
   await canvas.getByRole('heading',{name:'Welcome'}).click();
-  await inspector.getByText('Background, spacing and effects',{exact:true}).click();
+  await inspector.getByText('Background picture and effects',{exact:true}).click();
   await expect(inspector.getByLabel('Background picture').locator('option',{hasText:/^Picture 1 /})).toHaveCount(1);
  }finally{
   try{await app?.close();if(fixture)await clearVault(fixture.vault);}finally{if(database===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=database;}

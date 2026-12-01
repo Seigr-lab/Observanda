@@ -1044,7 +1044,7 @@
   "placementNoCover": "Utan framsidebilete",
   "placementCoverPhoto": "Fotografi",
   "placementShowDate": "Vis datoen for oppføringa",
-  "sectionMoreAppearance": "Bakgrunn, avstand og effektar",
+  "sectionMoreAppearance": "Bakgrunnsbilete og effektar",
   "sectionOverlayColour": "Farge på laget over biletet",
   "sectionOverlayStrength": "Styrke på laget (0 til 0,9)",
   "sectionUploadPicture": "Last opp eit bilete …",
@@ -2134,5 +2134,15 @@
   "pageAction_rename": "Gje «{page}» nytt namn",
   "pageAction_move": "Endre adressa til «{page}»",
   "pageAction_duplicate": "Kopier «{page}»",
-  "pageAction_archive": "Arkiver «{page}»"
+  "pageAction_archive": "Arkiver «{page}»",
+  "elementFromSite": "Vel frå denne nettstaden",
+  "pictureChooserTitle": "Bilete på denne nettstaden",
+  "pictureChooserUse": "Bruk dette biletet",
+  "pictureChooserNone": "Denne nettstaden har ingen bilete enno.",
+  "pictureChooserItem": "Bilete {number}, brukt på {pages}",
+  "pictureChooserUnused": "ikkje brukt på ei side enno",
+  "pictureChooserRange": "{start}–{end} av {total}",
+  "pictureChooserBack": "Førre bilete",
+  "pictureChooserForward": "Fleire bilete",
+  "pictureChooserLoading": "Lastar inn bilete …"
 }
