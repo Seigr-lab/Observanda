@@ -224,6 +224,9 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
   }};
   host.ondragend=()=>{drag=null;};
  }
+ // The page's content can be replaced in the same document (an undo step): its parts are marked
+ // again and the drop marker put back, while the document's own listeners are added once.
+ let dropSheet=null;const boundCanvases=new WeakSet();
  function bindCanvas(doc){
   canvas=doc;
   for(const node of doc.querySelectorAll('['+marker+']')){
@@ -235,14 +238,15 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
    }
    return null;
   };
-  const clearDrop=()=>{sheet.textContent='';};
+  if(!dropSheet?.isConnected||dropSheet.ownerDocument!==doc){dropSheet=doc.createElement('style');dropSheet.dataset.observandaEditor='';doc.head.append(dropSheet);}
+  if(boundCanvases.has(doc))return;boundCanvases.add(doc);
+  const clearDrop=()=>{dropSheet.textContent='';};
   const dropAt=(node,e)=>e.clientY<node.getBoundingClientRect().top+node.getBoundingClientRect().height/2?'before':'after';
-  const sheet=doc.createElement('style');sheet.dataset.observandaEditor='';doc.head.append(sheet);
   doc.addEventListener('dragover',e=>{if(!drag||!e.dataTransfer.types.includes(dragType))return;
    const node=target(e);clearDrop();if(!node&&e.target!==doc.body&&!e.target.matches?.('main'))return;
    e.preventDefault();e.dataTransfer.dropEffect='copy';if(node){
     const selector=layerPath(node).split('/').map(i=>':nth-child('+(Number(i)+1)+')').join('>');
-    sheet.textContent='body>'+selector+'{box-shadow:inset 0 '+(dropAt(node,e)==='before'?'3px':'-3px')+' '+uiTheme('accent')+'!important}';
+    dropSheet.textContent='body>'+selector+'{box-shadow:inset 0 '+(dropAt(node,e)==='before'?'3px':'-3px')+' '+uiTheme('accent')+'!important}';
    }
   });
   doc.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearDrop();});

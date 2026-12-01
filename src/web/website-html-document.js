@@ -19,7 +19,9 @@ export function serializeWebsiteHTML(document,original,normalized){
 export function applyCanvasCSS(style,css,stylesheet,resource){
  style.textContent=css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi,(match,a,b,c)=>{const url=(a??b??c).trim();if(!url||url.startsWith('#'))return match;const absolute=new URL(url,stylesheet).href;return 'url('+JSON.stringify(resource?.(absolute)??absolute)+')';});
 }
-export function loadWebsiteCanvas(document,html,css,stylesheet,resource){
+// prepare(source) may change the parsed page before it enters the live document, where its
+// pictures would start loading at once.
+export function loadWebsiteCanvas(document,html,css,stylesheet,resource,prepare=null){
  // This frame has the saved page's URL, revision-specific resource policy and
  // no script execution. Relative links and images therefore resolve exactly as
  // they do in the saved website, including pages in nested directories.
@@ -38,6 +40,7 @@ export function loadWebsiteCanvas(document,html,css,stylesheet,resource){
  const style=source.createElement('style');style.dataset.observandaEditor='css';applyCanvasCSS(style,css,stylesheet,resource);
  const current=[...source.querySelectorAll('link[data-observanda-editor-stylesheet]')].at(-1);
  if(current)current.after(style);else if(source.head.querySelector('link[data-website-appearance]'))source.head.querySelector('link[data-website-appearance]').before(style);else source.head.append(style);
+ prepare?.(source);
  document.replaceChild(document.importNode(source.documentElement,true),document.documentElement);
 }
 export function restoreCanvasImages(copy){

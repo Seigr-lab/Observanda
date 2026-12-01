@@ -582,6 +582,61 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   holder.moveBefore(frame,null);const parts=[...body.childNodes];for(const part of parts)holder.moveBefore(part,null);
   keptCanvas={holder,frame,parts};
  }
+ // The page's content in the canvas, made editable with its tools. It runs when the canvas loads and
+ // again when an undo or redo step replaces the content in the same document.
+ function bindCanvasContent(doc){
+  editWebsiteCanvas(doc);components.bindCanvas(doc);
+  const inspector=document.querySelector('[data-website-visual-inspector]');
+  visual=bindWebsiteVisual({linkContext,choosePicture:()=>chooseSitePicture({request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name)}),document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
+   // A lab book gallery's look is saved by the service, which writes its markup; the page then follows.
+   // Quick changes wait for each other: a save starting while another task runs would otherwise be skipped.
+   saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
+   menuTarget:menuCanvasTarget,openMenu:nav=>void run(()=>openMenu(nav.dataset.websiteMenuId??null)),
+  getWidth:viewport.width,previewWidth:viewport.previewWidth,getRanges:()=>opened.site.breakpoints??defaultBreakpoints(),manageRanges:()=>void run(manageBreakpoints).catch(()=>{}),
+  beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasURL(opened.site.cssPath),getViewport:viewport.breakpoint,onSelect:item=>{
+   selected=item?.path??null;hierarchy.selection(selected);components.selection();sourcePane.fromCanvas(selected);
+   const control=inspector.parentElement.querySelector('[data-placement-context]');
+   if(control)control.hidden=!presentationBlock(blockAt(doc,selected));
+   const feedControl=inspector.parentElement.querySelector('[data-feed-context]');
+   if(feedControl)feedControl.hidden=!blockAt(doc,selected)?.closest('[data-website-feed]');
+   const nav=menuCanvasTarget(blockAt(doc,selected)),menuControl=inspector.parentElement.querySelector('[data-menu-context]');
+   if(menuControl){menuControl.hidden=!nav;menuControl.dataset.menuId=nav?.dataset.websiteMenuId??'';inspector.hidden=Boolean(nav);}
+  }});
+  inspector.parentElement.querySelector('[data-menu-context]')?.remove();
+  inspector.insertAdjacentHTML('beforebegin',button('menuEdit','menu','data-menu-context hidden'));
+  inspector.parentElement.querySelector('[data-placement-context]')?.remove();
+  inspector.insertAdjacentHTML('beforebegin',button('placementTitle','presentation','data-placement-context hidden'));
+  inspector.parentElement.querySelector('[data-feed-context]')?.remove();
+  inspector.insertAdjacentHTML('beforebegin',button('feedEdit','feeds','data-feed-context hidden'));
+  doc.body.addEventListener('beforeinput',()=>checkpoint());doc.body.addEventListener('input',()=>canvasInput(doc));
+ }
+ // An undo or redo step is shown in the page already in the canvas: nothing is loaded, and the
+ // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
+ function refillCanvas(){
+  const frame=canvasLoaded?.frame,doc=frame?.contentDocument;
+  if(!doc||!frame.isConnected||mode!=='visual'||docked()||stale||canvasLoaded.docked||canvasLoaded.url!==canvasURL())return;
+  const draft=sourcePane.accepted(),key=img=>img.getAttribute('src')+'\n'+(img.getAttribute('srcset')??''),shown=new Map();
+  for(const img of doc.querySelectorAll('img')){if(!shown.has(key(img)))shown.set(key(img),[]);shown.get(key(img)).push(img);}
+  visual?.destroy();visual=null;
+  // A picture already shown keeps its element, which holds the loaded picture: in the parsed page it
+  // stands in as a mark (a new element would start loading the picture), then takes the mark's place
+  // with only the attributes that differ changed.
+  const kept=[];
+  loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource,source=>{
+   for(const img of [...source.querySelectorAll('img')]){
+    const prior=shown.get(key(img))?.shift();if(!prior)continue;
+    const mark=source.createElement('template');mark.dataset.observandaKeptImage=String(kept.length);
+    kept.push({prior,attributes:[...img.attributes].map(({name,value})=>[name,value])});img.replaceWith(mark);
+   }
+  });
+  for(const mark of [...doc.querySelectorAll('template[data-observanda-kept-image]')]){
+   const {prior,attributes}=kept[Number(mark.dataset.observandaKeptImage)],names=new Set(attributes.map(([name])=>name));
+   for(const {name} of [...prior.attributes])if(!names.has(name))prior.removeAttribute(name);
+   for(const [name,value] of attributes)if(prior.getAttribute(name)!==value)prior.setAttribute(name,value);
+   mark.replaceWith(prior);
+  }
+  canvasLoaded={...canvasLoaded,html:draft.html,css:draft.css};
+ }
  function restoreCanvas(){
   const kept=keptCanvas;keptCanvas=null;if(!kept)return false;
   const slot=document.getElementById('website-files-canvas'),body=document.getElementById('website-inspector-body');
@@ -1091,10 +1146,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const doc=frame.contentDocument,draft=sourcePane.accepted(),style=doc.querySelector('style[data-observanda-editor="css"]');
    if(style&&canvasLoaded.css!==draft.css){applyCanvasCSS(style,draft.css,canvasURL(opened.site.cssPath),recoveredResource);canvasLoaded.css=draft.css;}
    // The layer list's listeners on the page (drops onto it, the finder key) end with each drawing of the editor.
-   frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);hierarchy.bindCanvas(doc);paintStructure(doc);
+   frame.inert=!!busy||stale||sourcePane.pending;if(!visual)bindCanvasContent(doc);gallery.paint(doc);hierarchy.bindCanvas(doc);paintStructure(doc);
    // A part just added is chosen once the editor is drawn, so its Edit section keeps the focus.
    if(locatedPlacement!==null){const path=locatedPlacement,edit=editPlacement;editPlacement=false;locatedPlacement=null;requestAnimationFrame(()=>{if(frame.contentDocument!==doc)return;const target=blockAt(doc,path);if(target&&!visual?.select(path,{edit}))target.scrollIntoView({block:'center',inline:'nearest'});});}
    else if(selected!==null)selectSourcePath(selected);
+   if(historyFocus&&(document.activeElement===document.body||document.activeElement===frame))restoreCanvasSelection(doc,historyFocus.selection);
   }
   if(frame&&!reused){frame.onload=()=>{
    const doc=frame.contentDocument;if(!doc||!frame.isConnected||!opened)return;
@@ -1102,30 +1158,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    canvasLoaded={frame,url:canvasURL(),html:draft.html,css:draft.css,docked:docked()};frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
    if(docked()){referenceOnly(doc);return;}
-   editWebsiteCanvas(doc);
-   components.bindCanvas(doc);library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
-   const inspector=document.querySelector('[data-website-visual-inspector]');
-   visual=bindWebsiteVisual({linkContext,choosePicture:()=>chooseSitePicture({request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name)}),document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
-    // A lab book gallery's look is saved by the service, which writes its markup; the page then follows.
-    // Quick changes wait for each other: a save starting while another task runs would otherwise be skipped.
-    saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
-    menuTarget:menuCanvasTarget,openMenu:nav=>void run(()=>openMenu(nav.dataset.websiteMenuId??null)),
-   getWidth:viewport.width,previewWidth:viewport.previewWidth,getRanges:()=>opened.site.breakpoints??defaultBreakpoints(),manageRanges:()=>void run(manageBreakpoints).catch(()=>{}),
-   beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasURL(opened.site.cssPath),getViewport:viewport.breakpoint,onSelect:item=>{
-    selected=item?.path??null;hierarchy.selection(selected);components.selection();sourcePane.fromCanvas(selected);
-    const control=inspector.parentElement.querySelector('[data-placement-context]');
-    if(control)control.hidden=!presentationBlock(blockAt(doc,selected));
-    const feedControl=inspector.parentElement.querySelector('[data-feed-context]');
-    if(feedControl)feedControl.hidden=!blockAt(doc,selected)?.closest('[data-website-feed]');
-    const nav=menuCanvasTarget(blockAt(doc,selected)),menuControl=inspector.parentElement.querySelector('[data-menu-context]');
-    if(menuControl){menuControl.hidden=!nav;menuControl.dataset.menuId=nav?.dataset.websiteMenuId??'';inspector.hidden=Boolean(nav);}
-   }});
-   inspector.parentElement.querySelector('[data-menu-context]')?.remove();
-   inspector.insertAdjacentHTML('beforebegin',button('menuEdit','menu','data-menu-context hidden'));
-   inspector.parentElement.querySelector('[data-placement-context]')?.remove();
-   inspector.insertAdjacentHTML('beforebegin',button('placementTitle','presentation','data-placement-context hidden'));
-   inspector.parentElement.querySelector('[data-feed-context]')?.remove();
-   inspector.insertAdjacentHTML('beforebegin',button('feedEdit','feeds','data-feed-context hidden'));
+   bindCanvasContent(doc);
+   library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    hierarchy.bindCanvas(doc);paintStructure(doc);placementDrag.bindCanvas(doc,frame);
    if(locatedPlacement!==null){
     const target=blockAt(doc,locatedPlacement);
@@ -1136,7 +1170,6 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     }
     locatedPlacement=null;
    }else if(selected!==null)selectSourcePath(selected);
-   doc.body.addEventListener('beforeinput',()=>checkpoint());doc.body.addEventListener('input',()=>canvasInput(doc));
    doc.addEventListener('keydown',event=>{
     if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
     const op=({s:'save',y:'redo',z:event.shiftKey?'redo':'undo'})[event.key.toLowerCase()];if(!op)return;
@@ -1320,7 +1353,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
      to.push(historyEntry());from.pop();({html,css}=prior);
      gallery.trimHistory(html,[...undo.toReversed(),...redo.toReversed()]);
      if(element.fromCanvas)pendingHistoryFocus={selection:prior.selection};
-     historyBytes=undo.reduce((n,item)=>n+item.html.length+item.css.length,0);lastCheckpoint=0;if(sourcePane.active)sourcePane.queue();changed();render();}
+     historyBytes=undo.reduce((n,item)=>n+item.html.length+item.css.length,0);lastCheckpoint=0;if(sourcePane.active)sourcePane.queue();changed();refillCanvas();render();}
    }
    else if(operation.startsWith('merge-')&&conflictingPage){
     const op=operation.slice(6);
