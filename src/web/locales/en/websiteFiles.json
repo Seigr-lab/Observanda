@@ -2056,5 +2056,9 @@
   "discoverySiteIcon": "Site icon",
   "discoverySiteIconHelp": "Shown in browser tabs and bookmarks. A square picture works best.",
   "discoveryPictureNumber": "Picture {number}",
-  "discoveryNoIcon": "No icon"
+  "discoveryNoIcon": "No icon",
+  "elementMore": "Only the first {count} are shown. Choose a smaller part of the page to see the others.",
+  "partActions": "This part",
+  "partDuplicate": "Duplicate this part",
+  "partDelete": "Delete this part"
 }

@@ -2056,5 +2056,9 @@
   "discoverySiteIcon": "Nettstedsikon",
   "discoverySiteIconHelp": "Vises i nettleserfaner og bokmerker. Et kvadratisk bilde fungerer best.",
   "discoveryPictureNumber": "Bilde {number}",
-  "discoveryNoIcon": "Uten ikon"
+  "discoveryNoIcon": "Uten ikon",
+  "elementMore": "Bare de {count} første vises. Velg en mindre del av siden for å se resten.",
+  "partActions": "Denne delen",
+  "partDuplicate": "Dupliser denne delen",
+  "partDelete": "Slett denne delen"
 }

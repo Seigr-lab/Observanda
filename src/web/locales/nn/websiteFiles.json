@@ -2056,5 +2056,9 @@
   "discoverySiteIcon": "Nettstadikon",
   "discoverySiteIconHelp": "Blir vist i nettlesarfaner og bokmerke. Eit kvadratisk bilete fungerer best.",
   "discoveryPictureNumber": "Bilete {number}",
-  "discoveryNoIcon": "Utan ikon"
+  "discoveryNoIcon": "Utan ikon",
+  "elementMore": "Berre dei {count} første blir viste. Vel ein mindre del av sida for å sjå resten.",
+  "partActions": "Denne delen",
+  "partDuplicate": "Dupliser denne delen",
+  "partDelete": "Slett denne delen"
 }

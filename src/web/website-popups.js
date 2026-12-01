@@ -15,6 +15,8 @@ function freeId(doc,base){let id=base,n=2;while(doc.getElementById(id))id=base+'
 export function createPopup(doc,t){
  const popup=doc.createElement('div'),heading=doc.createElement('h2'),text=doc.createElement('p'),close=doc.createElement('button');
  popup.className='site-popup';popup.id=freeId(doc,'popup');popup.setAttribute('popover','');
+ // Screen readers announce it as a dialog named by its heading.
+ heading.id=freeId(doc,popup.id+'-title');popup.setAttribute('role','dialog');popup.setAttribute('aria-labelledby',heading.id);
  heading.textContent=t('popupNewHeading');text.textContent=t('popupNewText');
  close.type='button';close.className='site-popup-close';close.textContent=t('popupClose');close.setAttribute('popovertarget',popup.id);close.setAttribute('popovertargetaction','hide');
  popup.append(heading,text,close);

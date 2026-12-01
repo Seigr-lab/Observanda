@@ -71,6 +71,14 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   const card=page.locator('.element-card[data-block="popupButton"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
   await card.click();await expect(canvas.locator('button.website-button')).toHaveText('Read more');
   await expect(canvas.locator('.site-popup')).toHaveCount(2);expect(canvasLoads).toHaveLength(1);
+  // A new pop-up window is announced as a dialog named by its heading.
+  const fresh=canvas.locator('.site-popup').last();await expect(fresh).toHaveAttribute('role','dialog');
+  expect(await fresh.evaluate(node=>node.ownerDocument.getElementById(node.getAttribute('aria-labelledby'))?.textContent)).toBe('More about this');
+  // The chosen part is duplicated and deleted from its Edit section, as from Layers.
+  await canvas.getByRole('button',{name:'Read more',exact:true}).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await tools.getByRole('button',{name:'Duplicate this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(2);
+  await tools.getByRole('button',{name:'Delete this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(1);
+  expect(canvasLoads).toHaveLength(1);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const saved=await store.open(id);
   const kraakaCard=/<button type="button" class="product-card" popovertarget="kraaka">(<img [^>]*>)/.exec(saved.html)[1];expect(kraakaCard).toContain('class="picture"');expect(kraakaCard).toContain('alt="Kråka pedal"');expect(saved.html).not.toContain('style=""');

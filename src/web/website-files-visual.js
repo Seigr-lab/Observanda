@@ -217,7 +217,7 @@ export function bindWebsiteVisual({linkContext=null,galleryPictures,document, in
    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
   }
   // The section's texts as fields; the one in use is outlined in the page.
-  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext});
+  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body)});
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
   // A gallery's own settings come first in the Content tab, above its texts.
   const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});

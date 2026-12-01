@@ -2056,5 +2056,9 @@
   "discoverySiteIcon": "Icona del lloc",
   "discoverySiteIconHelp": "Es mostra a les pestanyes i als preferits del navegador. Una imatge quadrada és la millor.",
   "discoveryPictureNumber": "Imatge {number}",
-  "discoveryNoIcon": "Sense icona"
+  "discoveryNoIcon": "Sense icona",
+  "elementMore": "Només es mostren les {count} primeres. Trieu una part més petita de la pàgina per veure les altres.",
+  "partActions": "Aquesta part",
+  "partDuplicate": "Duplica aquesta part",
+  "partDelete": "Suprimeix aquesta part"
 }

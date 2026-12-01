@@ -2056,5 +2056,9 @@
   "discoverySiteIcon": "Icono del sitio",
   "discoverySiteIconHelp": "Se muestra en las pestañas y los marcadores del navegador. Una imagen cuadrada es lo mejor.",
   "discoveryPictureNumber": "Imagen {number}",
-  "discoveryNoIcon": "Sin icono"
+  "discoveryNoIcon": "Sin icono",
+  "elementMore": "Solo se muestran las {count} primeras. Elija una parte más pequeña de la página para ver las demás.",
+  "partActions": "Esta parte",
+  "partDuplicate": "Duplicar esta parte",
+  "partDelete": "Eliminar esta parte"
 }
