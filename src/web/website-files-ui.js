@@ -29,6 +29,7 @@ import {bindSavedLinks,openSavedPreview} from './website-files-navigation.js';
 import {enhanceSavedPreview} from './website-files-preview.js';
 import {websiteFileViewport} from './website-file-viewport.js';
 import {bindWebsiteVisual} from './website-files-visual.js';
+import {websiteWithdrawnPlaces} from './website-files-withdrawn.js';
 import {websiteHierarchy,websiteLayerAt,movableWebsiteLayer,websiteLayerMove} from './website-files-hierarchy.js';
 import {websiteFilesComponents} from './website-files-components.js';
 import {websiteFilesRecordings} from './website-files-recordings.js';
@@ -225,6 +226,24 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   await save();
   if(opened.site.revision!==revision)throw Error(tr('changed'));
  }
+ // Moves or removes one saved place of a lab book record, on this website or another.
+ async function changePlacement(operation,data){
+  const targetSite=data.siteId??siteId(),currentSite=siteId();
+  if(targetSite===currentSite)await checkPlacementRevision(data.expectedRevision);
+  const currentPath=opened.path;
+  const result=await request('library/'+operation+'-placement',{...data,siteId:targetSite});
+  if(targetSite!==currentSite)return;
+  adoptRelated(result.path===currentPath?result:await request('open',{siteId:currentSite,path:currentPath}));
+  render();
+ }
+ // The empty place of a record whose website copy was withdrawn is removed by the service, as the
+ // content picker removes a shared record's place: page edits cannot remove protected places.
+ const withdrawn=websiteWithdrawnPlaces({request,t:tr,remove:place=>void run(()=>removeWithdrawnPlace(place),'saving').catch(reason=>notify(reason.message,true))});
+ async function removeWithdrawnPlace(place){
+  await save();if(stale)throw Error(tr('changed'));
+  await changePlacement('remove',{...place,path:opened.path,expectedRevision:opened.site.revision});
+  notify(tr('withdrawnRemoved'));
+ }
  const placementDrag=websitePlacementDrag({site:()=>opened,available:()=>mode==='visual'&&!busy&&!stale,t:tr,
   place:selection=>void run(()=>insertContent('insert-source',selection)).catch(reason=>notify(reason.message,true))});
  const presentation=websitePlacementPresentation({t:tr,request,
@@ -290,15 +309,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   libraryStatus:async()=> (await request('preparation',undefined,{signal:controller?.signal})).preparation?.library,
   insert:selection=>insertContent('insert-source',selection),
   insertMany:selection=>insertContent('insert-sources',selection),
-  async mutatePlacement(operation,data){
-   const targetSite=data.siteId??siteId(),currentSite=siteId();
-   if(targetSite===currentSite)await checkPlacementRevision(data.expectedRevision);
-   const currentPath=opened.path;
-   const result=await request('library/'+operation+'-placement',{...data,siteId:targetSite});
-   if(targetSite!==currentSite)return;
-   adoptRelated(result.path===currentPath?result:await request('open',{siteId:currentSite,path:currentPath}));
-   render();
-  },
+  mutatePlacement:changePlacement,
   async jumpPlacement({siteId:targetSite=siteId(),path,blockPath,expectedRevision,sourceId,kind,feedId,ownerPage}){
    if(targetSite===siteId())await checkPlacementRevision(expectedRevision);
    else if(!await beforeLeave(true))return false;
@@ -624,6 +635,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   inspector.parentElement.querySelector('[data-feed-context]')?.remove();
   inspector.insertAdjacentHTML('beforebegin',button('feedEdit','feeds','data-feed-context hidden'));
   doc.body.addEventListener('beforeinput',()=>checkpoint());doc.body.addEventListener('input',()=>canvasInput(doc));
+  void withdrawn.mark(doc,{signal:controller?.signal});
  }
  // An undo or redo step is shown in the page already in the canvas: nothing is loaded, and the
  // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
@@ -697,7 +709,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // The pictures to send are found in the page text being saved, where they have their own names.
   const upload=gallery.body(data,data.path,websiteHTML(submitted.html));let value;
   try{value=await request(upload?'save-pictures':'save',upload??data,{signal:controller?.signal});}
-  catch(reason){if(epoch===generation&&dirty)recovery.edited();throw reason;}
+  catch(reason){
+   if(epoch===generation&&dirty)recovery.edited();
+   // A refused save is not always a newer website: the page may have removed or changed lab book
+   // content, which only its own controls can do. The draft stays on screen to be put right.
+   if(reason.code==='CONFLICT'&&await protectedChange(data))throw Object.assign(Error(tr('protectedSave')),{code:'WEBSITE_PROTECTED_CONTENT'});
+   throw reason;
+  }
   if(epoch!==generation||data.siteId!==siteId()||data.path!==opened?.path)return;
   if(upload)gallery.acknowledged(websiteHTML(submitted.html),data.path);
   await recovery.forget({saved:true});
@@ -714,6 +732,14 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    if(shown&&!upload){canvasLoaded.html=html;canvasLoaded.css=css;canvasLoaded.url=canvasURL();}
   }
   return value;
+ }
+ // The service checks the refused page against the saved website it was opened from: a newer website
+ // is refused there too, so only a page that changed protected content gets this answer.
+ async function protectedChange(data){
+  try{
+   const result=await request('source/check',{siteId:data.siteId,expectedRevision:data.expectedRevision,path:data.path,html:data.html,css:data.css},{signal:controller?.signal});
+   return result.diagnostic?.kind==='html'&&result.diagnostic.reason==='protectedStructure';
+  }catch{return false;}
  }
  async function saveAuthoring(){
   if(figures.dirty())await figures.action('apply');
@@ -1483,6 +1509,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='download'){await save();if(stale)throw Error(tr('changed'));await request('export/check',{siteId:siteId(),revision:opened.site.revision},{signal:controller.signal});await downloadResource('/api/website-files/export?siteId='+siteId()+'&revision='+opened.site.revision,'observanda-site.zip');}
    else if(operation==='add-block'||operation==='paragraph'||operation==='heading')await addElement(operation==='add-block'?element.dataset.block:operation,element);
    else if(operation==='edit-block'){visual?.select(element.dataset.path,{edit:true});}
+   // The place asks to confirm once this action ends: the canvas takes focus only when no longer busy.
+   else if(operation==='remove-withdrawn'){const doc=document.getElementById('website-files-canvas')?.contentDocument,node=doc&&blockAt(doc,element.dataset.path);if(node)setTimeout(()=>withdrawn.confirm(node));}
    else if(operation==='check-page'){
     const checked=opened,original=html,sheet=css;
     showPageAccessibility({html,css,path:checked.path,directory:directory(),pages:previewPages(),t:tr,width:viewport.width(),signal:controller.signal,

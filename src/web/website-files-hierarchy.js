@@ -1,6 +1,7 @@
 import {websiteLayerAt,movableWebsiteLayer,reorderableWebsiteLayer,websiteLayerMove,layerPath,indexWebsiteLayers,refreshLayerLabel,foldLayerText} from './website-layer-model.js';
 import {finderGroups,openWebsiteFinder} from './website-files-finder.js';
 import {websiteFrameGeometry} from './website-file-viewport.js';
+import {isWithdrawnPlace} from './website-files-withdrawn.js';
 export {websiteLayerAt,movableWebsiteLayer,websiteLayerMove} from './website-layer-model.js';
 
 const pageSize=48,dragType='application/x-observanda-website-layer';
@@ -51,6 +52,9 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
       button('down','move-down',attr+(websiteLayerMove(node,node.nextElementSibling,'after')?'':' disabled'));
      if(movableWebsiteLayer(node))actions+=button('duplicate','duplicate',attr)+button('remove','remove',attr);
     }
+    // The empty place of a lab book record no longer shared is removed by the service, after
+    // the author confirms it in the place itself.
+    if(isWithdrawnPlace(node))actions+=button('withdrawnRemove','remove-withdrawn',attr);
    }
    return '<li '+attr+' data-level="'+Math.min(depth,3)+'" '+(active?'aria-current="true" ':'')+(movable?'draggable="true"':'')+
     '><span>'+handle+toggle+labelButton+'</span>'+(actions?'<div class="website-layer-actions">'+actions+'</div>':'')+'</li>';
@@ -106,7 +110,9 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
   let redraw=false,relabel=false;
   for(const row of affected){
    const wasVisible=matches(row);if(!refreshLayerLabel(row))continue;
-   relabel=true;if(wasVisible!==matches(row)){redraw=true;continue;}
+   // The chosen row's actions follow what it is now (a place found to be withdrawn gains Remove).
+   const gainsRemove=row.path===chosen&&isWithdrawnPlace(row.node)&&!list?.querySelector('li[data-path="'+row.path+'"] [data-action$="-remove-withdrawn"]');
+   relabel=true;if(wasVisible!==matches(row)||gainsRemove){redraw=true;continue;}
    const item=list?.isConnected?list.querySelector('li[data-path="'+row.path+'"]'):null;if(!item)continue;
    item.querySelector('[data-layer-select]').textContent=row.label;
    const grip=item.querySelector('[data-layer-grip]');if(grip){grip.title=t('layerDragHint',{name:row.label});grip.setAttribute('aria-label',grip.title);}
