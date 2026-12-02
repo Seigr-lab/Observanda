@@ -719,7 +719,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    apply:async(ranges,reviewId)=>{const result=await command('apply',ranges,reviewId);adoptRelated(result);render();}});
  }
  // A step that needs the saved pages (the website menu, written into every page) asks to save first, in its own words.
- async function beforeLeave(fromAction=false,{question='saveBeforeLeave',action='save'}={}){
+ // A step inside the editor (another page, a site tool) continues after saving; only leaving the editor leaves.
+ async function beforeLeave(fromAction=false,{question=fromAction?'saveBeforeContinue':'saveBeforeLeave',action=fromAction?'saveFirst':'save'}={}){
   if(busy&&!fromAction)return false;
   if(recordings.dirty()){if(!await confirmAction(tr('recordingDiscard'),{action:'discard'}))return false;await recovery.forget();recordings.reset();}
   if(figures.dirty()&&!figures.canSave()){if(!await confirmAction(tr('discardConfirm'),{action:'discard'}))return false;figures.reset();onDirty(dirty);}

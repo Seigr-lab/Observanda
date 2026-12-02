@@ -2179,5 +2179,6 @@
   "previewLeave": "Volver a editar la página",
   "previewLeaveShort": "Volver a editar",
   "saveBeforeMenu": "¿Guardar primero los cambios? El menú del sitio web se escribe en cada página, así que parte de las páginas guardadas. Cancelar sigue editando la página.",
+  "saveBeforeContinue": "¿Guardar primero los cambios? Este paso trabaja con el sitio web guardado. Cancelar sigue editando la página.",
   "recoveryEarlier": "Copias de recuperación anteriores ({count})"
 }

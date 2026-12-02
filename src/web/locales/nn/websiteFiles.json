@@ -2179,5 +2179,6 @@
   "previewLeave": "Tilbake til å redigere sida",
   "previewLeaveShort": "Tilbake til redigering",
   "saveBeforeMenu": "Lagre endringane først? Nettstadmenyen vert skriven inn på kvar side, så han tek utgangspunkt i dei lagra sidene. Avbryt for å halde fram med å redigere sida.",
+  "saveBeforeContinue": "Lagre endringane først? Dette steget brukar den lagra nettstaden. Avbryt for å halde fram med å redigere sida.",
   "recoveryEarlier": "Tidlegare gjenopprettingskopiar ({count})"
 }

@@ -46,7 +46,7 @@ test('an element dropped beside the text of a section becomes a column there, an
   await expect(page.locator('[data-website-gallery-settings]').getByRole('heading',{name:'Pictures (0)',exact:true})).toBeVisible();
   // A site tool opens beside the page: its headings keep the sidebar's scale,
   // and the page can still be scrolled and read, without following its links.
-  await page.locator('.website-sidebar').getByRole('button',{name:'Website pages',exact:true}).click();await page.getByRole('button',{name:'Save and leave',exact:true}).click();
+  await page.locator('.website-sidebar').getByRole('button',{name:'Website pages',exact:true}).click();await page.getByRole('button',{name:'Save and continue',exact:true}).click();
   const tool=files.locator('.website-sidebar-section.website-files-dock .panel').first();await expect(tool).toBeVisible();
   const sizes=await page.evaluate(()=>{const label=document.querySelector('.website-sidebar-label'),heading=document.querySelector('.website-sidebar-section.website-files-dock .panel h2,.website-sidebar-section.website-files-dock .panel h3');return [getComputedStyle(label).fontSize,getComputedStyle(heading).fontSize];});
   expect(sizes[1]).toBe(sizes[0]);

@@ -2179,5 +2179,6 @@
   "previewLeave": "Torna a editar la pàgina",
   "previewLeaveShort": "Torna a editar",
   "saveBeforeMenu": "Vols desar primer els canvis? El menú del lloc web s’escriu a cada pàgina, així que parteix de les pàgines desades. Cancel·la per continuar editant la pàgina.",
+  "saveBeforeContinue": "Vols desar primer els canvis? Aquest pas treballa amb el lloc web desat. Cancel·la per continuar editant la pàgina.",
   "recoveryEarlier": "Còpies de recuperació anteriors ({count})"
 }
