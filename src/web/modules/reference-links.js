@@ -4,6 +4,7 @@ import {moduleReferencePicker} from './reference-picker.js';
 import {FEATURE_MODULES,enabledModule,moduleForEntity} from '../feature-modules.js';
 import {t} from '../i18n/index.js';
 import {fieldLabel} from '../data-registry.js';
+import {moduleLabel} from '../module-presentation.js';
 const tr=(key,values)=>t('moduleReferenceTargets',key,values);
 const locked=code=>['ACCESS_LOCKED','ACCESS_DENIED','DEVICE_UNKNOWN'].includes(code);
 
@@ -14,7 +15,7 @@ export function moduleReferenceLinks(services,{moduleId,current,changed,draw}){
  const client=moduleReferenceClient({...services,identity,active});
  let request=null,stamp=null,error=null,root=null;const labels=new Map();
  const types=()=>[...new Set(FEATURE_MODULES.filter(module=>enabledModule(state.dashboardSettings,module.id)).flatMap(module=>module.entityTypes??[]))];
- const typeLabel=type=>{if(['record','notebook','project'].includes(type))return tr(type);const module=moduleForEntity({type,data:{}},[]);return module?.entityTypes.length>1?module.label+' / '+fieldLabel(type):module?.label??fieldLabel(type);};
+ const typeLabel=type=>{if(['record','notebook','project'].includes(type))return tr(type);const module=moduleForEntity({type,data:{}},[]);return module?.entityTypes.length>1?moduleLabel(module)+' / '+fieldLabel(type):module?moduleLabel(module):fieldLabel(type);};
  const picker=moduleReferencePicker({...services,client,current,typeLabel,onChoose:async(item,{draft,stillCurrent})=>{
   if(!stillCurrent()||current()!==draft)return;
   const reference={...item.reference},key=referenceKey(reference);
