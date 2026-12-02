@@ -15,7 +15,7 @@
 :where(textarea){min-height:96px;resize:vertical}
 :where(input,select,textarea)::placeholder{color:var(--ui-muted);opacity:.8}
 :where(input,select,textarea):disabled{background:var(--ui-soft);color:var(--ui-muted);cursor:not-allowed}
-:where(input,select,textarea)[aria-invalid=true]{border-color:#b42318}
+:where(input,select,textarea)[aria-invalid=true]{border-color:var(--ui-danger)}
 
 /* File pickers read as buttons, with the chosen file name beside them. */
 :where(input[type=file]){font:inherit;font-size:0.8235rem;color:var(--ui-muted);max-width:100%}
