@@ -8,7 +8,6 @@
   "editor": "Editor del lloc web",
   "publishing": "Publicació",
   "help": "Crea i torna a obrir llocs web amb nom en aquest espai de treball. Cada lloc web guarda les seves pròpies pàgines, el disseny i la destinació de publicació.",
-  "private": "Els llocs web nous comencen sense cap registre seleccionat per publicar.",
   "changed": "El lloc web seleccionat ha canviat. Torna'l a obrir abans de continuar.",
   "directoryLoading": "S'estan carregant els llocs web...",
   "directoryFailed": "No s'han pogut carregar els llocs web.",

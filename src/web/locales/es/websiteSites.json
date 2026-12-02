@@ -8,7 +8,6 @@
   "editor": "Editor del sitio web",
   "publishing": "Publicación",
   "help": "Crea y vuelve a abrir sitios web con nombre en este espacio de trabajo. Cada sitio web guarda sus propias páginas, diseño y destino de publicación.",
-  "private": "Los sitios web nuevos comienzan sin registros seleccionados para publicación.",
   "changed": "El sitio web seleccionado ha cambiado. Vuelve a abrirlo antes de continuar.",
   "directoryLoading": "Cargando sitios web...",
   "directoryFailed": "No se han podido cargar los sitios web.",

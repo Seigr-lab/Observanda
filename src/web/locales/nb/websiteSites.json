@@ -8,7 +8,6 @@
   "editor": "Nettstedredigerer",
   "publishing": "Publisering",
   "help": "Opprett og åpne navngitte nettsteder i dette arbeidsområdet. Hvert nettsted lagrer sine egne sider, sin egen utforming og sitt eget publiseringsmål.",
-  "private": "Nye nettsteder starter uten oppføringer valgt for publisering.",
   "changed": "Det valgte nettstedet er endret. Åpne det igjen før du fortsetter.",
   "directoryLoading": "Laster inn nettsteder...",
   "directoryFailed": "Nettstedene kunne ikke lastes inn.",

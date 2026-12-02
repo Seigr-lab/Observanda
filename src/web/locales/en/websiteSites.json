@@ -8,7 +8,6 @@
   "editor": "Website editor",
   "publishing": "Publishing",
   "help": "Create and reopen named websites in this workspace. Each website saves its own pages, design and publishing destination.",
-  "private": "New websites start with no records selected for publication.",
   "changed": "The selected website changed. Reopen it before continuing.",
   "directoryLoading": "Loading websites...",
   "directoryFailed": "Websites could not load.",
