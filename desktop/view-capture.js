@@ -127,7 +127,9 @@ const settle=(page,signal)=>Promise.race([page('new Promise(resolve=>requestAnim
 // The app reports its mode on the document; its start-up error page has a reload button.
 const appState=`(()=>{if(document.getElementById('startup-reload'))return {state:'failed'};const mode=document.documentElement.dataset.appMode;if(mode==='access')return {state:'locked'};
  const main=document.getElementById('main');return {state:mode==='workspace'&&navigator.serviceWorker?.controller&&main&&!main.classList.contains('loading')&&!main.inert&&main.getAttribute('aria-busy')!=='true'?'ready':'waiting'};})()`;
-const loaded=`document.readyState==='complete'&&document.fonts.status==='loaded'&&[...document.images].every(image=>image.complete)`;
+// A lazy picture outside the hidden window would never load, so the capture window loads every
+// picture at once: the picture shows the whole page, and the page itself is not changed.
+const loaded=`(()=>{for(const image of document.images)if(image.loading==='lazy')image.loading='eager';return document.readyState==='complete'&&document.fonts.status==='loaded'&&[...document.images].every(image=>image.complete);})()`;
 const recordState=recordId=>`(()=>{if(document.getElementById('startup-reload'))return {state:'failed'};if(document.documentElement.dataset.appMode==='access')return {state:'locked'};
  const main=document.getElementById('main'),reader=main?.querySelector('article.record-reader[aria-busy="false"]');
  if(!location.hash.includes(${JSON.stringify(recordId)})||!reader||main.inert||main.getAttribute('aria-busy')==='true'||!(${loaded}))return {state:'waiting'};
