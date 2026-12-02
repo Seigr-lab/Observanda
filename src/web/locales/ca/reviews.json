@@ -33,7 +33,7 @@
   "next": "Revisions següents",
   "range": "{start}–{end} de {total} revisions",
   "close": "Tanca",
-  "enable": "Activa Col·laboració a Preferències per intercanviar fitxers de revisió.",
+  "enable": "Activa Col·laboració a Eines o a Preferències per intercanviar fitxers de revisió.",
   "identityHelp": "Envia aquest fitxer de contacte públic al teu col·laborador. Compareu l'empremta completa per un canal independent de confiança abans d'acceptar-lo.",
   "downloadContact": "Descarrega el contacte públic",
   "contactFile": "Fitxer de contacte",

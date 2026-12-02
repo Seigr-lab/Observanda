@@ -33,7 +33,7 @@
   "next": "Next reviews",
   "range": "{start}–{end} of {total} reviews",
   "close": "Close",
-  "enable": "Enable Collaboration in Preferences to exchange review files.",
+  "enable": "Enable Collaboration in Tools or in Preferences to exchange review files.",
   "identityHelp": "Send this public contact file to your collaborator. Compare the full fingerprint over an independent trusted channel before accepting it.",
   "downloadContact": "Download public contact",
   "contactFile": "Contact file",

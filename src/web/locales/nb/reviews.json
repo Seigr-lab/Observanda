@@ -33,7 +33,7 @@
   "next": "Neste gjennomganger",
   "range": "{start}–{end} av {total} gjennomganger",
   "close": "Lukk",
-  "enable": "Slå på Samarbeid i Innstillinger for å utveksle gjennomgangsfiler.",
+  "enable": "Slå på Samarbeid under Verktøy eller i Innstillinger for å utveksle gjennomgangsfiler.",
   "identityHelp": "Send denne offentlige kontaktfila til samarbeidspartneren din. Sammenlign hele fingeravtrykket over en uavhengig, pålitelig kanal før du godtar den.",
   "downloadContact": "Last ned offentlig kontakt",
   "contactFile": "Kontaktfil",

@@ -33,7 +33,7 @@
   "next": "Revisiones siguientes",
   "range": "{start}–{end} de {total} revisiones",
   "close": "Cerrar",
-  "enable": "Activa Colaboración en Preferencias para intercambiar archivos de revisión.",
+  "enable": "Activa Colaboración en Herramientas o en Preferencias para intercambiar archivos de revisión.",
   "identityHelp": "Envía este archivo público de contacto a tu colaborador. Comparad la huella digital completa por un canal independiente de confianza antes de aceptarlo.",
   "downloadContact": "Descargar contacto público",
   "contactFile": "Archivo de contacto",
