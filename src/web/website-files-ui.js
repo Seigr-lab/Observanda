@@ -844,7 +844,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The name of the task on screen, for the heading and an open tool panel.
  function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
-  flushCanvas();keepCanvas();
+  flushCanvas();keepCanvas();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
   const back=leave?'<button type="button" class="button subtle website-leave" data-action="website-files-back" aria-label="'+esc(tr('workspace'))+'" title="'+esc(tr('workspace'))+'"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>':'';
   if(!session)return back+'<p role="status">'+esc(tr('loading'))+'</p>';
@@ -1097,6 +1097,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  function paintStructure(doc){
   if(!doc)return;
   hierarchy.paint(document.querySelector('[data-website-files-structure]'),doc);
+  if(panelScroll){restorePanelScroll(false);}
  }
  function bindStructure(list){
   hierarchy.bindList(list);
@@ -1113,6 +1114,20 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   while(path){if(visual?.select(path))return;const end=path.lastIndexOf('/');if(end<0)break;path=path.slice(0,end);}
  }
  function movable(node){return movableWebsiteLayer(node);}
+ // A redrawing of the same screen (a part moved in Layers, a change saved) keeps both side
+ // panels where the author had scrolled them; another screen starts at its top.
+ let panelScroll=null,drawnMode=null;
+ const PANEL_SCROLLERS=['.website-sidebar','.website-files-inspection'];
+ function keepPanelScroll(){
+  panelScroll=drawnMode?{mode:drawnMode,top:PANEL_SCROLLERS.map(selector=>document.querySelector(selector)?.scrollTop??0)}:null;
+ }
+ // A page view that reloads paints its Layers outline when it is ready, so the position waits for it.
+ function restorePanelScroll(waitForOutline){
+  if(panelScroll&&panelScroll.mode!==mode)panelScroll=null;
+  if(panelScroll)PANEL_SCROLLERS.forEach((selector,i)=>{const panel=document.querySelector(selector);if(panel)panel.scrollTop=panelScroll.top[i];});
+  if(!waitForOutline)panelScroll=null;
+  drawnMode=mode;
+ }
  function bind(){
   recovery.paint();
   pageFinder.bind(document);
@@ -1120,6 +1135,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   sidebar.bind(document);
   sourcePane.bind();
   const reused=restoreCanvas();
+  restorePanelScroll(!reused&&mode==='visual');
   if(!reused){visual?.destroy();visual=null;}
   const designFilter=document.querySelector('[data-website-file-field="designSearch"]');
   if(designFilter)designFilter.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();designFilter.form.querySelector('[data-action="website-files-design-search"]').click();}};

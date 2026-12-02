@@ -60,10 +60,13 @@ test('moves across containers with the keyboard and onto the canvas, preserving 
  await filter.fill('individual specimen');
  const source=list.locator('[draggable=true]').first(),target=canvas.locator('#landing');
  await source.scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();
+ // The site tools stay where the author scrolled them while the page is redrawn after the move.
+ const sidebar=page.locator('.website-sidebar'),scrolled=await sidebar.evaluate(aside=>aside.scrollTop);expect(scrolled).toBeGreaterThan(0);
  const a=await source.boundingBox(),b=await target.boundingBox();await page.mouse.move(a.x+10,a.y+a.height/2);await page.mouse.down();
  await page.mouse.move(a.x+22,a.y+a.height/2,{steps:5});await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:15});
  await page.mouse.move(b.x+b.width/2+1,b.y+b.height/2);await page.mouse.up();
  await expect(canvas.locator('#landing > #specimen')).toHaveCount(1);
+ expect(await sidebar.evaluate(aside=>aside.scrollTop)).toBe(scrolled);
  await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
  expect(html()).toContain('data-observanda-part="body">Permissioned text</p>');expect(html()).not.toMatch(/data-layer-|data-observanda-editor/);
 });
