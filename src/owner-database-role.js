@@ -23,6 +23,14 @@ export function ownerRoleCredentials(ownerId,vault){
  const derived=Buffer.from(hkdfSync('sha256',vault.key,Buffer.from(vault.id),Buffer.from('Observanda/owner-postgresql-role/v1/'+ownerId),32));
  try{return {role:ownerRoleName(ownerId),password:derived.toString('hex')};}finally{derived.fill(0);}
 }
+// Every owner role's grants change the same catalogue rows (the observanda
+// database and the obs_cluster schema and table). PostgreSQL refuses a second
+// transaction that changes such a row concurrently ("tuple concurrently
+// updated"), as happens when several projects and lab books open at once after
+// a start. Owner role administration therefore also takes this one
+// cluster-wide lock, always after the role's own lock, before changing them.
+const lock=(admin,name)=>admin.query('SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended($1,0))',[name]);
+const sharedGrants=admin=>lock(admin,'Observanda/owner-role/v1/shared-grants');
 // Runs as the cluster administrator in the application database. The role
 // cannot create databases or roles, inherit other roles or bypass row
 // security; an existing role with any wider attribute or membership is refused.
@@ -30,11 +38,12 @@ export async function ensureOwnerRole(admin,{role,password}){
  if(!validOwnerRole(role)||typeof password!=='string'||!/^[a-f0-9]{64}$/.test(password))throw new AppError('DATABASE_RUNTIME');
  await admin.query('BEGIN');
  try{
-  await admin.query('SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended($1,0))',['Observanda/owner-role/v1/'+role]);
+  await lock(admin,'Observanda/owner-role/v1/'+role);
   const existing=(await admin.query('SELECT rolsuper,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls,rolinherit FROM pg_catalog.pg_roles WHERE rolname=$1',[role])).rows[0];
   if(!existing)await admin.query('CREATE ROLE '+role+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"'");
   else if(existing.rolsuper||existing.rolcreaterole||existing.rolcreatedb||existing.rolreplication||existing.rolbypassrls||existing.rolinherit||!existing.rolcanlogin)throw new AppError('DATABASE_RUNTIME');
   if((await admin.query('SELECT 1 FROM pg_catalog.pg_auth_members m JOIN pg_catalog.pg_roles r ON r.oid=m.member WHERE r.rolname=$1',[role])).rowCount)throw new AppError('DATABASE_RUNTIME');
+  await sharedGrants(admin);
   await admin.query('GRANT CONNECT,TEMPORARY,CREATE ON DATABASE observanda TO '+role);
   // Catalogue access verifies the cluster identity named by each binding.
   await admin.query('GRANT USAGE ON SCHEMA obs_cluster TO '+role);
@@ -52,7 +61,7 @@ export async function dropOwnerCatalogue(admin,{role,catalogueId=null}){
  if(!validOwnerRole(role)||catalogueId!==null&&!uuid(catalogueId))throw new AppError('DATABASE_RUNTIME');
  await admin.query('BEGIN');
  try{
-  await admin.query('SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended($1,0))',['Observanda/owner-role/v1/'+role]);
+  await lock(admin,'Observanda/owner-role/v1/'+role);
   if(catalogueId!==null){
    const hex=catalogueId.replaceAll('-','');
    const schemas=(await admin.query("SELECT nspname,pg_catalog.pg_get_userbyid(nspowner) AS owner FROM pg_catalog.pg_namespace WHERE nspname=$1 OR starts_with(nspname,$2) ORDER BY nspname COLLATE \"C\"",['obs_'+hex,'obm_'+hex+'_'])).rows;
@@ -62,7 +71,8 @@ export async function dropOwnerCatalogue(admin,{role,catalogueId=null}){
   const owner=(await admin.query('SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1',[role])).rows[0];
   let dropped=false;
   if(owner&&!(await admin.query('SELECT 1 FROM pg_catalog.pg_namespace WHERE nspowner=$1 LIMIT 1',[owner.oid])).rowCount){
-   await admin.query('DROP OWNED BY '+role+' CASCADE');await admin.query('DROP ROLE '+role);dropped=true;
+   // Dropping the role's privileges changes the same shared rows as a grant.
+   await sharedGrants(admin);await admin.query('DROP OWNED BY '+role+' CASCADE');await admin.query('DROP ROLE '+role);dropped=true;
   }
   await admin.query('COMMIT');
   return {roleDropped:dropped};

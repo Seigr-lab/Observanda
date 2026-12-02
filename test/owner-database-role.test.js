@@ -70,3 +70,30 @@ test('removing an owner catalogue drops only that owner\'s schemas, then its rol
  assert.deepEqual(await c.service.dropOwnerCatalogue(a.role,second),{roleDropped:false});
  await c.service.ownerRole(a.role,a.password);await verifyOwnerLogin(c.ownerUrl(a));
 });
+
+// Each owner's grants change the same database, schema and table rows. Two
+// projects or lab books opening together after a start must both get their
+// role: a second grant waits for the first instead of failing with
+// PostgreSQL's "tuple concurrently updated".
+test('owner roles ensured at the same time wait for each other\'s grants instead of failing',async t=>{
+ const c=await cluster(t),vault={id:randomUUID(),key:randomBytes(32)},first=ownerRoleCredentials(randomUUID(),vault),second=ownerRoleCredentials(randomUUID(),vault);
+ t.after(()=>clearVault(vault));
+ let release;const held=new Promise(resolve=>{release=resolve;});
+ await c.admin(firstAdmin=>c.admin(secondAdmin=>c.admin(async observer=>{
+  // The first owner's transaction has granted everything and has not committed.
+  let granted;const reached=new Promise(resolve=>{granted=resolve;});
+  const paused={query:(text,values)=>text==='COMMIT'?(granted(),held.then(()=>firstAdmin.query(text))):firstAdmin.query(text,values)};
+  const firstEnsure=ensureOwnerRole(paused,first);
+  await Promise.race([reached,firstEnsure]);
+  const secondEnsure=ensureOwnerRole(secondAdmin,second);
+  try{
+   // The second owner is waiting on a lock before the first one commits.
+   for(let waited=0;;waited+=20){
+    const waiting=(await observer.query("SELECT count(*)::int AS count FROM pg_stat_activity WHERE wait_event_type='Lock' AND datname='observanda'")).rows[0].count;
+    if(waiting)break;assert.ok(waited<10000,'the second owner never waited for the first');await new Promise(resolve=>setTimeout(resolve,20));
+   }
+  }finally{release();}
+  assert.deepEqual(await Promise.all([firstEnsure,secondEnsure]),[{created:true},{created:true}]);
+ })));
+ for(const value of [first,second])await verifyOwnerLogin(c.ownerUrl(value));
+});
