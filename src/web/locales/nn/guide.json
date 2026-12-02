@@ -137,10 +137,10 @@
         },
         {
           "id": "publication",
-          "title": "Bla gjennom den gjennomgåtte offentlege boka",
+          "title": "Vis oppføringar for lesarar av nettstaden",
           "paragraphs": [
-            "Den eksporterte {ui:book.browse}-indeksen inneheld berre dei valde offentlege oppføringane i utgåva. Kombiner filter for tekst, emneknaggar, lesereise, type og dato. Adressa registrerer desse vala; {ui:book.reset} tømmer dei. Oppføringslenkjer bevarer ein veg tilbake til den filtrerte indeksen. Med JavaScript slått av er heile den statiske indeksen, oppføringssidene, figurane og likningane framleis lesbare.",
-            "Førre- og neste-lenkjer namngir dei enkelte oppføringane. Filtrert rekkjefølgje blir bevart i den same nettlesarøkta; ei oppføring som blir opna uavhengig, har framleis sine statiske nabosider i labboka. Nøyaktige referansar til eldre revisjonar blir ikkje erstatta med gjeldande tekst. Publisering av historiske revisjonar er ein eigen funksjon for utgåveval. Sjå gjennom det offentlege utvalet og plotta verdiar før deling."
+            "Ein publisert nettstad viser forsking frå labbøkene berre der du plasserer ho: enkeltoppføringar plasserte frå {ui:websiteFiles.railContent}, og {ui:websiteFiles.element_feed}-lister som viser alle kvalifiserte oppføringar eller dei som samsvarer med eit søk. Ei liste følgjer publiseringsløyva til oppføringane av seg sjølv og held fram på fleire sider når ho inneheld fleire oppføringar enn det er plass til på éi.",
+            "Lesarane ser berre oppføringane og delane som er tillatne for nettstader, og ei menylenkje til ei oppføring følgjer publiseringssynlegheita til den oppføringa. Plasserte oppføringar beheld revisjonen du plasserte, til du oppdaterer dei. Gå gjennom den lagra førehandsvisinga, medrekna verdiane i grafane, før du deler ho."
           ]
         },
         {
@@ -283,16 +283,16 @@
           "id": "structure",
           "title": "Organiser arbeidsområdet ditt",
           "paragraphs": [
-            "Eit arbeidsområde inneheld prosjekt, og prosjekt inneheld labbøker. Bruk plussknappen ved sida av Prosjekt til å opprette eit prosjekt. Gi det eit namn, vel det overordna prosjektet og vel ein standard labbokmal om det er nyttig. Å opprette eit prosjekt krev ikkje at du redigerer ein mal.",
-            "Opne prosjektet og vel Ny labbok. Den valde malen til prosjektet er vald frå starten; nedtrekkslista lèt deg velje ein annan tilgjengeleg mal. Skriv inn namnet på boka og lagre henne. Ulike bøker i det same prosjektet kan bruke ulike malar."
+            "Eit arbeidsområde inneheld prosjekt, eit prosjekt inneheld labbøker, og ei labbok inneheld oppføringar. Prosjekta ligg på øvste nivå i arbeidsområdet. Vel {ui:experience.createProject} på dashbordet, plussknappen ved sida av Prosjekt eller {ui:workspaceViews.newProject} på prosjektsida. Eit namn er nok; prosjekttype, skildring, standard {ui:projectEditors.labBookTemplate} og prosjektverktøy er valfrie. Dersom denne datamaskina tilbyr einingsvern, er {ui:projectDirectory.password} valfritt; elles må det ha minst 12 teikn. Vel deretter {ui:projectDirectory.create}.",
+            "Opne prosjektet og vel {ui:projectEditors.newBook}. Skriv inn namnet på labboka og vel {ui:projectEditors.labBookTemplate}: standarden til prosjektet, ei tom labbok, ein aktivert labboktype eller ein lagra prosjektmal. Vel deretter {ui:projectEditors.saveBook}. Ulike bøker i det same prosjektet kan bruke ulike malar. Dersom du seinare flyttar ei labbok til eit anna prosjekt, blir ho og oppføringane i ho private igjen, så vel prosjekt med omhug."
           ]
         },
         {
           "id": "templates",
           "title": "Vel og tilpass malar",
           "paragraphs": [
-            "Slå på fleire labboktypar i Innstillingar → {ui:preferences.templates}. Desse valfrie typane gir malar; arbeidsområdet, prosjekta og labbøkene er alltid tilgjengelege. Å slå av ein type bevarer eksisterande bøker og oppføringar.",
-            "Bruk det eigne malverktøyet til å tilpasse oppføringstypar, rettleiing og felt. Endringar i ein mal skriv ikkje om verdiar i eksisterande oppføringar. Hald programvareprototypar og fysiske kretskorteksperiment i separate bøker når oppføringsstrukturane deira er ulike."
+            "Slå på labboktypar i Innstillingar → {ui:preferences.templates}. Berre aktiverte typar kan leggjast til i labbøker eller veljast som startmal. Når du slår av ein type, blir eksisterande bøker og oppføringar verande.",
+            "Kvar labbok har sin eigen kopi av oppføringstypane sine. I {ui:applicationTexts.labBookSettings} kan du leggje til {ui:configurationEditor.profiles}, redigere {ui:configurationEditor.sections} eller velje {ui:configurationEditor.addType}, og bruke {ui:configurationEditor.addField} for felt med einingar, eksakte format eller uvisse. {ui:customFields.private} held eit felt utanfor alle nettstader og PDF-ar. {ui:projectEditors.labBookTemplate} til eit prosjekt blir kopiert inn i kvar ny labbok i prosjektet. Endringar skriv aldri om verdiar i eksisterande oppføringar."
           ]
         },
         {
@@ -313,16 +313,16 @@
           "id": "writing",
           "title": "Skriv og knyt saman oppføringar",
           "paragraphs": [
-            "Opne ei labbok og vel Ny oppføring. Vel ein oppføringstype, bruk ein skildrande tittel og fyll ut delane som er relevante for arbeidet ditt. Lagre oppføringa før du går vidare. Titlar, prosa, tal og dokumentasjon som brukaren har skrive, blir aldri omsette når du endrar grensesnittspråket.",
-            "Bruk forskingslenkjer til å knyte saman relatert arbeid. Ei vanleg gjeldande lenkje følgjer den gjeldande oppføringa. Ein nøyaktig metodereferanse identifiserer revisjonen som ei køyring følgde. Opprett eigne køyrings- eller opptaksoppføringar for gjentakingar, og dokumenter endra parametrar, avvik og ufullstendige utfall."
+            "Opne ei labbok, vel {ui:applicationTexts.newRecord} og vel ein oppføringstype. Dei eigne typane til labboka kjem først; {ui:recordAuthoring.generalTypes} er alltid tilgjengelege, og {ui:recordStarters.library} startar frå ein mal. Den nye oppføringa blir opna som eit utkast datert i dag. Gi ho ein tittel og skriv med {ui:recordContent.editSummary} og {ui:recordContent.editSection}. Vel {ui:configurationEditor.saveRecord} for å leggje ho til i labboka, eller {ui:configurationEditor.discardRecord} for å forkaste ho: før den første lagringa blir ingenting lagt til. Titlar, tekst, tal og dokumentasjon som du har skrive, blir aldri omsette når du endrar grensesnittspråket.",
+            "Etter den første lagringa blir kvar endring lagra for seg, til dømes med {ui:recordWriting.save} i ein seksjonsredigerar; {ui:recordWriting.keepDraft} tek vare på ei uferdig redigering som eit gjenopprettingspunkt. Bruk {ui:recordValues.addRelation} for å knyte saman relatert arbeid: ei lenkje til det gjeldande elementet følgjer seinare endringar, medan ei lenkje til ein eksakt lagra revisjon står fast, slik metodelenkja til ei køyring gjer. Opprett ei eiga køyrings- eller opptaksoppføring for kvar gjentaking, og dokumenter endra parametrar, avvik og ufullstendige utfall."
           ]
         },
         {
           "id": "history",
-          "title": "Les historikk og tilknytt arbeid",
+          "title": "Les historikk og kopla arbeid",
           "paragraphs": [
-            "Opne historikken frå sjølve oppføringa for å inspisere lagra versjonar. Gjenoppretting opprettar ein gjeldande versjon av den oppføringa; andre oppføringar held fram uendra. Sjå gjennom det gjenoppretta innhaldet før du deler det.",
-            "Følg tilknytte metodar, dokumentasjon og relaterte oppføringar for å lese konteksten. Ein vellukka programvarekontroll fastslår ikkje ei fysisk køyring, og éi vellukka køyring fastslår ikkje repeterbarheit. Registrer desse hendingane og konklusjonane separat."
+            "Vel {ui:recordHistory.button} på ei lagra oppføring for å sjå {ui:recordHistory.current} og tidlegare versjonar; {ui:recordHistory.older} og {ui:recordHistory.newer} blar gjennom ein lang historikk. {ui:recordHistory.review} viser ein tidlegare versjon og kva som er endra sidan, og {ui:recordHistory.compare} viser begge saman. {ui:recordHistory.restoreVersion}, stadfesta med {ui:recordHistory.restore}, lagrar innhaldet som ein ny versjon: den erstatta versjonen blir verande i historikken, urelaterte oppføringar blir ikkje endra, og den gjenoppretta oppføringa og media hennar er private til du vel dei for publisering igjen.",
+            "Følg kopla metodar, dokumentasjon og relaterte oppføringar for å lese konteksten. Ein vellukka programvaresjekk prov ikkje ei fysisk køyring, og éi vellukka køyring prov ikkje at noko kan gjentakast. Registrer slike hendingar og konklusjonar kvar for seg."
           ]
         },
         {
@@ -353,9 +353,9 @@
           "id": "originals",
           "title": "Bevar originalfiler",
           "paragraphs": [
-            "Legg ved dokumentasjon gjennom dokumentasjonskontrollane til oppføringa. Gi henne ein skildrande tittel og opphav. Binære opptak, kjeldefiler og instrumenteksportar er dokumentasjon sjølv om dei ikkje har ei visuell førehandsvising. Bevar originalbyte åtskilt frå konverterte medium og avleidde datasett.",
-            "Ein filhash identifiserer byta i fila; han beviser ikkje nøyaktigheit eller forfattarskap. Dersom ei opplasting blir avbroten, opne dokumentasjonen til oppføringa på nytt, vel {ui:evidenceUpload.resumeUpload} og vel den same originalfila. Observanda kontrollerer byta som allereie er mottekne, før opplastinga held fram. Ei endra fil blir avvist utan å erstatte dei lagra delane. Når verifiseringa er ferdig, last ned den bevarte originalen for å inspisere henne i eit eigna eksternt verktøy.",
-            "Bruk {ui:evidenceIntake.heading} til å halde relaterte originalfiler samla. Last dei opp, og vel deretter {ui:evidenceIntake.finish}. Til verifisering og tilknyting er fullførte, blir filene verande i {ui:evidenceIntake.unfinished}. Etter eit avbrot fortset du det settet og vel originalfilene på nytt. Dersom manifestet er ufullstendig, vel heile settet på nytt; elles kan du velje berre filene som står att. Identiske filer bevarer likevel dei eigne innsamlingsidentitetane sine."
+            "Lagre oppføringa, og vel deretter {ui:materialEditors.openEvidenceAnalysis} i {ui:experience.evidence}. Bruk {ui:evidenceUpload.heading} for éi fil, {ui:evidenceIntake.heading} for fleire filer eller ei mappe, eller {ui:materialFiles.reuse} for filer som alt er lagra i dette arbeidsområdet. Gi kvar import ein skildrande tittel og opphav. Binære opptak, kjeldefiler og instrumenteksportar er dokumentasjon sjølv om dei ikkje har nokon førehandsvising. Originalar blir bevarte byte for byte og blir aldri køyrde, konverterte eller pakka ut; konverterte medium og avleidde datasett blir haldne åtskilde frå dei.",
+            "Ein filhash identifiserer bytane; han prov ikkje nøyaktigheit eller forfattarskap. Dersom ei opplasting blir avbroten, opnar du dokumentasjonen til oppføringa igjen, vel {ui:evidenceUpload.resumeUpload} og vel den same originalfila. Observanda kontrollerer bytane som alt er mottekne, før han held fram. Ei endra fil blir avvist utan at dei lagra delane blir erstatta. Når verifiseringa er ferdig, lastar du ned den bevarte originalen for å inspisere han i eit eigna eksternt verktøy.",
+            "Bruk {ui:evidenceIntake.heading} for å halde relaterte originalfiler samla. Last dei opp, og vel deretter {ui:evidenceIntake.finish}. Til verifiseringa og tilknytinga er fullførte, blir filene liggjande i {ui:evidenceIntake.unfinished}. Etter eit avbrot held du fram med det settet og vel originalfilene på nytt. Dersom manifestet er ufullstendig, vel du heile settet på nytt; elles kan du velje berre dei attverande filene. Identiske filer beheld likevel dei separate innsamlingsidentitetane sine."
           ]
         },
         {
@@ -376,8 +376,8 @@
           "id": "records",
           "title": "Finn ei prøve eller eit resultat",
           "paragraphs": [
-            "Opne {ui:sampleAnalysis.title} og bruk {ui:sampleAnalysis.register} til å registrere kode, materiale, kjelde og datoar for ei prøve. Vel {ui:sampleAnalysis.recordAnalysis} for å skrive inn eit resultat. {ui:sampleAnalysis.findSample} søkjer i tilgjengelege prøver; å bla i veljaren bevarer resultatfelta du har fylt ut.",
-            "Prøver, analysar, gjennomgangskøen og arkiverte resultat har separate lister. Bruk {ui:sampleAnalysis.search}, {ui:sampleAnalysis.next} og {ui:sampleAnalysis.previous} til å bla. Opne eit resultat for å redigere felta. Ein avbroten listeførespurnad bevarer den førre sida; {ui:sampleAnalysis.retry} prøver på nytt. {ui:sampleAnalysis.refresh} viser nyare oppføringar. Oversiktskort bruker dei same sideinndelte listene."
+            "Slå på prøveanalyse i Innstillingar → {ui:preferences.modules}, legg kortet {ui:sampleAnalysis.overview} til på dashbordet og vel det for å opne {ui:sampleAnalysis.title}. Bruk {ui:sampleAnalysis.register} for å registrere kode, materiale, kjelde og datoar for ei prøve. Vel {ui:sampleAnalysis.recordAnalysis} for å leggje inn eit resultat. {ui:sampleAnalysis.findSample} søkjer blant tilgjengelege prøver; når du blar i denne veljaren, blir resultatfelta du alt har fylt ut, verande.",
+            "Prøver, analysar, gjennomgangskøa og arkiverte resultat har eigne lister. Bruk {ui:sampleAnalysis.search}, {ui:sampleAnalysis.next} og {ui:sampleAnalysis.previous} for å bla. Opne eit resultat for å redigere felta. Ein avbroten listeførespurnad beheld førre side; {ui:sampleAnalysis.retry} prøver igjen. {ui:sampleAnalysis.refresh} viser nyare oppføringar. Dashbordkort bruker dei same sidedelte listene."
           ]
         },
         {
@@ -437,84 +437,82 @@
       "sections": [
         {
           "id": "project-websites",
-          "title": "Separate prosjektnettstader",
+          "title": "Opprett og opne nettstader",
           "paragraphs": [
-            "Opne {ui:websiteFiles.create} for å lage ein nettstad med eigne sider, stilar og publiseringsmål. Bruk nettstad- og sideveljarane til å opne ei lagra HTML-side.",
-            "{ui:websiteFiles.save} lagrar endringane. {ui:websiteFiles.preview} opnar den lagra sida med tilhøyrande filer. Begge delar fungerer når forskingsdatabasane er fråkopla."
+            "Opne {ui:websiteSites.editor} frå navigasjonen og vel {ui:websiteFiles.create}. Skriv inn {ui:websiteFiles.name}. Under {ui:websiteFiles.importStart} beheld du ein tom nettstad eller hentar inn ei mappe eller ZIP-fil med ein eksisterande nettstad, og vel {ui:websiteFiles.starterChoose}. Kvar nettstad har eigne sider, stilar og publiseringsmål. Byt nettstad i verktøylinja til redigeraren; menyen {ui:websiteFiles.sitesMenu} har også {ui:websiteFiles.lifeManageSite} for å gi nytt namn til, flytte, kopiere eller arkivere ein nettstad.",
+            "{ui:websiteFiles.saveShort} (Ctrl+S) lagrar endringane. {ui:websiteFiles.previewShort} viser den lagra nettstaden slik besøkjande vil sjå han, og {ui:websiteFiles.previewLeaveShort} går tilbake til same stad. Sidene du skriv i redigeraren, høyrer til nettstaden og er ikkje labbokoppføringar; forsking frå labbøkene kjem berre inn på ein nettstad gjennom {ui:websiteFiles.railContent}."
           ]
         },
         {
           "id": "appearance",
           "title": "Vel skrifter, fargar og oppsett",
           "paragraphs": [
-            "Opne {ui:websiteFiles.siteAppearance} for å angi fargar og typografi for nettstaden. Bruk det visuelle panelet for éin bestemt seksjon. Kontroller både startsida og ei side i ei undermappe i den lagra førehandsvisinga.",
-            "Vel ein seksjon på arbeidsflata og opne {ui:websiteFiles.componentLibrary} for å bruke tilknytte kopiar på fleire sider. For å bruke eit sideoppsett om att opnar du {ui:websiteFiles.pagePanel}, vel {ui:websiteFiles.designManage} og gjev utforminga av den offentlege sida eit namn. Under {ui:websiteFiles.addPage} vel du {ui:websiteFiles.designChoose}. Den nye sida får sin eigen tekst og held på koplingane til bibliotekseksjonane.",
-            "Utsjånad under Innstillingar omfattar òg personlege val for grensesnittet i arbeidsområdet. Bruk utsjånaden i nettstadredigeringa når endringa skal gjelde publiserte sider."
+            "I {ui:websiteFiles.siteTools} set {ui:websiteFiles.siteAppearance} den felles paletten til nettstaden, lenkje- og aksentfargar, kortflater, kantlinjer og skrifter for brødtekst og overskrifter. {ui:websiteFiles.designThemes} er namngjevne utformingar for ei side, ei mappe med sider eller ein vald seksjon, og {ui:websiteFiles.styleLibrary} inneheld namngjevne stilar. For éin del av ei side vel du han og bruker fanene {ui:websiteFiles.inspectorTab_style} og {ui:websiteFiles.inspectorTab_layout} i eigenskapane. Kontroller framsida og ei underside i breidder for skrivebord, nettbrett og telefon.",
+            "For å bruke same utforming mange stader vel du ei blokk og bruker {ui:websiteFiles.componentCreate}; opne {ui:websiteFiles.componentLibrary} for å plassere ho igjen, og {ui:websiteFiles.componentApply} endrar alle plasseringane. For å bruke oppsettet til ei side om att opnar du {ui:websiteFiles.pagePanel}, vel {ui:websiteFiles.designManage} og gir utforminga til den offentlege sida eit namn. I {ui:websiteFiles.addPage} vel du {ui:websiteFiles.designChoose}. Den nye sida har sin eigen tekst og beheld kopla komponentar.",
+            "Utsjånadsinnstillingane i Innstillingar endrar berre korleis Observanda ser ut på denne datamaskina. Utsjånaden til ein nettstad blir sett i nettstadredigeraren og følgjer aldri temaet til appen."
           ]
         },
         {
           "id": "design",
           "title": "Bygg og sjå gjennom sider",
           "paragraphs": [
-            "Bruk {ui:websiteFiles.pagePanel} for å opprette sider og angi tittel, språk og utkaststatus. Vel ein seksjon i {ui:websiteFiles.visual} for å redigere tekst og utsjånad. Bruk {ui:websiteFiles.menu} for å lenkje sider i ulike mapper.",
-            "Vel i labboka kva oppføringar, tekstavsnitt og figurar som kan visast på nettstaden. Bruk {ui:websiteFiles.pickerBrowse} for å finne tillatne oppføringar etter prosjekt, bok, dato eller emneknagg og sjå kvar dei blir brukte.",
-            "Set inn {ui:websiteFiles.feedBlock} for å la sida følgje nye oppføringar og endringar. Ta med alle tillatne oppføringar eller vel filter. Utform felta og figurane i det gjentekne elementet éin gong. Ei enkelt innsetjing beheld si eiga utforming. Tilbaketrekte delar forsvinn frå den lagra nettstaden.",
-            "Bruk {ui:websiteFiles.checkWebsite} for å kontrollere lenkjer, filer og tilgjenge på dei offentlege sidene. Rett funnet i redigeringsverktøyet, lagre sida og kontroller på nytt."
+            "I {ui:websiteFiles.visual} klikkar du på kva del av sida som helst for å velje han, og redigerer tekst, bilete og lenkjer i eigenskapane. {ui:websiteFiles.railAdd} legg til element og ferdige seksjonar når du dreg eller klikkar, og {ui:websiteFiles.railLayers} viser sida som eit tre. {ui:websiteFiles.addPage} opprettar ei side med tittel, filnamn, publiseringsstatus og oppsett. Nye sider er {ui:websiteFiles.pagePrivate} til du tek dei med; framsida er alltid med. {ui:websiteFiles.pagePanel} viser alle sidene med innstillingar og adresser, og {ui:websiteFiles.menu} byggjer menyane som alle sidene deler.",
+            "Forsking frå labbøkene kjem berre inn på ein nettstad gjennom {ui:websiteFiles.railContent}, og berre oppføringar, seksjonar, figurar og medium som er tillatne for nettstader i labboka, blir tilbodne. {ui:websiteFiles.pickerBrowse} opnar innhaldsbiblioteket til nettstaden: søk og filtrer, merk oppføringar, vel {ui:websiteFiles.pickerPosition} og set dei inn, eller dra ei oppføring inn på sida. Vel ei plassert oppføring og vel {ui:websiteFiles.placementTitle} for å vise ho som heil oppføring, kompakt kort eller éin enkelt seksjon.",
+            "For ei liste som følgjer nye oppføringar, legg du til {ui:websiteFiles.element_feed}: vel alle kvalifiserte oppføringar eller eit samsvarande søk, vel korleis kvar oppføring blir vist, og lagre lista. {ui:websiteFiles.element_labBookFigures} held eit galleri med bilete og grafar frå oppføringar oppdatert. Når ei oppføring eller ein del av ho blir privat, forsvinn ho frå den lagra nettstaden; publiser ei oppdatering for å fjerne ho frå målet.",
+            "{ui:websiteFiles.checkPage}, i skjermstorleikskontrollen, kontrollerer den opne sida for manglande biletskildringar, hoppa overskriftsnivå, brotne lenkjer og liknande problem. {ui:websiteFiles.checkWebsite}, i panelet {ui:websiteFiles.publishOpen}, kontrollerer kvar lagra offentleg side og tilbyr ei reparering eller opnar funnet i redigeraren. {ui:websiteFiles.versionsTitle} tek vare på tidlegare lagra versjonar; å gjenopprette ein av dei lagar ein ny versjon."
           ]
         },
         {
           "id": "local-export",
-          "title": "Eksporter til ein eksisterande lokal nettstad",
+          "title": "Publiser til ei mappe",
           "paragraphs": [
-            "Vel {ui:websiteFiles.publishUpdate} og {ui:websiteFiles.folderPublish}. Vel mappa til nettstaden, gå gjennom filene som skal leggjast til, bytast ut eller fjernast, og stadfest. Neste oppdatering kan bruke same mål.",
-            "Løys konfliktar med filer som er endra utanfor Observanda. Etter eit avbrot opnar du gjennomgangen av same mappe og tek opp att den stadfesta oppdateringa. Opne den eksporterte HTML-sida i ein annan nettlesar for å kontrollere kopien lesaren får."
+            "Vel {ui:websiteFiles.publishOpen} og deretter {ui:websiteFiles.folderPublish}. Skriv inn eller vel {ui:localExport.folder} og vel {ui:localExport.review}: gjennomgangen viser filene som skal leggjast til, oppdaterast og fjernast, uendra filer og konfliktar. Kryss av for stadfestinga og vel {ui:localExport.apply}; Observanda skriv og verifiserer deretter kvar fil. Publisering bruker alltid den lagra nettstaden, så lagre først.",
+            "Berre filer som denne nettstaden har eksportert tidlegare, blir oppdaterte eller fjerna; urelaterte filer i mappa blir liggjande. Ein konflikt er ei fil som er skriven utanfor denne eksporten, eller ei eksportert fil som er endra eller sletta sidan. Gjenopprett ho, flytt ho eller vel ei anna mappe, og gå gjennom på nytt. Observanda gjer aldri commit, push eller endringar i Git-historikken i mappa. {ui:websiteFiles.download} lagar éi ZIP-fil som du kan laste opp til kva vert som helst."
           ]
         },
         {
           "id": "repository-setup",
           "title": "Set opp eit nettstadkodelager",
           "paragraphs": [
-            "I Publisering skriv du inn GitHub-eigaren og kodelagernamnet, lagre målet og vel {ui:githubConnection.signIn}. Fullfør autoriseringa i nettlesaren. GitHub identifiserer autoriseringshjelparen som Git Credential Manager. Observanda vernar påloggingsinformasjonen i legitimasjonslageret til denne datamaskina, åtskilt frå arbeidsområdefilene. Seigr Lab, utviklaren av Observanda, tek aldri imot eller administrerer han. Kontroller tilkopling verifiserer tilgangen. For eit tomt kodelager oppretta utanfor Observanda, sjå gjennom det viste kodelageret og greina, og vel deretter {ui:repositorySetup.initialize}. Dette opprettar berre ei tom .nojekyll-fil i den første commit-en, bevarer synlegheita til kodelageret og førebur den valde nettstadgreina. Det publiserer ikkje oppføringane dine eller konfigurerer Pages.",
-            "Den valde kontoen koplar til att etter omstart med legitimasjonslageret til denne datamaskina. Bruk {ui:githubConnection.choose} til å byte mellom lagra kontoar, {ui:githubConnection.disconnect} til å kople frå dette arbeidsområdet, eller {ui:githubConnection.forget} til å fjerne Observanda sin påloggingsinformasjon for kontoen frå denne datamaskina. Administrer autorisering på GitHub kan trekkje tilbake tilgang eller autorisere ein organisasjon. Tilbaketrekt påloggingsinformasjon krev ny innlogging. Mellombelse token er framleis tilgjengelege under Avansert for administrerte installasjonar og går ut av appminnet ved omstart. Dersom initialiseringa blir avbroten, kontroller tilkoplinga og vel {ui:repositorySetup.resume}. Observanda verifiserer identiteten til kodelageret og sin eigen første commit før det held fram. Endringar gjorde andre stader kan blokkere oppsettet og krevje ein ny målgjennomgang. {ui:repositorySetup.stop} stoppar vidare arbeid; det slettar ikkje ein commit som allereie er oppretta. Etter oppsettet ser du gjennom ei vald utgåve før du lastar henne opp."
+            "Kopla til GitHub éin gong i Innstillingar → {ui:preferences.integrations} eller i målet: vel {ui:githubConnection.signIn}, deretter {ui:githubConnection.openGitHub}, og skriv inn eingongskoden. GitHub identifiserer autorisasjonshjelparen som Git Credential Manager. Legitimasjonen blir verna i legitimasjonslageret til denne datamaskina, aldri i arbeidsområdet eller den publiserte nettstaden, og Seigr Lab, utviklaren av Observanda, får han aldri.",
+            "I {ui:websiteFiles.publishOpen} vel du {ui:websiteFiles.destination}, vel GitHub og fyller ut {ui:websiteFiles.owner}, {ui:websiteFiles.repository}, {ui:websiteFiles.branch} og eventuelt {ui:websiteFiles.directory}. Kryss av for {ui:websiteFiles.pages} dersom Observanda skal slå på GitHub Pages, skriv inn {ui:websiteFiles.publicUrl} og vel {ui:websiteFiles.saveDestination}. Utan kodelager opprettar {ui:websiteFiles.repositoryCreate} eit offentleg eller privat kodelager. Eit tomt kodelager blir klargjort med {ui:websiteFiles.repositoryInitialize}, som berre legg til ei tom .nojekyll-fil; ingenting blir publisert. Dersom oppsettet mislukkast, gjentek {ui:websiteFiles.repositoryRetry} det.",
+            "{ui:githubConnection.choose} byter mellom kontoar som er lagra på denne datamaskina, {ui:githubConnection.disconnect} koplar frå dette arbeidsområdet, og {ui:githubConnection.forget} fjernar legitimasjonen til Observanda for kontoen frå denne datamaskina. {ui:githubConnection.manage} kan trekkje tilbake tilgang eller godkjenne ein organisasjon. {ui:githubConnection.advanced} koplar til administrerte installasjonar med eit token som blir halde i minnet til du koplar frå eller startar på nytt."
           ]
         },
         {
           "id": "release",
-          "title": "Publiser ei godkjend utgåve",
+          "title": "Sjå gjennom og publiser ei oppdatering",
           "paragraphs": [
-            "Lagre nettstaden, kontroller dei offentlege sidene og vel {ui:websiteFiles.publishUpdate}. Utkast blir haldne utanfor publiseringa. Endringar i labboka kjem fram på den lagra nettstaden før den eksterne kopien blir oppdatert.",
-            "For GitHub eller SSH vel du {ui:websiteFiles.destination}, går gjennom målet og filene og stadfestar overføringa. Dersom sambandet blir brote, sjekkar du utfallet i kvitteringa før du prøver på nytt. Kontroller òg den publiserte nettstaden."
+            "Lagre nettstaden, og vel deretter {ui:websiteFiles.publishOpen} og {ui:websiteFiles.publishUpdate}. Gjennomgangen viser {ui:websiteFiles.recordUpdatesTitle} for plasserte oppføringar som er endra i labboka, {ui:websiteFiles.analysisTitle}, {ui:websiteFiles.outgoingTitle} for kvart skjema, kvar video eller kvart kart som går til ein annan nettstad, målet og filene som skal leggjast til, endrast og fjernast. Kryss av for stadfestingane og vel {ui:websiteFiles.publish}. Sider som er private utkast, og materiale der løyvet er trekt tilbake, blir haldne utanfor.",
+            "{ui:websiteFiles.reviewTitle} lèt kollegaer godkjenne den eksakte lagra utgåva først; {ui:websiteFiles.reviewRequireApproval} hindrar publisering til ho er godkjend. {ui:websiteFiles.discoveryTitle} set den offentlege adressa, indeksering i søkjemotorar, nettstadkartet, førehandsvisingsbilete og språkversjonar. Etter publisering til GitHub eller ein tenar samanliknar {ui:websiteFiles.remoteVerify} dei publiserte filene med den gjennomgåtte utgåva."
           ]
         },
         {
           "id": "repository-files",
-          "title": "Publiser ved sida av ein eksisterande nettstad",
+          "title": "Publiser til ein tenar eller ved sida av ein eksisterande nettstad",
           "paragraphs": [
-            "Konfigurer mål inneheld {ui:publication.websiteFolder}. La feltet stå tomt for kodelagerrota, eller vel ei mappe som lab/field-notes. Dersom du oppgir ein offentleg nettstad-URL, lat han peike på den mappa; elles tek GitHub Pages-verifiseringa med mappa automatisk. Å endre mappa startar eit separat publiseringsmål og lèt den tidlegare nettstaden stå.",
-            "Vel {ui:publication.repositoryReview} frå den førebudde nettstaden for å inspisere nøyaktige tillegg, oppdateringar, fjerningar, uendra nettstadfiler og andre filer som blir bevarte. Gjennomgangen køyrer i bakgrunnen og kan opnast på nytt etter at du har forlate sida eller starta på nytt. Ei første opplasting til ei eksisterande grein og alle fjerningar krev stadfesting. Vanlege oppdateringar endrar berre filer som dette arbeidsområdet tidlegare har publisert til dette målet. Identiske eksisterande filer kan overtakast etter gjennomgang; ulike filer på same sti blokkerer vanleg publisering. Ta vare på tryggingskopiar av arbeidsområdet: fileigarskap er private arbeidsområdemetadata og blir ikkje skrivne til nettstaden.",
-            "For å erstatte ein eksisterande nettstad eller app, utvid {ui:publication.replacementOptions} og vel {ui:publication.replacementReview}. Dette føreslår å erstatte den valde greina eller mappa med den førebudde nettstaden og fjerne gamle appfiler og byggjearbeidsflytar innanfor omfanget. Inspiser listene over fjerningar og bevaring før du godkjenner. Eksisterande CNAME-, lisens-, copying-, copyright- og notice-filer blir bevarte nøyaktig, og det same gjeld filer utanfor den valde mappa. Ein eksportert sti med konflikt er framleis blokkert. Det eksisterande eigendefinerte Pages-domenet og HTTPS-innstillinga blir bevarte når Pages blir konfigurert.",
-            "Skriv eventuelt inn eit ubrukt arkivgreinnamn før du ser gjennom erstatninga. Observanda opprettar den greina ved den gjennomgåtte opphavlege commit-en før publiseringsgreina blir oppdatert. Eit nytt forsøk verifiserer eit arkiv som den same operasjonen allereie har oppretta. Eksisterande greiner blir aldri overskrivne. Å opprette ei arkivgrein kan utløyse arbeidsflytar i kodelageret. Med eller utan ei arkivgrein lagar erstatninga ein ny commit og bevarer den tidlegare Git-historikken.",
-            "Dersom ei tidlegare publisert fil har endra seg utanfor Observanda, stoppar ei vanleg oppdatering. Gjenopprett dei venta filene, vel ei anna publiseringsmappe, eller sjå uttrykkjeleg gjennom ei full erstatning. Ei endra grein gjer den tidlegare gjennomgangen ugyldig, og konfliktar med verna filer kan ikkje godkjennast bort. Å oppdatere gjennomgangen krev ny kodelagergodkjenning.",
-            "Opplastingar og nye forsøk bruker det gjennomgåtte kodelagertreet. Etter ein avbroten push koplar du til GitHub på nytt og held fram for å avstemme resultatet. Filer blir verifiserte før greina blir flytta fram; verifisering av nettstaden på nettet er eit eige steg. Eksisterande kodelagerarbeidsflytar kan køyre når greina deira endrar seg. Å fjerne ei publisert fil slettar ikkje tidlegare Git-historikk, mellomlager hos verten eller kopiar som vitjande har teke vare på."
+            "Set opp ein nettenar éin gong i Innstillingar → {ui:preferences.integrations} med {ui:websiteAuthoring.loginAdd}: SSH (med skaltilgang), SFTP eller FTP/FTPS, tenarnamn, port og brukarnamn. SSH og SFTP loggar på med SSH-nøkkelen eller agenten din, og vertsnøkkelen til tenaren må alt vere kjend for SSH-klienten din. {ui:websiteAuthoring.loginCheck} loggar på utan å endre noko. I {ui:websiteFiles.destination} for nettstaden vel du {ui:websiteFiles.serverLogin} og skriv inn {ui:websiteFiles.serverFolder}. Ukryptert FTP sender passordet og filene lesbart; bruk det berre når verten ikkje tilbyr noko anna.",
+            "For å publisere til ein del av ein eksisterande GitHub-nettstad set du {ui:websiteFiles.directory}, til dømes lab/field-notes, og lèt {ui:websiteFiles.publicUrl} peike til den mappa. Med SFTP eller FTP kryssar du av for {ui:websiteFiles.allowExisting} når mappa alt inneheld andre filer: filer med same namn blir erstatta, og alle andre blir urørte. Observanda fjernar berre filer han sjølv har publisert.",
+            "Dersom GitHub-greina eller -mappa alt inneheld filer i konflikt, stoppar publiseringa og tilbyr {ui:websiteFiles.replacement}. Utvid {ui:publication.replacementOptions} for å sjå gjennom ei erstatning av den valde greina eller mappa, og skriv eventuelt inn ei ubrukt {ui:publication.replacementArchiveLabel} for å ta vare på dei noverande filene der først. Sjå gjennom kvar fjerning før du godkjenner. Erstatninga lagar ein ny commit; tidlegare Git-historikk blir bevart."
           ]
         },
         {
           "id": "historical-editions",
-          "title": "Publiser ein nøyaktig historisk metode eller eit resultat",
+          "title": "Behald plassert forsking på revisjonen du gjekk gjennom",
           "paragraphs": [
-            "Utvid ei refererande oppføring i {ui:publication.selectionTitle} og vel {ui:publication.reviewReferences}. Les den bevarte teksten og felta før du slår på {ui:publication.selectionInclude}. Du kan velje enkelte delar og halde tilbake diagramdata uavhengig. Sjå gjennom refererte revisjonar att inne i ei historisk oppføring for å følgje avhengnadene; {ui:publication.referenceBack} går tilbake til den refererande oppføringa med vala dine intakte. Ein referanse gir aldri automatisk løyve til publisering.",
-            "Historiske sider har ein revisjonsetikett og ein stabil URL avleidd frå akkurat den revisjonen. Dei erstattar ikkje den gjeldande oppføringssida eller legg til dupliserte kort i den offentlege blaindeksen. Gjeldande endringar endrar ikkje bevarte utgåver. Når du førebur ei ny utgåve, må du uttrykkjeleg ta med dei eldre revisjonane som skal bli verande på nettstaden på nettet.",
-            "For ein utelaten eller utilgjengeleg referanse skriv du inn {ui:publication.availabilityLabel} dersom du vil ha ei offentleg forklaring. Dette er skriven offentleg tekst: ikkje ta med private namn, stader eller driftsdetaljar. Den utelatne referansen sjølv bidreg ikkje med nokon offentleg identifikator, tittel eller mål."
+            "Ein nettstad har sin eigen kopi av kvar plasserte oppføring, teken frå den lagra revisjonen då du plasserte ho. Seinare endringar i labboka endrar ikkje nettstaden før du vel det. Før publisering viser {ui:websiteFiles.recordUpdatesTitle} plasserte oppføringar som er endra: kryss av for dei og vel {ui:websiteFiles.recordUpdatesApply}. Kopien blir erstatta på kvar side som viser han, og dine eigne endringar på desse sidene blir verande. Oppføringar du ikkje oppdaterer, blir publiserte slik dei vart plasserte.",
+            "{ui:websiteFiles.analysisTitle} viser plasserte figurar og resultat der inndata til utrekninga er endra sidan den siterte revisjonen. Opne oppføringa for å ta vare på ein ny analyserevisjon eller oppdatere resultatet, eller publiser den noverande teksten dersom han framleis held, og kryss deretter av for {ui:websiteFiles.analysisAcknowledge} for å halde fram.",
+            "Publiseringsløyve gjeld alltid for desse kopiane. Når du gjer ei oppføring, ein seksjon, ein figur eller eit medium privat, blir det fjerna frå den lagra nettstaden, og gjenoppretting av ein tidlegare nettstadversjon hentar aldri tilbake materiale der løyvet seinare er trekt tilbake."
           ]
         },
         {
           "id": "publication-recovery",
           "title": "Gjenopprett ei opplasting eller ei eldre utgåve",
           "paragraphs": [
-            "Førebudde utgåver bevarer dei gjennomgåtte byta. Opne ei eldre utgåve på nytt frå {ui:publication.preparations} og vel {ui:publication.rollbackReview}. Sjå gjennom det gjeldande målet og eventuelle endra analyseavhengnader, og stadfest deretter erstatninga uttrykkjeleg. GitHub-tilbakerulling lagar ein ny commit med den bevarte utgåva og bevarer nyare lokalt skrivearbeid. Ho tvangstilbakestiller ikkje greina eller overskriv samtidig eksternt arbeid.",
-            "SSH-publisering krev verifiserte OpenSSH-vertsnøklar, lokal ssh og sftp, og eit eksternt POSIX-skal med find, sha256sum og GNU coreutils. Ten berre current-undermappa i den konfigurerte vertsmappa. Observanda klargjer og hashar alle utdata før current-lenkja blir bytt atomisk. Fullførte utgåver blir verande under releases; konfigurer nettserveren slik at den overordna vertsmappa og klargjeringsmappene ikkje er offentleg tilgjengelege.",
-            "Dersom ei SSH-opplasting eller eit byte blir avbrote, ta vare på arbeidsområdet og vel {ui:publication.deploymentResume}. Den bevarte operasjonen kontrollerer sitt eige eksterne krav og den gjeldande utgåva før han held fram. Stoppførespurnader hindrar vidare arbeid, men kan ikkje angre eit byte som allereie er godteke eksternt; framhald avstemmer denne uvissa. Ikkje fjern kravet til ein annan operasjon eller erstatt current-lenkja manuelt for å omgå ein feil.",
-            "Verifiser nettstad på nettet samanliknar det tente manifestet og kvar fil med den gjennomgåtte utgåva, og kontrollerer deretter manifestet på nytt. Fjerna URL-ar må returnere HTTP 404 eller 410; ei forelda mellomlagra side eller ei feilside returnert med HTTP 200 består ikkje. Ein mislukka ny kontroll erstattar den tidlegare verifiserte statusen. Verifiseringa undersøkjer den konfigurerte URL-en frå denne installasjonen; ho kan ikkje slette nettlesarkopiar, gammal Git-historikk eller alle mellomlager verda over."
+            "For GitHub- og tenarmål følgjer publiseringspanelet overføringa. Dersom ho blir avbroten, held {ui:websiteFiles.remoteResume} fram med den same gjennomgåtte versjonen; dersom utfallet er ukjent, kontrollerer {ui:websiteFiles.remoteSettle} det før du startar ei ny. Dersom oppsettet av GitHub Pages mislukkast, vel du {ui:websiteFiles.remoteRetryPages}. På ein SSH-tenar blir ei komplett utgiving lasta opp og verifisert før den publiserte utgivinga blir bytt; med SFTP og FTP blir filene lasta opp til ei mellombels mappe og deretter flytte på plass.",
+            "{ui:websiteFiles.remoteVerify} hentar dei publiserte filene frå den offentlege adressa og samanliknar dei med den gjennomgåtte utgåva. Kontrollen skjer berre frå denne datamaskina; han kan ikkje slette kopiar som nettlesarar, mellomlager, Git-historikk eller besøkjande har teke vare på.",
+            "{ui:websiteFiles.releasesTitle} viser {ui:websiteFiles.releaseDeliveredEdition}, kvar og når ho vart levert, og {ui:websiteFiles.releaseLiveState}. {ui:websiteFiles.releaseHistory} viser tidlegare leveransar, og {ui:websiteFiles.releaseOpenVersion} opnar den tilsvarande versjonen i {ui:websiteFiles.versionsTitle}. For å gå tilbake til ei tidlegare utgiving gjenopprettar du sidene eller utforminga du treng som ein ny versjon, lagrar og publiserer ei oppdatering; gjeldande løyve gjeld framleis.",
+            "{ui:websiteFiles.releaseWithdraw}, eller {ui:websiteFiles.releaseWithdrawFolder} for ei mappe, viser filene Observanda vil fjerne: berre filer han har skrive og som er uendra. Eit tilbaketrekkingsvarsel erstattar framsida, og filer som ikkje høyrer til Observanda, blir liggjande. Kopiar som besøkjande alt har lasta ned, spegla eller arkivert, kan ikkje trekkjast tilbake."
           ]
         }
       ]
@@ -533,10 +531,10 @@
         },
         {
           "id": "request",
-          "title": "Send nøyaktige lagra revisjonar",
+          "title": "Send eksakte lagra revisjonar",
           "paragraphs": [
-            "Opne {ui:reviews.witnesses}-kontrollen til ei oppføring og vel {ui:reviews.request}, eller be om ein labbokgjennomgang frå Samarbeid. Vel den som skal gå gjennom og omfanget, legg til instruksjonar, og bruk deretter {ui:reviews.preview} til å inspisere dei valde titlane og revisjonsidentifikatorane. {ui:reviews.create} lastar ned ei kryptert fil for den personen; send henne gjennom den fildelingskanalen du vel.",
-            "Førespurnader inneheld privat lagra oppføringstekst og felt, men utelèt tilknytte medium, dokumentasjonsfiler og andre oppføringar. Kvar førespurnad godtek opptil 50 oppføringar og 750 KB. Større bøker krev separate oppføringsførespurnader. Dersom dei valde oppføringane eller labbokmedlemskapen endrar seg før opprettinga, førehandsvis utvalet på nytt. Ulagra endringar kan ikkje gjennomgåast."
+            "Opne ei lagra oppføring, vel {ui:experience.actions}, deretter {ui:reviews.witnesses} og {ui:reviews.request}; eller vel {ui:reviews.request} på samarbeidssida for å sende éi oppføring eller ei heil labbok. Vel gjennomgåar og omfang, legg til instruksjonar, og bruk {ui:reviews.preview} for å inspisere dei valde titlane og revisjonsidentifikatorane. {ui:reviews.create} lastar ned ei kryptert fil for denne gjennomgåaren; send ho via den fildelingskanalen du vel.",
+            "Førespurnader inneheld privat lagra oppføringstekst og felt, men utelèt kopla medium, dokumentasjonsfiler og andre oppføringar. Kvar førespurnad tek opptil 50 oppføringar og 750 KB. Større bøker krev førespurnader per oppføring. Dersom dei valde oppføringane eller innhaldet i labboka blir endra før førespurnaden blir oppretta, førehandsviser du utvalet på nytt. Ulagra endringar kan ikkje gjennomgåast."
           ]
         },
         {
@@ -573,16 +571,16 @@
           "id": "backup",
           "title": "Verifiser tryggingskopiar",
           "paragraphs": [
-            "Bruk Arbeidsområde til å kopiere, flytte og tryggingskopiere dette arbeidsområdet, og Lagring og tilgang til tilgangsinnstillingane. Oppbevar tryggingskopiar åtskilt frå arbeidslagringa. Lat verifiseringa bli ferdig og inspiser det rapporterte resultatet; ei kopiert fil åleine beviser ikkje at alle bevarte originalar kan gjenopprettast.",
-            "Prøv gjenoppretting til ein separat teststad og hent representative oppføringar, historiske revisjonar og originaldokumentasjon. Kontroller at identitetane og byta deira samsvarar. Ein tryggingskopi må vere brukbar utan å vere avhengig av stiar på den opphavlege arbeidsstasjonen."
+            "Opne {ui:navigation.workspaces}. {ui:access.copyTitle} og {ui:access.moveTitle} kontrollerer kvar fil før og etter overføringa; ein kopi og originalen blir aldri synkroniserte. {ui:access.portableTitle} lagar ein verifisert kopi som du kan ta vare på som tryggingskopi eller opne på ei anna datamaskin. Han krev passordet til arbeidsområdet eller ein gjenopprettingsnøkkel, fordi opplåsing med denne eininga berre verkar på denne datamaskina. Oppbevar tryggingskopiar på ein annan disk enn arbeidslagringa.",
+            "{ui:access.backupStatus} viser den siste portable kopien; når tryggingskopidisken er tilkopla, samanliknar {ui:access.backupVerify} kvar fil med den lagra kopien. {ui:access.backupRestore} gjenopprettar ein tryggingskopi til ei tom mappe. Test ei gjenoppretting til ein separat stad, og hent representative oppføringar, historiske revisjonar og originaldokumentasjon før du stolar på han. Ein tryggingskopi må kunne brukast utan å vere avhengig av stiar på den opphavlege datamaskina."
           ]
         },
         {
           "id": "access",
           "title": "Vern tilgangen til arbeidsområdet",
           "paragraphs": [
-            "Oppbevar passord og gjenopprettingsmateriale på ein trygg stad uavhengig av arbeidsområdet. Lås arbeidsområdet når du er ferdig. Kryptering vernar lagra innhald; ho erstattar ikkje kontroll over ei opplåst datamaskin.",
-            "Ikkje sjå på einingstilgang som bevis på at nettinvitasjonar, organisasjonsroller eller levering mellom samarbeidspartnarar er tilgjengelege. Bruk berre samarbeidshandlingane den installerte versjonen tilbyr, og verifiser identiteten til den som går gjennom og den nøyaktige revisjonen på alle stadfesta oppføringar."
+            "Vel {ui:navigation.lock} når du er ferdig: kryptering vernar lagra innhald, ikkje ei datamaskin som står ulåst. For å endre passordet til arbeidsområdet i {ui:preferences.storage} skriv du først inn {ui:workspaceSecurity.currentPassword}. I {ui:workspaceSecurity.manageAccess} lagar {ui:workspaceSecurity.createRecovery} ein gjenopprettingsnøkkel som berre blir vist éin gong. Oppbevar han, som passorda dine, på ein trygg stad uavhengig av arbeidsområdet.",
+            "For at ei anna datamaskin skal kunne opne arbeidsområdet, sender personen som bruker ho, førespurnaden frå {ui:access.deviceRequest}. I {ui:workspaceSecurity.manageAccess} vel du {ui:workspaceSecurity.addDevice}, samanliknar fingeravtrykket i førespurnaden med personen via ein kanal du stolar på, gir tilgang og gir dei den krypterte arbeidsområdemappa. Å kopiere mappa gir ikkje tilgang åleine, og verken medlemskap i ein organisasjon eller gjennomgangskontaktar gir nokon gong tilgang."
           ]
         }
       ]
