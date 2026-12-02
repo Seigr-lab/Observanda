@@ -67,7 +67,7 @@ test('a designed page is reused in a nested folder, a private page is included a
   // Save the page as a design and reuse it in a nested folder.
   await button('Website pages').click();await button('Page design').click();
   await form.getByLabel('Design name').fill('Plate layout');await form.getByRole('button',{name:'Save design'}).click();await expect(form).not.toBeVisible();
-  await button('Add page').click();await form.getByLabel('Page title',{exact:true}).fill('Spring plates');
+  await page.locator('.website-file-pages').getByRole('button',{name:'Add page',exact:true}).click();await form.getByLabel('Page title',{exact:true}).fill('Spring plates');
   await form.getByLabel('Page file name').fill('seasons/spring/plates.html');await form.locator('[data-website-file-field=inclusion]').selectOption('included');
   await form.getByRole('button',{name:'Use a page design'}).click();await form.getByLabel('Page design to use').selectOption({label:'Plate layout'});
   await form.getByRole('button',{name:'Add page',exact:true}).click();

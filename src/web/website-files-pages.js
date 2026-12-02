@@ -145,7 +145,8 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
  function view(){
   sync();if(!draft)return '';
   const conflict=touched&&pageSignature!==key();
-  return '<section class="panel website-file-pages"><h2>'+esc(tr('pagePanel'))+'</h2><label>'+esc(tr('pageSearch'))+'<input type="search" data-pages-search value="'+esc(search)+'"></label>'+
+  // A new page is added where the pages are listed, as well as from the editor's bar.
+  return '<section class="panel website-file-pages"><div class="website-file-pages-head"><h2>'+esc(tr('pagePanel'))+'</h2><button type="button" class="button primary" data-action="website-files-new-page">'+esc(tr('addPage'))+'</button></div><label>'+esc(tr('pageSearch'))+'<input type="search" data-pages-search value="'+esc(search)+'"></label>'+
    '<label>'+esc(tr('pageVisibility'))+'<select data-pages-state>'+[['all','allPages'],['public','pagePublic'],['draft','pagePrivate']].map(([value,label])=>'<option value="'+value+'"'+(state===value?' selected':'')+'>'+esc(tr(label))+'</option>').join('')+'</select></label>'+
    '<div data-pages-results>'+results()+'</div><div data-pages-addresses>'+addressesView()+'</div><h3>'+esc(tr('pageSettings'))+'</h3><p><code>'+esc(site().path)+'</code></p><button type="button" class="button" data-action="website-files-manage-page">'+esc(tr('lifeManagePage'))+'</button>'+inclusionView()+
    (conflict?'<p role="alert">'+esc(tr('changed'))+'</p>'+button('reopen','reload'):

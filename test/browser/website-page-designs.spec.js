@@ -67,7 +67,7 @@ test('name a live website page design, use its scientific layout in a nested fol
   await form.getByLabel('Design name').fill('Instrument method');
   await form.getByRole('button',{name:'Save design'}).click();
   await expect(form).not.toBeVisible();
-  await page.getByRole('button',{name:'Add page',exact:true}).click();
+  await page.locator('.website-file-pages').getByRole('button',{name:'Add page',exact:true}).click();
   await form.getByLabel('Page title',{exact:true}).fill('Sampling sequence');
   await form.getByLabel('Page file name').fill('studies/new/sequence.html');
   await form.locator('[data-website-file-field=inclusion]').selectOption('included');

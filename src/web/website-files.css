@@ -604,8 +604,13 @@
 .website-picture-choice:has(input:checked) { border-color:var(--ui-accent); box-shadow:0 0 0 2px var(--ui-accent) }
 .website-picture-choice:has(input:focus-visible) { outline:3px solid var(--ui-accent); outline-offset:2px }
 
-/* A page in the list with its own actions beside it. */
-.website-file-pages li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2) }
+/* The pages panel names itself beside its Add page button; the list lines up with the panel's other fields. */
+.website-file-pages-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ui-space-2) }
+.website-file-pages-head h2 { margin:0 }
+.website-file-pages [data-pages-results] ul { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-2) }
+/* A page in the list with its own actions under it. */
+.website-file-pages li { display:grid; gap:var(--ui-space-1); padding-block-end:var(--ui-space-2); border-block-end:1px solid var(--ui-border) }
+.website-file-pages li>.button { display:block; justify-self:stretch; text-align:start }
 .website-page-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
 .website-page-actions .button { min-height:2rem; padding-block:var(--ui-space-1); font-size:.875rem }
 
