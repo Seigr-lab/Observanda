@@ -31,5 +31,5 @@
   "connectToken": "Connect GitHub",
   "disconnectToken": "Disconnect temporary token",
   "refresh": "Check connection status",
-  "requestingCode": "Requesting a sign-in code from GitHub?"
+  "requestingCode": "Requesting a sign-in code from GitHub…"
 }

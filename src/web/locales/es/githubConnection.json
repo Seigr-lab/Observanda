@@ -31,5 +31,5 @@
   "connectToken": "Conectar GitHub",
   "disconnectToken": "Desconectar el token temporal",
   "refresh": "Comprobar el estado de la conexión",
-  "requestingCode": "¿Solicitando un código de inicio de sesión a GitHub?"
+  "requestingCode": "Solicitando un código de inicio de sesión a GitHub…"
 }
