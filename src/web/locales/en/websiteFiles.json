@@ -956,7 +956,10 @@
   "pickerSearchProjects": "Find a project by name",
   "pickerSearchBooks": "Find a lab book by name",
   "pickerQueue": "Insertion order ({count})",
-  "pickerInsertGroup": "Insert {count} records in this order",
+  "pickerInsertGroup": {
+    "one": "Insert {count} record",
+    "other": "Insert {count} records in this order"
+  },
   "pickerClearQueue": "Clear selection",
   "pickerUses": "Uses in this website ({count})",
   "pickerOccurrence": "Occurrence {n}",
@@ -976,7 +979,10 @@
   "pickerPermissionHelp": "Only material made available for the website appears here. To withdraw it everywhere, change its visibility in the lab book.",
   "pickerPermissionsChanged": "Visibility changed. The list has been refreshed.",
   "pickerBatchLimit": "Review up to {count} records in one insertion.",
-  "pickerInserted": "Inserted {count} into the saved page.",
+  "pickerInserted": {
+    "one": "Inserted {count} record into the saved page.",
+    "other": "Inserted {count} records into the saved page."
+  },
   "pickerRemoved": "Removed this occurrence from the saved page.",
   "pickerEligibleCount": "{count} records available for websites",
   "pickerPageCount": "Pages with this record: {count}",

@@ -956,7 +956,10 @@
   "pickerSearchProjects": "Buscar un proyecto por nombre",
   "pickerSearchBooks": "Buscar un cuaderno por nombre",
   "pickerQueue": "Orden de inserción ({count})",
-  "pickerInsertGroup": "Insertar {count} registros en este orden",
+  "pickerInsertGroup": {
+    "one": "Insertar {count} registro",
+    "other": "Insertar {count} registros en este orden"
+  },
   "pickerClearQueue": "Borrar selección",
   "pickerUses": "Usos en este sitio web ({count})",
   "pickerOccurrence": "Aparición {n}",
@@ -976,7 +979,10 @@
   "pickerPermissionHelp": "Aquí solo aparece el material disponible para el sitio web. Para retirarlo de todas partes, cambie su visibilidad en el cuaderno.",
   "pickerPermissionsChanged": "Ha cambiado la visibilidad. Se ha actualizado la lista.",
   "pickerBatchLimit": "Puede revisar hasta {count} registros en una sola inserción.",
-  "pickerInserted": "Se han insertado {count} registros en la página guardada.",
+  "pickerInserted": {
+    "one": "Se ha insertado {count} registro en la página guardada.",
+    "other": "Se han insertado {count} registros en la página guardada."
+  },
   "pickerRemoved": "Se ha eliminado esta aparición de la página guardada.",
   "pickerEligibleCount": "{count} registros disponibles para los sitios web",
   "pickerPageCount": "Páginas con este registro: {count}",

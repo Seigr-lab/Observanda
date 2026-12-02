@@ -956,7 +956,10 @@
   "pickerSearchProjects": "Søk etter prosjektnavn",
   "pickerSearchBooks": "Søk etter navnet på en labbok",
   "pickerQueue": "Rekkefølge for innsetting ({count})",
-  "pickerInsertGroup": "Sett inn {count} oppføringer i denne rekkefølgen",
+  "pickerInsertGroup": {
+    "one": "Sett inn {count} oppføring",
+    "other": "Sett inn {count} oppføringer i denne rekkefølgen"
+  },
   "pickerClearQueue": "Tøm utvalget",
   "pickerUses": "Bruk på dette nettstedet ({count})",
   "pickerOccurrence": "Forekomst {n}",
@@ -976,7 +979,10 @@
   "pickerPermissionHelp": "Her vises bare materiale som er gjort tilgjengelig for nettstedet. Endre synligheten i labboken for å trekke materialet tilbake overalt.",
   "pickerPermissionsChanged": "Synligheten har endret seg. Listen er oppdatert.",
   "pickerBatchLimit": "Du kan gjennomgå inntil {count} oppføringer per innsetting.",
-  "pickerInserted": "Satte inn {count} oppføringer på den lagrede siden.",
+  "pickerInserted": {
+    "one": "Satte inn {count} oppføring på den lagrede siden.",
+    "other": "Satte inn {count} oppføringer på den lagrede siden."
+  },
   "pickerRemoved": "Forekomsten ble fjernet fra den lagrede siden.",
   "pickerEligibleCount": "{count} oppføringer tilgjengelige for nettsteder",
   "pickerPageCount": "Sider med denne oppføringen: {count}",

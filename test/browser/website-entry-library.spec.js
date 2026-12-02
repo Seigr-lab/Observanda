@@ -62,7 +62,7 @@ test('browse eligible books, insert a reviewed group, locate repeated placements
   const results=()=>d.locator('.website-picker-results li'),a=results().filter({hasText:'Coastal ecology › Field observations'}),b=results().filter({hasText:'Forest phenology › Instrument surveys'});
   await a.getByRole('checkbox').check();await b.getByRole('checkbox').check();
   await d.locator('.website-picker-queue li').last().getByRole('button',{name:'Move up',exact:true}).click();
-  await d.getByRole('button',{name:'Insert 2 records in this order'}).click();await expect(d.getByRole('status')).toHaveText('Inserted 2 into the saved page.');
+  await d.getByRole('button',{name:'Insert 2 records in this order'}).click();await expect(d.getByRole('status')).toHaveText('Inserted 2 records into the saved page.');
   const saved=await store.open(id),chosen=corpus.examples.find(e=>e.notebookId===corpus.books[0].id),other=corpus.examples.find(e=>e.notebookId===corpus.books.at(-1).id);
   expect(saved.html.indexOf(other.id)).toBeLessThan(saved.html.indexOf(chosen.id));
   await a.getByRole('button',{name:'Transect observation',exact:true}).click();await expect(d.locator('.website-picker-detail')).toContainText('Sampling method');
