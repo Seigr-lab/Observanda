@@ -26,6 +26,8 @@ const interactiveSelector='button,input,select,textarea,a[href]';
 const clickParts = blocks+',li,div:not(.page-composition,.container-content)';
 function clickedPart(target){
   if(!target||target.closest(chrome))return null;
+  // A placed record is one layer: a click on its title or any of its parts chooses the record.
+  const record=target.closest(source);if(record)return record;
   return target.closest(protectedNodes+',nav')?target.closest(blocks):target.closest(clickParts);
 }
 const outlineContents='h1,h2,h3,h4,h5,h6,p,ul,ol,li,dl,dt,dd,blockquote,details,summary,figcaption,pre,hr,img,video,audio,.website-columns>div,[data-website-instance],'+interactiveSelector;
