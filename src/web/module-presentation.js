@@ -31,6 +31,7 @@ export const moduleLocationLabel=module=>module.id==='planning'?t('dashboardEdit
 export function moduleNavigationLabel(module,entry){
  if(module.id==='publishing'&&['website','publishing'].includes(entry.action))return t('websiteSites',entry.action==='website'?'editor':'publishing');
  if(entry.action==='module-open'&&entry.moduleId===module.id&&labels[module.id])return module.id==='planning'?moduleLocationLabel(module):moduleLabel(module);
+ if(module.id==='laboratory'&&entry.action==='laboratory-samples')return moduleLabel(module);
  return entry.label;
 }
 export const moduleSettingsLabel=module=>labKey(module,'label')?t('dashboardEditors','recordTypes'):module.settingsLabel;
