@@ -1,4 +1,4 @@
-import {createRun,sectionAnchor} from './record-workflow.js';
+import {sectionAnchor} from './record-workflow.js';
 import {recordRunsUI} from './record-runs-ui.js';
 import {t,messageLanguage} from './i18n/index.js';
 export function recordWorkflowUI({state,api,esc,notify,revisions,create,getRecord}){
@@ -12,13 +12,9 @@ export function recordWorkflowUI({state,api,esc,notify,revisions,create,getRecor
   return `<div lang="${messageLanguage('recordWorkflow')}">`+(optional?`<details class="optional-workflow" ${state.runSeries===e.id?'open':''}><summary>${text('organize')}</summary>`:'')+`<section class="record-workflow" aria-label="${text('region')}"><h2>${text(e.type==='run'?'series':'runs')}</h2>
    ${e.type==='run'?`<p>${parent?`<a href="#/records/${parent.target.id}/read" data-action="record-read-linked" data-id="${parent.target.id}" data-run-series="true">${esc(parent.label)}</a>`:text('noSeries')}</p>`:runs.view()}${controls}</section>`+(optional?'</details>':'')+'</div>';
  }
- async function action(control){
-  if(await runs.action(control))return true;
-  if(control.dataset.action!=='workflow-new-run')return false;
-  const parent=record();if(state.dirty||!revisions()[parent.id]){notify(t('recordWorkflow','saveFirst'),true);return true;}
-  if(parent.attempt){const context=state.storage?.contextId;await api('/api/research/materials/pin',{id:parent.id,expectedRevision:revisions()[parent.id]},{adopt:false});if(context!==state.storage?.contextId||record()?.id!==parent.id||state.access?.locked)return true;}
-  const next=createRun(state.book,parent,{revision:revisions()[parent.id],title:t('recordWorkflow','newTitle',{title:parent.title.slice(0,145)})});create(next,parent);return true;
- }
+ // "Add run" (workflow-new-run) is handled by the application, which opens the run
+ // creation dialog; this owner handles only the run comparison controls.
+ async function action(control){return runs.action(control);}
  function focusSection(){if(state.recordReading&&state.recordSection){const el=document.getElementById(state.recordSection.startsWith('record-')?state.recordSection:sectionAnchor({id:state.recordSection}));if(el){el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});}}}
  return {view,action,focusSection,bind:runs.bind,stop:runs.stop};
 }

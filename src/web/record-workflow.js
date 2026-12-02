@@ -11,8 +11,6 @@ export const WORKFLOW_ROLES=[
  {id:'compares',label:'Compares',exact:true},
  {id:'follows-run',label:'Follows run',exact:true}
 ];
-export const LIFECYCLE_STATUSES=['draft','planned','in progress','completed','incomplete','cancelled'];
-export const OUTCOME_SUGGESTIONS=['Positive result','Negative result','Mixed results','Inconclusive','Unusable results','Not assessed'];
 export const sectionAnchor=section=>'record-section-'+section.id;
 export const workflowRole=id=>WORKFLOW_ROLES.find(role=>role.id===id);
 export function workflowIssues(book,{localReference=target=>target.workspaceId===book.id}={}){
