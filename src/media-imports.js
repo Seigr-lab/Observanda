@@ -11,6 +11,8 @@ import {MediaPolicy} from './media-policy.js';
 import {researchId} from './web/research-reference.js';
 const extensions={image:'png',audio:'wav',video:'mp4',file:'bin'};
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+// The background job that prepares a received original, as every import enqueues it.
+export const mediaPrepareJob=session=>({id:session.id,type:'media.prepare',scope:session.workspaceId,input:{importId:session.id,size:session.size}});
 export class MediaImports {
  constructor(workspace){this.workspace=workspace;this.media=new MediaStore(workspace);this.feed=new MetadataFeed(workspace,'.observanda/media-imports');}
  file(id){if(!researchId(id))throw new AppError('INVALID');return '.observanda/media-imports/'+id+'.json';}

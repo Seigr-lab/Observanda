@@ -3,7 +3,7 @@
 import {WorkspaceFonts} from './workspace-fonts.js';
 import {MAX_FONT_BYTES} from './font-inspector.js';
 import {MediaStore} from './media.js';
-import {MediaImports} from './media-imports.js';
+import {MediaImports,mediaPrepareJob} from './media-imports.js';
 import {MediaPolicy} from './media-policy.js';
 import {mediaDetails,mediaThumbnail} from './media-details.js';
 import {recordCaptionText} from './record-media-caption-file.js';
@@ -21,7 +21,7 @@ export function projectAssetRequest(route,method='POST'){
  if(method==='GET'&&(operation==='fonts'||operation==='media-policy'||font||media&&researchId(media[1])||original&&researchId(original[1])))return request(false,'json',!!(font||media||original));
  if(method==='POST'){
   if(operation==='fonts/import'||/^media\/(image|audio|video|file)$/.test(operation)||receive&&researchId(receive[1]))return request(true,'stream');
-  if(['fonts/update','media-policy','media-imports/start','media-imports/finish','media-imports/cancel','media-imports/retry','media-imports/list','media-imports/job'].includes(operation))return request(!['media-imports/list','media-imports/job'].includes(operation));
+  if(['fonts/update','media-policy','media-imports/start','media-imports/import-local','media-imports/finish','media-imports/cancel','media-imports/retry','media-imports/list','media-imports/job'].includes(operation))return request(!['media-imports/list','media-imports/job'].includes(operation));
  }
  return null;
 }
@@ -43,9 +43,11 @@ export async function executeProjectAsset(storage,request,data,{signal,stream,qu
   if(method.startsWith('original/')){const {session,content}=await imports.original(method.slice(9));return binary({content,mime:'application/octet-stream',download:session.name});}
   if(method.startsWith('receive/'))return imports.receive(method.slice(8),stream,{signal});
   if(method==='start')return imports.start(data);
+  // A picture from a folder on this computer, for agents: received and queued like an upload.
+  if(method==='import-local'){const {importLocalPicture}=await import('./media-import-local.js');return importLocalPicture(storage,data,{signal,jobs});}
   const owner=await jobs(),{queue,worker}=owner;
   if(method==='list'){const page=await imports.page(data);for(const item of page.items)item.job=jobSummary(await queue.read(item.id));return page;}
-  if(method==='finish'){const session=await imports.read(data.id);if(!session.source)throw new AppError('MATERIAL_INCOMPLETE');const job=await queue.enqueue({id:session.id,type:'media.prepare',scope:session.workspaceId,input:{importId:session.id,size:session.size}});worker.wake();return {job:jobSummary(job)};}
+  if(method==='finish'){const session=await imports.read(data.id);if(!session.source)throw new AppError('MATERIAL_INCOMPLETE');const job=await queue.enqueue(mediaPrepareJob(session));worker.wake();return {job:jobSummary(job)};}
   const job=await queue.read(data.id);if(!job||job.type!=='media.prepare')throw new AppError('NOT_FOUND');await queue.authorize(job);if(method==='job')return {job:jobSummary(job)};const next=await queue.control(job.id,method);if(method==='cancel')worker.cancel(job.id);else worker.wake();return {job:jobSummary(next)};
  }
  const facts=/^media\/([a-f0-9-]{36})\/(details|thumbnail-(160|320|640))$/.exec(operation);

@@ -4,6 +4,7 @@
 // server accepts. Operations translate into the app's own commands, which still
 // perform every check; this layer never writes storage itself.
 import {randomUUID} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import {AppError} from './errors.js';
 import {recordBrowse} from './web/record-query.js';
 import {RECORD_TYPES,STATUSES} from './web/record-types.js';
@@ -11,6 +12,7 @@ import {RELATION_TYPES} from './web/record-model.js';
 import {WORKFLOW_ROLES,workflowRole} from './web/record-workflow.js';
 import {markdownRichText,richTextForAgents,agentRichText} from './agent-markdown.js';
 import {AGENT_APP_GUIDE} from './agent-app-guide.js';
+import {LOCAL_PICTURE_EXTENSIONS,localPicturePath} from './media-import-local.js';
 
 export const AGENT_API_VERSION='1.0.0';
 const UUID='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$';
@@ -30,6 +32,8 @@ const recordFields={
 };
 const book={projectId:id,labBookId:id};
 const OVERVIEW_LAB_BOOKS=50;
+// records/pictures waits this long for a picture to be prepared, within the connection's idle limit.
+const PICTURE_WAIT_SECONDS=30,PICTURE_POLL_MS=250;
 // A picture's size, in pixels of the page as the app lays it out (the view operation).
 export const AGENT_VIEW_SIZE=Object.freeze({width:Object.freeze({minimum:320,maximum:3840,default:1440}),height:Object.freeze({minimum:240,maximum:4320,default:900}),fullHeight:16384});
 const viewSize=(name,what)=>({type:'integer',minimum:AGENT_VIEW_SIZE[name].minimum,maximum:AGENT_VIEW_SIZE[name].maximum,description:what+' Defaults to '+AGENT_VIEW_SIZE[name].default+'.'});
@@ -87,6 +91,18 @@ export const AGENT_OPERATIONS=Object.freeze([
  {name:'files/apply',method:'POST',access:'write',activity:'files/attach',summary:'Add prepared files to the record. Call it once files/status reports prepared.',
   input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','proposalId','pin'],properties:{...book,recordId:id,proposalId:id,pin:{type:'string',pattern:'^[a-f0-9]{64}$'}}},
   output:{type:'object',properties:{id,title:{type:'string'},proposalId:id,state:{type:'string'}}}},
+ {name:'records/pictures',method:'POST',access:'write',activity:'files/attach',summary:'Add a picture from a folder on this computer to a record\'s images, audio and video, with its caption and alternative text.',
+  description:'The folder must be outside the workspace; path is the picture inside it, with forward slashes ('+LOCAL_PICTURE_EXTENSIONS.join(', ')+'). Observanda copies it and prepares it in the background, as for a picture added in the app, '+
+   'then adds it to the record. The picture stays private unless website or pdf is true. When preparing takes longer than '+PICTURE_WAIT_SECONDS+' seconds the reply is state preparing, with mediaId: '+
+   'call again with mediaId instead of source and path (and the same other fields) until state is completed. Caption and alternative text can be changed later with research/records/values/save, field media:{mediaId}.',
+  example:{projectId:'{projectId}',labBookId:'{labBookId}',recordId:'{recordId}',expectedRevision:'{revision}',source:'/home/me/field-photos',path:'2024/hive-3.jpg',caption:'Hive 3 after the spring inspection',alternativeText:'Wooden beehive with an open lid on grass',website:true,pdf:false},
+  input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'},
+   source:{type:'string',minLength:1,maxLength:4096,description:'Absolute path of the folder holding the picture. Required unless mediaId is given.'},
+   path:{type:'string',minLength:1,maxLength:512,description:'The picture, relative to source, with forward slashes. Required unless mediaId is given.'},
+   mediaId:{...id,description:'Continue a picture whose earlier reply was state preparing; then leave out source and path.'},
+   caption:{type:'string',maxLength:1500,description:'Shown with the picture. Defaults to empty.'},alternativeText:{type:'string',maxLength:1500,description:'Describes the picture for people who cannot see it. Defaults to empty.'},
+   website:{type:'boolean',description:'Let websites show the picture when the record is shared. Defaults to false.'},pdf:{type:'boolean',description:'Let PDFs show the picture when the record is shared. Defaults to false.'}}},
+  output:{type:'object',properties:{id,revision:{type:'string'},title:{type:'string'},mediaId:id,state:{type:'string',enum:['preparing','completed']}}}},
  {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, a website page or a PDF page, as a PNG picture.',
   description:'The desktop app draws the page in a hidden window with the app\'s own rendering and answers with the picture (Content-Type image/png); refusals are JSON, as for every operation. '+
    'A record page is the record\'s reading view in the app window; with a project or lab book key the picture shows only the page itself, without the app\'s navigation. '+
@@ -208,10 +224,34 @@ async function viewPage(input,{key,run,view}){
  return view({...picture,kind:'pdf',documentId:target.documentId,revision:target.revision,page:target.page??1});
 }
 
+// A picture from a folder on this computer, added to a record as the app adds one:
+// the same media import and media.prepare job, the record's media attach command,
+// then the media details (caption, alternative text, website and PDF consent)
+// through the field the app's details form saves. A picture that takes longer to
+// prepare answers state preparing; the agent continues it with its mediaId.
+async function addPicture(input,{run,read,prefix,workspaceId,now,pause}){
+ const resume=Object.hasOwn(input,'mediaId');
+ for(const name of ['source','path'])if(Object.hasOwn(input,name)===resume)throw new AppError('INVALID',[{field:'input.'+name}]);
+ if(!resume&&!localPicturePath(input.path))throw new AppError('INVALID',[{field:'input.path'}]);
+ const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
+ const media=(action,data)=>run(prefix+'/media-imports/'+action,data);
+ const imported=resume?{id:input.mediaId,...await media('job',{id:input.mediaId})}:await media('import-local',{source:input.source,path:input.path}),mediaId=imported.id;
+ let job=imported.job;
+ for(const until=now().getTime()+PICTURE_WAIT_SECONDS*1000;['queued','running'].includes(job.state)&&now().getTime()<until;){await pause(PICTURE_POLL_MS);job=(await media('job',{id:mediaId})).job;}
+ if(['queued','running'].includes(job.state))return {id:record.id,revision,title:record.title,mediaId,state:'preparing'};
+ if(job.state!=='completed')throw new AppError(job.error??'MEDIA_INVALID');
+ if(job.result?.kind!=='image')throw new AppError('MEDIA_INVALID');
+ await run(prefix+'/research/records/media',{workspaceId,recordId:record.id,action:'attach',mediaId});
+ const field='media:'+mediaId,base=await run(prefix+'/research/records/values/read',{workspaceId,recordId:record.id,field});
+ const details={...base.value.value,caption:input.caption??'',alt:input.alternativeText??'',share:input.website===true,sharePdf:input.pdf===true};
+ await run(prefix+'/research/records/values/save',{workspaceId,recordId:record.id,field,expectedRevision:base.revision,value:{value:details}});
+ const saved=await read(record.id);return {id:record.id,revision:saved.revision,title:saved.record.title,mediaId,state:'completed'};
+}
+
 // run(route,data) executes one of the app's own commands through the owner's
 // session; the server enforces the key's read or write access on each command.
 // view(request) asks the desktop app for the picture (server.js); it answers with PNG bytes.
-export async function runAgentOperation(operation,input,{key,run,view,now=()=>new Date()}){
+export async function runAgentOperation(operation,input,{key,run,view,now=()=>new Date(),pause=delay}){
  if(operation.access==='write'&&key.access!=='write')forbidden();
  if(operation.input)check(operation.input,input??{});else if(input!==undefined&&input!==null)throw new AppError('INVALID');
  if(operation.name==='me')return {name:key.name,workspaceId:key.workspaceId,scope:key.scope,access:key.access,expiresAt:key.expiresAt,apiVersion:AGENT_API_VERSION};
@@ -290,6 +330,7 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   const applied=await intake('apply',{workspaceId,recordId:input.recordId,id:input.proposalId,expectedPin:input.pin});
   return {id:input.recordId,title:(await read(input.recordId)).record.title,proposalId:input.proposalId,state:applied.state};
  }
+ if(operation.name==='records/pictures')return addPicture(input,{run,read,prefix,workspaceId,now,pause});
  if(operation.name==='records/link'){
   const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
   // The target's lab book must be one this key reaches, in the same project.
@@ -328,7 +369,7 @@ export function agentOpenApi(origin){
    operationId:operation.name.replace(/[-/](.)/g,(_,c)=>c.toUpperCase()),summary:operation.summary,
    description:(operation.description?operation.description+' ':'')+(operation.access==='write'?'Needs a key with read and write access.':'Any key may call this within its scope.'),
    security:[{agentKey:[]}],
-   ...(operation.input?{requestBody:{required:true,content:{'application/json':{schema:operation.input}}}}:{}),
+   ...(operation.input?{requestBody:{required:true,content:{'application/json':{schema:operation.input,...(operation.example?{example:operation.example}:{})}}}}:{}),
    responses:{200:{description:'Done.',content:{[operation.media??'application/json']:{schema:operation.output}}},422:error,401:error,403:error,404:error,409:error,423:error}
   }};
  }

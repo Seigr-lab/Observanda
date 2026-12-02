@@ -37,7 +37,9 @@ const fileId=(id,name)=>{
  return [key.slice(0,8),key.slice(8,12),'4'+key.slice(13,16),'8'+key.slice(17,20),key.slice(20,32)].join('-');
 };
 
-function sourceRoot(materials,source){
+// A source folder on this computer: absolute, not a drive root, and neither inside
+// the workspace nor holding it. Also used by local media imports (media-import-local.js).
+export function sourceRoot(materials,source){
  if(!text(source,4096,true)||!path.isAbsolute(source))invalid();
  const root=path.resolve(source);
  if(root===path.parse(root).root||!external(materials.workspace.root,root)||!external(root,materials.workspace.root))invalid();
