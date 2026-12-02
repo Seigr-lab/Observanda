@@ -4,6 +4,10 @@ import {t} from './i18n/index.js';
 import {historyReadingPage,historyReadingControls} from './record-history-reading.js';
 import {resultStatementAnchor} from './figure-result-links.js';
 import {language as appLanguage} from './i18n/index.js';
+import {STATUSES} from './record-types.js';
+
+// A saved progress value shows as its translated label; an unknown value stays as written.
+export const historyStatusLabel=status=>STATUSES.includes(status)?t('recordValues','status_'+status):String(status??'');
 
 export function recordHistoryUI({state,api,esc,showDialog,notify,revisions,onRestore}){
  const media={assetUrl:id=>ownedAssetURL(state,'/api/media/'+id)};
@@ -25,7 +29,7 @@ export function recordHistoryUI({state,api,esc,showDialog,notify,revisions,onRes
   const current=versions.find(v=>v.current),total=result.total===undefined?versions.length:result.total;
   const range=versions.length?text(total===null?'rangeContinues':'range',{first:(result.offset??0)+1,last:(result.offset??0)+versions.length,total}):text(nextCursor?'duplicateWindow':'complete',{total});
   frame(message('title'),`<p><strong>${esc(result.title??current?.title??message('record'))}</strong></p><p class="muted">${text('description')}</p>
-   ${result.changed?'<p role="status">'+text('changed')+'</p>':''}${result.total===1?'<p>'+text('noEarlier')+'</p>':''}<ol class="record-history-list">${versions.map((v,i)=>`<li><div><strong>${v.current?text('current'):esc(v.title)}${v.source.kind==='retained'?' '+text('retained'):''}</strong><p><time datetime="${esc(v.updatedAt)}">${esc(date(v.updatedAt))}</time> &middot; ${esc(v.status)}</p></div>${button(text(v.current?'viewCurrent':'review'),'select',`data-index="${i}"`)}</li>`).join('')}</ol><p role="status">${range}</p>`,button(text('newer'),'newer',pageTrail.length?'':'disabled')+button(text(versions.length?'older':'continue'),'older',nextCursor?'':'disabled')+button(text('refresh'),'refresh')+button(text('close'),'close'));
+   ${result.changed?'<p role="status">'+text('changed')+'</p>':''}${result.total===1?'<p>'+text('noEarlier')+'</p>':''}<ol class="record-history-list">${versions.map((v,i)=>`<li><div><strong>${v.current?text('current'):esc(v.title)}${v.source.kind==='retained'?' '+text('retained'):''}</strong><p><time datetime="${esc(v.updatedAt)}">${esc(date(v.updatedAt))}</time> &middot; ${esc(historyStatusLabel(v.status))}</p></div>${button(text(v.current?'viewCurrent':'review'),'select',`data-index="${i}"`)}</li>`).join('')}</ol><p role="status">${range}</p>`,button(text('newer'),'newer',pageTrail.length?'':'disabled')+button(text(versions.length?'older':'continue'),'older',nextCursor?'':'disabled')+button(text('refresh'),'refresh')+button(text('close'),'close'));
   }catch(error){if(!request.signal.aborted)throw error;}finally{if(controller===request)controller=null;}
  }
  async function inspect(index,{keepWindow=false,anchor=null,current=false}={}){

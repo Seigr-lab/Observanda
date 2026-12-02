@@ -5,6 +5,7 @@ import {prepareLanguage,activateLanguage,t} from '../src/web/i18n/index.js';
 import {recordChanges,recordRevisionField,recordRevisionView,recordRevisionComparison} from '../src/web/record-revision-view.js';
 import {recordTypeFilter} from '../src/web/record-type-filter.js';
 import {recordValuesView} from '../src/web/record-values-ui.js';
+import {historyStatusLabel} from '../src/web/record-history-ui.js';
 
 const locales=['en','ca','es','nb','nn'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -90,4 +91,14 @@ test('attempt facts in revision views follow the reader language',async context=
   const html=recordRevisionField('attempt',value,esc);
   assert.ok(html.includes(esc(t('attempts','observations'))),locale);
  }
+});
+
+test('record history lists show the translated progress label, never the stored value',async context=>{
+ context.after(()=>activateLanguage('en'));
+ for(const locale of locales){
+  await load(locale);activateLanguage(locale);
+  for(const status of ['draft','planned','in progress','completed','failed','incomplete','inconclusive','cancelled'])assert.equal(historyStatusLabel(status),t('recordValues','status_'+status),locale+' '+status);
+  assert.equal(historyStatusLabel('Authored state'),'Authored state',locale);
+ }
+ activateLanguage('ca');assert.equal(historyStatusLabel('in progress'),'En curs');
 });
