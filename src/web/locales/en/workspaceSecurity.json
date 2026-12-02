@@ -80,5 +80,12 @@
   "locationArchive": "Portable encrypted research archive",
   "locationMedia": "Original media and prepared copies",
   "locationGrants": "Encrypted access grants",
-  "locationDescriptor": "Encrypted workspace descriptor"
+  "locationDescriptor": "Encrypted workspace descriptor",
+  "removeDevice": "Remove access",
+  "removeDeviceTitle": "Remove device access",
+  "removeDeviceEffect": "This device will no longer be able to open this workspace with its current access file. To open it again, it will need the workspace password, a recovery key or a new authorization.",
+  "removeDeviceKey": "The encryption key stays the same. A device that has opened this workspace before may still read any copy of its files it can reach, including earlier backups. To exclude a device completely, use Create private successor, which encrypts a new copy with a new key.",
+  "removeDevicePassword": "Enter the workspace password to confirm this change.",
+  "currentDeviceKept": "This is the device you are using now. It can't be removed here, because that would lock it out of this workspace.",
+  "deviceRemoved": "Device access removed."
 }

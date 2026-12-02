@@ -80,5 +80,12 @@
   "locationArchive": "Portabelt kryptert forskningsarkiv",
   "locationMedia": "Originalmedier og klargjorte kopier",
   "locationGrants": "Krypterte tilgangstildelinger",
-  "locationDescriptor": "Kryptert arbeidsområdebeskrivelse"
+  "locationDescriptor": "Kryptert arbeidsområdebeskrivelse",
+  "removeDevice": "Fjern tilgang",
+  "removeDeviceTitle": "Fjern enhetens tilgang",
+  "removeDeviceEffect": "Denne enheten kan ikke lenger åpne dette arbeidsområdet med den gjeldende tilgangsfilen. For å åpne det igjen trenger den arbeidsområdets passord, en gjenopprettingsnøkkel eller en ny autorisasjon.",
+  "removeDeviceKey": "Krypteringsnøkkelen er den samme. En enhet som har åpnet dette arbeidsområdet før, kan fortsatt lese alle kopier av filene den har tilgang til, også tidligere sikkerhetskopier. For å utelukke en enhet helt bruker du Opprett privat etterfølger, som krypterer en ny kopi med en ny nøkkel.",
+  "removeDevicePassword": "Skriv inn arbeidsområdets passord for å bekrefte denne endringen.",
+  "currentDeviceKept": "Dette er enheten du bruker nå. Den kan ikke fjernes her, fordi den da ville bli låst ute av dette arbeidsområdet.",
+  "deviceRemoved": "Enhetens tilgang er fjernet."
 }

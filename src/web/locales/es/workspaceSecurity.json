@@ -80,5 +80,12 @@
   "locationArchive": "Archivo de investigación cifrado portátil",
   "locationMedia": "Medios originales y copias preparadas",
   "locationGrants": "Autorizaciones de acceso cifradas",
-  "locationDescriptor": "Descriptor cifrado del espacio de trabajo"
+  "locationDescriptor": "Descriptor cifrado del espacio de trabajo",
+  "removeDevice": "Quitar acceso",
+  "removeDeviceTitle": "Quitar el acceso del dispositivo",
+  "removeDeviceEffect": "Este dispositivo ya no podrá abrir este espacio de trabajo con el archivo de acceso actual. Para volver a abrirlo, necesitará la contraseña del espacio de trabajo, una clave de recuperación o una autorización nueva.",
+  "removeDeviceKey": "La clave de cifrado no cambia. Un dispositivo que ya ha abierto este espacio de trabajo todavía puede leer cualquier copia de sus archivos a la que tenga acceso, incluidas las copias de seguridad anteriores. Para excluir por completo un dispositivo, usa Crear un espacio sucesor privado, que cifra una copia nueva con una clave nueva.",
+  "removeDevicePassword": "Introduce la contraseña del espacio de trabajo para confirmar este cambio.",
+  "currentDeviceKept": "Este es el dispositivo que estás usando ahora. No se puede quitar aquí, porque quedaría bloqueado fuera de este espacio de trabajo.",
+  "deviceRemoved": "Se ha quitado el acceso del dispositivo."
 }

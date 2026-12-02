@@ -80,5 +80,12 @@
   "locationArchive": "Arxiu de recerca xifrat portàtil",
   "locationMedia": "Mitjans originals i còpies preparades",
   "locationGrants": "Autoritzacions d'accés xifrades",
-  "locationDescriptor": "Descriptor xifrat de l'espai de treball"
+  "locationDescriptor": "Descriptor xifrat de l'espai de treball",
+  "removeDevice": "Retira l'accés",
+  "removeDeviceTitle": "Retira l'accés del dispositiu",
+  "removeDeviceEffect": "Aquest dispositiu ja no podrà obrir aquest espai de treball amb el fitxer d'accés actual. Per tornar-lo a obrir, necessitarà la contrasenya de l'espai de treball, una clau de recuperació o una autorització nova.",
+  "removeDeviceKey": "La clau de xifratge no canvia. Un dispositiu que ja ha obert aquest espai de treball encara pot llegir qualsevol còpia dels seus fitxers a què tingui accés, incloses les còpies de seguretat anteriors. Per excloure del tot un dispositiu, fes servir Crea un espai successor privat, que xifra una còpia nova amb una clau nova.",
+  "removeDevicePassword": "Introdueix la contrasenya de l'espai de treball per confirmar aquest canvi.",
+  "currentDeviceKept": "Aquest és el dispositiu que fas servir ara. No es pot retirar aquí, perquè quedaria bloquejat fora d'aquest espai de treball.",
+  "deviceRemoved": "S'ha retirat l'accés del dispositiu."
 }

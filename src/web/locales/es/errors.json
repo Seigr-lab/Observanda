@@ -171,6 +171,8 @@
   "CALENDAR_CURSOR": "El calendario o sus fuentes han cambiado. Actualiza la programación para continuar desde la primera página.",
   "DEVICE_UNAVAILABLE": "El almacenamiento seguro del dispositivo no está disponible. Utiliza una contraseña o clave de recuperación del espacio de trabajo para desbloquear o elige cifrado con contraseña para un espacio de trabajo nuevo.",
   "DEVICE_UNKNOWN": "No se ha concedido acceso a este dispositivo. Utiliza una contraseña o clave de recuperación del espacio de trabajo o pide a un miembro que autorice este dispositivo.",
+  "DEVICE_IN_USE": "Este es el dispositivo que estás usando ahora. Si lo quitaras aquí, quedaría bloqueado fuera de este espacio de trabajo, así que se mantiene.",
+  "ACCESS_LAST_GRANT": "Debe quedar al menos una forma de desbloquear. Establece una contraseña o crea una clave de recuperación antes de quitar el último dispositivo autorizado.",
   "DEVICE_INVALID": "La clave del dispositivo o la solicitud de acceso no son válidas. Las claves almacenadas no se han sustituido.",
   "ACCESS_UPGRADE": "Este elemento está guardado en un formato de almacenamiento anterior de Observanda que esta versión ya no lee. Sus archivos no se han modificado. Conviértelo al formato de almacenamiento actual antes de abrirlo.",
   "ACCESS_CONFIRM": "Verifica la huella digital del destinatario y confirma el acceso a todo este espacio de trabajo.",

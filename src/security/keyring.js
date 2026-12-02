@@ -58,6 +58,16 @@ export function grantDevice(value,vault,identity){
  if(!next.devices.some(d=>d.identity.id===identity.id)){if(next.devices.length>=64)throw new AppError('LIMIT');next.devices.push(deviceSlot(next,identity,vault.key));}
  return finishKeyring(next,vault);
 }
+// Removing a grant only stops that device from opening this access file. The
+// data key is unchanged, so earlier copies of the file keep their grants; a
+// private successor (new key) is the way to exclude a device completely.
+export function revokeDevice(value,vault,deviceId){
+ authenticateKeyring(value,vault);const next=structuredClone(value);
+ if(!next.devices.some(d=>d.identity.id===deviceId))throw new AppError('NOT_FOUND');
+ next.devices=next.devices.filter(d=>d.identity.id!==deviceId);
+ if(!next.devices.length&&!next.password&&!next.recovery)throw new AppError('ACCESS_LAST_GRANT');
+ return finishKeyring(next,vault);
+}
 export function recoveryKey(value,vault){
  authenticateKeyring(value,vault);const next=structuredClone(value),secret=randomBytes(32),id=randomBytes(16).toString('hex');
  try{next.recovery={id,wrapped:seal(vault.key,secret,aad(value,'recovery/'+id)).toString('base64')};return {value:finishKeyring(next,vault),recovery:'obs-recovery-v1-'+secret.toString('base64url')};}finally{secret.fill(0);}

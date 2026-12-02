@@ -171,6 +171,8 @@
   "CALENDAR_CURSOR": "Kalenderen eller kildene er endret. Oppdater tidsplanen for å fortsette fra første side.",
   "DEVICE_UNAVAILABLE": "Sikker enhetslagring er utilgjengelig. Bruk et arbeidsområdepassord eller en gjenopprettingsnøkkel for å låse opp, eller velg passordkryptering for et nytt arbeidsområde.",
   "DEVICE_UNKNOWN": "Denne enheten er ikke gitt tilgang. Bruk et arbeidsområdepassord eller en gjenopprettingsnøkkel, eller be et medlem autorisere enheten.",
+  "DEVICE_IN_USE": "Dette er enheten du bruker nå. Hvis den ble fjernet her, ville den bli låst ute av dette arbeidsområdet, så den beholdes.",
+  "ACCESS_LAST_GRANT": "Minst én måte å låse opp på må være igjen. Angi et passord eller opprett en gjenopprettingsnøkkel før du fjerner den siste autoriserte enheten.",
   "DEVICE_INVALID": "Enhetsnøkkelen eller tilgangsforespørselen er ugyldig. De lagrede nøklene er ikke erstattet.",
   "ACCESS_UPGRADE": "Dette elementet er lagret i et tidligere lagringsformat i Observanda som denne versjonen ikke lenger leser. Filene er uendret. Konverter det til gjeldende lagringsformat før du åpner det.",
   "ACCESS_CONFIRM": "Verifiser mottakerens fingeravtrykk og bekreft tilgang til hele dette arbeidsområdet.",

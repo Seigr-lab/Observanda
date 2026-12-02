@@ -880,7 +880,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
        const data=await body(req);if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
        if(changing||loginBusy||activeWrites||publishing||importing)throw new AppError('LOCKED');
        changing=true;try{
-        const result=await updateWorkspaceAccess(context.root,context.vault,data);
+        // Password re-checks share the unlock attempt limit.
+        const result=await updateWorkspaceAccess(context.root,context.vault,data,{authenticate:(access,username,password)=>authenticate(context.root,access,username,password)});
         client.access=result.etag;client.expires=Date.now()+SESSION_LIFETIME;return json(result);
        }finally{changing=false;}
       }

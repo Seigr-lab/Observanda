@@ -171,6 +171,8 @@
   "CALENDAR_CURSOR": "Kalenderen eller kjeldene er endra. Oppdater tidsplanen for å halde fram frå første side.",
   "DEVICE_UNAVAILABLE": "Trygg einingslagring er ikkje tilgjengeleg. Bruk eit arbeidsområdepassord eller ein gjenopprettingsnøkkel for å låse opp, eller vel passordkryptering for eit nytt arbeidsområde.",
   "DEVICE_UNKNOWN": "Denne eininga har ikkje fått tilgang. Bruk eit arbeidsområdepassord eller ein gjenopprettingsnøkkel, eller be eit medlem godkjenne denne eininga.",
+  "DEVICE_IN_USE": "Dette er eininga du brukar no. Om ho vart fjerna her, ville ho bli låst ute av dette arbeidsområdet, så ho blir verande.",
+  "ACCESS_LAST_GRANT": "Minst éin måte å låse opp på må vere att. Set eit passord eller opprett ein gjenopprettingsnøkkel før du fjernar den siste autoriserte eininga.",
   "DEVICE_INVALID": "Einingsnøkkelen eller tilgangsførespurnaden er ugyldig. Dei lagra nøklane er ikkje erstatta.",
   "ACCESS_UPGRADE": "Dette elementet er lagra i eit tidlegare lagringsformat i Observanda som denne versjonen ikkje lenger les. Filene er uendra. Konverter det til gjeldande lagringsformat før du opnar det.",
   "ACCESS_CONFIRM": "Stadfest fingeravtrykket til mottakaren og stadfest tilgang til heile dette arbeidsområdet.",

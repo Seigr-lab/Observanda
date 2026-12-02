@@ -171,6 +171,8 @@
   "CALENDAR_CURSOR": "The calendar or its sources changed. Refresh the schedule to continue from the first page.",
   "DEVICE_UNAVAILABLE": "Secure device storage is unavailable. Use a workspace password or recovery key to unlock, or choose password encryption for a new workspace.",
   "DEVICE_UNKNOWN": "This device has not been granted access. Use a workspace password or recovery key, or ask a member to authorize this device.",
+  "DEVICE_IN_USE": "This device is the one you are using now. Removing it here would lock it out of this workspace, so it is kept.",
+  "ACCESS_LAST_GRANT": "At least one way to unlock must remain. Set a password or create a recovery key before removing the last authorized device.",
   "DEVICE_INVALID": "The device key or access request is invalid. The stored keys have not been replaced.",
   "ACCESS_UPGRADE": "This item is stored in an earlier Observanda storage format that this version no longer reads. Its files are unchanged. Convert it to the current storage format before opening it.",
   "ACCESS_CONFIRM": "Verify the recipient fingerprint and confirm access to this entire workspace.",

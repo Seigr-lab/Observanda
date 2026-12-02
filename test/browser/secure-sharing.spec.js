@@ -42,6 +42,15 @@ test('a solo encrypted workspace can authorize another device and recover withou
   await replacementPage.goto(replacement.url);await expect(replacementPage.getByRole('heading',{name:'Unlock workspace'})).toBeVisible();
   await replacementPage.getByText('Use a recovery key',{exact:true}).click();await replacementPage.getByLabel('Recovery key',{exact:true}).fill(recovery);
   await replacementPage.getByRole('button',{name:'Unlock workspace',exact:true}).click();await expect(replacementPage.locator('.workspace-name')).toHaveText('Shared research');
+  // The owner removes the peer's grant; the device in use explains why it cannot be removed.
+  await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Manage workspace access',exact:true}).click();const access=page.getByRole('dialog');
+  await access.getByText('This device',{exact:true}).click();await expect(access).toContainText('This is the device you are using now.');
+  await expect(access.locator('[data-action="security-revoke-review"]')).toHaveCount(1);
+  await access.getByText('Authorized device 2',{exact:true}).click();await access.getByRole('button',{name:'Remove access',exact:true}).click();
+  await expect(access.getByRole('heading',{name:'Remove device access',exact:true})).toBeVisible();await expect(access).toContainText('Create private successor');
+  await access.getByRole('button',{name:'Remove access',exact:true}).click();await expect(access).toContainText('1 authorized device');await expect(page.locator('#notice')).toContainText('Device access removed.');
+  await peerPage.reload();await expect(peerPage.getByRole('heading',{name:'Unlock workspace',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
  }finally{for(const context of contexts)await context.close().catch(()=>{});for(const app of apps)await app.close();}
 });
