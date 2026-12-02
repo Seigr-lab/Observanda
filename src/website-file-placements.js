@@ -48,16 +48,18 @@ function parseLocations(html,page,id,revision){
  if(stored.length!==found.length||stored.some((p,i)=>p.revision!==revision||Boolean(p.link)!==(found[i].kind==='link')))throw new AppError('FORMAT');
  return {document,found};
 }
-async function requireSource(store,sourceId,sourceRevision){
+async function requireSource(store,sourceId,sourceRevision,{withdrawn=false}={}){
  if(!hex(sourceId)||!hex(sourceRevision))throw new AppError('INVALID');
  const source=await store.source(sourceId);
+ // A withdrawn copy can still be removed from a page: its place is all that remains.
+ if(withdrawn&&source?.target==='website'&&source.visible===false)return source;
  if(!source?.visible||source.target!=='website')throw new AppError('NOT_FOUND');
  if(source.revision!==sourceRevision)throw new AppError('CONFLICT');
  return source;
 }
-async function openSourceSite(store,id,{sourceId,sourceRevision,expectedRevision}){
+async function openSourceSite(store,id,{sourceId,sourceRevision,expectedRevision},{withdrawn=false}={}){
  if(!hex(expectedRevision))throw new AppError('INVALID');
- await requireSource(store,sourceId,sourceRevision);return store.current(id,expectedRevision);
+ await requireSource(store,sourceId,sourceRevision,{withdrawn});return store.current(id,expectedRevision);
 }
 // The writer registers this source's reverse row before it commits the new
 // site head. An interrupted save may therefore leave a row for an absent or
@@ -234,7 +236,7 @@ export function changeWebsitePlacement(store,id,operation,options){
  if(!Number.isInteger(ordinal)||ordinal<0||!['remove','move'].includes(operation)||operation==='remove'&&position!==undefined||operation==='move'&&position===undefined)throw new AppError('INVALID');
  websiteFileName(pagePath);
  return store.scope(async()=>{
-  const manifest=await openSourceSite(store,id,options),page=manifest.pages.find(p=>p.path===pagePath);
+  const manifest=await openSourceSite(store,id,options,{withdrawn:operation==='remove'}),page=manifest.pages.find(p=>p.path===pagePath);
   if(!page)throw new AppError('NOT_FOUND');
   const previous=await store.readText(manifest.files.find(f=>f.name===pagePath),{signal});
   const {document,found}=parseLocations(previous,page,sourceId,sourceRevision),selected=found[ordinal];

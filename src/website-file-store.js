@@ -348,6 +348,9 @@ export class WebsiteFileStore{
     continue;
    }
    const source=await this.source(placement.id,{pending:true});
+   // A withdrawn copy (its record made private, or moved to another project) keeps its
+   // place on the page but publishes nothing, so it adds no files whatever its revision.
+   if(source&&source.target==='website'&&source.visible===false)continue;
    if(!source||source.revision!==placement.revision||source.target!=='website')throw new AppError('CONFLICT');
    const all=allIds.get(source.id),published=publicIds.get(source.id);
    if(all.names.size){
