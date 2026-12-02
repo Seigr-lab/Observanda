@@ -125,7 +125,8 @@ test('large allowed articles split at the supported HTML byte budget without dro
  assert.equal(saved.site.feedPages.length,1);const files=(await store.export(site)).files;
  const text=[];
  for(const name of ['index.html',saved.site.feedPages[0].path]){
-  assert.ok(files.get(name).size<=maxPageBytes);const html=(await contentBuffer(files.get(name))).toString();
+  // Measure the published bytes: an exported page may be a stored file or rewritten content.
+  const bytes=await contentBuffer(files.get(name));assert.ok(bytes.length<=maxPageBytes);const html=bytes.toString();
   assert.ok(html.includes(prose));text.push(html);
  }
  assert.equal(text.filter(html=>html.includes('First measurement')).length,1);assert.equal(text.filter(html=>html.includes('Second measurement')).length,1);

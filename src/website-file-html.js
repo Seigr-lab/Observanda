@@ -5,6 +5,7 @@ import {displayId,displayMode,displayPlacement,renderEntryPlacement,presentRecor
 import {updateMigrationView} from './website-migration-views.js';
 import {linkPlacement,linkShape,linkSource,updateEntryLink} from './website-entry-links.js';
 import {AppError} from './errors.js';
+import {fitCopyOutline,recordCopyLevels} from './website-record-outline.js';
 
 const attr=(node,name)=>node.attrs?.find(value=>value.name===name)?.value;
 const descendants=function*(node){for(const child of node.childNodes??[]){yield child;yield* descendants(child);}};
@@ -97,11 +98,13 @@ export function websiteMarkerShape(html,locations,tree){
  }return scopes.sort();
 }
 // Only explicit source permission writes call this. Ordinary opening, preview
-// and publishing read the saved HTML unchanged. Stable component markers let a
+// and publishing read the saved HTML, with record copies only fitted to the
+// page outline (website-record-outline.js). Stable component markers let a
 // newly allowed/revoked part change without losing its entry's page placement.
 export function updateWebsiteSource(html,{id,revision,previousHtml='',html:nextHtml='',visible=true,placements=[],entryDisplays={},displayChoices,page='index.html',title=''}){
- const next=partTree(nextHtml),previous=partTree(previousHtml),changes=[],links=new Map(placements.filter(item=>item.id===id&&item.link).map(item=>[item.link,item])),projection={};
- for(const node of ordinaryNodes(parse(html,{sourceCodeLocationInfo:true}))){
+ const changes=[],links=new Map(placements.filter(item=>item.id===id&&item.link).map(item=>[item.link,item])),projection={};
+ const tree=parse(html,{sourceCodeLocationInfo:true}),levels=recordCopyLevels(tree);
+ for(const node of ordinaryNodes(tree)){
   if(linkSource(node)===id){
    const loc=location(node);
    changes.push({start:loc.startOffset,end:loc.endOffset,text:updateEntryLink(node,links.get(attr(node,'data-observanda-link-key')),{revision,visible,html:nextHtml,previousHtml},projection)});continue;
@@ -117,7 +120,11 @@ export function updateWebsiteSource(html,{id,revision,previousHtml='',html:nextH
   if(attr(node,'data-observanda-view')){
    changes.push({start:loc.startOffset,end:loc.endOffset,text:updateMigrationView(node,{original:html.slice(loc.startOffset,loc.endOffset),previousHtml,html:nextHtml,visible,revision})});continue;
   }
-  const current=partTree(html.slice(bounds.start,bounds.end)),{hidden}=recordPresentation(node);
+  // The page's copy, the previous and the current record copy are merged at
+  // the copy's place in the page outline; the saved page closes any gap.
+  const {hidden}=recordPresentation(node),top=levels.get(node)??1;
+  const outline=(value,parts)=>fitCopyOutline(value,top,{close:false,...(parts.length&&value?{shown:presentRecordParts(value,value,parts)}:{})});
+  const current=partTree(outline(html.slice(bounds.start,bounds.end),[])),previous=partTree(outline(previousHtml,hidden)),next=partTree(outline(nextHtml,hidden));
   let replacement=visible?mergeParts(current,previous,next,{root:true}):'';
   // Parts the author left out of this copy stay out when the source changes.
   if(replacement&&hidden.length)replacement=presentRecordParts(replacement,replacement,hidden);

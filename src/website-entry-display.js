@@ -5,6 +5,7 @@ import {attr,descendants,words} from './website-migration-views.js';
 import {researchId} from './web/research-reference.js';
 import {imageResourceURLs,mapImageCandidates} from './web/website-image-candidates.js';
 import {figureVariantKey,figureVariants,mapFigureVariants} from './website-figure-variants.js';
+import {fitCopyOutline,recordCopyLevel} from './website-record-outline.js';
 
 export const displayId='data-observanda-display-id',displayMode='data-observanda-display';
 const part=node=>attr(node,'data-observanda-part');
@@ -197,7 +198,16 @@ export function renderEntryPlacement(node,{id,revision,title,visible,html,choice
  if(!display){
   if(record&&!validRecordPresentation(record))throw new AppError('INVALID');
   const fragment=sourceFragmentAtPage(visible?html:'',page);
-  return start+recordAttributes(record)+'>'+(record&&visible?presentRecordParts(record.current??fragment,fragment,record.hidden):fragment)+'</section>';
+  if(!record||!visible)return start+recordAttributes(record)+'>'+fragment+'</section>';
+  // The copy already on the page has its place in the page outline: parts shown
+  // again come from the record moved the same way before they join it.
+  let current=record.current??fragment,source=fragment;
+  if(record.current!==undefined){
+   const top=recordCopyLevel(node),shown=recordPresentation(node).hidden;
+   current=fitCopyOutline(current,top,{close:false});
+   source=fitCopyOutline(fragment,top,{close:false,...(shown.length&&fragment?{shown:presentRecordParts(fragment,fragment,shown)}:{})});
+  }
+  return start+recordAttributes(record)+'>'+presentRecordParts(current,source,record.hidden)+'</section>';
  }
  const {slot,presentation,choice}=display;
  if(!researchId(slot)||!['card','section'].includes(presentation)||!(presentation==='card'&&(choice==='title'||fields.has(choice))||sectionKey(choice)||presentation==='section'&&tableKey(choice)))throw new AppError('INVALID');

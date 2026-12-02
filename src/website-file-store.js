@@ -47,10 +47,11 @@ import {sourceGalleryItems,refreshSourceGalleries} from './website-source-galler
 import {entryDisplayChoices,sourceFragmentAtPage as atPage} from './website-entry-display.js';
 import {entryCSS,entryStyleHash,entryStyleName,styledPageHTML,usesEntryStyle,syncEntryStyles} from './website-entry-styles.js';
 import {localizedRecordPage} from './website-record-language.js';
+import {applyRecordOutlines,fitRecordOutlines} from './website-record-outline.js';
 import {fileHasEditorMenu} from './website-menu-styles.js';
 import {afterFeedRefresh,clearFeedSubscription,reflowFeedShell,refreshFeedSubscriptions,retainWebsiteFeedAssets,validateFeedFiles,websiteFeedPages,writeFeedSubscription} from './website-dynamic-feeds.js';
 import {releasePreviousFeedSource,synchronizeFeedSource} from './website-feed-source.js';
-import {syncFeedShells} from './website-feed-shell.js';
+import {applyFeedPageOutlines,feedPageOutline,syncFeedShells} from './website-feed-shell.js';
 import {pendingScopeFile,siteHasPendingSources,sourceFenceScope} from './website-feed-fence.js';
 import {prepareFeedUsage,finishFeedUsage} from './website-feed-usage-index.js';
 import {syncSavedAppearance,validateSavedAppearance} from './website-saved-appearance.js';
@@ -193,7 +194,7 @@ class RenderedWebsiteFile extends WebsiteFileContent{
    await this.store.current(this.siteId,this.revision);
    const raw=await this.store.readText(this.descriptor,{signal});
    const name=this.descriptor.name,value=this.blocked?publicText(raw,name,this.blocked):raw;
-   const bytes=Buffer.from(name.endsWith('.html')?styledPageHTML(localizedRecordPage(value),name).html:value);
+   const bytes=Buffer.from(name.endsWith('.html')?styledPageHTML(localizedRecordPage(fitRecordOutlines(value)),name).html:value);
    await this.store.current(this.siteId,this.revision);return bytes;
   },{signal});
  }
@@ -271,7 +272,7 @@ export class WebsiteFileStore{
  async siteFile(id,name,value,{draft,signal}={}){
   let used=false,editorMenu;
   if(name.endsWith('.html')&&typeof value==='string'){
-   const page=styledPageHTML(localizedRecordPage(value),name);value=page.html;used=page.used;editorMenu=page.menu;
+   const page=styledPageHTML(localizedRecordPage(fitRecordOutlines(value)),name);value=page.html;used=page.used;editorMenu=page.menu;
    if(Buffer.byteLength(value)>TEXT_LIMIT)throw new AppError('LIMIT');
   }
   const file=await this.descriptor(name,value,{signal,owner:siteOwner(id,draft)});
@@ -521,7 +522,7 @@ export class WebsiteFileStore{
    protectedFiles=manifest.files.filter(f=>(f.sourceId||f.feedAsset||f.feedPage)&&names.has(f.name.toLowerCase())).map(f=>f.name);
   }
   const owner=manifest.pages.find(p=>p.path===page);
-  return {site,path:page,pageId:owner&&websitePageIdentity(manifest.id,owner),updatedBy:manifest.updatedBy,protectedFiles,assetStamp,surfaceStamp:this.surfaceStamp(manifest,page,assetStamp),sourceStamp:this.sourceStamp(manifest,page),html:legacy?styledPageHTML(html,page).html:html,css:styles};
+  return {site,path:page,pageId:owner&&websitePageIdentity(manifest.id,owner),updatedBy:manifest.updatedBy,protectedFiles,assetStamp,surfaceStamp:this.surfaceStamp(manifest,page,assetStamp),sourceStamp:this.sourceStamp(manifest,page),html:fitRecordOutlines(legacy?styledPageHTML(html,page).html:html),css:styles};
  }
  sourceStamp(manifest,page){
   const feeds=manifest.feeds?.filter(f=>f.path===page).flatMap(f=>f.groups.map(g=>g.stamp))??[];
@@ -604,7 +605,8 @@ export class WebsiteFileStore{
   const placements=websiteSourcePlacements(html,former?.placements,tree);
   if(former?.placements.length||placements.length||former?.sourceGalleries?.length||manifest.feeds?.some(f=>f.path===page)||html.includes('data-website-feed')){
    const old=manifest.files.find(file=>file.name===page);const previous=old?await this.readText(old,{signal}):'';
-   const allowed=websiteMarkerShape(previous),locations=diagnose?[]:null;
+   // The page as shown has its record copies fitted to the page outline.
+   const allowed=websiteMarkerShape(fitRecordOutlines(previous)),locations=diagnose?[]:null;
    if(plain(allowed)!==plain(websiteMarkerShape(html,locations,tree))){
     const error=new AppError('CONFLICT');
     if(locations){
@@ -778,9 +780,15 @@ export class WebsiteFileStore{
   const legacy=descriptor.entryStyle!==entryStyleHash&&name.endsWith('.html')&&(usesEntryStyle(manifest.pages.find(p=>p.path===name))||await fileHasEditorMenu(this,descriptor,signal));
   const blocked=!editor&&manifest.publicPageFiles===undefined&&/\.(?:html|css)$/.test(name)?privateWebsiteNames(manifest):null;
   const content=legacy||blocked?.size?await RenderedWebsiteFile.open(this,manifest,descriptor,signal,blocked):new WebsiteFileContent(this,id,manifest.revision,descriptor);
-  if(editor!==true&&name.endsWith('.html')){
-   const html=(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8'),logos=applyPageLogos(html,name,await websiteLogoPlan(this,manifest,[{name,html}],{signal})).html;
-   const output=logos.includes('#observanda-record-')?applyRecordLinks(logos,name,await websiteRecordPages(this,manifest,{signal})):logos;
+  const placed=name.endsWith('.html')&&manifest.pages.some(p=>p.path===name&&p.placements.some(row=>!row.link));
+  if(editor!==true&&name.endsWith('.html')||placed||original?.feedPage){
+   const html=(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8');
+   let output=placed?fitRecordOutlines(html):html;
+   if(original?.feedPage)output=feedPageOutline(output,original.feedPage);
+   if(editor!==true){
+    const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
+    output=logos.includes('#observanda-record-')?applyRecordLinks(logos,name,await websiteRecordPages(this,manifest,{signal})):logos;
+   }
    if(output!==html){const bytes=Buffer.from(output);return {content:bytes,contentType:descriptor.contentType,revision:manifest.revision,size:bytes.length,sha256:contentHash(bytes)};}
   }
   return {content,contentType:descriptor.contentType,revision:manifest.revision,size:content.size,sha256:content.sha256};
@@ -794,6 +802,8 @@ export class WebsiteFileStore{
    const blocked=privateWebsiteNames(manifest);
    if(blocked.size)for(const [name,file] of descriptors)if(/\.(?:html|css)$/.test(name))files.set(name,await RenderedWebsiteFile.open(this,manifest,file,signal,blocked));
   }
+  await applyRecordOutlines(manifest,files,{signal});
+  await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});

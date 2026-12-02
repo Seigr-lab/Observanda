@@ -7,6 +7,8 @@ import {attr,descendants} from './website-migration-views.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {validateWebsiteHTML,websiteHTMLByteLimit} from './website-file-policy.js';
 import {styledPageHTML} from './website-entry-styles.js';
+import {contentBuffer} from './file-content.js';
+import {applyTextChanges,headingChanges} from './website-record-outline.js';
 import en from './web/locales/en/websiteFeeds.json' with {type:'json'};
 import ca from './web/locales/ca/websiteFeeds.json' with {type:'json'};
 import es from './web/locales/es/websiteFeeds.json' with {type:'json'};
@@ -64,6 +66,31 @@ export function continuationShell(hostHTML,feed,cssPath){
  const back='<p class="website-feed-return"><a rel="up" href="'+esc(home)+'">'+esc(messages.return)+'</a></p>';
  const prefix=output.slice(0,at)+back,suffix=output.slice(at+token.length);
  return {stamp:createHash('sha256').update(prefix+'\0'+suffix).digest('hex'),render:markup=>prefix+markup+suffix};
+}
+// On a list's own page the list is what the page is about: its heading is the
+// page's h1 and each record in it starts one level below (h2), whatever the
+// list's layout and template. The saved page keeps the levels the list has on
+// its host page, so its records can move between pages unchanged; the page is
+// given this outline whenever it is shown or published.
+export function feedPageOutline(html,feedId){
+ if(typeof html!=='string'||!html.includes(feedId))return html;
+ const tree=parse(html,{sourceCodeLocationInfo:true}),list=[...descendants(tree)].find(n=>attr(n,'data-website-feed')===feedId);
+ if(!list)return html;
+ const heading=list.childNodes.find(n=>/^h[1-6]$/.test(n.tagName)),changes=[];
+ if(heading)changes.push(...headingChanges({childNodes:[heading]},{shift:1-Number(heading.tagName[1]),top:1}));
+ const items=list.childNodes.find(n=>attr(n,'class')==='website-feed-items');
+ for(const item of items?.childNodes??[]){
+  const first=[...descendants(item)].find(n=>n!==item&&/^h[1-6]$/.test(n.tagName));
+  if(first)changes.push(...headingChanges(item,{shift:2-Number(first.tagName[1]),top:2}));
+ }
+ return changes.length?applyTextChanges(html,changes):html;
+}
+export async function applyFeedPageOutlines(manifest,files,{signal}={}){
+ for(const file of manifest.files){
+  if(!file.feedPage||!files.has(file.name))continue;signal?.throwIfAborted();
+  const html=(await contentBuffer(files.get(file.name),{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8'),output=feedPageOutline(html,file.feedPage);
+  if(output!==html)files.set(file.name,Buffer.from(output));
+ }
 }
 export async function syncFeedShells(store,manifest,signal,reflow){
  if(!manifest.feeds?.some(feed=>feed.groups.length>1))return manifest;

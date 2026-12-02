@@ -14,6 +14,7 @@ import {researchId} from './web/research-reference.js';
 import {entryDisplayChoices,renderEntryPlacement,displayId,displayMode,recordPartGroups,recordPresentation,validRecordPresentation,cardCoverChoices,cardHasDate} from './website-entry-display.js';
 import {entryCSS,styledPageHTML} from './website-entry-styles.js';
 import {localizedRecordPage} from './website-record-language.js';
+import {fitRecordOutlines} from './website-record-outline.js';
 
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const owner=node=>attr(node,'data-observanda-source');
@@ -225,7 +226,7 @@ export function previewPlacementPresentation(store,id,options){
  const wanted=presentationRequest(options),{signal}=options;
  return store.scope(async()=>{
   const {manifest,page,source,original,next,unchanged}=await presentedPage(store,id,options,wanted);
-  const html=styledPageHTML(localizedRecordPage(unchanged?original:next),page.path).html;
+  const html=styledPageHTML(localizedRecordPage(fitRecordOutlines(unchanged?original:next)),page.path).html;
   const sourceCSS=source.css?.size?await store.readText(source.css,{signal}):'';
   await store.current(id,manifest.revision);
   return {html,css:{display:entryCSS,source:sourceCSS},path:page.path,revision:manifest.revision,sourceRevision:source.revision};
