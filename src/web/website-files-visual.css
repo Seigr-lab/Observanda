@@ -75,7 +75,7 @@
 
 /* The selected part's pictures, buttons and links, and the page's pop-up windows, in the Content tab. */
 .website-element-tools { display:grid; gap:var(--ui-space-3); margin-block:var(--ui-space-4); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border); padding-block-end:var(--ui-space-3); border-block-end:1px solid var(--ui-border) }
-.website-element-tools[hidden] { display:none }
+.website-element-tools[hidden],.website-element-tools:not(:has(*)) { display:none }
 .website-element-tools h3 { margin:0 }
 .website-element-tools label { display:grid; gap:var(--ui-space-1); font-weight:600 }
 .website-element-tools :is(input:not([type=checkbox],[type=radio]),select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
@@ -102,7 +102,7 @@
 
 /* A form or an embed in the chosen part: where answers go, its fields, or its provider and address. */
 .website-outgoing-tools { display:grid; gap:var(--ui-space-3); margin-block:var(--ui-space-4); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border) }
-.website-outgoing-tools[hidden] { display:none }
+.website-outgoing-tools[hidden],.website-outgoing-tools:not(:has(*)) { display:none }
 .website-outgoing-tools :is(h3,h4) { margin:0 }
 .website-outgoing-tools>label,.website-outgoing-tools .website-element-action>label:not(.website-link-tab) { display:grid; gap:var(--ui-space-1); font-weight:600 }
 .website-outgoing-tools :is(input:not([type=checkbox]),select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }

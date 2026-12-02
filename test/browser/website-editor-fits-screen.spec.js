@@ -27,6 +27,8 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),shot=name=>page.screenshot({path:test.info().outputPath(width+'-'+name+'.png')});
   await expect(canvas.locator('.product-card').first()).toBeVisible();await shot('1-open');
+  // With nothing chosen, the properties panel shows no empty tool areas.
+  await page.getByRole('tab',{name:'Content',exact:true}).click();await expect(page.locator('.website-files-inspection').locator('.website-element-tools:visible,.website-outgoing-tools:visible')).toHaveCount(0);
   // One bar row: the first and the last control share a line.
   const top=async locator=>(await locator.boundingBox()).y;
   expect(Math.abs(await top(page.getByRole('button',{name:'Publish',exact:true}))-await top(page.locator('[data-action="website-files-new-page"]')))).toBeLessThan(8);
