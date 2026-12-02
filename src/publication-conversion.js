@@ -17,6 +17,7 @@ import {changedFeedField,feedContentStamp} from './publication-feed-admission.js
 import {feedOwnerDeletionHooks} from './website-feed-owner.js';
 import {runWebsiteUpgrade} from './website-upgrade-lease.js';
 import {readFeedSource,writeLiveFeedSource,removeLiveFeedSource,releasePreviousFeedSource} from './website-feed-source.js';
+import {withDeferredFeedRefresh} from './website-dynamic-feeds.js';
 
 const channels=['website','pdf'];
 // Record content saves answer the author once the research write is durable.
@@ -223,13 +224,14 @@ export class PublicationConversion{
   const output=await convertPublicationRecord(storage,metadata,record,{target,linked});if(!output.visible)throw new AppError('RECORD_CHANGED');
   return {sourceId,target,provenance:{...provenance,revision:state.revision,recordRevision:state.revision,snapshotId:state.snapshotId??null,...(target==='website'?{feedCompositionVersion:1,linkedRuns,copyVersion:WEBSITE_COPY_VERSION}:{permissionSignature:state.signature})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined,title:record.title,...output};
  }
- async capture(storage,state,token){
+ // A caller may pass the composition it already made for this state.
+ async capture(storage,state,token,composed){
   const {sourceId,provenance}=state,target=provenance.target;
   if(!state.visible)return this.files.putSource({sourceId,target,provenance:{...provenance,revision:state.revision,recordRevision:state.revision,snapshotId:state.snapshotId??null},title:'Private entry',visible:false},{token});
-  return this.files.putSource(await this.composition(storage,state),{token});
+  return this.files.putSource(composed??await this.composition(storage,state),{token});
  }
- async captureLive(storage,state,token){
-  return this.commitLive(state.sourceId,await this.composition(storage,state),token);
+ async captureLive(storage,state,token,composed){
+  return this.commitLive(state.sourceId,composed??await this.composition(storage,state),token);
  }
  async commitLive(sourceId,output,token,signal){
   return this.files.scope(async()=>{
@@ -242,7 +244,7 @@ export class PublicationConversion{
    await this.files.finishSourceUpdate(sourceId,'website',signal);
   },{write:true,signal});
  }
- async captureTags(storage,state,token,{refreshLive=false}={}){
+ async captureTags(storage,state,token,{refreshLive=false,liveOutput:composed}={}){
   const {provenance,sourceId,revision}=state,target=provenance.target;
   const {tags,metadata}=await storage.catalogue(async store=>{
    const snapshot=await store.snapshot(),row=await store.member(snapshot,provenance.recordId);
@@ -253,7 +255,7 @@ export class PublicationConversion{
     return {tags:(await document.field(['tags'])).value,metadata:snapshot.metadata};
    });
   });
-  const liveOutput=refreshLive&&target==='website'?await this.composition(storage,state):undefined;
+  const liveOutput=refreshLive&&target==='website'?composed??await this.composition(storage,state):undefined;
   // Only the tags of the kept copy change, so it still lists the runs it listed.
   const previous=target==='website'?(await this.files.sourceStatus(sourceId)).pending?.previous?.provenance:undefined,kept=previous?.linkedRuns;
   return this.files.updateSourceTags(sourceId,{token,tags,liveOutput,provenance:{...provenance,revision,recordRevision:revision,snapshotId:state.snapshotId,...(typeof kept==='string'?{linkedRuns:kept}:{}),...(previous?.copyVersion?{copyVersion:previous.copyVersion}:{})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined});
@@ -505,36 +507,61 @@ export class PublicationConversion{
   }
   // After this point every affected site fails closed until its new website
   // files are committed. A lost response can be retried on the same source.
-  try{for(const [id,state] of before){
-   if(!affected(state))continue;
-   const prior=await this.files.sourceStatus(id),removal=deleting(state);
-   if(removal&&prior.pending&&!prior.pending.feedRemoval)throw new AppError('CONFLICT');
-   const token=await this.files.beginSourceUpdate({sourceId:id,target:state.provenance.target,provenance:state.provenance,tagsOnly:targets.tagsOnly,liveOnly:targets.liveOnly||removal,feedRemoval:removal,policySignature:state.signature,tagsRevision:state.tagsRevision});
-   pending.set(id,{prior,token,state});
-  }}
+  // Fences are set a group at a time under one website writer: one write of the
+  // shared fence list per group instead of a writer and a list write per copy. Every
+  // group is committed before the research change below.
+  const fencing=[...before].filter(([,state])=>affected(state));
+  try{for(let start=0;start<fencing.length;start+=SEED_GROUP)await this.files.scope(()=>this.files.batchFences(async()=>{
+   for(const [id,state] of fencing.slice(start,start+SEED_GROUP)){
+    const prior=await this.files.sourceStatus(id),removal=deleting(state);
+    if(removal&&prior.pending&&!prior.pending.feedRemoval)throw new AppError('CONFLICT');
+    const token=await this.files.beginSourceUpdate({sourceId:id,target:state.provenance.target,provenance:state.provenance,tagsOnly:targets.tagsOnly,liveOnly:targets.liveOnly||removal,feedRemoval:removal,policySignature:state.signature,tagsRevision:state.tagsRevision});
+    pending.set(id,{prior,token,state});
+   }
+  }),{write:true});}
   catch(error){await Promise.allSettled([...pending].filter(([,item])=>!item.prior.pending).map(([sourceId,{token}])=>this.files.cancelSourceUpdate({sourceId,token})));throw error;}
   let result,error;try{result=await operation();}catch(failure){error=failure;}
   if(!error)committed?.(result);
   const after=await states(storage,targets,workspaceId,selectedChannels);
   for(const [id,value] of after)if(!pending.has(id)&&value.visible&&affected(value))throw new AppError('CONFLICT');
-  for(const [id,{prior,token,state}] of pending){
+  const plan=(id,{prior,state})=>{
    const next=after.get(id)??{...state,visible:false,signature:null,revision:null};
    const samePermissions=next.visible===state.visible&&next.signature===state.signature;
    const liveChanged=next.provenance.target==='website'&&!targets.tagsOnly&&next.liveSignature!==state.liveSignature;
    const tagsChanged=next.tagsRevision!==state.tagsRevision;
    const recover=prior.pending&&(prior.pending.liveOnly||prior.pending.policySignature===next.signature);
    const removed=!after.has(id)&&targets.removed?.has(state.provenance.recordId);
-   if(removed&&prior.source?.visible&&state.provenance.target==='website')await this.commitLive(id,null,token);
-   else if(removed&&state.provenance.target==='pdf'&&!prior.pending)await this.files.cancelSourceUpdate({sourceId:id,token});
-   else if(targets.refresh&&!error&&!prior.pending&&prior.source?.visible&&next.visible&&next.provenance.target===targets.refresh)await this.capture(storage,next,token);
-   else if(!prior.pending&&samePermissions&&!tagsChanged&&!liveChanged&&(error||prior.source||!next.visible))await this.files.cancelSourceUpdate({sourceId:id,token});
-   else if(prior.source?.visible&&next.visible&&samePermissions&&(!prior.pending||recover||targets.tagsOnly&&prior.pending.tagsOnly)){
+   if(removed&&prior.source?.visible&&state.provenance.target==='website')return {next,run:'remove'};
+   if(removed&&state.provenance.target==='pdf'&&!prior.pending)return {next,run:'cancel'};
+   if(targets.refresh&&!error&&!prior.pending&&prior.source?.visible&&next.visible&&next.provenance.target===targets.refresh)return {next,run:'capture'};
+   if(!prior.pending&&samePermissions&&!tagsChanged&&!liveChanged&&(error||prior.source||!next.visible))return {next,run:'cancel'};
+   if(prior.source?.visible&&next.visible&&samePermissions&&(!prior.pending||recover||targets.tagsOnly&&prior.pending.tagsOnly)){
     const retryTags=prior.pending?.tagsOnly||prior.pending?.policySignature===next.signature&&prior.pending.tagsRevision!==next.tagsRevision;
-    if(next.tagsRevision&&(tagsChanged||retryTags))await this.captureTags(storage,next,token,{refreshLive:liveChanged||!!recover&&!targets.tagsOnly});
-    else if(next.provenance.target==='website')await this.captureLive(storage,next,token);
-    else await this.capture(storage,next,token);
-   }else if(!next.visible&&!prior.source&&!prior.pending)await this.files.cancelSourceUpdate({sourceId:id,token});
-   else await this.capture(storage,next,token);
+    if(next.tagsRevision&&(tagsChanged||retryTags))return {next,run:'tags',refreshLive:liveChanged||!!recover&&!targets.tagsOnly};
+    return {next,run:next.provenance.target==='website'?'live':'capture'};
+   }
+   if(!next.visible&&!prior.source&&!prior.pending)return {next,run:'cancel'};
+   return {next,run:'capture'};
+  };
+  const apply=async(id,{token},{next,run,refreshLive,output})=>{
+   if(run==='remove')return this.commitLive(id,null,token);
+   if(run==='cancel')return this.files.cancelSourceUpdate({sourceId:id,token});
+   if(run==='tags')return this.captureTags(storage,next,token,{refreshLive,liveOutput:output});
+   if(run==='live')return this.captureLive(storage,next,token,output);
+   return this.capture(storage,next,token,output);
+  };
+  // Copies are converted a group at a time outside the website writer, then the group
+  // is saved under one writer. Its fences are released together after its record
+  // lists are refreshed, so no list shows a withdrawn copy once its fence is gone.
+  const settling=[...pending];
+  for(let start=0;start<settling.length;start+=SEED_GROUP){
+   const group=[];
+   for(const [id,item] of settling.slice(start,start+SEED_GROUP)){
+    const step=plan(id,item),website=step.next.provenance.target==='website';
+    if(step.run==='live'||step.run==='capture'&&step.next.visible||step.run==='tags'&&step.refreshLive&&website)step.output=await this.composition(storage,step.next);
+    group.push([id,item,step]);
+   }
+   await this.files.scope(()=>this.files.batchFences(()=>withDeferredFeedRefresh(this.files,async()=>{for(const [id,item,step] of group)await apply(id,item,step);})),{write:true});
   }
   if(error)throw error;return result;
  }

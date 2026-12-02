@@ -374,7 +374,7 @@ export class WebsiteFileStore{
  async batchFences(operation,{signal}={}){
   const held=active.getStore();if(!held?.write||held.root!==this.workspace.root)throw new AppError('LOCKED');
   if(held.fences)return operation();
-  const batch=held.fences={entries:null,removals:[],changed:false,generation:null,bumped:false};
+  const batch=held.fences={entries:null,removals:[],changed:false,generation:null,bumped:false,pdfBumped:false,pdfVersion:false};
   let failure=null;
   try{return await operation();}catch(error){failure=error;throw error;}
   finally{
@@ -383,6 +383,7 @@ export class WebsiteFileStore{
     if(batch.changed){if(batch.entries.size)await this.writeControl(ROOT+'/pending.json',[...batch.entries],{signal});else await this.remove(ROOT+'/pending.json');}
     for(const file of batch.removals)await this.remove(file);
     if(batch.generation)await this.writeControl(batch.generation,randomUUID(),{signal});
+    if(batch.pdfVersion)await this.writeControl(ROOT+'/pdf-version.json',randomUUID(),{signal});
    }catch(error){if(!failure)throw error;}
   }
  }
@@ -860,7 +861,15 @@ export class WebsiteFileStore{
   if(revision!==null&&!uuid(revision))throw new AppError('FORMAT');
   return revision;
  },{signal});}
- advancePdfVersion(signal){return this.writeControl(ROOT+'/pdf-version.json',randomUUID(),{signal});}
+ // In a fence batch the first change advances the PDF version at once, and the batch
+ // advances it again after its fences are released: a PDF document reading at a new
+ // version never finds a fence that a single update would already have released.
+ async advancePdfVersion(signal){
+  const batch=active.getStore()?.fences;
+  if(batch)batch.pdfVersion=true;
+  if(batch?.pdfBumped)return;
+  await this.writeControl(ROOT+'/pdf-version.json',randomUUID(),{signal});if(batch)batch.pdfBumped=true;
+ }
  beginSourceUpdate({sourceId,target,provenance,signal,ifAbsent=false,resumeSeed=false,reviveRevision,tagsOnly=false,liveOnly=false,policySignature,tagsRevision,feedBackfill=false,feedRemoval=false}={}){return this.scope(async()=>{
   if(!hex(sourceId)||target!==undefined&&!['website','pdf'].includes(target))throw new AppError('INVALID');
   const path=ROOT+'/sources/'+sourceId+'/pending.json',token=randomUUID(),saved=await this.control(path,{missing:true});
