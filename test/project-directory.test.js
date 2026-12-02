@@ -89,3 +89,30 @@ test('completion refresh preserves loaded directory pages and replaces a pending
  assert.equal(directory.entries().length,2);assert.equal(directory.entries()[1].summary.title,rows[1].summary.title);assert.deepEqual(calls.map(call=>call.offset),[0,1,0,1]);
  calls.length=0;await directory.refresh();assert.deepEqual(calls.map(call=>call.offset),[0,1]);assert.equal(directory.entries().length,2);
 });
+
+test('a project nested by an earlier version stays in the side menu under its parent once the parent is opened there',async()=>{
+ // New projects cannot nest (PROJECT_NESTING), but a workspace from an earlier version can hold one.
+ // The root list shows only top-level projects; opening the parent in the side menu reads its children.
+ const parent=row(),nested=row(parent.projectId),other=row(),state={book:{projects:[]},storage:{contextId:'workspace',available:true}},requests=[];let missing=false,paints=0;
+ const directory=projectDirectory({state,esc:s=>s,changed:()=>paints++,api:async(route,input)=>{
+  requests.push(input.parentId);
+  if(input.parentId===null)return {projects:[parent,other],ancestors:[],total:2,revision:'a'};
+  if(input.parentId===parent.projectId){if(missing)throw {code:'NOT_FOUND',message:'Project not found'};return {projects:[nested],ancestors:[parent],total:1,revision:'a'};}
+  return {projects:[],ancestors:[{...row(),projectId:input.parentId}],total:0,revision:'a'};
+ }});
+ const tree=()=>directory.navigation(state.book).projects;
+ await directory.refresh();assert.ok(!tree().some(p=>p.id===nested.projectId));
+ directory.expand(parent.projectId);await new Promise(done=>setImmediate(done));
+ assert.equal(tree().find(p=>p.id===nested.projectId)?.parentId,parent.projectId);
+ // Expanding again reuses the loaded list.
+ const before=requests.length;directory.expand(parent.projectId);await new Promise(done=>setImmediate(done));assert.equal(requests.length,before);
+ // A completed command while another project is open used to drop every list but the root and the open project.
+ state.projectOwner={projectId:other.projectId};
+ await directory.activity({contextId:'workspace',operations:[{id:randomUUID(),kind:'/api/projects/'+other.projectId+'/settings/save',state:'completed'}]});
+ assert.ok(requests.slice(before).includes(parent.projectId));assert.equal(tree().find(p=>p.id===nested.projectId)?.parentId,parent.projectId);
+ // When the parent's list can no longer be read, its stale rows leave the side menu; opening it again retries.
+ missing=true;paints=0;await directory.refresh();assert.ok(!tree().some(p=>p.id===nested.projectId));assert.ok(paints>0);
+ missing=false;directory.expand(parent.projectId);await new Promise(done=>setImmediate(done));assert.equal(tree().find(p=>p.id===nested.projectId)?.parentId,parent.projectId);
+ // Another workspace starts with nothing expanded.
+ state.storage.contextId='another';assert.equal(tree().length,0);
+});

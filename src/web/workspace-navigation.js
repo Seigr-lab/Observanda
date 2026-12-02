@@ -25,7 +25,9 @@ function active(node, selected) {
 
 // Routes select items; they never recreate the tree. Stable project/notebook IDs
 // also retain their nodes during renames and moves.
-export function workspaceNavigation({state,icon,pinnedTools=()=>[]}) {
+// Opening a project in the tree asks for the projects inside it (expanded), so projects
+// nested by an earlier version are always reachable under their parent.
+export function workspaceNavigation({state,icon,pinnedTools=()=>[],expanded=()=>{}}) {
   let host=null,context=null,root,heading,identity,name,dashboard,projectsSection,projectOverview,tree,settings,lock;
   let projects=new Map(),notebooks=new Map(),modules=new Map(),selectedTrail=null,pinnedGroup=null,pinnedNodes=new Map();
   function button(action,label,glyph) {
@@ -122,6 +124,7 @@ export function workspaceNavigation({state,icon,pinnedTools=()=>[]}) {
         node.dataset.projectId=project.id;link.type='button';link.dataset.action='open-project';link.dataset.id=project.id;
         summary.append(link);node.append(summary);const item={node,summary,link,tools:new Map(),disclosureTouched:false};projects.set(project.id,item);
         summary.addEventListener('click',event=>{if(!event.target.closest('button'))item.disclosureTouched=true;});
+        node.addEventListener('toggle',()=>{if(node.open)expanded(node.dataset.projectId);});
         if(trail.has(project.id))node.open=true;
       }
       const item=projects.get(project.id);if((initial||changed)&&!item.disclosureTouched&&trail.has(project.id))item.node.open=true;

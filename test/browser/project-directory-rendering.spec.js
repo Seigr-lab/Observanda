@@ -45,3 +45,27 @@ test('directory pagination and failed refresh keep existing cards and expose a s
  await page.evaluate(async()=>{fail=true;await directory.action({dataset:{action:'project-directory-retry',parent:''}});});await expect(page.getByRole('alert')).toHaveText('Directory unavailable');await expect(page.locator('article')).toHaveCount(2);await expect(page.getByRole('button',{name:'Retry',exact:true})).toBeVisible();
  await page.evaluate(async()=>{fail=false;await directory.action({dataset:{action:'project-directory-retry',parent:''}});});await expect(page.getByRole('alert')).toBeHidden();await expect(page.getByRole('button',{name:'Retry',exact:true})).toBeHidden();await expect(page.getByRole('button',{name:'More projects',exact:true})).toBeHidden();await expect(page.locator('article')).toHaveCount(2);expect(await page.evaluate(()=>card===document.querySelector('article'))).toBe(true);
 });
+
+test('a project nested by an earlier version and its lab books are reachable under its parent in the side menu',async({page})=>{
+ await fixture(page);const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.evaluate(async()=>{
+  const {projectDirectory}=await import('/project-directory.js'),{workspaceNavigation}=await import('/workspace-navigation.js');
+  const row=(title,parentId=null)=>({projectId:crypto.randomUUID(),parentId,summary:{title,description:'',kind:'Project'}});
+  const parent=row('Parent project'),nested=row('Nested project',parent.projectId);window.ids={parent:parent.projectId,nested:nested.projectId};window.listed=[];
+  const state={book:{id:crypto.randomUUID(),title:'Workspace',projects:[],notebooks:[{id:crypto.randomUUID(),projectId:nested.projectId,title:'Nested lab book'}],entries:[]},page:'workspace',storage:{contextId:'workspace',available:true},dashboardSettings:{enabledModules:[]}};
+  const sidebar=document.createElement('aside'),topbar=document.createElement('header');document.body.append(topbar,sidebar);let navigation=null;
+  const directory=projectDirectory({state,esc:String,changed:()=>navigation?.update(sidebar,topbar),api:async(route,input)=>{listed.push(input.parentId);return input.parentId===null?{projects:[parent],ancestors:[],total:1,revision:'a'}:input.parentId===parent.projectId?{projects:[nested],ancestors:[parent],total:1,revision:'a'}:{projects:[],ancestors:[],total:0,revision:'a'};}});
+  navigation=workspaceNavigation({state:new Proxy(state,{get:(target,key)=>key==='book'?directory.navigation(target.book):target[key]}),icon:()=>'',expanded:id=>directory.expand(id)});
+  navigation.update(sidebar,topbar);await directory.refresh();
+ });
+ const ids=await page.evaluate(()=>ids),parent=page.locator('#workspace-navigation details[data-project-id="'+ids.parent+'"]');
+ await expect(parent.locator(':scope > summary .tree-project-link')).toHaveText('Parent project');
+ // Only top-level projects are listed until the parent is opened in the side menu.
+ await expect(page.locator('[data-project-id="'+ids.nested+'"]')).toHaveCount(0);expect(await page.evaluate(()=>listed)).toEqual([null]);
+ await parent.locator(':scope > summary').evaluate(summary=>summary.parentElement.open=true);
+ const nested=parent.locator(':scope > details[data-project-id="'+ids.nested+'"]');
+ await expect(nested.locator(':scope > summary .tree-project-link')).toHaveText('Nested project');await expect(nested.locator(':scope > summary .tree-project-link')).toBeVisible();
+ await nested.locator(':scope > summary').evaluate(summary=>summary.parentElement.open=true);
+ await expect(nested.locator('.notebook-link',{hasText:'Nested lab book'})).toBeVisible();
+ expect(await page.evaluate(()=>listed)).toEqual([null,ids.parent,ids.nested]);expect(errors).toEqual([]);
+});

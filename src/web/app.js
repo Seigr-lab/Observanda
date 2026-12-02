@@ -196,7 +196,7 @@ const icons = {
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const mark = applicationMark;
 
-const navigationOptions={state:new Proxy(state,{get:(target,key)=>key==='book'?labBookDirectoryUI.navigation(projectDirectoryUI.navigation(state.projectOwner?projectOwners.navigation():state.book)):target[key]}),icon,pinnedTools:()=>textControls.pinnedTools()};
+const navigationOptions={state:new Proxy(state,{get:(target,key)=>key==='book'?labBookDirectoryUI.navigation(projectDirectoryUI.navigation(state.projectOwner?projectOwners.navigation():state.book)):target[key]}),icon,pinnedTools:()=>textControls.pinnedTools(),expanded:id=>projectDirectoryUI.expand(id)};
 const navigation=workspaceNavigation(navigationOptions);
 
 function adoptSnapshot(result){

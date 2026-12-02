@@ -6,9 +6,9 @@ const text=localizedText('projectDirectory');
 // Only directory summaries are cached here. Never adopt them as editable
 // research metadata or hydrate every project's database to build navigation.
 export function projectDirectory({state,api,esc,changed}){
- let context=state.storage?.contextId,opened=workspaceAvailable(state),pages=new Map(),generation=0,lastView=null,completedCommands='';
+ let context=state.storage?.contextId,opened=workspaceAvailable(state),pages=new Map(),expanded=new Set(),generation=0,lastView=null,completedCommands='';
  const available=()=>workspaceAvailable(state);
- function sync(){if(context!==state.storage?.contextId||opened!==workspaceAvailable(state)){context=state.storage?.contextId;opened=workspaceAvailable(state);pages=new Map();generation++;lastView=null;completedCommands='';}}
+ function sync(){if(context!==state.storage?.contextId||opened!==workspaceAvailable(state)){context=state.storage?.contextId;opened=workspaceAvailable(state);pages=new Map();expanded=new Set();generation++;lastView=null;completedCommands='';}}
  const page=parentId=>{sync();if(!pages.has(parentId))pages.set(parentId,{parentId,items:[],ancestors:[],revision:null,total:0,loaded:false,loading:false,error:'',depth:0,requestedDepth:1});return pages.get(parentId);};
  const summary=entry=>({id:entry.projectId,parentId:entry.parentId,...(entry.summary??{title:text('unnamed',{id:entry.projectId}),description:'',kind:text('project')}),share:false,logoId:null});
  function entries(){sync();const found=new Map();for(const value of pages.values())for(const entry of [...value.ancestors,...value.items])found.set(entry.projectId,entry);return [...found.values()];}
@@ -76,12 +76,25 @@ export function projectDirectory({state,api,esc,changed}){
   sync();generation++;
   // Keep visible rows while replacement pages are read so focus and ancestry
   // do not disappear between requests. Other owners reload on entry.
-  const visible=state.projectOwner?.projectId;pages=new Map([...pages].filter(([id])=>id===null||id===visible).map(([id,value])=>[id,{...value,loading:false}]));
+  // Projects expanded in the side menu keep their child list too, so a project nested by an
+  // earlier version stays under its parent; rows of one that can no longer be read are dropped.
+  const visible=state.projectOwner?.projectId;pages=new Map([...pages].filter(([id])=>id===null||id===visible||expanded.has(id)).map(([id,value])=>[id,{...value,loading:false}]));
   await load(page(null),{depth:page(null).requestedDepth});
   if(state.projectOwner){const value=page(state.projectOwner.projectId);await load(value,{depth:value.requestedDepth});}
+  const captured=generation;
+  for(const id of [...expanded]){
+   if(id===visible||!pages.has(id))continue;const value=page(id);await load(value,{depth:value.requestedDepth});
+   if(captured!==generation)return;if(value.error){value.items=[];value.ancestors=[];value.total=0;changed();}
+  }
+ }
+ // The side menu lists only top-level projects until a project is opened there. Opening one reads
+ // the projects inside it (earlier versions could nest projects), once per workspace session.
+ function expand(projectId){
+  sync();if(!available()||!projectId)return;expanded.add(projectId);const value=page(projectId);
+  if(!value.loading&&(!value.loaded||value.error))void load(value,{depth:value.requestedDepth});
  }
 
- return {entries,cards,trail,
+ return {entries,cards,trail,expand,
   confirmedEmpty(){sync();if(state.book?.projects.length)return false;if(!available())return true;const root=page(null);return root.loaded&&!root.error&&root.total===0;},
   // Completion invalidates display summaries; the registry remains their data
   // source. Progress ticks never reread directory metadata or project payloads.
