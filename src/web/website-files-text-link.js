@@ -43,7 +43,7 @@ export function websiteTextLinks({document,tools,t,listen,safeRange,beforeChange
  // In the website editor a link's destination is chosen from the site's pages and parts; elsewhere it is typed.
  const target=linkContext?websiteLinkTarget({make,t,context:linkContext,doc:()=>document}):null;
  dialog.append(make('h2',t('richLink')),make('p',t('richLinkHelp')),field('richLinkFor',label),target?target.node:field('richLinkAddress',address),actions);
- const apply=button(actions,'richApplyLink'),cancel=button(actions,'cancel');
+ const apply=button(actions,'richApplyLink'),cancel=button(actions,'cancel');apply.className='button primary';cancel.className='button';
  // Keep the native dialog alongside its host; leaving this editor also
  // removes the dialog and prevents writes into an obsolete frame.
  tools.after(dialog);
