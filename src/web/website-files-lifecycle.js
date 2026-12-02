@@ -103,7 +103,10 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
   }
   if(op==='review'){
    for(const input of document.querySelectorAll('[data-lifecycle-field][required]'))if(!input.reportValidity())return;
-   await showReview(0);return;
+   await showReview(0);
+   // A page's new title changes no other file or address, so there is nothing to review: it is applied at once.
+   if(operation==='rename'&&scope==='page'&&review&&!review.blocked)await action('apply');
+   return;
   }
   if(op==='apply'&&review&&!review.blocked){
    const generation=epoch;

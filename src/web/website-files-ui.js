@@ -1153,6 +1153,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   restorePanelScroll(!reused&&mode==='visual');
   if(!reused){visual?.destroy();visual=null;}
   const designFilter=document.querySelector('[data-website-file-field="designSearch"]');
+  // Enter in a page's new title or address goes on, as the button beside it does.
+  for(const lifeField of document.querySelectorAll('input[data-lifecycle-field="title"],input[data-lifecycle-field="destination"]'))lifeField.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();document.querySelector('[data-action="website-files-life-review"]')?.click();}};
   if(designFilter)designFilter.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();designFilter.form.querySelector('[data-action="website-files-design-search"]').click();}};
   for(const name of ['website-files','website-files-visual','website-files-hierarchy','website-files-menu','website-files-regions','website-files-starters']){
    if(!document.querySelector('link[data-sheet="'+name+'"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/'+name+'.css';link.dataset.sheet=name;document.head.append(link);}

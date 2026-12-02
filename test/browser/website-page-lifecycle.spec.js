@@ -31,7 +31,9 @@ test('the editor moves, copies, archives and restores saved pages and sites offl
   // A page that is not open is renamed from its own row in the page list: its title field is ready at once.
   await button('Website pages').click();
   await page.locator('[data-action="website-files-pages-life"][data-life-choice="rename"][data-saved-page="index.html"]').click();
-  await expect(field('title')).toBeFocused();await field('title').fill('Home station');await review();await apply();
+  // A new title changes no other file, so Enter applies it without a review.
+  await expect(field('title')).toBeFocused();await field('title').fill('Home station');await field('title').press('Enter');
+  await expect(page.locator('[data-action="website-files-life-apply"]')).toHaveCount(0);
   await button('Website pages').click();await expect(page.locator('[data-action="website-files-pages-open"][data-saved-page="index.html"]')).toContainText('Home station');
   // Archiving from the list needs nothing more, so it goes straight to its review.
   await page.locator('[data-action="website-files-pages-life"][data-life-choice="archive"][data-saved-page="field.html"]').click();
