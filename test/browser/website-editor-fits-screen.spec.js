@@ -11,7 +11,7 @@ import {installDatabaseProvider} from '../../src/workspace-database-context.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {testServer} from '../device-fixture.js';
 
-const html='<!doctype html><html lang="en"><head><title>Instruments</title><link rel="stylesheet" href="style.css"></head><body><header><nav aria-label="Main"><a href="index.html">Home</a></nav></header><main><h1>Instruments</h1><section class="lineup"><h2>Effects</h2><ul class="products"><li class="product-card"><img class="picture" src="pictures/a.png" alt="Pedal"><span>Kråka</span></li><li class="product-card"><span>Kua</span></li></ul></section><section><h2>About</h2><p>Hand-built in a small workshop.</p></section></main></body></html>';
+const html='<!doctype html><html lang="en"><head><title>Instruments</title><link rel="stylesheet" href="style.css"></head><body><header><nav aria-label="Main"><a href="index.html">Home</a></nav></header><main><h1>Instruments</h1><section class="lineup"><h2>Effects</h2><ul class="products"><li class="product-card"><img class="picture" src="pictures/a.png" alt="Pedal"><span>Kråka</span></li><li class="product-card"><span>Kua</span></li></ul></section><section><h2>About</h2><p>Hand-built in a <a href="about.html">small workshop</a>.</p></section></main></body></html>';
 const css='body{margin:0;font:17px/1.5 Georgia,serif}main{max-width:60rem;margin:auto;padding:24px}.products{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;list-style:none;padding:0}.product-card img{display:block;inline-size:100%}';
 
 // The editor at a large and a laptop screen: its bar is one row, the inspector's tabs are in view,
@@ -33,6 +33,11 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   await canvas.locator('.product-card').first().locator('img').click();await page.getByRole('tab',{name:'Content',exact:true}).click();await shot('2-content');
   // The inspector's tabs are in view with a part chosen and the cursor in its text.
   for(const name of ['Content','Style','Layout'])await expect(page.getByRole('tab',{name,exact:true})).toBeInViewport();
+  // The properties panel scrolls only down, for a picture and for a link with its new-tab choice.
+  const sideways=()=>page.locator('.website-files-inspection').evaluate(panel=>panel.scrollWidth-panel.clientWidth);
+  expect(await sideways()).toBe(0);
+  await canvas.getByRole('link',{name:'small workshop'}).click();await expect(page.locator('.website-files-inspection .website-element-action .website-link-tab').first()).toBeVisible();expect(await sideways()).toBe(0);
+  await canvas.locator('.product-card').first().locator('img').click();
   // The breadcrumb names the list by its items, and the chosen card by its own text.
   await expect(page.locator('[data-layer-trail]')).toContainText('Effects');await expect(page.locator('[data-layer-trail] button').last()).toHaveText('Kråka, Kua');
   await page.getByRole('tab',{name:'Style',exact:true}).click();await shot('4-style');

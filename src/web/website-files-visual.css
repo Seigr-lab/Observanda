@@ -78,7 +78,7 @@
 .website-element-tools[hidden] { display:none }
 .website-element-tools h3 { margin:0 }
 .website-element-tools label { display:grid; gap:var(--ui-space-1); font-weight:600 }
-.website-element-tools :is(input,select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
+.website-element-tools :is(input:not([type=checkbox],[type=radio]),select) { width:100%; min-width:0; box-sizing:border-box; font-weight:400 }
 .website-element-tools>.button { justify-self:start }
 .website-element-list { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-2) }
 .website-element-picture { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:var(--ui-space-2) var(--ui-space-3); padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-surface) }

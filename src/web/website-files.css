@@ -583,7 +583,7 @@
 
 /* The properties panel: its collapse button sits at its top edge; collapsed, only that button shows. */
 /* The inspector's head keeps its own row with a background, so content scrolling under it never hides behind its button. */
-.website-inspector-head { position:sticky; top:-.8rem; z-index:2; display:flex; justify-content:flex-end; margin:-.8rem -.375rem 0 0; padding-block:.8rem var(--ui-space-1); background:var(--ui-surface) }
+.website-inspector-head { position:sticky; top:-.8rem; z-index:2; display:flex; justify-content:flex-end; margin:-.8rem 0 0 0; padding-block:.8rem var(--ui-space-1); background:var(--ui-surface) }
 .website-inspector-head>.website-panel-toggle { background:var(--ui-surface) }
 .website-files-inspection>.website-inspector-body>[data-website-visual-inspector]>form>h3:first-child { padding-inline-end:2.25rem }
 .website-files-inspection[data-collapsed] { display:flex; flex-direction:column; align-items:center; padding:.375rem 0; overflow:hidden }
