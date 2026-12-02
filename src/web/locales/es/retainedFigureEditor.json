@@ -85,8 +85,8 @@
   "yUpper": "Límite superior de Y",
   "dx": "Desplazamiento horizontal de la etiqueta",
   "dy": "Desplazamiento vertical de la etiqueta",
-  "markerArea.label": "Etiqueta del área del marcador",
-  "markerArea.unitArea": "Área por unidad de recuento",
+  "markerArea.label": "Significado del recuento / título de la leyenda",
+  "markerArea.unitArea": "Área por unidad de recuento (unidades SVG cuadradas)",
   "heatmap.valueLabel": "Etiqueta del valor de celda",
   "heatmap.missingColor": "Color de los valores ausentes",
   "heatmap.showValues": "Mostrar valores de celdas",
@@ -170,6 +170,6 @@
   "copySavedPlot": "Copiar el gráfico guardado",
   "importData": "Importar datos de un archivo",
   "importDataHelp": "Elige un archivo, escoge sus columnas y crea una figura. Después vuelve aquí.",
-  "markerArea.enabled": "Dimensionar marcadores según el recuento",
+  "markerArea.enabled": "Escalar el área del marcador según el recuento de observaciones",
   "inspectOriginal": "Inspeccionar el cálculo original"
 }

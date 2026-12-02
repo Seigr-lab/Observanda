@@ -85,8 +85,8 @@
  "yUpper": "Y upper bound",
  "dx": "Horizontal label offset",
  "dy": "Vertical label offset",
- "markerArea.label": "Marker area label",
- "markerArea.unitArea": "Area per count",
+ "markerArea.label": "Count meaning / legend title",
+ "markerArea.unitArea": "Area per count (square SVG units)",
  "heatmap.valueLabel": "Cell value label",
  "heatmap.missingColor": "Missing value color",
  "heatmap.showValues": "Show cell values",
@@ -170,6 +170,6 @@
  "copySavedPlot": "Copy saved plot",
  "importData": "Import data from a file",
  "importDataHelp": "Choose a file, pick its columns and make a figure. It comes back here.",
- "markerArea.enabled": "Size markers by count",
+ "markerArea.enabled": "Scale marker area by observation count",
  "inspectOriginal": "Inspect original calculation"
 }

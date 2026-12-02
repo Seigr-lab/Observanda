@@ -85,8 +85,8 @@
   "yUpper": "Øvre Y-grense",
   "dx": "Vassrett etikettforskyving",
   "dy": "Loddrett etikettforskyving",
-  "markerArea.label": "Etikett for markørareal",
-  "markerArea.unitArea": "Areal per teljing",
+  "markerArea.label": "Tyding av teljinga / forklaringstittel",
+  "markerArea.unitArea": "Areal per teljing (kvadratiske SVG-einingar)",
   "heatmap.valueLabel": "Celleverdietikett",
   "heatmap.missingColor": "Farge for manglande verdi",
   "heatmap.showValues": "Vis celleverdiar",
@@ -170,6 +170,6 @@
   "copySavedPlot": "Kopier lagra plott",
   "importData": "Importer data frå ei fil",
   "importDataHelp": "Vel ei fil, vel kolonnane og lag ein figur. Han kjem tilbake hit.",
-  "markerArea.enabled": "Tilpass markørstorleik etter teljing",
+  "markerArea.enabled": "Skaler markørareal etter tal på observasjonar",
   "inspectOriginal": "Sjå gjennom opphavleg utrekning"
 }

@@ -85,8 +85,8 @@
   "yUpper": "Øvre Y-grense",
   "dx": "Vannrett etikettforskyving",
   "dy": "Loddrett etikettforskyving",
-  "markerArea.label": "Etikett for markørareal",
-  "markerArea.unitArea": "Areal per telling",
+  "markerArea.label": "Betydning av tellingen / forklaringstittel",
+  "markerArea.unitArea": "Areal per telling (kvadratiske SVG-enheter)",
   "heatmap.valueLabel": "Celleverdietikett",
   "heatmap.missingColor": "Farge for manglende verdi",
   "heatmap.showValues": "Vis celleverdier",
@@ -170,6 +170,6 @@
   "copySavedPlot": "Kopier lagra plott",
   "importData": "Importer data fra en fil",
   "importDataHelp": "Velg en fil, velg kolonnene og lag en figur. Den kommer tilbake hit.",
-  "markerArea.enabled": "Tilpass markørstørrelse etter telling",
+  "markerArea.enabled": "Skaler markørareal etter antall observasjoner",
   "inspectOriginal": "Se gjennom opprinnelig beregning"
 }

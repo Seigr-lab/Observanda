@@ -85,8 +85,8 @@
   "yUpper": "Límit superior Y",
   "dx": "Desplaçament horitzontal de l'etiqueta",
   "dy": "Desplaçament vertical de l'etiqueta",
-  "markerArea.label": "Etiqueta de l'àrea del marcador",
-  "markerArea.unitArea": "Àrea per recompte",
+  "markerArea.label": "Significat del recompte / títol de la llegenda",
+  "markerArea.unitArea": "Àrea per recompte (unitats SVG quadrades)",
   "heatmap.valueLabel": "Etiqueta del valor de cel·la",
   "heatmap.missingColor": "Color dels valors mancants",
   "heatmap.showValues": "Mostra els valors de les cel·les",
@@ -170,6 +170,6 @@
   "copySavedPlot": "Copia el gràfic guardat",
   "importData": "Importa dades d’un fitxer",
   "importDataHelp": "Tria un fitxer, escull-ne les columnes i fes una figura. Després torna aquí.",
-  "markerArea.enabled": "Dimensiona els marcadors per recompte",
+  "markerArea.enabled": "Ajusta l'àrea dels marcadors segons el nombre d'observacions",
   "inspectOriginal": "Inspecciona el càlcul original"
 }
