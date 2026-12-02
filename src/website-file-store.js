@@ -2,6 +2,7 @@ import {WEBSITE_WRITER_LEASE} from './website-upgrade-lease.js';
 import path from 'node:path';
 import {parse} from 'parse5';
 import {starterPage,starterStyles} from './web/website-file-starter.js';
+import {inheritPageChrome} from './website-page-chrome.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -641,7 +642,9 @@ export class WebsiteFileStore{
   if(!page.endsWith('.html'))throw new AppError('CONFLICT');
   assertPageDestination(manifest,page,'CONFLICT');
   const stylePath=newPageStylesheet(manifest),baseStyle=sourceURL(page,manifest.cssPath);
-  const html=addPageStyle(design?.html??starterPage({title:pageTitle,stylesheet:baseStyle,language},escapeWebsiteText),page,stylePath);
+  const home=design?null:manifest.files.find(file=>file.name==='index.html');
+  const started=design?.html??inheritPageChrome(starterPage({title:pageTitle,stylesheet:baseStyle,language},escapeWebsiteText),home?await this.readText(home,{signal}):'',page);
+  const html=addPageStyle(started,page,stylePath);
   return this.save(id,{expectedRevision,path:page,html,css:design?.css??'',title:pageTitle,signal},design?.instances,{stylePath,styleTokens:design?.styleTokens,draft:inclusion==='private'||undefined});
  },{write:true,signal});}
  save(id,{expectedRevision,path:page='index.html',html,css,title:pageTitle,receivePictures,recordings,historyKey,recovery,signal}={},designInstances,creation,restoration){return this.scope(async()=>{
