@@ -2,8 +2,6 @@
   "title": "Lås opp labbok",
   "username": "Brukernavn",
   "password": "Labbokpassord",
-  "recovery": "Bruk en gjenopprettingsnøkkel",
-  "recoveryKey": "Gjenopprettingsnøkkel",
   "cancel": "Avbryt",
   "unlock": "Lås opp",
   "failed": "Denne labboken kunne ikke låses opp.",

@@ -27,7 +27,7 @@
   "copied": "Copiado en {path}",
   "delete": "Eliminar el proyecto",
   "export": "Exportar una copia de seguridad del proyecto",
-  "exportEffect": "Crea una copia de seguridad verificada que puedes abrir en otro ordenador con la contraseña o clave de recuperación de este proyecto.",
+  "exportEffect": "Crea una copia de seguridad verificada que puedes abrir en otro ordenador con la contraseña de este proyecto.",
   "exportPending": "Este proyecto tiene una exportación de copia de seguridad sin terminar.",
   "exported": "Copia de seguridad exportada a {path}",
   "cancelTransfer": "Cancelar la transferencia y conservar los archivos",

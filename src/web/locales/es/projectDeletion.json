@@ -11,6 +11,5 @@
   "retry": "Reintentar",
   "more": "Más eliminaciones pendientes",
   "username": "Nombre de usuario (opcional)",
-  "password": "Contraseña del proyecto",
-  "recovery": "Clave de recuperación (opcional)"
+  "password": "Contraseña del proyecto"
 }

@@ -11,6 +11,5 @@
   "retry": "Prøv igjen",
   "more": "Flere ventende slettinger",
   "username": "Brukernavn (valgfritt)",
-  "password": "Prosjektpassord",
-  "recovery": "Gjenopprettingsnøkkel (valgfritt)"
+  "password": "Prosjektpassord"
 }

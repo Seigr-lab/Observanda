@@ -42,7 +42,7 @@
   "portableReady": "Portable copy ready",
   "portableCompleted": "Copy completed on {date}.",
   "portableCoverage": "Includes this workspace and its registered projects ({count}), with their lab books, history and files.",
-  "portableNext": "Open this folder in Observanda on the other computer. Unlock the workspace with its password or recovery key, then unlock each project with its own password or recovery key.",
+  "portableNext": "Open this folder in Observanda on the other computer. Unlock the workspace with its password or recovery key, then unlock each project and lab book with its own password.",
   "portableLocalSettings": "GitHub sign-in and device-protected credentials stay on this computer; reconnect them on the new one. Back up your collaboration identity separately if you need to continue using it.",
   "relocationHint": "Move relocates the complete managed workspace, including its database. Close the workspace before moving its folder outside Observanda. For a different operating system, create a portable copy.",
   "missingDatabase": "This workspace’s research database is not available on this installation. Create a portable workspace copy from Workspaces on the original computer, then open that complete copy here.",

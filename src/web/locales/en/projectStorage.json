@@ -27,7 +27,7 @@
   "copied": "Copied to {path}",
   "delete": "Delete project",
   "export": "Export project backup",
-  "exportEffect": "Creates a verified backup you can open on another computer using this project's password or recovery key.",
+  "exportEffect": "Creates a verified backup you can open on another computer using this project's password.",
   "exportPending": "This project has an unfinished backup export.",
   "exported": "Backup exported to {path}",
   "cancelTransfer": "Cancel transfer and keep files",

@@ -42,7 +42,7 @@
   "portableReady": "Flyttbar kopi er klar",
   "portableCompleted": "Kopien vart fullført {date}.",
   "portableCoverage": "Kopien inneheld dette arbeidsområdet og dei registrerte prosjekta ({count}), med labbøker, historikk og filer.",
-  "portableNext": "Opne denne mappa i Observanda på den andre datamaskina. Lås opp arbeidsområdet med passordet eller gjenopprettingsnøkkelen, og lås deretter opp kvart prosjekt med sitt eige passord eller sin eigen gjenopprettingsnøkkel.",
+  "portableNext": "Opne denne mappa i Observanda på den andre datamaskina. Lås opp arbeidsområdet med passordet eller gjenopprettingsnøkkelen, og lås deretter opp kvart prosjekt og kvar labbok med sitt eige passord.",
   "portableLocalSettings": "GitHub-pålogging og einingsverna påloggingsinformasjon blir verande på denne datamaskina; kople dei til på nytt på den nye. Ta ein tryggingskopi av samarbeidsidentiteten separat dersom du treng å halde fram med å bruke han.",
   "relocationHint": "Flytting flyttar heile det administrerte arbeidsområdet, medrekna databasen. Lukk arbeidsområdet før du flyttar mappa utanfor Observanda. Opprett ein flyttbar kopi for eit anna operativsystem.",
   "missingDatabase": "Forskingsdatabasen for dette arbeidsområdet er utilgjengeleg på denne installasjonen. Opprett ein flyttbar kopi av arbeidsområdet frå Arbeidsområde på den opphavlege datamaskina, og opne deretter den fullstendige kopien her.",

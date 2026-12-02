@@ -11,6 +11,5 @@
   "retry": "Retry",
   "more": "More pending deletions",
   "username": "Username (optional)",
-  "password": "Project password",
-  "recovery": "Recovery key (optional)"
+  "password": "Project password"
 }

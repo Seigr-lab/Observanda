@@ -2,8 +2,6 @@
   "title": "Desbloquear el cuaderno de laboratorio",
   "username": "Nombre de usuario",
   "password": "Contraseña del cuaderno de laboratorio",
-  "recovery": "Utilizar una clave de recuperación",
-  "recoveryKey": "Clave de recuperación",
   "cancel": "Cancelar",
   "unlock": "Desbloquear",
   "failed": "No se ha podido desbloquear este cuaderno de laboratorio.",

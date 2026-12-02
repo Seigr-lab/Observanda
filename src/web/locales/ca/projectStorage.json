@@ -27,7 +27,7 @@
   "copied": "Copiat a {path}",
   "delete": "Elimina el projecte",
   "export": "Exporta una còpia de seguretat del projecte",
-  "exportEffect": "Crea una còpia de seguretat verificada que pots obrir en un altre ordinador amb la contrasenya o la clau de recuperació d'aquest projecte.",
+  "exportEffect": "Crea una còpia de seguretat verificada que pots obrir en un altre ordinador amb la contrasenya d'aquest projecte.",
   "exportPending": "Aquest projecte té una exportació de còpia de seguretat inacabada.",
   "exported": "Còpia de seguretat exportada a {path}",
   "cancelTransfer": "Cancel·la la transferència i conserva els fitxers",

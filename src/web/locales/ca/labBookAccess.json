@@ -2,8 +2,6 @@
   "title": "Desbloqueja el llibre de laboratori",
   "username": "Nom d'usuari",
   "password": "Contrasenya del llibre de laboratori",
-  "recovery": "Utilitza una clau de recuperació",
-  "recoveryKey": "Clau de recuperació",
   "cancel": "Cancel·la",
   "unlock": "Desbloqueja",
   "failed": "No s'ha pogut desbloquejar aquest llibre de laboratori.",

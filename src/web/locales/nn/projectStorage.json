@@ -27,7 +27,7 @@
   "copied": "Kopiert til {path}",
   "delete": "Slett prosjekt",
   "export": "Eksporter tryggingskopi av prosjektet",
-  "exportEffect": "Opprettar ein verifisert tryggingskopi du kan opne på ei anna datamaskin med passordet eller gjenopprettingsnøkkelen til prosjektet.",
+  "exportEffect": "Opprettar ein verifisert tryggingskopi du kan opne på ei anna datamaskin med passordet til prosjektet.",
   "exportPending": "Dette prosjektet har ein ufullført eksport av tryggingskopi.",
   "exported": "Tryggingskopi eksportert til {path}",
   "cancelTransfer": "Avbryt overføringa og behald filene",

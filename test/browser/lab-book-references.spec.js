@@ -47,7 +47,7 @@ test('links open the owning book and its retained revisions after authentication
   await page.goto(url(a));await expect(page.locator('main h1')).toHaveText('Book A observation');
   // The breadcrumb names the record being read, also when it lives in its lab book's own store.
   await expect(page.locator('main .breadcrumb [aria-current=page]')).toHaveText('Book A observation');await page.getByRole('button',{name:'Book B current',exact:true}).click();
-  const unlock=page.locator('#project-unlock-form');await expect(unlock.getByRole('heading',{name:'Unlock lab book'})).toBeVisible();await unlock.getByLabel('Lab book password',{exact:true}).fill('Independent book password');
+  const unlock=page.locator('#project-unlock-form');await expect(unlock.getByRole('heading',{name:'Unlock lab book'})).toBeVisible();await expect(unlock.locator('[name="recovery"]')).toHaveCount(0);await unlock.getByLabel('Lab book password',{exact:true}).fill('Independent book password');
   const reading=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/projects/'+id+'/lab-books/'+b.labBookId+'/workspace/read/record-content'&&response.status()===200&&response.request().postDataJSON()?.recordId===b.record.id);
   await unlock.getByRole('button',{name:'Unlock',exact:true}).click();await reading;
   await expect(page.locator('main h1')).toHaveText('Book B observation');expect(new URL(page.url()).hash).toContain('/books/'+b.labBookId+'/');await expect(page.locator('main')).toContainText('A later observation');
