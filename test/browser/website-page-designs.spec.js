@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {openWebsitePage} from './website-page-helper.js';
+import {openWebsitePage,websitePageFinder} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -83,7 +83,8 @@ test('name a live website page design, use its scientific layout in a nested fol
    expect(copyClasses).toMatch(pattern);
    expect(copyClasses.match(pattern)[0]).not.toBe(donorClasses.match(pattern)[0]);
   }
-  await page.reload();await openWebsitePage(page,'studies/new/sequence.html');await expect(generated).toHaveCSS('letter-spacing','3px');
+  // The editor reopens on the page last edited in this website.
+  await page.reload();await expect(websitePageFinder(page)).toHaveAttribute('data-current','studies/new/sequence.html');await openWebsitePage(page,'studies/new/sequence.html');await expect(generated).toHaveCSS('letter-spacing','3px');
   await expect(canvas.locator('.website-columns')).toHaveCount(1);await expect(canvas.getByRole('table')).toBeVisible();
   await expect(canvas.getByRole('link')).toHaveAttribute('href','../../index.html');
   await expect(canvas.locator('body')).not.toContainText('PRIVATE COMPOSITION VALUE');

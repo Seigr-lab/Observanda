@@ -426,7 +426,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(!value?.site?.id||typeof value.site.revision!=='string'||!Array.isArray(value.site.pages)||typeof value.html!=='string'||typeof value.css!=='string'||typeof value.path!=='string')throw Error(tr('failed'));
   conflicts.select(null);
   const switched=value.path!==opened?.path||value.site.id!==siteId();
-  if(switched){sourcePane.reset();forgetSelection();picker.reset();components.pageChange(value.site.id===siteId());recordings.reset();gallery.reset();figures.reset();}
+  if(switched){rememberPage(value.site.id,value.path);sourcePane.reset();forgetSelection();picker.reset();components.pageChange(value.site.id===siteId());recordings.reset();gallery.reset();figures.reset();}
   if(!savedCheckpoint||value.path!==opened?.path||value.site.id!==siteId()||value.sourceStamp!==opened.sourceStamp){
    undo=[];redo=[];historyBytes=0;historyKey=crypto.randomUUID();
   }
@@ -488,11 +488,26 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(epoch!==generation)return;
   missingSite=false;adopt(value);address(fileRoute(value.site.id));render();
  }
+ // The page last opened in each website, kept for this viewer only; storage can be absent or refuse.
+ const LAST_PAGES='observanda.website.editor.pages';
+ function lastPages(){try{const value=JSON.parse(localStorage.getItem(LAST_PAGES)??'null');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{return {};}}
+ function lastPage(id){const path=lastPages()[id];return typeof path==='string'?path:null;}
+ function rememberPage(id,path){
+  if(typeof path!=='string')return;
+  const pages=lastPages();delete pages[id];pages[id]=path;
+  const ids=Object.keys(pages);for(const old of ids.slice(0,Math.max(0,ids.length-50)))delete pages[old];
+  try{localStorage.setItem(LAST_PAGES,JSON.stringify(pages));}catch{}
+ }
  async function initialPage(){
   const epoch=generation;
   const id=requestedSite??session.preparation?.defaultSiteId??session.defaultSiteId??sites[0]?.id;
   if(!id){render();return;}
-  try{await open(id);}
+  try{
+   // The editor reopens on the page last edited in this website; a page since removed opens the home page.
+   const last=lastPage(id);
+   if(last&&last!=='index.html'){try{await open(id,last);}catch(reason){if(reason.code!=='NOT_FOUND')throw reason;await open(id);}}
+   else await open(id);
+  }
   catch(reason){
    const listed=sites.find(site=>site.id===id);
    if(reason.code==='CONFLICT'&&listed&&epoch===generation){
