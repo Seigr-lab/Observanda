@@ -107,3 +107,21 @@ test('lab-book deletion review translates the count and escapes names before any
   assert.deepEqual(f.services.state.book,before);assert.equal(f.saved(),undefined);
  }
 });
+
+test('copying workspace details to a new project describes only what the New project dialog offers',async context=>{
+ // Workspace preferences > Copy workspace details to a project shows newProjectHelp, then opens this dialog
+ // with the workspace name and introduction. A new project's folder is always made in the workspace folder and
+ // named after the project (src/project-creation.js), so the dialog has no location field and the help must not ask for one.
+ // A new project's dialog also asks for the project's own sign-in (project-settings.js).
+ const f=fixture(context);Object.assign(f.elements,{projectUsername:{value:''},projectPassword:{value:''}});
+ for(const locale of locales){
+  await load(locale);activateLanguage(locale);
+  const ui=projectSettings(f.services);await ui.open(null,null,false,{title:'Workspace <authored>',description:'Workspace introduction'});
+  assert.ok(f.html().includes(esc(t('projectEditors','newProject'))));
+  assert.ok(f.html().includes('name="title" value="'+esc('Workspace <authored>')+'"'));
+  assert.ok(f.html().includes('>Workspace introduction</textarea>'));
+  assert.ok(!/name="(path|parent|parentId|location)"|storage-browse/.test(f.html()));
+  await ui.close();
+ }
+ activateLanguage('en');assert.ok(!/location/i.test(t('workspaceViews','newProjectHelp')));
+});

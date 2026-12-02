@@ -25,7 +25,7 @@
   "referenceTitle": "Referència i organització de l’espai de treball",
   "referenceHelp": "Copia una referència per enllaçar aquest espai de treball des d’un registre. Conté un identificador estable, sense cap camí de carpeta local.",
   "copyReference": "Copia la referència de l’espai de treball",
-  "newProjectHelp": "Un projecte nou comença en una carpeta pròpia. Tria’n el nom i la ubicació abans de crear-lo.",
+  "newProjectHelp": "Un projecte nou té una carpeta pròpia dins d’aquest espai de treball, amb el nom del projecte. El formulari comença amb el nom i la introducció de l’espai de treball; canvia’ls si cal abans de crear el projecte.",
   "createProject": "Crea un projecte nou",
   "cancel": "Cancel·la",
   "uploadPending": "Espera que acabi la càrrega de fitxers multimèdia abans de canviar l’estructura de l’espai de treball.",

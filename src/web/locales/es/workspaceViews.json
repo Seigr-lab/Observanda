@@ -25,7 +25,7 @@
   "referenceTitle": "Referencia y organización del espacio de trabajo",
   "referenceHelp": "Copia una referencia para enlazar este espacio de trabajo desde un registro. Contiene un identificador estable, sin una ruta de carpeta local.",
   "copyReference": "Copiar referencia del espacio de trabajo",
-  "newProjectHelp": "Un proyecto nuevo empieza en su propia carpeta. Elige su nombre y ubicación antes de crearlo.",
+  "newProjectHelp": "Un proyecto nuevo tiene su propia carpeta dentro de este espacio de trabajo, con el nombre del proyecto. El formulario empieza con el nombre y la introducción del espacio de trabajo; cámbialos si es necesario antes de crear el proyecto.",
   "createProject": "Crear un nuevo proyecto",
   "cancel": "Cancelar",
   "uploadPending": "Espera a que termine la carga multimedia actual antes de cambiar la estructura del espacio de trabajo.",

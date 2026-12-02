@@ -25,7 +25,7 @@
   "referenceTitle": "Workspace reference and organization",
   "referenceHelp": "Copy a reference to link to this workspace from a record. It contains a stable identifier, without a local folder path.",
   "copyReference": "Copy workspace reference",
-  "newProjectHelp": "A new project starts in its own folder. Choose its name and location before creating it.",
+  "newProjectHelp": "A new project gets its own folder in this workspace, named after the project. The form starts with the workspace name and introduction; change them as needed before creating the project.",
   "createProject": "Create a new project",
   "cancel": "Cancel",
   "uploadPending": "Wait for the current media upload to finish before changing the workspace structure.",

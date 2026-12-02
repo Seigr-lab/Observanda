@@ -25,7 +25,7 @@
   "referenceTitle": "Arbeidsområdereferanse og organisering",
   "referenceHelp": "Kopier en referanse for å lenke til dette arbeidsområdet fra en oppføring. Den inneholder en stabil identifikator uten en lokal mappesti.",
   "copyReference": "Kopier arbeidsområdereferanse",
-  "newProjectHelp": "Et nytt prosjekt starter i sin egen mappe. Velg navn og plassering før du oppretter det.",
+  "newProjectHelp": "Et nytt prosjekt får sin egen mappe i dette arbeidsområdet, oppkalt etter prosjektet. Skjemaet fylles ut med arbeidsområdets navn og introduksjon; endre dem ved behov før du oppretter prosjektet.",
   "createProject": "Opprett et nytt prosjekt",
   "cancel": "Avbryt",
   "uploadPending": "Vent til den gjeldende medieopplastingen er ferdig før du endrer arbeidsområdestrukturen.",
