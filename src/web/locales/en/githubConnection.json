@@ -31,5 +31,20 @@
   "connectToken": "Connect GitHub",
   "disconnectToken": "Disconnect temporary token",
   "refresh": "Check connection status",
-  "requestingCode": "Requesting a sign-in code from GitHub…"
+  "requestingCode": "Requesting a sign-in code from GitHub…",
+  "checking": "Checking with GitHub…",
+  "checkedAt": "Checked {time}",
+  "checkAccount": "GitHub confirms that this connection signs in as {login}.",
+  "checkCanPublish": "{login} can publish to {repository}.",
+  "checkPagesBranch": "GitHub Pages serves branch {branch}, folder {path}.",
+  "checkPagesWorkflow": "GitHub Pages is built by a GitHub Actions workflow.",
+  "checkPagesOn": "GitHub Pages is on, but this account cannot read its settings.",
+  "checkPagesOff": "GitHub Pages is off for this repository.",
+  "checkDomain": "Custom domain: {domain}.",
+  "checkNoPush": "{login} can see {repository} but cannot push to it. An administrator of the repository can give this account write access.",
+  "checkRepositoryNotFound": "GitHub shows {login} no repository named {repository}. Check the owner and repository names.",
+  "checkOwnerNotFound": "GitHub has no account or organization named {owner}.",
+  "checkArchived": "{repository} is archived on GitHub, so nothing can be published to it.",
+  "checkOrganization": "If {owner} is an organization, it may need to approve Git Credential Manager before {login} can reach its repositories, or give {login} access. Request or review that approval on GitHub:",
+  "checkFailed": "GitHub could not be checked: {reason}"
 }

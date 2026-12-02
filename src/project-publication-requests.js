@@ -3,13 +3,13 @@
 // the publishing settings Integrations reads; websites live in the website editor.
 import {MAX_BYTES} from './web/workspace-limits.js';
 const commands={
- 'github-connection/':['status','start','cancel','choose','disconnect'],
+ 'github-connection/':['status','check','start','cancel','choose','disconnect'],
  'publishing/':['connect','disconnect']
 };
 // Read-only operations that acquire a durable worker are deliberately excluded
 // from snapshot admission. Preserve this subset rather than equating !write
 // with safety during owner relocation or key retirement.
-const reads=new Set(['github-connection/status']);
+const reads=new Set(['github-connection/status','github-connection/check']);
 const snapshots=new Set(['github-connection/status']);
 const controls=new Set(['github-connection/cancel']);
 const policy=(publication,{method='POST',write=false,binary=false,snapshot=false,limit=MAX_BYTES,...extra}={})=>Object.freeze({publication,method,write,binary,limit,input:'json',

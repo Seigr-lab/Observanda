@@ -55,6 +55,7 @@ import {zipStream} from './zip-stream.js';
 import {withOperationProgress} from './operation-progress.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
+import {githubOwners,githubRepositories,checkGithubDestination} from './github/destination-check.js';
 
 const prefix='/api/website-files/';
 const writes=new Set(['create','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
@@ -433,6 +434,16 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(step==='status'){json({job:jobSummary(job)});return true;}
    if(step==='retry'||step==='cancel'){const next=await queue.control(job.id,step);repositoryJobs[step==='cancel'?'cancel':'wake'](job.id);json({job:jobSummary(next)});return true;}
    throw new AppError('INVALID');
+  }
+  // What the connected GitHub account can publish to, read live from GitHub:
+  // its owners, an owner's repositories, and a check of one repository.
+  if(['destination/owners','destination/repositories','destination/check'].includes(operation)){
+   const allowed={'destination/owners':[],'destination/repositories':['owner','query'],'destination/check':['owner','repository']}[operation];
+   if(expectedRevision!==undefined||Object.keys(options).some(key=>!allowed.includes(key)))throw new AppError('INVALID');
+   const target=await publisher(siteId);
+   if(operation==='destination/owners'){json(await githubOwners(target));return true;}
+   if(operation==='destination/repositories'){json(await githubRepositories(target,{owner:options.owner,query:options.query??''}));return true;}
+   json(await checkGithubDestination(target,{owner:options.owner??'',repository:options.repository??''}));return true;
   }
   if(operation==='destination'||operation==='destination/save'){
    json(await store.withSite(siteId,undefined,async()=>{

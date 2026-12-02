@@ -50,7 +50,8 @@ for(const named of [false])test((named?'named website':'workspace preferences')+
   await panel.getByLabel('Account saved on this computer').selectOption('alice');login='alice';await panel.getByRole('button',{name:'Use this account',exact:true}).click();await expect(panel).toContainText('Connected as alice');
   // Restart the real server; only the protected helper storage survives.
   inspectingAccount=false;await app.close();connections=make();app=await start();await openDestination();await expect(panel).toContainText('Connected as alice');expect(await connections.token(f.workspace.root)).toBe(token);inspectingAccount=true;
-  await panel.getByRole('button',{name:'Check connection status',exact:true}).click();await expect(panel).toContainText('Connected as alice');
+  // The check asks GitHub itself and shows its dated answer.
+  await panel.getByRole('button',{name:'Check connection status',exact:true}).click();await expect(panel.locator('[data-github-check]')).toContainText('GitHub confirms that this connection signs in as alice.');await expect(panel).toContainText('Connected as alice');
   await panel.getByRole('button',{name:'Disconnect workspace',exact:true}).click();await expect(panel).toContainText('No GitHub account is connected');expect(store.has('alice')).toBe(true);
   await panel.getByLabel('Account saved on this computer').selectOption('alice');await panel.getByRole('button',{name:'Use this account',exact:true}).click();await expect(panel).toContainText('Connected as alice');
   await panel.getByRole('button',{name:'Sign in with another account',exact:true}).click();await expect(panel).toContainText('Finish signing in');await panel.getByRole('button',{name:'Cancel sign-in',exact:true}).click();await expect(panel).not.toContainText('Finish signing in');await expect(panel).toContainText('Connected as alice');await expect.poll(()=>connections.pending.state).toBe('cancelled');

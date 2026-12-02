@@ -2,6 +2,7 @@ import {WorkspaceEdits} from './workspace-edits.js';
 import {websitePublisher} from './workspace-jobs.js';
 import {researchId} from './web/research-reference.js';
 import {AppError} from './errors.js';
+import {checkGithubDestination} from './github/destination-check.js';
 
 // Publication requests for a project or lab book owner: saving its workspace
 // edits, its GitHub connection and the publishing settings Integrations reads.
@@ -22,6 +23,7 @@ export class ProjectPublications{
   const githubIdle=async()=>{if(await baseQueue.hasActive(['publication.repository']))throw new AppError('GITHUB_PUBLICATION_BUSY');};
   if(operation.startsWith('github-connection/')){
    const method=operation.slice(18),connection=publisher.connection;
+   if(method==='check')return checkGithubDestination(publisher);
    if(!connection){if(method==='status')return {available:false,accounts:[],selected:null,connected:false,signIn:null,error:null};throw new AppError('GITHUB_HELPER_MISSING');}
    if(method==='status')return connection.status();if(method==='cancel')return connection.cancel();await githubIdle();
    if(method==='start'){if(headless)throw new AppError('GITHUB_BROWSER_UNAVAILABLE');publisher.token=null;return connection.start();}

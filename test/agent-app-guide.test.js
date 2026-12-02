@@ -65,6 +65,8 @@ test('every command in the published agent guide works as documented, in order, 
   'website-addresses':reply=>{assert.deepEqual(reply.forwards,[]);assert.equal(reply.notFound,null);assert.equal(typeof reply.publicAddress,'boolean');assert.equal(reply.revision,values.siteRevision);},
   'website-publish-target':reply=>{assert.equal(reply.kind,'choose');},
   'website-destination':reply=>{assert.equal(reply.configured,false);},
+  // No GitHub account is connected here, so the check reports that instead of failing.
+  'website-destination-check':reply=>{assert.equal(reply.account,null);assert.equal(reply.repository,null);assert.ok(['GITHUB_RECONNECT','PUBLISH_AUTH'].includes(reply.problem));assert.ok(!Number.isNaN(Date.parse(reply.checkedAt)));},
   'pdf-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.next,null);}
  };
  const ran=[];

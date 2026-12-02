@@ -149,6 +149,7 @@ import {Laboratory} from './laboratory.js';
 import {SampleAnalysisReader} from './sample-analysis-reader.js';
 import {Publisher} from './publishing.js';
 import {githubSerializedRequest} from './github/request-policy.js';
+import {checkGithubDestination} from './github/destination-check.js';
 import http from 'node:http';
 import {randomBytes,randomUUID} from 'node:crypto';
 import os from 'node:os';
@@ -1409,6 +1410,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       if (req.method === 'GET' && url.pathname === '/api/publishing') return json(await publisher.read());
       if(req.method==='POST'&&url.pathname.startsWith('/api/github-connection/')){
         const data=await body(req),operation=url.pathname.slice('/api/github-connection/'.length),connection=publisher.connection;
+        // A live check: GitHub itself says who the connection signs in as.
+        if(operation==='check')return json(await checkGithubDestination(publisher));
         if(!connection){if(operation==='status')return json({available:false,accounts:[],selected:null,connected:false,signIn:null,error:null});throw new AppError('GITHUB_HELPER_MISSING');}
         if(operation==='status')return json(await connection.status());
         if(operation==='cancel')return json(await connection.cancel());

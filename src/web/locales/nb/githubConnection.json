@@ -31,5 +31,20 @@
   "connectToken": "Koble til GitHub",
   "disconnectToken": "Koble fra midlertidig token",
   "refresh": "Kontroller tilkoblingsstatus",
-  "requestingCode": "Ber GitHub om en innloggingskode…"
+  "requestingCode": "Ber GitHub om en innloggingskode…",
+  "checking": "Kontrollerer med GitHub…",
+  "checkedAt": "Kontrollert {time}",
+  "checkAccount": "GitHub bekrefter at denne tilkoblingen logger inn som {login}.",
+  "checkCanPublish": "{login} kan publisere til {repository}.",
+  "checkPagesBranch": "GitHub Pages viser grenen {branch}, mappen {path}.",
+  "checkPagesWorkflow": "GitHub Pages bygges av en GitHub Actions-arbeidsflyt.",
+  "checkPagesOn": "GitHub Pages er på, men denne kontoen kan ikke lese innstillingene.",
+  "checkPagesOff": "GitHub Pages er av for dette depotet.",
+  "checkDomain": "Eget domene: {domain}.",
+  "checkNoPush": "{login} kan se {repository}, men kan ikke sende endringer dit. En administrator for depotet kan gi denne kontoen skrivetilgang.",
+  "checkRepositoryNotFound": "GitHub viser ikke {login} noe depot som heter {repository}. Kontroller navnene på eieren og depotet.",
+  "checkOwnerNotFound": "GitHub har ingen konto eller organisasjon som heter {owner}.",
+  "checkArchived": "{repository} er arkivert på GitHub, så ingenting kan publiseres dit.",
+  "checkOrganization": "Hvis {owner} er en organisasjon, må den kanskje godkjenne Git Credential Manager før {login} får tilgang til depotene, eller gi {login} tilgang. Be om eller se over godkjenningen på GitHub:",
+  "checkFailed": "GitHub kunne ikke kontrolleres: {reason}"
 }

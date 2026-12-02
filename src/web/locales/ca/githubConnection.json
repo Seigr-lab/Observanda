@@ -31,5 +31,20 @@
   "connectToken": "Connecta GitHub",
   "disconnectToken": "Desconnecta el testimoni temporal",
   "refresh": "Comprova l'estat de la connexió",
-  "requestingCode": "S'està sol·licitant un codi d'inici de sessió a GitHub…"
+  "requestingCode": "S'està sol·licitant un codi d'inici de sessió a GitHub…",
+  "checking": "S'està comprovant amb GitHub…",
+  "checkedAt": "Comprovat {time}",
+  "checkAccount": "GitHub confirma que aquesta connexió inicia la sessió com a {login}.",
+  "checkCanPublish": "{login} pot publicar a {repository}.",
+  "checkPagesBranch": "GitHub Pages serveix la branca {branch}, carpeta {path}.",
+  "checkPagesWorkflow": "GitHub Pages es construeix amb un flux de treball de GitHub Actions.",
+  "checkPagesOn": "GitHub Pages està activat, però aquest compte no en pot llegir la configuració.",
+  "checkPagesOff": "GitHub Pages està desactivat en aquest repositori.",
+  "checkDomain": "Domini personalitzat: {domain}.",
+  "checkNoPush": "{login} pot veure {repository} però no hi pot enviar canvis. Un administrador del repositori pot donar permís d'escriptura a aquest compte.",
+  "checkRepositoryNotFound": "GitHub no mostra a {login} cap repositori anomenat {repository}. Comprova els noms del propietari i del repositori.",
+  "checkOwnerNotFound": "GitHub no té cap compte ni organització anomenat {owner}.",
+  "checkArchived": "{repository} està arxivat a GitHub, així que no s'hi pot publicar res.",
+  "checkOrganization": "Si {owner} és una organització, potser ha d'aprovar Git Credential Manager perquè {login} pugui accedir als seus repositoris, o donar accés a {login}. Sol·licita o revisa aquesta aprovació a GitHub:",
+  "checkFailed": "No s'ha pogut comprovar GitHub: {reason}"
 }

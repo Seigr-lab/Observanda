@@ -31,5 +31,20 @@
   "connectToken": "Conectar GitHub",
   "disconnectToken": "Desconectar el token temporal",
   "refresh": "Comprobar el estado de la conexión",
-  "requestingCode": "Solicitando un código de inicio de sesión a GitHub…"
+  "requestingCode": "Solicitando un código de inicio de sesión a GitHub…",
+  "checking": "Comprobando con GitHub…",
+  "checkedAt": "Comprobado {time}",
+  "checkAccount": "GitHub confirma que esta conexión inicia sesión como {login}.",
+  "checkCanPublish": "{login} puede publicar en {repository}.",
+  "checkPagesBranch": "GitHub Pages sirve la rama {branch}, carpeta {path}.",
+  "checkPagesWorkflow": "GitHub Pages se construye con un flujo de trabajo de GitHub Actions.",
+  "checkPagesOn": "GitHub Pages está activado, pero esta cuenta no puede leer su configuración.",
+  "checkPagesOff": "GitHub Pages está desactivado en este repositorio.",
+  "checkDomain": "Dominio personalizado: {domain}.",
+  "checkNoPush": "{login} puede ver {repository} pero no puede enviar cambios. Un administrador del repositorio puede dar permiso de escritura a esta cuenta.",
+  "checkRepositoryNotFound": "GitHub no muestra a {login} ningún repositorio llamado {repository}. Comprueba los nombres del propietario y del repositorio.",
+  "checkOwnerNotFound": "GitHub no tiene ninguna cuenta ni organización llamada {owner}.",
+  "checkArchived": "{repository} está archivado en GitHub, así que no se puede publicar nada en él.",
+  "checkOrganization": "Si {owner} es una organización, puede que tenga que aprobar Git Credential Manager para que {login} acceda a sus repositorios, o dar acceso a {login}. Solicita o revisa esa aprobación en GitHub:",
+  "checkFailed": "No se ha podido comprobar GitHub: {reason}"
 }

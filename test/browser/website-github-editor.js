@@ -23,7 +23,7 @@ export async function githubEditor(page,remote){
    githubAccount:async operation=>{if(operation!=='status')throw Object.assign(Error('Unavailable in this test'),{code:'INVALID'});answer={available:true,connected:true,accounts:['example'],selected:{id:'example',login:'example'},signIn:null,error:null};}});
   return answer;};
  const {site}=await request('/api/website-files/create',{name:'Field atlas'});
- await page.exposeFunction('filesAPI',async(route,data)=>{try{return await request(route,data);}catch(error){return {errorCode:error.code??'PUBLISH_REMOTE',message:error.message};}});
+ await page.exposeFunction('filesAPI',async(route,data)=>{try{return await request(route,data);}catch(error){return {errorCode:error.code??'PUBLISH_REMOTE',message:error.message,details:error.details??[]};}});
  const close=async()=>{await jobs.worker.stop();await closeIdleMutationFiles();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:150});};
  return {request,site,close};
 }

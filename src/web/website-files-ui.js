@@ -8,6 +8,7 @@ import {websiteFilesFolder} from './website-files-folder.js';
 import {websiteAnalysisReview} from './website-analysis-review.js';
 import {websiteRecordUpdates} from './website-record-updates.js';
 import {githubConnectionUI} from './github-connection-ui.js';
+import {websiteDestination} from './website-destination.js';
 import {downloadResource} from './session-download.js';
 import {destinationPlanRows,destinationConflictCount} from './publication-review.js';
 import {remoteAddress,remoteReceiptView,remoteProgressRequest} from './website-remote-receipt.js';
@@ -109,8 +110,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  let nextSite=null,preparationTimer=null,missingSite=false;
  let requestedSite=null,openPublishing=false,running=null,lookSaves=Promise.resolve();
  const connectionState={get storage(){return session?{contextId:session.contextId}:null;},publishing:{}};
- const github=githubConnectionUI({state:connectionState,api:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),endpoint:'/api/website-files/connection/',esc,field:(label,control)=>'<label>'+esc(label)+' '+control+'</label>',notify,temporaryCredentials:false,onConnectionChange:()=>{plan=null;document.querySelector('[data-website-files-review]')?.remove();}});
- async function showDestination(){await save();remoteEdition='website';destination=await request('destination',{siteId:siteId()});destinationDirty=false;form=null;mode='destination';render();if(destination.config.kind==='github'){await github.refresh();await repository.refresh();render();}}
+ const github=githubConnectionUI({state:connectionState,api:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),endpoint:'/api/website-files/connection/',esc,field:(label,control)=>'<label>'+esc(label)+' '+control+'</label>',notify,temporaryCredentials:false,check:()=>destinationForm.check(),onConnectionChange:()=>{plan=null;destinationForm.reloadOwners();document.querySelector('[data-website-files-review]')?.remove();}});
+ // The destination form: refused fields, tidied input, and the account's owners and repositories.
+ const destinationForm=websiteDestination({request,serverApi:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),siteId:()=>siteId(),destination:()=>destination,esc,tr,notify,render:()=>render(),showCheck:result=>github.show(result),
+  changed:()=>{destinationDirty=true;onDirty(true);plan=null;document.querySelector('[data-website-files-review]')?.remove();repository.paint();}});
+ async function showDestination(){await save();remoteEdition='website';destinationForm.reset();destination=await request('destination',{siteId:siteId()});destinationDirty=false;form=null;mode='destination';render();if(destination.config.kind==='github'){await github.refresh();await repository.refresh();render();}}
  async function showPublishUpdate(){
   await save();if(!opened||stale||dirty)throw Error(tr('changed'));
   const target=await request('publish-target',{siteId:siteId()},{signal:controller.signal});
@@ -578,7 +582,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   feeds.clear();
   figures.reset();
   conflictingPage=null;awaitingAccess=false;conflicts.select(null);
-  clearTimeout(preparationTimer);preparationTimer=null;missingSite=false;requestedSite=null;openPublishing=false;pendingCanvas=null;clearTimeout(canvasTimer);canvasTimer=null;generation++;folder.reset();menu.reset();siteMenu.reset();sizeMenu.reset();components.reset();recordings.reset();pagesPanel.reset();gallery.reset();picker.reset();forgetSelection();resetPreview();controller?.abort();controller=null;clearInterval(timer);timer=null;mode='visual';session=null;opened=null;sites=[];nextSite=null;destination=null;destinationDirty=false;plan=null;form=null;dirty=busy=stale=false;html=css=error='';undo=[];redo=[];historyBytes=0;onDirty(false);
+  clearTimeout(preparationTimer);preparationTimer=null;missingSite=false;requestedSite=null;openPublishing=false;pendingCanvas=null;clearTimeout(canvasTimer);canvasTimer=null;generation++;folder.reset();menu.reset();siteMenu.reset();sizeMenu.reset();components.reset();recordings.reset();pagesPanel.reset();gallery.reset();picker.reset();destinationForm.reset();forgetSelection();resetPreview();controller?.abort();controller=null;clearInterval(timer);timer=null;mode='visual';session=null;opened=null;sites=[];nextSite=null;destination=null;destinationDirty=false;plan=null;form=null;dirty=busy=stale=false;html=css=error='';undo=[];redo=[];historyBytes=0;onDirty(false);
  }
  function historyEntry(){return {html,css,sourceStamp:opened?.sourceStamp,selection:canvasSelection(document.getElementById('website-files-canvas')?.contentDocument)};}
  function checkpoint(force=false){const now=Date.now();if(force||now-lastCheckpoint>350||!undo.length){flushCanvas();undo.push(historyEntry());historyBytes+=html.length+css.length;while(undo.length>50||historyBytes>8*1024*1024&&undo.length>1){const oldest=undo.shift();historyBytes-=oldest.html.length+oldest.css.length;}lastCheckpoint=now;}redo=[];gallery.trimHistory(html,undo.toReversed());}
@@ -778,7 +782,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const current=opened,replacement=await request('open',{siteId:siteId(),path:opened.path},{signal:controller?.signal});if(opened!==current)return false;
   await recovery.forget();
   menu.reset();pagesPanel.reset();components.reset();picker.reset();gallery.reset();recordings.reset();forgetSelection();resetPreview();
-  figures.reset();repository.reset();destinationDirty=false;destination=null;mode='visual';adopt(replacement);render();return true;
+  figures.reset();repository.reset();destinationForm.reset();destinationDirty=false;destination=null;mode='visual';adopt(replacement);render();return true;
  }
  function updateFromSaved(value){
   flushCanvas();
@@ -1189,6 +1193,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='menu')menu.bind();
   if(mode==='regions')regions.bind();
   if(mode==='exchange')exchange.bind();
+  if(mode==='destination')destinationForm.bind(document,run);
   const preview=document.getElementById('website-files-preview');
   if(preview){
    const entry=trail[step]??{path:opened.path,hash:''};
@@ -1264,7 +1269,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  function transferView(){return remoteReceiptView(destination,opened.site.revision,{esc,t,tr,button});}
  function destinationView(){if(!destination)return '<p role="status">'+esc(tr('loading'))+'</p>';const config=destination.config;
-  return '<section class="panel website-files-publish"><h2>'+esc(tr('destination'))+'</h2><label>'+esc(tr('destination'))+'<select data-website-file-field="kind"><option value="github" '+(config.kind==='github'?'selected':'')+'>GitHub</option><option value="ssh" '+(config.kind==='ssh'?'selected':'')+'>'+esc(tr('kindSsh'))+'</option><option value="sftp" '+(config.kind==='sftp'?'selected':'')+'>'+esc(tr('kindSftp'))+'</option><option value="ftp" '+(config.kind==='ftp'?'selected':'')+'>'+esc(tr('kindFtp'))+'</option></select></label>'+(config.kind!=='github'?hostView(config):github.view()+['owner','repository','branch','directory'].map(key=>field(key,config.github[key]??'','data-destination-group="github"')).join('')+'<label><input type="checkbox" data-website-file-field="pages" data-destination-group="github" '+(config.github.pages?'checked':'')+'>'+esc(tr('pages'))+'</label>')+field('publicUrl',config.publicUrl??'')+repository.view()+'<div class="inline-actions">'+button('saveDestination','save-destination')+button('review','plan','data-website-file-requires-clean')+button('closePreview','visual')+'</div>'+(destinationDirty?'':transferView())+reviewView()+'</section>';
+  return '<section class="panel website-files-publish"><h2>'+esc(tr('destination'))+'</h2><label>'+esc(tr('destination'))+'<select data-website-file-field="kind"><option value="github" '+(config.kind==='github'?'selected':'')+'>GitHub</option><option value="ssh" '+(config.kind==='ssh'?'selected':'')+'>'+esc(tr('kindSsh'))+'</option><option value="sftp" '+(config.kind==='sftp'?'selected':'')+'>'+esc(tr('kindSftp'))+'</option><option value="ftp" '+(config.kind==='ftp'?'selected':'')+'>'+esc(tr('kindFtp'))+'</option></select></label>'+(config.kind!=='github'?hostView(config):github.view()+destinationForm.githubFields()+'<label><input type="checkbox" data-website-file-field="pages" data-destination-group="github" '+(config.github.pages?'checked':'')+'>'+esc(tr('pages'))+'</label>')+destinationForm.input('publicUrl',null,config.publicUrl)+repository.view()+'<div class="inline-actions">'+button('saveDestination','save-destination')+button('review','plan','data-website-file-requires-clean')+button('closePreview','visual')+'</div>'+(destinationDirty?'':transferView())+reviewView()+'</section>';
  }
  function reviewView(){
   if(!plan)return '';
@@ -1290,12 +1295,12 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const kind=config.kind,v=config[kind];
   if(!serverLogins)void loadServerLogins().catch(reason=>notify(reason.message,true));
   const usable=(serverLogins??[]).filter(login=>login.protocol===kind),chosen=usable.find(login=>login.id===v.login);
-  const select='<label>'+esc(tr('serverLogin'))+'<select data-website-file-field="login" data-destination-group="'+kind+'"><option value="">'+esc(tr('serverLoginNone'))+'</option>'+usable.map(login=>'<option value="'+esc(login.id)+'" '+(login.id===v.login?'selected':'')+'>'+esc(login.name+' · '+login.user+'@'+login.host)+'</option>').join('')+'</select></label>';
+  const select='<label>'+esc(tr('serverLogin'))+'<select data-website-file-field="login" data-destination-group="'+kind+'"'+destinationForm.marks(kind+'.login')+'><option value="">'+esc(tr('serverLoginNone'))+'</option>'+usable.map(login=>'<option value="'+esc(login.id)+'" '+(login.id===v.login?'selected':'')+'>'+esc(login.name+' · '+login.user+'@'+login.host)+'</option>').join('')+'</select></label>'+destinationForm.message(kind+'.login');
   const notes=(v.login&&serverLogins&&!chosen?'<p role="alert">'+esc(tr('serverLoginMissing'))+'</p>':'')+(chosen?.protocol==='ftp'&&!chosen.password?.saved?'<p role="note">'+esc(tr('serverNoPassword'))+'</p>':'')+'<p class="muted">'+esc(tr('serverLoginSetup'))+'</p>';
-  const folder='<label>'+esc(tr('serverFolder'))+'<input data-website-file-field="directory" data-destination-group="'+kind+'" value="'+esc(v.directory??'')+'"></label><p class="muted">'+esc(tr('serverFolderHelp'))+'</p>';
-  return select+notes+folder+(kind==='ssh'?'':'<label class="checkbox"><input type="checkbox" data-website-file-field="allowExisting" data-destination-group="'+kind+'" '+(v.allowExisting?'checked':'')+'> '+esc(tr('allowExisting'))+'</label><p class="muted">'+esc(tr('allowExistingHelp'))+'</p>');
+  const folder='<label>'+esc(tr('serverFolder'))+'<input data-website-file-field="directory" data-destination-group="'+kind+'" value="'+esc(v.directory??'')+'"'+destinationForm.marks(kind+'.directory')+'></label>'+destinationForm.message(kind+'.directory')+'<p class="muted">'+esc(tr('serverFolderHelp'))+'</p>';
+  return select+notes+destinationForm.serverCheckView(chosen)+folder+(kind==='ssh'?'':'<label class="checkbox"><input type="checkbox" data-website-file-field="allowExisting" data-destination-group="'+kind+'" '+(v.allowExisting?'checked':'')+'> '+esc(tr('allowExisting'))+'</label><p class="muted">'+esc(tr('allowExistingHelp'))+'</p>');
  }
- async function saveDestination(){if(!destination)return;destination=await request('destination/save',{siteId:siteId(),config:destination.config,etag:destination.etag});destinationDirty=false;onDirty(dirty);plan=null;render();}
+ async function saveDestination(){if(!destination)return;destination=await destinationForm.save();destinationDirty=false;onDirty(dirty);plan=null;render();}
  async function remoteAction(operation){
   if(stale||dirty||destinationDirty||!destination)throw Error(tr('changed'));
   const id=siteId(),transfer=destination.transfer,epoch=generation,signal=controller?.signal;
@@ -1570,6 +1575,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='destination')await showDestination();
    else if(operation==='plan-page'){if(!plan||stale||dirty||destinationDirty)throw Error(tr('changed'));const result=await request('plan/page',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),id:(plan.plan??plan).id,kind:element.dataset.kind,offset:Number(element.dataset.offset)});const current=plan.plan??plan,kind=element.dataset.kind;current[kind]=result.items;current.windows[kind]={offset:result.offset,next:result.next};const host=element.closest('details');if(host)host.querySelector('[data-file-plan-rows]').innerHTML=destinationPlanRows(current,kind,{esc,action:'website-files-plan-page'});}
    else if(operation==='save-destination')await saveDestination();
+   else if(operation==='server-check')await destinationForm.checkServer();
    else if(operation.startsWith('repository-'))await repository.action(operation.slice('repository-'.length));
    else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
    else if(['publish','publish-retry','publish-pages','publish-settle','publish-verify'].includes(operation))await remoteAction(operation);
@@ -1634,7 +1640,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   if(element.dataset.websiteFileField&&destination&&mode==='destination'){
    if(element.dataset.websiteFileField==='kind'&&element.value!=='github')destination.config[element.value]??=element.value==='ssh'?{login:'',directory:''}:{login:'',directory:'',allowExisting:false};
-   const key=element.dataset.websiteFileField==='identity'?'identityFile':element.dataset.websiteFileField,target=element.dataset.destinationGroup?destination.config[element.dataset.destinationGroup]:destination.config;target[key]=element.type==='checkbox'?element.checked:key==='port'?Number(element.value):element.value;destinationDirty=true;onDirty(true);plan=null;if(key==='kind'||key==='login'){render();if(element.value==='github')void github.refresh().catch(reason=>notify(reason.message,true));}else{document.querySelector('[data-website-files-review]')?.remove();repository.paint();}return true;
+   const key=element.dataset.websiteFileField==='identity'?'identityFile':element.dataset.websiteFileField,target=element.dataset.destinationGroup?destination.config[element.dataset.destinationGroup]:destination.config;destinationForm.edited(element.dataset.destinationGroup?element.dataset.destinationGroup+'.'+key:key);target[key]=element.type==='checkbox'?element.checked:key==='port'?Number(element.value):element.value;destinationDirty=true;onDirty(true);plan=null;if(key==='kind'||key==='login'){render();if(element.value==='github')void github.refresh().catch(reason=>notify(reason.message,true));}else{document.querySelector('[data-website-files-review]')?.remove();repository.paint();}return true;
   }
   return element.closest('[data-website-files-form]')!==null;
  }

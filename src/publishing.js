@@ -34,24 +34,43 @@ export const REMOTE_SITE_KINDS=['sftp','ftp'];
 const loginId=value=>value===''||/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 // SSH runs shell commands in the folder, so its names are restricted further.
 const serverFolder=(kind,value)=>kind==='ssh'?/^\/(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_.-]+$/.test(value):sftpPath(value)&&value!=='/';
-function validServerTarget(kind,v,selected){
-  if(!keys(v,kind==='ssh'?['login','directory']:['login','directory','allowExisting'])||!loginId(v.login)||!string(v.directory,1000)||kind!=='ssh'&&typeof v.allowExisting!=='boolean')return false;
-  if(!selected)return true;
-  return v.login!==''&&serverFolder(kind,v.directory)&&v.directory.split('/').every(p=>p!=='.'&&p!=='..');
-}
+// The shape of a server destination; whether its values are usable is checked
+// field by field (destinationIssues) when it is the chosen destination.
+const serverShape=(kind,v)=>keys(v,kind==='ssh'?['login','directory']:['login','directory','allowExisting'])&&loginId(v.login)&&string(v.directory,1000)&&(kind==='ssh'||typeof v.allowExisting==='boolean');
 export const pagesSource = pages => pages ? {build_type:pages.build_type,branch:pages.source?.branch??null,path:pages.source?.path??null,cname:pages.cname??null} : null;
 const keys = (v, list) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === list.length && list.every(k => Object.hasOwn(v, k));
 const string = (s, n = 500) => typeof s === 'string' && s.length <= n && !/[\x00-\x1f]/.test(s);
 const part = s => string(s, 100) && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(s) && !['.', '..'].includes(s);
+// Each unusable value of a destination, as {field, problem}: field is the
+// value's place in the configuration (github.owner, sftp.directory, publicUrl)
+// and problem names what is wrong, so the editor can mark and explain it.
+function destinationIssues(c){
+  const issues=[],add=(field,problem)=>issues.push({field,problem}),hidden=()=>{throw new AppError('PUBLISH_CONFIG');};
+  if(c.kind==='github'){
+    for(const key of ['owner','repository'])if(!c.github[key])add('github.'+key,'required');else if(!part(c.github[key]))add('github.'+key,'name');
+    if(!c.github.branch)add('github.branch','required');else if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(c.github.branch))add('github.branch','branch');
+  }else{
+    // Values of a destination that is not chosen are kept, but must stay well formed.
+    if(!['owner','repository','branch'].every(k=>string(c.github[k],100)))hidden();
+    const v=c[c.kind];
+    if(v.login==='')add(c.kind+'.login','required');
+    if(!v.directory)add(c.kind+'.directory','required');
+    else if(!serverFolder(c.kind,v.directory)||v.directory.split('/').some(p=>p==='.'||p==='..'))add(c.kind+'.directory',c.kind==='ssh'?'serverPath':'folder');
+  }
+  if(Object.hasOwn(c.github,'directory')&&!githubDirectory(c.github.directory)){if(c.kind==='github')add('github.directory','directory');else hidden();}
+  if(c.publicUrl){
+    let url=null;try{if(string(c.publicUrl,1000))url=new URL(c.publicUrl);}catch{}
+    if(!url)add('publicUrl','address');
+    else if(url.protocol!=='https:')add('publicUrl','https');
+    else if(url.username||url.password||url.search||url.hash)add('publicUrl','address');
+  }
+  return issues;
+}
 export function validatePublishing(c) {
   if(c?.limits){if(!['github','ssh'].every(k=>Object.hasOwn(c.limits,k))||Object.keys(c.limits).some(k=>!['github','ssh',...REMOTE_SITE_KINDS].includes(k))||!Object.values(c.limits).every(v=>keys(v,['maxFileBytes','maxTotalBytes'])&&Object.values(v).every(n=>Number.isSafeInteger(n)&&n>=0)))throw new AppError('PUBLISH_CONFIG');}
   const fields=Object.keys(c??{}).filter(key=>key!=='limits'&&!REMOTE_SITE_KINDS.includes(key));
-  if (!c || typeof c!=='object' || fields.length!==4 || !['kind', 'github', 'ssh', 'publicUrl'].every(k=>Object.hasOwn(c,k)) || !['github', ...SERVER_KINDS].includes(c.kind) || SERVER_KINDS.some(kind=>(Object.hasOwn(c,kind)||c.kind===kind)&&!validServerTarget(kind,c[kind],c.kind===kind)) || !c.github || !['owner','repository','branch'].every(k=>Object.hasOwn(c.github,k)) || Object.keys(c.github).some(k=>!['owner','repository','branch','pages','directory'].includes(k)) || Object.hasOwn(c.github,'pages')&&typeof c.github.pages!=='boolean' || Object.hasOwn(c.github,'directory')&&!githubDirectory(c.github.directory) || !['owner','repository','branch'].every(k => string(c.github[k], 100)) || !string(c.publicUrl, 1000)) throw new AppError('PUBLISH_CONFIG');
-  if (c.kind === 'github' && (!part(c.github.owner) || !part(c.github.repository) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(c.github.branch))) throw new AppError('PUBLISH_CONFIG');
-  if (c.publicUrl) {
-    let url; try { url = new URL(c.publicUrl); } catch { throw new AppError('PUBLISH_CONFIG'); }
-    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new AppError('PUBLISH_CONFIG');
-  }
+  if (!c || typeof c!=='object' || fields.length!==4 || !['kind', 'github', 'ssh', 'publicUrl'].every(k=>Object.hasOwn(c,k)) || !['github', ...SERVER_KINDS].includes(c.kind) || SERVER_KINDS.some(kind=>(Object.hasOwn(c,kind)||c.kind===kind)&&!serverShape(kind,c[kind])) || !c.github || !['owner','repository','branch'].every(k=>Object.hasOwn(c.github,k)) || Object.keys(c.github).some(k=>!['owner','repository','branch','pages','directory'].includes(k)) || Object.hasOwn(c.github,'pages')&&typeof c.github.pages!=='boolean' || ['owner','repository','branch','directory'].some(k=>Object.hasOwn(c.github,k)&&typeof c.github[k]!=='string') || typeof c.publicUrl!=='string') throw new AppError('PUBLISH_CONFIG');
+  const issues=destinationIssues(c);if(issues.length)throw new AppError('PUBLISH_CONFIG',issues);
   return c;
 }
 
