@@ -1,6 +1,6 @@
 import {t} from './i18n/index.js';
 import {RECORD_TYPES} from './record-types.js';
-import {recordTypeLabel} from './record-type-presentation.js';
+import {recordTypeLabel,recordTypeSections} from './record-type-presentation.js';
 import {renderProse} from './prose-model.js';
 import {documentEditors} from './document-editor.js';
 import {recordStarterCapture} from './record-starter-capture.js';
@@ -93,7 +93,7 @@ export function recordStartersUI({state,api,esc,showDialog,notify,openRecord,ope
  }
  async function submit(form){if(!form.id.startsWith('starter-'))return false;if(await sourceCapture.submit(form))return true;if(form.dataset.busy||requesting)return true;guard();form.dataset.busy='true';const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
   try{if(await tasks.submit(form)||await pages.submit(form))return true;const data=new FormData(form);
-   if(form.id==='starter-edit-form'){const type=data.get('type'),draft={name:data.get('name'),title:data.get('title'),type,body:newBody,tags:[],sections:RECORD_TYPES.find(t=>t.id===type).sections.map(title=>({title,body:''}))};const result=await request('save',{id:form.dataset.id??=crypto.randomUUID(),expectedRevision:null,draft});current=result;notify(msg('saved'));frame(result.header.name,'<p>'+text('saved')+'</p><div class="dialog-actions">'+button('edit','edit')+button('release','release')+back()+'</div>');}
+   if(form.id==='starter-edit-form'){const type=data.get('type'),draft={name:data.get('name'),title:data.get('title'),type,body:newBody,tags:[],sections:recordTypeSections(type).map(title=>({title,body:''}))};const result=await request('save',{id:form.dataset.id??=crypto.randomUUID(),expectedRevision:null,draft});current=result;notify(msg('saved'));frame(result.header.name,'<p>'+text('saved')+'</p><div class="dialog-actions">'+button('edit','edit')+button('release','release')+back()+'</div>');}
    if(form.id==='starter-release-form'){await request('publish-selected',{id:current.header.id,expectedRevision:current.header.revision,note:data.get('note').trim()});await open(current.header.id);}
    if(form.id==='starter-use-form'){const notebook=data.get('notebook');if(!notebook)throw Error(msg('notebookMissing'));const result=await request('create',{id:current.header.id,release:selected.revision,recordId:form.dataset.id??=crypto.randomUUID(),notebookId:notebook});dialog().close();await openRecord(result.recordId);notify(msg('created'));}
    if(form.id==='starter-export-form'){if(data.get('password')!==data.get('confirmPassword'))throw Error(msg('passwordMismatch'));form.querySelector('[data-transfer-status]').textContent=msg('preparingDownload');const blob=await request('download',{id:current.header.id,release:selected.revision,password:data.get('password')}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='record-template-v'+selected.number+'.observanda-template';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);await open(current.header.id);}

@@ -121,7 +121,7 @@ import {validWebsitePin} from './website-pin.js';
 import {applicationMark} from './app-brand.js';
 import {RECORD_TYPES,STATUSES} from './record-types.js';
 import {workspaceAvailable} from './workspace-availability.js';
-import {recordTypeLabel as recordLabel} from './record-type-presentation.js';
+import {recordTypeLabel as recordLabel,recordTypeSections} from './record-type-presentation.js';
 import './i18n/catalogues/applicationTexts.js';
 const appText=(key,values)=>t('applicationTexts',key,values);
 const recordStatus=status=>STATUSES.includes(status)?t('recordValues','status_'+status):titleCase(status);
@@ -810,7 +810,7 @@ async function addEntry(type, notebookId,section=null,subject=null) {
   const occurredOn = [local.getFullYear(), String(local.getMonth() + 1).padStart(2, '0'), String(local.getDate()).padStart(2, '0')].join('-');
   const template = RECORD_TYPES.find(item => item.id === type);
   if (!template || !state.book.notebooks.some(n => n.id === notebookId)) return;
-  const e = { id: crypto.randomUUID(), notebookId, type, title: t('recordAuthoring','untitled',{type:templateText(section?.label??template.label).toLocaleLowerCase()}), body: '', contributors: [], relations: [], tags: [], occurredOn, createdAt: now, updatedAt: now, share: false, figures: [], status: 'draft', sections: template.sections.map(title => ({ id: crypto.randomUUID(), title, body: '' })), attachments: [] };
+  const e = { id: crypto.randomUUID(), notebookId, type, title: t('recordAuthoring','untitled',{type:templateText(section?.label??template.label).toLocaleLowerCase()}), body: '', contributors: [], relations: [], tags: [], occurredOn, createdAt: now, updatedAt: now, share: false, figures: [], status: 'draft', sections: recordTypeSections(type).map(title => ({ id: crypto.randomUUID(), title, body: '' })), attachments: [] };
   if(section&&!section.configurationPin)e.template=templateFrom(section);
   if(subject){documentRecord(state.book.id,e,subject);e.title=t('recordAuthoring','subjectTitle',{type:templateText(section?.label??template.label),subject:subject.title,date:occurredOn}).slice(0,180);}
   openCreatedRecord(e,section);
