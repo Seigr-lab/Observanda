@@ -36,8 +36,13 @@ try {
   parser.on('closetag',()=>{depth--;style=false;});
   parser.write(xml).close();if(!root)throw invalid;
   await initWasm(await readFile(new URL(import.meta.resolve('@resvg/resvg-wasm/index_bg.wasm'))));
-  const font=await readFile(new URL('./fonts/atkinson.ttf',import.meta.url));
-  const renderer=new Resvg(xml,{font:{fontBuffers:[font],defaultFontFamily:'Atkinson Hyperlegible Next',sansSerifFamily:'Atkinson Hyperlegible Next'}});
+  // Atkinson draws the text; when it lacks a character (the micro sign in a
+  // "(µs)" axis label), resvg takes the glyph from the next bundled face that has
+  // it, in buffer order, so DM Sans and then Source Serif 4 fill the gaps. In
+  // resvg-wasm 2.6.2 every generic family (serif, sans-serif, monospace) resolves
+  // to defaultFontFamily; the other bundled faces are reachable by name.
+  const fonts=await Promise.all(['atkinson.ttf','dm-sans.ttf','source-serif.ttf'].map(file=>readFile(new URL('./fonts/'+file,import.meta.url))));
+  const renderer=new Resvg(xml,{font:{fontBuffers:fonts,defaultFontFamily:'Atkinson Hyperlegible Next',sansSerifFamily:'Atkinson Hyperlegible Next'}});
   const pixels=renderer.width*renderer.height,maxPixels=Number(process.argv[2]);
   if(!Number.isFinite(pixels)||pixels<1||pixels>64000000)throw limit;
   if(maxPixels&&pixels>maxPixels)throw policyLimit;

@@ -59,3 +59,13 @@ test('SVG import rejects malformed files and oversized canvases, respects output
  await assert.rejects(store.import(svg('<circle r="20"/>'),'image',{signal:controller.signal}),{name:'AbortError'});
  assert.deepEqual(await readdir(path.join(root,'.observanda/media')),[]);
 });
+
+test('SVG text takes characters the default face lacks from the other bundled faces instead of drawing a missing-glyph box',async t=>{
+ const {store}=await fixture(t);
+ // U+E000 is a private-use character no bundled face covers, so it always renders
+ // as the missing-glyph box; a covered character must render differently.
+ const label=character=>svg(`<text x="4" y="40" font-size="18">${character}s −1 ×</text>`);
+ const render=async character=>(await store.get((await store.import(label(character),'image')).id)).bytes;
+ const missing=await render('');
+ for(const character of ['µ','−','–','×'])assert.ok(!(await render(character)).equals(missing),`${character} is drawn as a missing glyph`);
+});
