@@ -21,16 +21,18 @@ import {recordConflictLabel} from '../src/web/record-recovery-messages.js';
 const link=(text,target)=>({type:'text',text,marks:[{type:'strong'},{type:'link',attrs:{href:researchReference(target),target:'_self',title:'',nofollow:false}}]});
 test('rich research links in a website copy keep only shared labels and a record link the website resolves',async()=>{
  const book=sampleNotebook(),record=book.entries[0],shared=book.entries[1],secret=book.entries[2];shared.share=true;secret.share=false;
- const target=id=>({workspaceId:book.id,kind:'record',id});
- record.body={type:'doc',content:[{type:'paragraph',content:[link('Shared experiment',target(shared.id)),link('Secret title',target(secret.id)),link('Other workspace title',{workspaceId:randomUUID(),kind:'record',id:randomUUID()})]}]};
+ const target=id=>({workspaceId:book.id,kind:'record',id}),other={workspaceId:randomUUID(),kind:'record',id:randomUUID()};
+ record.body={type:'doc',content:[{type:'paragraph',content:[link('Shared experiment',target(shared.id)),link('Secret title',target(secret.id)),link('Other workspace title',other)]}]};
  record.sections=[{id:randomUUID(),title:'Interpretation',body:plainRichText('Further context')}];validateNotebook(book);
  assert.equal(proseReferences(record.body).length,3);
  // A link to a shared record keeps its words; one to a private record keeps only an unnamed
- // record link; a record in another workspace is not linked. The website resolves record links.
+ // record link; a record in another lab book keeps its words and a record link. The website
+ // resolves record links.
  const linked=[{...shared,revision:recordRevision(shared)}],{html,css}=await convertPublicationRecord({},book,record,{linked}),copy=html+css;
  assert.ok(new RegExp('<a href="'+recordLinkHref(book.id,shared.id)+'"[^>]*>(?:<strong>)?'+'Shared experiment').test(html));
  assert.ok(new RegExp('<a href="'+recordLinkHref(book.id,secret.id)+'"[^>]*>(?:<strong>)?'+bookText('privateReference')).test(html));
- for(const value of ['Secret title','observanda://','Other workspace title'])assert.ok(!copy.includes(value),value);
+ assert.ok(new RegExp('<a href="'+recordLinkHref(other.workspaceId,other.id)+'"[^>]*>(?:<strong>)?'+'Other workspace title').test(html));
+ for(const value of ['Secret title','observanda://'])assert.ok(!copy.includes(value),value);
  // Without the shared record's grant, its words are not named either.
  assert.ok(!(await convertPublicationRecord({},book,record)).html.includes('Shared experiment'));
  assert.ok(html.includes('Further context'));

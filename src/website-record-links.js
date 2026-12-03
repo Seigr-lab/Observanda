@@ -30,7 +30,10 @@ export async function websiteRecordPages(store,manifest,{signal}={}){
  return pages;
 }
 
-export function applyRecordLinks(html,file,pages){
+// anchors, when given, holds the element ids of destination pages: a section
+// or figure anchor the placed page does not have is dropped, keeping the link
+// to the page. Without it (a single page served for preview) anchors are kept.
+export function applyRecordLinks(html,file,pages,anchors=null){
  if(!html.includes('#observanda-record-'))return html;
  const edits=[];
  for(const node of descendants(parse(html,{sourceCodeLocationInfo:true}))){
@@ -38,7 +41,8 @@ export function applyRecordLinks(html,file,pages){
   const match=MARKER.exec(attr(node,'href')??''),location=node.sourceCodeLocation;if(!match||!location?.startTag)continue;
   const destination=pages.get(key(match[1],match[2]));
   if(destination){
-   const own=path.posix.relative(path.posix.dirname(file),destination),href=(destination===file?'':own)+(match[3]?'#'+match[3]:destination===file?'#':'');
+   const fragment=match[3]&&(!anchors?.has(destination)||anchors.get(destination).has(match[3]))?match[3]:null;
+   const own=path.posix.relative(path.posix.dirname(file),destination),href=(destination===file?'':own)+(fragment?'#'+fragment:destination===file?'#':'');
    const at=location.attrs.href;edits.push([at.startOffset,at.endOffset,'href="'+esc(href)+'"']);
   }else if(location.endTag){
    // Not placed on this website: the words remain, without a link.
@@ -50,14 +54,24 @@ export function applyRecordLinks(html,file,pages){
  return output;
 }
 
-// Applies record links to every page of a published file set.
+// Applies record links to every page of a published file set. A first pass
+// finds the pages that links with an anchor point to, and reads only those
+// pages' element ids, so every anchor in the output exists.
+const ANCHORED=/#observanda-record-([0-9a-f-]{36})_([0-9a-f-]{36})~([A-Za-z0-9_:.%-]{1,200})"/g;
+const pageIds=html=>new Set([...html.matchAll(/\sid="([^"]{1,200})"/g)].map(match=>match[1]));
 export async function applyWebsiteRecordLinks(store,manifest,files,{signal}={}){
- let pages=null;
+ let pages=null;const marked=[],targets=new Set(),read=async content=>(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8');
  for(const [name,content] of files){
   if(!name.endsWith('.html'))continue;signal?.throwIfAborted();
-  const html=(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8');
+  const html=await read(content);
   if(!html.includes('#observanda-record-'))continue;
-  pages??=await websiteRecordPages(store,manifest,{signal});
-  const output=applyRecordLinks(html,name,pages);if(output!==html)files.set(name,Buffer.from(output));
+  pages??=await websiteRecordPages(store,manifest,{signal});marked.push(name);
+  for(const match of html.matchAll(ANCHORED)){const destination=pages.get(key(match[1],match[2]));if(destination)targets.add(destination);}
+ }
+ const anchors=new Map();
+ for(const destination of targets){signal?.throwIfAborted();const content=files.get(destination);anchors.set(destination,content===undefined?new Set():pageIds(await read(content)));}
+ for(const name of marked){
+  signal?.throwIfAborted();const html=await read(files.get(name));
+  const output=applyRecordLinks(html,name,pages,anchors);if(output!==html)files.set(name,Buffer.from(output));
  }
 }

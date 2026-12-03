@@ -27,6 +27,7 @@ import {addPhotoRenditions} from './website-image-renditions.js';
 import {figureVariantKey,figureVariantLanguages,mapFigureVariants} from './website-figure-variants.js';
 import {recordLinkHref} from './website-record-links.js';
 import {parseResearchReference} from './web/research-reference.js';
+import {selectorAnchor} from './web/book-selectors.js';
 
 const attr=(node,name)=>node.attrs?.find(value=>value.name===name)?.value;
 const classes=node=>(attr(node,'class')??'').split(/\s+/);
@@ -76,7 +77,11 @@ export function nestRecordHeadings(article){
 // destinations, so those links keep their words and their target; a link to a
 // record that is not shared keeps only its target, unnamed. The website links
 // either one when it places that record, which it can only when it is shared.
-export function recordProjection(metadata,record,linked=[]){
+// Each lab book has its own identity, so a record in another lab book of the
+// workspace is such a target too, keeping its words; a link to a section or
+// figure keeps its anchor. These record links are a website contract: other outputs (a PDF)
+// pass recordLinks:false and keep the words unlinked, unnamed.
+export function recordProjection(metadata,record,linked=[],{recordLinks=true}={}){
  const notebook=metadata.notebooks.find(item=>item.id===record.notebookId),project=metadata.projects.find(item=>item.id===notebook.projectId);
  if(!project)throw new AppError('CATALOGUE_DAMAGED');
  // The copy's own page settings: the standard layout without navigation or contents.
@@ -84,8 +89,17 @@ export function recordProjection(metadata,record,linked=[]){
  book.projects=[{id:project.id,title:project.title,description:'',share:true,logoId:null}];
  book.notebooks=[{id:notebook.id,projectId:project.id,title:notebook.title,share:true}];book.entries=[record];
  const selection={projects:book.projects,notebooks:book.notebooks,entries:[record],pages:[],homeEnabled:false};
- const privateRecordLink=href=>{const target=parseResearchReference(href);return target?.kind==='record'&&target.workspaceId===metadata.id&&target.id!==record.id?{private:true,href:recordLinkHref(target.workspaceId,target.id)}:null;};
- return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink});
+ const privateRecordLink=href=>{
+  const target=parseResearchReference(href);if(target?.kind!=='record'||target.workspaceId===metadata.id&&target.id===record.id)return null;
+  const link=recordLinkHref(target.workspaceId,target.id,target.selector?selectorAnchor(target.selector):null);
+  // This lab book's own shared records are destinations above, so one of its
+  // records reaching here is not shared: its title may be the link's words,
+  // which stay unnamed. Another lab book's sharing is not read here; the words
+  // are this record's own text and stay, while the website withholds the
+  // destination until it places that record.
+  return target.workspaceId===metadata.id?{private:true,href:link}:link;
+ };
+ return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink:recordLinks?privateRecordLink:null});
 }
 
 // Called only by an explicit publication-visibility operation while its exact
@@ -103,7 +117,7 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
   }
  }
  const selected=sourcePublicationRecord(original,channel,retainedTargets),record={...selected,share:true,sections:selected.sections.map(item=>({...item,share:true})),attachments:selected.attachments.map(item=>({...item,share:true}))};
- const context=recordProjection(metadata,record,channel==='website'?linked:[]),plan=publicationPage(context,'entry:'+record.id),mediaFiles=new Map(),media=plan.media.size?new MediaStore(storage):null;
+ const context=recordProjection(metadata,record,channel==='website'?linked:[],{recordLinks:channel==='website'}),plan=publicationPage(context,'entry:'+record.id),mediaFiles=new Map(),media=plan.media.size?new MediaStore(storage):null;
  for(const [id,kind] of plan.media){signal?.throwIfAborted();const asset=await media.get(id,{streamed:true,signal,headerBytes:kind==='image'&&channel==='website'?24:12});if(asset.kind!==kind)throw new AppError('MEDIA_INVALID');mediaFiles.set(id,asset);}
  const fontFiles=await new WorkspaceFonts(storage).files(plan.fonts,{signal}),fragments=new PublicationFragments(),retainedAssets=new Map(),tables=new Map(),figures=new Map();
  for(const figure of record.figures){
