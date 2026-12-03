@@ -60,6 +60,14 @@ test('agents learn the API from the app and work only through their key, scope a
  // The owner sees each agent change under the key's name, newest first.
  const changes=(await result(await f.owner('/api/security/agent-keys/activity',{}))).activity;
  assert.deepEqual(changes.map(entry=>[entry.operation,entry.recordId,entry.title,entry.keyName]),[['records/update',created.id,'Release 1.2',me.name],['records/create',created.id,'Release 1.2',me.name]]);
+ // The outcome is read and written like the app's own Outcome field.
+ assert.equal(read.outcome,'');assert.deepEqual(read.attachments,[]);
+ const outcomeSchema=description.paths['/api/v1/agent/records/update'].post.requestBody.content['application/json'].schema.properties.changes.properties.outcome;assert.equal(outcomeSchema.maxLength,500);
+ assert.equal((await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:again.revision,changes:{outcome:'x'.repeat(501)}}}),422)).code,'INVALID');
+ const passed=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:again.revision,changes:{outcome:'Passed'}}}));
+ const withOutcome=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));assert.equal(withOutcome.revision,passed.revision);assert.equal(withOutcome.outcome,'Passed');assert.equal(withOutcome.status,'in progress');
+ const cleared=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:passed.revision,changes:{outcome:''}}}));
+ assert.equal((await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:cleared.id}}))).outcome,'');
  // An agent creates a lab book without any password; it opens like the rest of the workspace.
  const added=await result(await f.agent('/api/v1/agent/lab-books/create',{key,data:{projectId:project.projectId,title:'Manager notes'}}));
  assert.equal(added.title,'Manager notes');

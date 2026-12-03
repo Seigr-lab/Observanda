@@ -56,6 +56,9 @@ test('agents add pictures from a folder on this computer to a record, private un
  const frame=await added({expectedRevision:hive.revision,source,path:'frame.svg',website:true});
  const saved=await attachments();assert.deepEqual(saved.map(item=>item.id),[hive.mediaId,frame.mediaId]);
  assert.deepEqual(saved[1],{id:frame.mediaId,kind:'image',caption:'',alt:'',transcript:'',share:true,sharePdf:false});
+ // records/get lists the record's pictures with their texts and sharing, never file paths.
+ const listed=(await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:record.id}}))).attachments;
+ assert.deepEqual(listed,[{mediaId:hive.mediaId,kind:'image',caption:'Hive 3 after the spring inspection',alternativeText:'A teal circle standing for the hive',website:false,pdf:false},{mediaId:frame.mediaId,kind:'image',caption:'',alternativeText:'',website:true,pdf:false}]);
  // Continuing a completed picture again changes nothing and keeps its place.
  const again=await result(await picture({expectedRevision:frame.revision,mediaId:frame.mediaId,website:true}));
  assert.equal(again.state,'completed');assert.deepEqual((await attachments()).map(item=>item.id),[hive.mediaId,frame.mediaId]);

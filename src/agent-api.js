@@ -26,6 +26,7 @@ const recordFields={
  type:{type:'string',enum:RECORD_TYPES.map(type=>type.id)},
  title:{type:'string',minLength:1,maxLength:180},
  status:{type:'string',enum:[...STATUSES]},
+ outcome:{type:'string',maxLength:500,description:'How the work turned out, in the record\'s own words, for example passed, failed or partial. An empty string clears it.'},
  tags:{type:'array',maxItems:64,items:{type:'string',minLength:1,maxLength:40}},
  occurredOn:date,text:markdown,
  sections:{type:'array',maxItems:200,items:sectionInput,description:'The full list of sections, in order. Sections left out are removed.'}
@@ -39,9 +40,11 @@ export const AGENT_VIEW_SIZE=Object.freeze({width:Object.freeze({minimum:320,max
 const viewSize=(name,what)=>({type:'integer',minimum:AGENT_VIEW_SIZE[name].minimum,maximum:AGENT_VIEW_SIZE[name].maximum,description:what+' Defaults to '+AGENT_VIEW_SIZE[name].default+'.'});
 const recordOutput={type:'object',properties:{
  id,revision:{type:'string',description:'Pass this as expectedRevision when you update the record.'},type:{type:'string'},title:{type:'string'},status:{type:'string'},tags:{type:'array',items:{type:'string'}},
+ outcome:{type:'string',description:'How the work turned out, in the record\'s own words; empty when not recorded.'},
  occurredOn:{type:['string','object']},text:{type:'string',description:'The record text as plain text.'},
  sections:{type:'array',items:{type:'object',properties:{id,title:{type:'string'},text:{type:'string'}}}},
- links:{type:'array',items:{type:'object',properties:{id,type:{type:'string'},role:{type:['string','null']},label:{type:'string'},recordId:id,sameLabBook:{type:'boolean'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
+ links:{type:'array',items:{type:'object',properties:{id,type:{type:'string'},role:{type:['string','null']},label:{type:'string'},recordId:id,sameLabBook:{type:'boolean'}}}},
+ attachments:{type:'array',description:'The record\'s images, audio and video, read-only here: records/pictures adds a picture, and research/records/values/save with field media:{mediaId} changes caption, alternative text and sharing.',items:{type:'object',properties:{mediaId:id,kind:{type:'string',enum:['image','audio','video']},caption:{type:'string'},alternativeText:{type:'string'},website:{type:'boolean',description:'Websites may show it when the record is shared.'},pdf:{type:'boolean',description:'PDFs may show it when the record is shared.'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
 const written={type:'object',properties:{id,revision:{type:'string'},title:{type:'string'}}};
 
 export const AGENT_OPERATIONS=Object.freeze([
@@ -286,9 +289,10 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
  }
  if(operation.name==='records/get'){
   const {record,revision}=await read(input.recordId);
-  return {id:record.id,revision,type:record.type,title:record.title,status:record.status,tags:record.tags,occurredOn:dateOutput(record.occurredOn),text:richTextForAgents(record.body),
+  return {id:record.id,revision,type:record.type,title:record.title,status:record.status,outcome:record.outcome??'',tags:record.tags,occurredOn:dateOutput(record.occurredOn),text:richTextForAgents(record.body),
    sections:record.sections.map(section=>({id:section.id,title:section.title,text:richTextForAgents(section.body)})),
-   links:record.relations.filter(link=>link.target.kind==='record').map(link=>({id:link.id,type:link.type,role:link.role??null,label:link.label,recordId:link.target.id,sameLabBook:link.target.workspaceId===workspaceId})),createdAt:record.createdAt,updatedAt:record.updatedAt};
+   links:record.relations.filter(link=>link.target.kind==='record').map(link=>({id:link.id,type:link.type,role:link.role??null,label:link.label,recordId:link.target.id,sameLabBook:link.target.workspaceId===workspaceId})),
+   attachments:record.attachments.map(item=>({mediaId:item.id,kind:item.kind,caption:item.caption,alternativeText:item.alt,website:item.share===true,pdf:item.sharePdf===true})),createdAt:record.createdAt,updatedAt:record.updatedAt};
  }
  const sections=(values,existing=[])=>values.map(section=>{
   if(section.id&&!existing.some(item=>item.id===section.id))throw new AppError('INVALID',[{field:'sections'}]);
@@ -298,7 +302,7 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
  });
  const apply=(record,fields)=>{
   const next={...record};
-  for(const key of ['type','title','status','tags'])if(Object.hasOwn(fields,key))next[key]=fields[key];
+  for(const key of ['type','title','status','outcome','tags'])if(Object.hasOwn(fields,key))next[key]=fields[key];
   if(Object.hasOwn(fields,'occurredOn'))next.occurredOn=dateValue(fields.occurredOn);
   if(Object.hasOwn(fields,'text'))next.body=agentRichText(fields.text,record.body);
   if(Object.hasOwn(fields,'sections'))next.sections=sections(fields.sections,record.sections);
