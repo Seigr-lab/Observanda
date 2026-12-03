@@ -10,6 +10,8 @@
 .material-list { list-style:none; padding:0; }
 .material-list li { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--border); }
 .material-list p { margin:.25rem 0; }
+.material-list li>div { flex:1 1 auto; min-width:0; }
+.material-list li>.button { flex:none; white-space:nowrap; }
 .material-review { border-left:3px solid var(--ui-warning); padding-left:.6rem; }
 .material-table { overflow:auto; max-height:28rem; border:1px solid var(--border); margin:1rem 0; }
 .material-table table { min-width:100%; table-layout:auto; }
