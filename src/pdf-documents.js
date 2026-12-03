@@ -194,7 +194,10 @@ export class PdfDocuments{
    };
    // A retried header command can also arrive through the ordinary PDF save
    // route. Both routes settle the same pending settings in this transaction.
-   return operation.type==='header'?new PdfSettingsRecovery(store).apply(command,change,{prepared:options.settingsCheckpoint}):change();
+   const run=()=>operation.type==='header'?new PdfSettingsRecovery(store).apply(command,change,{prepared:options.settingsCheckpoint}):change();
+   // A caller that retains document files with this change (pictures from
+   // record text) does so in the same transaction.
+   return options.within?options.within(store,run):run();
   };
   const custom=ids.filter(customFontId);if(!custom.length)return this.domains.run(['pdf'],get=>apply(get('pdf')),{...options,write:['pdf']});
   const prior=await this.domains.run(['pdf'],async get=>{const store=get('pdf'),owner=new PdfDocumentStore(store),receipt=await store.object('pdf:command:'+command.id+':'+command.commandId);if(receipt)return {replay:true};return {fonts:command.expectedRevision?(await owner.open(command.id,{revision:command.expectedRevision})).header.fonts??[]:[]};},options);

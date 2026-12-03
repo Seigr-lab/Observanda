@@ -29,7 +29,7 @@ test('PDF audience admission defaults old documents to private and rejects ambig
 
 test('public review fingerprints are canonical and invalidate exact prose, images, notes, figures, research and document changes',()=>{
  const h=header(),s=section();h.audience='public';s.images=[image()];s.notes=[{id:randomUUID(),kind:'footnote',content:'Retained note',block:0}];s.figures=[createFigure()];s.figures[0].series[0].points=[{x:1,y:3,error:null}];
- s.research={version:1,workspaceId:randomUUID(),snapshotId:'b'.repeat(64),recordId:randomUUID(),recordRevision:'c'.repeat(64),collection:'body',itemId:randomUUID(),title:'Original',content:'Original result',figures:[]};
+ s.research={version:1,workspaceId:randomUUID(),snapshotId:'b'.repeat(64),recordId:randomUUID(),recordRevision:'c'.repeat(64),collection:'body',itemId:randomUUID(),title:'Original',content:'Original result',figures:[],pictures:[]};
  assert.equal(validPdfSection(s),true);changePdfPublication(h,s,'audience-review');const stamp=s.publication.review;
  const {audience,...document}=h,{publication,...content}=s;void audience;void publication;
  assert.equal(stamp,createHash('sha256').update(revisionText({version:1,header:document,section:content})).digest('hex'));
@@ -54,7 +54,7 @@ test('public compilation refuses unreviewed and edited sections, omits private c
 });
 
 test('public research links cannot silently resolve through omitted content',async()=>{
- const h=header(),target=section('Selected destination');h.audience='public';target.research={version:1,workspaceId:randomUUID(),snapshotId:'a'.repeat(64),recordId:randomUUID(),recordRevision:'b'.repeat(64),collection:'body',itemId:randomUUID(),title:target.title,content:target.content,figures:[]};
+ const h=header(),target=section('Selected destination');h.audience='public';target.research={version:1,workspaceId:randomUUID(),snapshotId:'a'.repeat(64),recordId:randomUUID(),recordRevision:'b'.repeat(64),collection:'body',itemId:randomUUID(),title:target.title,content:target.content,figures:[],pictures:[]};
  const href=researchReference({workspaceId:target.research.workspaceId,id:target.research.recordId,kind:'record',revision:target.research.recordRevision});
  const intro=section({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'See selected destination',marks:[{type:'link',attrs:{href,title:'',target:'_self',nofollow:false}}]}]}]});
  changePdfPublication(h,intro,'audience-review');changePdfPublication(h,target,'audience-omit');await assert.rejects(compilePdfDocument(h,[intro,target]),{code:'PDF_UNRESOLVED_REFERENCE'});

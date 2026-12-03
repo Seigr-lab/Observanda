@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {fixture} from './project-domain-fixture.js';
 import {PdfDocuments} from '../src/pdf-documents.js';
 import {readPdfResearch,retainPdfResearch} from '../src/pdf-research-sources.js';
@@ -10,6 +10,12 @@ import {digest} from '../src/storage-format.js';
 import {pdfLayoutPreset} from '../src/web/pdf-layout-model.js';
 import {compilePdfDocument} from '../src/pdf-document-renderer.js';
 import {scopePdfIds} from '../src/pdf-figure-renderer.js';
+import {readFile} from 'node:fs/promises';
+import {verifyPdfResearchImages} from '../src/pdf-research-images.js';
+import {createFigure} from '../src/web/figure-model.js';
+import {selectionBook} from './publication-selection-fixture.js';
+import {defaultPublicationPrivacy} from '../src/web/record-publication-privacy.js';
+import {sourcePublicationRecord} from '../src/web/source-publication-permissions.js';
 
 test('PDF composition uses only PDF-granted files, updates existing placements and refuses stale completed PDFs', {timeout:180000},async t=>{
  const f=await fixture(t),files=new WebsiteFileStore(f.storage),d=new PdfDocuments(f.storage,f.book.id,{publicationFiles:files}),sourceOwner=randomUUID(),recordId=randomUUID(),notebookId=randomUUID(),projectId=randomUUID(),component=randomUUID();
@@ -53,4 +59,34 @@ test('PDF composition uses only PDF-granted files, updates existing placements a
 });
 test('PDF SVG identifier scoping preserves clip paths and marker references',()=>{
  const html='<svg><clipPath id="clip"><path/></clipPath><path clip-path="url(#clip)"/><use href="#clip"/></svg>',scoped=scopePdfIds(html,'section-');assert.match(scoped,/id="section-clip"/);assert.match(scoped,/url\(#section-clip\)/);assert.match(scoped,/href="#section-clip"/);
+});
+test('pictures placed in record text become PDF images where they were placed, replay exactly and follow a reviewed replacement',{timeout:180000},async t=>{
+ const paragraph=text=>({type:'paragraph',content:[{type:'text',text}]}),place=(figureId,alternative)=>({type:'book_figure',attrs:{version:1,id:randomUUID(),figureId,alternative}});
+ // Only pictures shared to PDFs keep their placement in the PDF projection.
+ const {record}=selectionBook(),shared=randomUUID(),unshared=randomUUID(),figure={...createFigure(),title:'Measured series'};figure.series[0].points=[{x:1,y:3,error:null}];record.publication=defaultPublicationPrivacy();record.figures=[figure];
+ record.attachments=[{id:shared,kind:'image',caption:'Comb after inspection',alt:'Stored description',transcript:'',share:false,sharePdf:true},{id:unshared,kind:'image',caption:'Private camera',alt:'Private',transcript:'',share:false,sharePdf:false}];
+ record.body={type:'doc',content:[paragraph('Before the picture'),place(shared,'Frame four\nafter the first inspection'),place(unshared,'Private picture'),paragraph('After the picture'),place(figure.id,'Measured series')]};
+ const body=sourcePublicationRecord(record,'pdf').body;assert.deepEqual(body.content.map(node=>node.attrs?.figureId??node.type),['paragraph',shared,'paragraph',figure.id]);
+ const f=await fixture(t),files=new WebsiteFileStore(f.storage),d=new PdfDocuments(f.storage,f.book.id,{publicationFiles:files}),sourceOwner=randomUUID(),recordId=randomUUID();
+ const provenance={workspaceId:sourceOwner,recordId,notebookId:randomUUID(),projectId:randomUUID(),target:'pdf',revision:'1'.repeat(64),recordRevision:'2'.repeat(64)},sourceId=websiteSourceId(provenance);
+ const png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url)),asset='assets/'+createHash('sha256').update(png).digest('hex')+'.png';
+ const update=async content=>files.putSource({sourceId,target:'pdf',title:'Inspection',provenance,html:'',assets:[{path:asset,bytes:png,contentType:'image/png'}],pdfParts:{version:1,entry:content,body:content,sections:[],figures:[figure],images:[{id:shared,path:asset,label:'Stored description',caption:'Comb after inspection'}]}},{token:await files.beginSourceUpdate({sourceId})});
+ const initial=await update(body),source={sourceId:sourceOwner,snapshotId:initial.revision,recordId,collection:'body',itemId:recordId};
+ const capture=await readPdfResearch(files,{operation:'selection',...source});
+ assert.deepEqual(capture.pictures.map(({id,block,alt,caption})=>({id,block,alt,caption})),[{id:shared,block:1,alt:'Frame four after the first inspection',caption:'Comb after inspection'}]);
+ assert.deepEqual(capture.content.content.map(node=>node.attrs?.figureId??node.type),['paragraph','paragraph',figure.id]);assert.deepEqual(capture.figures.map(item=>item.id),[figure.id]);
+ const id=randomUUID(),sectionId=randomUUID();let head=await d.change({id,commandId:randomUUID(),expectedRevision:null,operation:{type:'create',header:{version:1,id,name:'Inspection report',language:'en',direction:'ltr',layout:pdfLayoutPreset()},section:{id:randomUUID(),title:'Introduction',content:'Author text',layout:null,start:null}}});
+ const command={id,commandId:randomUUID(),expectedRevision:head.revision,sectionId,replace:false,source};head=await retainPdfResearch(d,files,command);
+ const retry=await retainPdfResearch(d,files,command);assert.equal(retry.replayed,true);assert.equal(retry.revision,head.revision);
+ const retained=(await d.read('section',{id,sectionId})).section;
+ assert.deepEqual(retained.figures.map(item=>item.id),[figure.id]);assert.ok(JSON.stringify(retained.content).includes(figure.id));assert.ok(!JSON.stringify(retained.content).includes(shared));assert.ok(!JSON.stringify(retained).includes(unshared));
+ assert.equal(retained.images.length,1);assert.deepEqual({alt:retained.images[0].alt,caption:retained.images[0].caption,block:retained.images[0].position.block},{alt:'Frame four after the first inspection',caption:'Comb after inspection',block:1});
+ const verify=()=>d.domains.run(['pdf'],get=>verifyPdfResearchImages(get('pdf')));assert.equal((await verify()).images,1);
+ // A reviewed replacement places the record's current pictures and drops the
+ // ones the earlier text placed.
+ const revised=await update({type:'doc',content:[paragraph('Before the picture'),paragraph('After the picture'),place(shared,'Frame four, moved'),place(figure.id,'Measured series')]});
+ head=await retainPdfResearch(d,files,{id,commandId:randomUUID(),expectedRevision:head.revision,sectionId,replace:true,source:{...source,snapshotId:revised.revision}});
+ const replaced=(await d.read('section',{id,sectionId})).section;
+ assert.equal(replaced.images.length,1);assert.notEqual(replaced.images[0].id,retained.images[0].id);assert.deepEqual({alt:replaced.images[0].alt,block:replaced.images[0].position.block},{alt:'Frame four, moved',block:2});
+ assert.equal((await verify()).images,2);
 });

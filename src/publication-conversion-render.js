@@ -180,10 +180,12 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
  const output={visible:true,html:fragment,css:retainedArticleCSS(css,record.id,fragment),assets};
  if(channel==='pdf'){
   const page=context.entries[0],figures=page.figures.filter(figure=>!hasRetainedFigure(figure)&&validFigure(figure)),allowed=new Set(figures.map(figure=>figure.id));
-  const images=page.attachments.filter(item=>item.kind==='image').map(item=>({id:item.id,path:assetPaths.get('media/'+item.id+'.png'),label:item.alt||item.caption||''}));
+  const images=page.attachments.filter(item=>item.kind==='image').map(item=>({id:item.id,path:assetPaths.get('media/'+item.id+'.png'),label:item.alt||item.caption||'',caption:item.caption||''}));
   // A retained plot is an owned SVG, never a pointer to private research blocks.
-  for(const figure of page.figures)if(hasRetainedFigure(figure))images.push({id:figure.id,path:assetPaths.get('figures/'+record.id+'-'+figure.id+'.svg'),label:typeof figure.title==='string'?figure.title:figure.title.preview});
-  const clean=node=>node.type==='book_figure'&&!allowed.has(node.attrs.figureId)?null:{...node,...(node.content?{content:node.content.map(clean).filter(Boolean)}:{})};
+  for(const figure of page.figures)if(hasRetainedFigure(figure))images.push({id:figure.id,path:assetPaths.get('figures/'+record.id+'-'+figure.id+'.svg'),label:typeof figure.title==='string'?figure.title:figure.title.preview,caption:''});
+  // A picture placed in the text stays where it was placed: the PDF editor
+  // turns that placement into an image of the PDF when the text is brought in.
+  const pictures=new Set(images.map(item=>item.id)),clean=node=>node.type==='book_figure'&&!allowed.has(node.attrs.figureId)&&!pictures.has(node.attrs.figureId)?null:{...node,...(node.content?{content:node.content.map(clean).filter(Boolean)}:{})};
   const prose=value=>{if(typeof value==='string')return value;const result=clean(value);return result.content.length?result:'';};
   const body=publicationPartAllowed(original,'body','pdf')?prose(page.body):null,sections=page.sections.filter(item=>record.sections.some(section=>section.id===item.id)).map(item=>({id:item.id,title:item.title,content:prose(item.body)}));
   const blocks=body===null?[]:[...proseDocument(body).content];

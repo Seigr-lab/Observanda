@@ -260,6 +260,8 @@
   "currentDocument": "Contingut actual del document",
   "incomingSource": "Contingut entrant de la font",
   "sourceFiguresChanged": "Les dades o la presentació de la figura seleccionada han canviat. Revisa les figures entrants a continuació.",
+  "sourcePicturesChanged": "Les imatges col·locades al text seleccionat han canviat. Si ho acceptes, substitueixen les imatges que hi havia col·locat el text anterior.",
+  "sourcePicturePlaced": "Imatge: {label}",
   "acceptSource": "Accepta l'actualització de la font",
   "sourceTables": "Selecciona només una taula",
   "sourceTablesIntro": "Tria una taula per excloure del document el text que l'envolta.",

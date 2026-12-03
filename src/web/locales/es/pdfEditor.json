@@ -260,6 +260,8 @@
   "currentDocument": "Contenido actual del documento",
   "incomingSource": "Contenido entrante del origen",
   "sourceFiguresChanged": "Los datos o la presentación de la figura seleccionada han cambiado. Revisa las figuras entrantes a continuación.",
+  "sourcePicturesChanged": "Las imágenes colocadas en el texto seleccionado han cambiado. Si lo aceptas, sustituyen las imágenes que había colocado el texto anterior.",
+  "sourcePicturePlaced": "Imagen: {label}",
   "acceptSource": "Aceptar actualización del origen",
   "sourceTables": "Seleccionar solo una tabla",
   "sourceTablesIntro": "Elige una tabla para mantener el texto circundante fuera del documento.",

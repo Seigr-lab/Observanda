@@ -3,7 +3,7 @@ import {digest,serialize} from './storage-format.js';
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {selectPdfResearchTable} from './web/pdf-research-table.js';
-import {pdfReferencedFigures,validPdfResearch} from './web/pdf-research-model.js';
+import {pdfReferencedFigures,splitPdfResearchPictures,validPdfResearch} from './web/pdf-research-model.js';
 import {PDF_IMAGE_MAX_BYTES} from './web/pdf-image-model.js';
 import {proseDocument} from './web/prose-model.js';
 import {reconcilePdfPlacements} from './web/pdf-placement-review.js';
@@ -38,8 +38,19 @@ function selection(data,request){
  else if(collection==='figures'){const figure=parts.figures.find(item=>item.id===itemId);if(figure){title=figure.title;content={type:'doc',content:[{type:'book_figure',attrs:{version:1,id:figure.id,figureId:figure.id,alternative:title}}]};}}
  if(content===null||content===undefined)return null;
  if(blockId){content=selectPdfResearchTable(content,blockId);if(!content)return null;title=content.content[0].attrs.title.slice(0,240);}
- for(const id of pdfReferencedFigures(content)){const figure=parts.figures.find(item=>item.id===id);if(!figure)denied();figures.push(figure);}
- const value={version:1,workspaceId:provenance.workspaceId,snapshotId:data.revision,recordId:provenance.recordId,recordRevision:provenance.recordRevision??provenance.revision,collection,itemId,...(blockId?{blockId}:{}),title,content,figures,...(/^[a-f0-9]{64}$/.test(provenance.permissionSignature??'')?{permissionSignature:provenance.permissionSignature}:{})};if(!validPdfResearch(value))denied();if(Buffer.byteLength(serialize(value))>384*1024)throw new AppError('PDF_CAPACITY');return value;
+ // A placement names either a data figure or a picture shared to PDFs. The
+ // picture leaves the text and is retained as an image of the PDF section.
+ const images=new Map((parts.images??[]).map(item=>[item.id,item]));
+ for(const id of pdfReferencedFigures(content)){const figure=parts.figures.find(item=>item.id===id);if(figure)figures.push(figure);else if(!images.has(id))denied();}
+ const split=splitPdfResearchPictures(content,id=>images.has(id)&&!figures.some(figure=>figure.id===id)),pictures=[];content=split.content;
+ for(const {node,block} of split.placements){
+  // A picture no PDF can hold (unsupported or oversized) is not offered by
+  // the image picker either; it leaves the selection the same way.
+  const item=images.get(node.attrs.figureId),choice=imageChoice(data,item);if(!choice)continue;
+  const alt=node.attrs.alternative.split(/\r\n|\r|\n/).map(value=>value.trim()).filter(Boolean).join(' ').slice(0,2000).trim()||String(item.label??'').replace(/\s+/g,' ').slice(0,2000).trim()||String(item.caption??'').replace(/\s+/g,' ').slice(0,2000).trim();if(!alt)continue;
+  pictures.push({id:item.id,block,alt,caption:String(item.caption??'').slice(0,2000),sha256:choice.source.sha256,bytes:choice.source.bytes});
+ }
+ const value={version:1,workspaceId:provenance.workspaceId,snapshotId:data.revision,recordId:provenance.recordId,recordRevision:provenance.recordRevision??provenance.revision,collection,itemId,...(blockId?{blockId}:{}),title,content,figures,pictures,...(/^[a-f0-9]{64}$/.test(provenance.permissionSignature??'')?{permissionSignature:provenance.permissionSignature}:{})};if(!validPdfResearch(value))denied();if(Buffer.byteLength(serialize(value))>384*1024)throw new AppError('PDF_CAPACITY');return value;
 }
 export async function pdfFileResearch(files,input,{signal}={}){
  signal?.throwIfAborted();if(!files)denied();const {operation}=input??{};
@@ -106,7 +117,7 @@ export async function projectPdfSection(store,files,documentId,original,{signal,
  let section=original,withdrawn=false;const prior=original.research;
  if(prior){
   const data=await source(files,prior.workspaceId,prior.recordId,{signal,proof,missing:true}),approved=data&&selection(data,prior);
-  if(!approved){withdrawn=true;const blank={...prior,title:'',content:'',figures:[]};delete blank.blockId;section={...section,title:'',content:'',figures:[],research:blank};}
+  if(!approved){withdrawn=true;const blank={...prior,title:'',content:'',figures:[],pictures:[]};delete blank.blockId;section={...section,title:'',content:'',figures:[],research:blank};}
   // Retained research keeps its own content while the record's PDF permissions
   // are unchanged; a newer copy reaches it only when the author accepts a
   // reviewed update. A permission change applies at once.

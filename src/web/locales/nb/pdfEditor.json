@@ -260,6 +260,8 @@
   "currentDocument": "Gjeldende dokumentinnhold",
   "incomingSource": "Innkommende kildeinnhold",
   "sourceFiguresChanged": "De valgte figurdataene eller presentasjonen er endra. Se gjennom de innkommende figurene nedenfor.",
+  "sourcePicturesChanged": "Bildene som er plassert i den valgte teksten, er endret. Godtar du, erstatter de bildene den forrige teksten plasserte.",
+  "sourcePicturePlaced": "Bilde: {label}",
   "acceptSource": "Godta kildeoppdatering",
   "sourceTables": "Velg bare en tabell",
   "sourceTablesIntro": "Velg en tabell for å holde teksten rundt utenfor dokumentet.",

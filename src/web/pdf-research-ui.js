@@ -2,7 +2,7 @@ import './i18n/catalogues/pdfEditor.js';
 import {t} from './i18n/index.js';
 import {proseText,renderProse} from './prose-model.js';
 import {renderFigure} from './figure-presentation.js';
-import {pdfResearchChanges} from './pdf-research-model.js';
+import {pdfResearchChanges,pdfResearchPreview} from './pdf-research-model.js';
 import {pdfResearchTableChoices} from './pdf-research-table.js';
 const tr=key=>t('pdfEditor',key);
 export function pdfResearchUI({state,api,post,esc,getDocument,getSection,retained}){
@@ -25,12 +25,12 @@ export function pdfResearchUI({state,api,post,esc,getDocument,getSection,retaine
   if(imageCapture){
    const disabled=pendingRetain?' disabled':'';html+='<div data-pdf-source-image><h3>'+esc(imageCapture.label)+'</h3><p>'+esc(tr('sourceImageIntro'))+'</p><label class="field">'+esc(tr('imageAlt'))+'<input data-pdf-source-image-field="alt" maxlength="2000" required value="'+esc(imageAlt)+'"'+disabled+'></label><label class="field">'+esc(tr('imageCaption'))+'<textarea data-pdf-source-image-field="caption" maxlength="2000"'+disabled+'>'+esc(imageCaption)+'</textarea></label>'+button(tr('sourceImageAdd'),'retain-image')+button(tr('keepSource'),'reject')+'</div>';
   }else if(capture){
-   if(replace){const current=getSection(),diff=pdfResearchChanges(current,capture);html+='<p>'+esc(tr(diff.sourceChanged?'sourceChanged':'sourceUnchanged'))+'</p>'+(diff.locallyEdited?'<p>'+esc(tr('localSourceEdits'))+'</p>':'')+'<div class="pdf-source-diff">'+[[tr('retainedSource'),current.research.content],[tr('currentDocument'),current.content],[tr('incomingSource'),capture.content]].map(([title,value])=>'<div><h3>'+esc(title)+'</h3><pre>'+esc(proseText(value))+'</pre></div>').join('')+'</div>'+(diff.figuresChanged?'<p>'+esc(tr('sourceFiguresChanged'))+'</p>':'');}
+   if(replace){const current=getSection(),diff=pdfResearchChanges(current,capture);html+='<p>'+esc(tr(diff.sourceChanged?'sourceChanged':'sourceUnchanged'))+'</p>'+(diff.locallyEdited?'<p>'+esc(tr('localSourceEdits'))+'</p>':'')+'<div class="pdf-source-diff">'+[[tr('retainedSource'),current.research.content],[tr('currentDocument'),current.content],[tr('incomingSource'),capture.content]].map(([title,value])=>'<div><h3>'+esc(title)+'</h3><pre>'+esc(proseText(value))+'</pre></div>').join('')+'</div>'+(diff.figuresChanged?'<p>'+esc(tr('sourceFiguresChanged'))+'</p>':'')+(diff.picturesChanged?'<p>'+esc(tr('sourcePicturesChanged'))+'</p>':'');}
    if(!replace&&capture.collection!=='figures'){
     if(capture.blockId)html+=button(tr('sourceWhole'),'whole');
     else {const tables=pdfResearchTableChoices(capture.content,{offset:tableOffset});if(tables.total)html+='<div data-pdf-source-tables><h3>'+esc(tr('sourceTables'))+'</h3><p>'+esc(tr('sourceTablesIntro'))+'</p>'+tables.items.map(item=>button(item.title,'table','data-id="'+item.id+'"')).join('')+(tableOffset?button(tr('sourceTablesPrevious'),'tables-previous'):'')+(tables.next!==null?button(tr('more'),'tables-more','data-offset="'+tables.next+'"'):'')+'</div>'; }
    }
-   html+='<h3>'+esc(capture.title)+'</h3><div class="pdf-source-preview">'+renderProse(capture.content,{resolveLink:()=>null,figure:id=>{const figure=capture.figures.find(value=>value.id===id);return figure?renderFigure(figure,{idPrefix:'pdf-source-'+id}):'';}})+'</div>'+button(tr(replace?'acceptSource':'insertSource'),'retain')+button(tr('keepSource'),'reject');
+   html+='<h3>'+esc(capture.title)+'</h3><div class="pdf-source-preview">'+renderProse(pdfResearchPreview(capture),{resolveLink:()=>null,figure:(id,placement)=>{const figure=capture.figures.find(value=>value.id===id);if(figure)return renderFigure(figure,{idPrefix:'pdf-source-'+id});const picture=capture.pictures.find(value=>value.id===id);if(!picture)return '';if(placement)placement.described=true;return '<p class="pdf-source-picture" data-pdf-source-picture="'+esc(id)+'">'+esc(t('pdfEditor','sourcePicturePlaced',{label:picture.alt.slice(0,160)}))+'</p>';}})+'</div>'+button(tr(replace?'acceptSource':'insertSource'),'retain')+button(tr('keepSource'),'reject');
   }else if(record){
    html+='<div class="pdf-toolbar"><h3>'+esc(record.title)+'</h3>'+button(tr('sourceRecords'),'records-back')+button(tr('wholeEntry'),'entry')+button(tr('recordBody'),'body')+button(tr('sourceSections'),'sections')+button(tr('sourceFigures'),'figures')+button(tr('sourceImages'),'attachments')+'</div>';
    html+=parts.items.map(item=>button(imageCollection()?item.label:item.title,imageCollection()?'choose-image':'choose','data-id="'+(imageCollection()?item.source.itemId:item.id)+'"')).join('')+(!parts.items.length&&imageCollection()?'<p>'+esc(tr('sourceImageEmpty'))+'</p>':'')+(parts.next!==null?button(tr('more'),'parts-more','data-offset="'+esc(parts.next)+'"'):'');

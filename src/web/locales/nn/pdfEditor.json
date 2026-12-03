@@ -260,6 +260,8 @@
   "currentDocument": "Gjeldande dokumentinnhald",
   "incomingSource": "Innkomande kjeldeinnhald",
   "sourceFiguresChanged": "Dei valde figurdataa eller presentasjonen er endra. Sjå gjennom dei innkomande figurane nedanfor.",
+  "sourcePicturesChanged": "Bileta som er plasserte i den valde teksten, er endra. Godtek du, erstattar dei bileta den førre teksten plasserte.",
+  "sourcePicturePlaced": "Bilete: {label}",
   "acceptSource": "Godta kjeldeoppdatering",
   "sourceTables": "Vel berre ein tabell",
   "sourceTablesIntro": "Vel ein tabell for å halde teksten rundt utanfor dokumentet.",

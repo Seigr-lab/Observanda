@@ -5,7 +5,7 @@ import {selectPdfResearchTable,pdfResearchTableChoices,validPdfResearchTableCont
 import {validPdfResearch,pdfResearchChanges} from '../src/web/pdf-research-model.js';
 const table=(title='Exact readings')=>({type:'book_table',attrs:{version:1,id:randomUUID(),title,headers:['Label','Value'],rows:[['Trial <one>','9007199254740993'],['Trial two','0001.2300']]}});
 const paragraph=text=>({type:'paragraph',content:[{type:'text',text}]});
-const capture=content=>({version:1,workspaceId:randomUUID(),snapshotId:'a'.repeat(64),recordId:randomUUID(),recordRevision:'b'.repeat(64),collection:'sections',itemId:randomUUID(),title:'Exact readings',content,figures:[]});
+const capture=content=>({version:1,workspaceId:randomUUID(),snapshotId:'a'.repeat(64),recordId:randomUUID(),recordRevision:'b'.repeat(64),collection:'sections',itemId:randomUUID(),title:'Exact readings',content,figures:[],pictures:[]});
 
 test('a PDF table selection retains exact nested authored values and refuses missing or ambiguous identities',()=>{
  const selected=table(),content={type:'doc',content:[paragraph('PRIVATE surrounding prose'),{type:'blockquote',content:[selected]},paragraph('PRIVATE following prose')]},before=structuredClone(content),result=selectPdfResearchTable(content,selected.attrs.id);
@@ -24,5 +24,5 @@ test('PDF table choices page exact identities and labels without embedding table
 test('table provenance admits only one matching table while later document edits remain reviewable',()=>{
  const selected=table(),content={type:'doc',content:[selected]},research={...capture(content),blockId:selected.attrs.id};assert.equal(validPdfResearch(research),true);assert.equal(validPdfResearch(capture('Legacy prose')),true);
  for(const bad of [{...research,blockId:null},{...research,blockId:randomUUID()},{...research,collection:'figures'},{...research,content:{type:'doc',content:[paragraph('PRIVATE'),selected]}},{...research,content:{type:'doc',content:[selected,table()]}},{...research,extra:true}])assert.equal(validPdfResearch(bad),false);
- const incoming=structuredClone(research);incoming.content.content[0].attrs.rows[0][1]='9007199254740995';const section={title:research.title,content:'Locally authored explanation',figures:[],research};assert.deepEqual(pdfResearchChanges(section,incoming),{sourceChanged:true,locallyEdited:true,before:'Exact readings\nLabel\nValue\nTrial <one>\n9007199254740993\nTrial two\n0001.2300',after:'Exact readings\nLabel\nValue\nTrial <one>\n9007199254740995\nTrial two\n0001.2300',figuresChanged:false});
+ const incoming=structuredClone(research);incoming.content.content[0].attrs.rows[0][1]='9007199254740995';const section={title:research.title,content:'Locally authored explanation',figures:[],research};assert.deepEqual(pdfResearchChanges(section,incoming),{sourceChanged:true,locallyEdited:true,before:'Exact readings\nLabel\nValue\nTrial <one>\n9007199254740993\nTrial two\n0001.2300',after:'Exact readings\nLabel\nValue\nTrial <one>\n9007199254740995\nTrial two\n0001.2300',figuresChanged:false,picturesChanged:false});
 });

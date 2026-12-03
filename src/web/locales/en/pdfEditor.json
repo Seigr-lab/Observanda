@@ -260,6 +260,8 @@
   "currentDocument": "Current document content",
   "incomingSource": "Incoming source content",
   "sourceFiguresChanged": "The selected figure data or presentation has changed. Review the incoming figures below.",
+  "sourcePicturesChanged": "The pictures placed in the selected text have changed. Accepting replaces the pictures the earlier text placed.",
+  "sourcePicturePlaced": "Picture: {label}",
   "acceptSource": "Accept source update",
   "sourceTables": "Select only a table",
   "sourceTablesIntro": "Choose a table to keep the surrounding text out of the document.",
