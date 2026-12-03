@@ -33,6 +33,8 @@ export function validBookBlock(n){
  return keys(a,['version','id','format','source','reason'])&&text(a.format,200,true)&&text(a.source,60000,true)&&text(a.reason,2000,true);
 }
 export const bookBlockText=n=>n.type==='book_sketch'?sketchTextContent(n.attrs):Object.entries(n.attrs??{}).filter(([k])=>!['id','figureId','version'].includes(k)).map(([,v])=>Array.isArray(v)?v.flat().join('\n'):v).join('\n');
+// The one-line image text alternative a picture placement gives its <img>.
+export const placementImageAlternative=placement=>placement?.alternative?.split('\n').map(line=>line.trim()).filter(Boolean).join(' ')??'';
 export function renderBookBlock(n,{esc,figure=()=>'',message=bookText}={}){
  const a=n.attrs,id='record-'+({book_table:'table',book_equation:'equation',book_citation:'citation',book_preserved:'block',book_sketch:'block',book_figure:'placement'}[n.type])+'-'+a.id;
  if(n.type==='book_sketch')return `<figure class="book-sketch" id="${id}" tabindex="-1">${figureReadingView(renderSketch(a),a.title)}<figcaption>${esc(a.title)}</figcaption><p class="book-diagram-reading">${esc(a.description)}</p>${a.items.some(i=>i.kind==='text')?`<details><summary>${esc(message('sketchAnnotations'))}</summary><ul class="book-diagram-reading">${a.items.filter(i=>i.kind==='text').map(i=>'<li>'+esc(i.text)+'</li>').join('')}</ul></details>`:''}</figure>`;
@@ -43,6 +45,12 @@ export function renderBookBlock(n,{esc,figure=()=>'',message=bookText}={}){
   const identifiers=a.version===2?a.identifiers.map(item=>{const url=citationIdentifierURL(item),label=item.kind.toUpperCase()+' '+item.value;return url?'<a href="'+esc(url)+'" rel="noopener noreferrer">'+esc(label)+'</a>':esc(label);}):[];
   return `<blockquote class="book-citation" id="${id}" tabindex="-1">${authors?esc(authors)+'. ':''}<cite>${a.url?'<a href="'+esc(a.url)+'" rel="noopener noreferrer">'+esc(a.title)+'</a>':esc(a.title)}</cite>${[date,a.issued,a.version===2?a.publisher:'',a.version===2?a.archive:'',a.locator].filter(Boolean).map(v=>' · '+esc(v)).join('')}${identifiers.length?' · '+identifiers.join(' · '):''}</blockquote>`;
  }
- if(n.type==='book_figure')return `<div class="book-figure-placement" id="${id}">${figure(a.figureId)||'<p>'+esc(message('figureMissing'))+'</p>'}<ol class="book-diagram-reading">${a.alternative.split('\n').filter(s=>s.trim()).map(s=>'<li>'+esc(s)+'</li>').join('')}</ol></div>`;
+ if(n.type==='book_figure'){
+  // A placed data figure keeps its alternative as a visible reading list. A placed
+  // picture uses it as the image's text alternative instead: the figure renderer
+  // marks the placement as described, so the text is not shown a second time.
+  const placement={alternative:a.alternative,described:false},shown=figure(a.figureId,placement);
+  return `<div class="book-figure-placement" id="${id}">${shown||'<p>'+esc(message('figureMissing'))+'</p>'}${shown&&placement.described?'':`<ol class="book-diagram-reading">${a.alternative.split('\n').filter(s=>s.trim()).map(s=>'<li>'+esc(s)+'</li>').join('')}</ol>`}</div>`;
+ }
  return `<section class="book-preserved" id="${id}" tabindex="-1"><p>${esc(message('preservation'))} ${esc(a.format)}</p><p>${esc(a.reason)}</p><pre><code>${esc(a.source)}</code></pre></section>`;
 }
