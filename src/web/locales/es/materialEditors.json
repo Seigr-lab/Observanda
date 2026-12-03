@@ -2,6 +2,8 @@
   "workspaceChanged": "El espacio de trabajo o el registro han cambiado. Vuelve a abrir las evidencias.",
   "evidenceAnalysis": "Evidencias y análisis",
   "inspect": "Inspeccionar",
+  "copyEvidenceLink": "Copiar enlace",
+  "evidenceLinkCopied": "Se ha copiado el enlace a este archivo. Pégalo como enlace en el texto del registro; abre este archivo aquí y queda como texto sin enlace en los sitios web y en los PDF.",
   "latestEvidence": "Evidencias más recientes",
   "olderEvidence": "Evidencias anteriores",
   "recentDrafts": "Selecciones pendientes recientes",

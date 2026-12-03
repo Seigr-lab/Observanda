@@ -2,6 +2,8 @@
   "workspaceChanged": "The workspace or record changed. Reopen evidence.",
   "evidenceAnalysis": "Evidence & analysis",
   "inspect": "Inspect",
+  "copyEvidenceLink": "Copy link",
+  "evidenceLinkCopied": "Link to this file copied. Paste it as a link in the record text; it opens this file here and stays plain text on websites and in PDFs.",
   "latestEvidence": "Latest evidence",
   "olderEvidence": "Older evidence",
   "recentDrafts": "Recent unfinished selections",

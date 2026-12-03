@@ -1,4 +1,5 @@
 import {downloadResource} from './session-download.js';
+import {researchReference} from './research-reference.js';
 import {confirmAction} from './confirm-action.js';
 import {browserHash} from './evidence-fingerprint.js';
 import {revisionText as commandText} from './revision-model.js';
@@ -189,7 +190,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   dependencies.action('dependencies-cancel');
   const generation=++homeGeneration,data=await call('overview',{recordId:owner,cursor:materialCursor});guard();if(generation!==homeGeneration)return;
   items=data.items;catalog=items;materialPage=data;
-  frame(mt("evidenceAnalysis"),`<p class="workflow-guide">${esc(mt('readingEvidenceHelp'))}</p><p>${esc(record()?.title??'')}</p>${items.length?dependencies.controls()+'<ul class="material-list">'+items.map((item,index)=>'<li><div><strong>'+esc(item.title)+'</strong><p>'+esc(materialKind(item.kind))+' &middot; '+esc(item.revision.slice(0,12))+'</p>'+materialFileSummary(item,{context:workspaceContext,esc,route})+dependencies.row(item,index)+(item.figureState==='edited'?'<p class="material-review">'+esc(mt("figureEdited"))+'</p>':'')+'</div>'+button(esc(mt("inspect")),'inspect','data-index="'+index+'"')+'</li>').join('')+'</ul>':'<p>'+esc(mt("noAssociatedEvidence"))+'</p>'}<div class="inline-actions">${materialCursor?button(esc(mt("latestEvidence")),'heads-first'):''}${materialPage.next?button(esc(mt("olderEvidence")),'heads-next'):''}</div>`,button(esc(t("recordReferences","close")),'close'));
+  frame(mt("evidenceAnalysis"),`<p class="workflow-guide">${esc(mt('readingEvidenceHelp'))}</p><p>${esc(record()?.title??'')}</p>${items.length?dependencies.controls()+'<ul class="material-list">'+items.map((item,index)=>'<li><div><strong>'+esc(item.title)+'</strong><p>'+esc(materialKind(item.kind))+' &middot; '+esc(item.revision.slice(0,12))+'</p>'+materialFileSummary(item,{context:workspaceContext,esc,route})+dependencies.row(item,index)+(item.figureState==='edited'?'<p class="material-review">'+esc(mt("figureEdited"))+'</p>':'')+'</div>'+'<span class="material-item-actions">'+button(esc(mt("inspect")),'inspect','data-index="'+index+'"')+button(esc(mt("copyEvidenceLink")),'copy-link','data-index="'+index+'"')+'</span>'+'</li>').join('')+'</ul>':'<p>'+esc(mt("noAssociatedEvidence"))+'</p>'}<div class="inline-actions">${materialCursor?button(esc(mt("latestEvidence")),'heads-first'):''}${materialPage.next?button(esc(mt("olderEvidence")),'heads-next'):''}</div>`,button(esc(t("recordReferences","close")),'close'));
   reviewDependencies();
  }
  async function loadHomeExtras(){
@@ -216,7 +217,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
    <section data-material-home-extras><p role="status">${esc(t('retainedSources','overviewExtrasLoading'))}</p></section>
    ${imports.length?`<h3>${esc(mt("importsHeading"))}</h3><ul>${imports.map((s,i)=>`<li>${esc(s.name)} &middot; ${esc(mt("receivedBytes",{received:s.receivedBytes.toLocaleString(appLanguage()),total:s.size.toLocaleString(appLanguage())}))} &middot; ${esc(s.job?materialJobState(s.job.state):mt("uploadPaused"))} ${button(s.job?esc(mt("checkVerification")):s.receivedBytes===s.size?esc(mt("verifyOriginal")):uploadText('resumeUpload'),s.job?'job-open':s.receivedBytes===s.size?'job-start':'resume-form',`data-index="${i}"`)}</li>`).join('')}</ul>`:''}
    <div class="inline-actions">${importCursor?button(esc(mt("recentImports")),'imports-first'):''}${importsNext?button(esc(mt("olderImports")),'imports-next'):''}</div>
-   ${items.length?dependencies.controls()+`<ul class="material-list">${items.map((m,i)=>`<li><div><strong>${esc(m.title)}</strong><p>${esc(mt("kindRevision",{kind:materialKind(m.kind),revision:m.revision.slice(0,12)}))}</p>${materialFileSummary(m,{context:workspaceContext,esc,route})}${dependencies.row(m,i)}${m.figureState==='edited'?'<p class="material-review">'+esc(mt("figureEdited"))+'</p>':''}</div>${button(esc(mt("inspect")),'inspect',`data-index="${i}"`)}</li>`).join('')}</ul>`:'<p>'+esc(mt("noEvidence"))+'</p>'}
+   ${items.length?dependencies.controls()+`<ul class="material-list">${items.map((m,i)=>`<li><div><strong>${esc(m.title)}</strong><p>${esc(mt("kindRevision",{kind:materialKind(m.kind),revision:m.revision.slice(0,12)}))}</p>${materialFileSummary(m,{context:workspaceContext,esc,route})}${dependencies.row(m,i)}${m.figureState==='edited'?'<p class="material-review">'+esc(mt("figureEdited"))+'</p>':''}</div>${'<span class="material-item-actions">'+button(esc(mt("inspect")),'inspect',`data-index="${i}"`)+(m.kind==='artifact'?button(esc(mt("copyEvidenceLink")),'copy-link',`data-index="${i}"`):'')+'</span>'}</li>`).join('')}</ul>`:'<p>'+esc(mt("noEvidence"))+'</p>'}
    <div class="inline-actions">${button(esc(t('evidenceCorrections','history')),'correction-history')}${materialCursor?button(esc(mt("latestEvidence")),'heads-first'):''}${materialPage.next?button(esc(mt("olderEvidence")),'heads-next'):''}</div>${materialPage.changed?'<p role="status">'+esc(mt("evidenceChanged"))+'</p>':''}
    <p class="muted">${esc(mt("hashHelp"))}</p>`,button(esc(t("recordReferences","close")),'close'));
   reviewDependencies();void loadHomeExtras();
@@ -754,6 +755,12 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
    await saveReferenceSelection();
   }
   if(act==='inspect')await inspect(items[Number(control.dataset.index)]);
+  if(act==='copy-link'){
+   // The link names the evidence file by its stable association id on this record.
+   const item=items[Number(control.dataset.index)];if(!item||item.recordId!==owner)return true;
+   const reference=researchReference({workspaceId:state.book.id,kind:'record',id:owner,selector:{version:1,kind:'evidence',id:item.id}});
+   try{await navigator.clipboard.writeText(reference);notify(mt('evidenceLinkCopied'));}catch{notify(mt('copyEvidenceLink')+': '+reference,true);}
+  }
   if(act==='reference'){const r=JSON.parse(control.dataset.ref);await authorizeSource(r);if(referenceContext&&selectedRef)referenceTrail.push({ref:selectedRef,page});if(r.kind==='record')await openRevision(r);else await inspect(r);}
   if(act==='reference-back'){const previous=referenceTrail.pop();if(previous)await inspect(previous.ref,{atPage:previous.page});}
   if(act==='previous')await inspect({...selectedRef,revision:opened.previous});
@@ -807,6 +814,17 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(target.kind==='record')return openRevision(target);
   return inspect(target);
  }
+ // A link in record text to one evidence file opens that file's current
+ // association on the record now shown, read-only, with Back to its evidence.
+ async function openEvidence(id){
+  const recordId=record()?.id??null;
+  if(owner!==recordId||workspaceContext!==state.storage?.contextId||!sameResearchOwner(projectOwner,researchOwner(state))){referenceIntent=null;referenceDraft=null;draftCursor=null;datasetJobCursor=null;materialCursor=null;importCursor=null;}
+  referenceOrigin=true;referenceContext=true;readingOverview=true;readNamespace=state.book?.id;referenceTrail=[];
+  owner=recordId;workspaceContext=state.storage?.contextId;projectOwner=researchOwner(state);
+  const {item}=await call('current',{id});guard();
+  if(!item||item.recordId!==owner){notify(t('book','unavailable'),true);return false;}
+  await inspect({kind:item.kind,id:item.id,revision:item.revision});return true;
+ }
  async function pinFigureSources(figures){
   const recordId=record()?.id,context=state.storage?.contextId,project=researchOwner(state),before=JSON.stringify(figures);
   if(!revisions()[recordId])return;
@@ -814,5 +832,5 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(record()?.id!==recordId||state.storage?.contextId!==context||!sameResearchOwner(project,researchOwner(state))||JSON.stringify(figures)!==before)throw Error(t('figureProvenance','changed'));
   const byId=new Map(result.sources.map(s=>[s.figureId,s.ref]));for(const figure of allFigurePlots(figures))if(byId.has(figure.id))figure.source=byId.get(figure.id);
  }
- return {view,action,openRevision,openReference,openForFigure,openRecovery,pinFigureSources,discardRecovery:form=>recovery.discard(form),recoveryForm:()=>recovery.pendingForm(),canKeepRecovery:form=>recovery.owns(form),keepRecovery:()=>recovery.keep(),isReadingReference:()=>referenceContext,isBusy:()=>uploading||repeating||corrections.isBusy()||reuse.isBusy()||intake.isBusy()||measurements.isBusy()||comparisons.isBusy()||calculations.isBusy()||aggregations.isBusy()||synchronization.isBusy()};
+ return {view,action,openRevision,openReference,openEvidence,openForFigure,openRecovery,pinFigureSources,discardRecovery:form=>recovery.discard(form),recoveryForm:()=>recovery.pendingForm(),canKeepRecovery:form=>recovery.owns(form),keepRecovery:()=>recovery.keep(),isReadingReference:()=>referenceContext,isBusy:()=>uploading||repeating||corrections.isBusy()||reuse.isBusy()||intake.isBusy()||measurements.isBusy()||comparisons.isBusy()||calculations.isBusy()||aggregations.isBusy()||synchronization.isBusy()};
 }

@@ -90,7 +90,9 @@ export function recordProjection(metadata,record,linked=[],{recordLinks=true}={}
  book.notebooks=[{id:notebook.id,projectId:project.id,title:notebook.title,share:true}];book.entries=[record];
  const selection={projects:book.projects,notebooks:book.notebooks,entries:[record],pages:[],homeEnabled:false};
  const privateRecordLink=href=>{
-  const target=parseResearchReference(href);if(target?.kind!=='record'||target.workspaceId===metadata.id&&target.id===record.id)return null;
+  // Evidence files are never published, so a link to one keeps only its words.
+  const target=parseResearchReference(href);
+  if(target?.kind!=='record'||target.selector?.kind==='evidence'||target.workspaceId===metadata.id&&target.id===record.id)return null;
   const link=recordLinkHref(target.workspaceId,target.id,target.selector?selectorAnchor(target.selector):null);
   // This lab book's own shared records are destinations above, so one of its
   // records reaching here is not shared: its title may be the link's words,

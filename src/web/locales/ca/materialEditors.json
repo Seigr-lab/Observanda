@@ -2,6 +2,8 @@
   "workspaceChanged": "L'espai de treball o el registre ha canviat. Torna a obrir les evidències.",
   "evidenceAnalysis": "Evidències i anàlisi",
   "inspect": "Inspecciona",
+  "copyEvidenceLink": "Copia l'enllaç",
+  "evidenceLinkCopied": "S'ha copiat l'enllaç a aquest fitxer. Enganxa'l com a enllaç al text del registre; obre aquest fitxer aquí i es queda com a text sense enllaç als llocs web i als PDF.",
   "latestEvidence": "Evidències més recents",
   "olderEvidence": "Evidències anteriors",
   "recentDrafts": "Seleccions pendents recents",

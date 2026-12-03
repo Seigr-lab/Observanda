@@ -411,6 +411,7 @@ async function navigateResearch(target,{origin:providedOrigin}={}){
     }
   }
   if(target.revision){await materials.openRevision(target);return;}
+  if(target.kind==='record'&&target.selector?.kind==='evidence'){const opened=await openRecordReading(target.id,null,true,sourceReturn);if(opened&&sourceReturn)state.recordReturn=sourceReturn;if(opened&&await recordContent.whenReady(target.id))await materials.openEvidence(target.selector.id);return;}
   if(target.kind==='record'){const opened=await openRecordReading(target.id,target.selector?selectorAnchor(target.selector):null,true,sourceReturn);if(opened&&sourceReturn)state.recordReturn=sourceReturn;return;}
   const route=targetRoute(target,state.book);
   if(!route){notify(appText('linkedUnavailable'),true);return;}

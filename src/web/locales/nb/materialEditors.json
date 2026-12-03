@@ -2,6 +2,8 @@
   "workspaceChanged": "Arbeidsområdet eller oppføringen er endra. Åpne dokumentasjonen igjen.",
   "evidenceAnalysis": "Dokumentasjon og analyse",
   "inspect": "Undersøk",
+  "copyEvidenceLink": "Kopier lenke",
+  "evidenceLinkCopied": "Lenken til denne filen er kopiert. Lim den inn som lenke i oppføringsteksten; den åpner filen her og blir vanlig tekst på nettsteder og i PDF-er.",
   "latestEvidence": "Nyeste dokumentasjon",
   "olderEvidence": "Eldre dokumentasjon",
   "recentDrafts": "Nyere uferdige utvalg",

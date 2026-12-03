@@ -19,7 +19,8 @@ export function pdfDocumentOutline(header,{pageReference=()=>''}={}){
  function link(href,sectionId,layout){
   if(header.layout.links==='disabled'||layout.links==='disabled')return null;
   const target=parseResearchReference(href);
-  if(target){if(!settings.internalLinks)return null;if(target.kind!=='record')throw new PdfLayoutError('PDF_UNRESOLVED_REFERENCE',[sectionId]);const token='pdf-destination-'+links.length;links.push({target,token,sectionId});return '#'+token;}
+  // Evidence files stay private in the lab book, so a link to one keeps only its words.
+  if(target){if(!settings.internalLinks||target.selector?.kind==='evidence')return null;if(target.kind!=='record')throw new PdfLayoutError('PDF_UNRESOLVED_REFERENCE',[sectionId]);const token='pdf-destination-'+links.length;links.push({target,token,sectionId});return '#'+token;}
   if(!settings.externalLinks)return null;
   if(!/^(?:https?:|mailto:|tel:)/i.test(href))throw new PdfLayoutError('PDF_UNRESOLVED_REFERENCE',[sectionId]);return href;
  }

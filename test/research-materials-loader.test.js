@@ -11,9 +11,9 @@ test('record reading renders evidence controls without loading analysis editors'
 test('first evidence use coalesces loading, retains instance state and retries a failed chunk',async()=>{
  let finish,loads=0,creates=0,calls=[];const pending=new Promise(resolve=>finish=resolve);
  const {ui}=fixture(async()=>{loads++;return pending;});
- const first=ui.action({dataset:{action:'material-open'}}),second=ui.openReference({id:'retained'});assert.equal(ui.isBusy(),true);assert.equal(loads,1);
- finish({researchMaterialsUI:()=>{creates++;return {action:async control=>{calls.push(control.dataset.action);return true;},openReference:async target=>calls.push(target.id),view:()=>'<p>ready</p>',isBusy:()=>false,isReadingReference:()=>true};}});
- assert.equal(await first,true);await second;assert.equal(creates,1);assert.deepEqual(calls,['material-open','retained']);assert.equal(ui.isBusy(),false);assert.equal(ui.isReadingReference(),true);assert.equal(ui.view(),'<p>ready</p>');
+ const first=ui.action({dataset:{action:'material-open'}}),second=ui.openReference({id:'retained'}),third=ui.openEvidence('evidence-file');assert.equal(ui.isBusy(),true);assert.equal(loads,1);
+ finish({researchMaterialsUI:()=>{creates++;return {action:async control=>{calls.push(control.dataset.action);return true;},openReference:async target=>calls.push(target.id),openEvidence:async id=>calls.push(id),view:()=>'<p>ready</p>',isBusy:()=>false,isReadingReference:()=>true};}});
+ assert.equal(await first,true);await second;await third;assert.equal(creates,1);assert.deepEqual(calls,['material-open','retained','evidence-file']);assert.equal(ui.isBusy(),false);assert.equal(ui.isReadingReference(),true);assert.equal(ui.view(),'<p>ready</p>');
  let attempts=0;const retry=fixture(async()=>{if(!attempts++)throw Error('Unavailable chunk');return {researchMaterialsUI:()=>({action:async()=>true,isBusy:()=>false})};}).ui;
  await assert.rejects(retry.action({dataset:{action:'material-open'}}),/Unavailable chunk/);assert.equal(retry.isBusy(),false);assert.equal(await retry.action({dataset:{action:'material-open'}}),true);assert.equal(attempts,2);
 });

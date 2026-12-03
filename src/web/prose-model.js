@@ -25,7 +25,10 @@ export function projectProse(value,resolve){
    // A record that cannot be named keeps an unnamed link to its identity.
    if(href?.private){node.text=bookText('privateReference');return [{...mark,attrs:{...mark.attrs,href:href.href}}];}
    if(href)return [{...mark,attrs:{...mark.attrs,href}}];
-   if(parseResearchReference(mark.attrs.href))node.text=bookText('privateReference');return [];
+   // An evidence file is never published, but the words naming it are this
+   // record's own text, so they stay without the link.
+   const target=parseResearchReference(mark.attrs.href);
+   if(target&&target.selector?.kind!=='evidence')node.text=bookText('privateReference');return [];
   });
   if(!node.marks.length)delete node.marks;
   for(const child of node.content??[])visit(child);

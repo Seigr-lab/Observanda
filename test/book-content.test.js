@@ -1,7 +1,7 @@
 import {richBook,block} from './book-fixture.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {validRichText,renderRichText,richTextPlain} from '../src/web/rich-text-model.js';
 import {researchReference,parseResearchReference,validTarget} from '../src/web/research-reference.js';
 import {selectorExists} from '../src/web/book-selectors.js';
@@ -27,6 +27,19 @@ test('versioned selectors survive names and ordering, retain unavailable identit
  const copy=await convertPublicationRecord({},book,experiment);assert.equal(copy.visible,true);assert.ok(!copy.html.includes(concept.id));
  concept.body.content=concept.body.content.filter(n=>n!==table);assert.equal(selectorExists(concept,target.selector),false);
  concept.share=false;assert.ok(!(await convertPublicationRecord({},book,experiment)).html.includes(concept.title));assert.throws(()=>assertPublicFiles(new Map([['public-book.js',PUBLIC_BOOK_SCRIPT+'\nalert(1)']])),{code:'UNSAFE'});
+});
+test('a link to one evidence file names it for the lab book and keeps only its words on a website',async()=>{
+ const {book,concept,experiment}=richBook(),evidence=randomUUID();
+ const own={workspaceId:book.id,kind:'record',id:experiment.id,selector:{version:1,kind:'evidence',id:evidence}},other={...own,id:concept.id};
+ for(const target of [own,other]){assert.ok(validTarget(target));assert.deepEqual(parseResearchReference(researchReference(target)),target);}
+ // Evidence files are not part of the record's text, so no text selector matches one.
+ assert.equal(selectorExists(experiment,own.selector),false);
+ const link=(label,target)=>({type:'text',text:label,marks:[{type:'link',attrs:{href:researchReference(target),title:'',target:'_self',nofollow:false}}]});
+ const body={type:'doc',content:[{type:'paragraph',content:[link('Decoded observations',own),{type:'text',text:' and '},link('the definition file',other)]}]};
+ assert.ok(validRichText(body));experiment.sections=[{id:randomUUID(),title:'Evidence and provenance',body,share:true}];
+ const copy=await convertPublicationRecord({},book,experiment);
+ assert.ok(copy.html.includes('Decoded observations')&&copy.html.includes('the definition file'));
+ assert.ok(!copy.html.includes(evidence)&&!copy.html.includes('record-evidence-'));
 });
 test('reading journeys are filters over original records with saved-query semantics and unchanged counts',()=>{
  const {book,concept}=richBook();const result=queryRecords(book.entries,{browse:{journey:'concepts'}});assert.deepEqual(result.map(r=>r.id),[concept.id]);assert.equal(recordCounts(result).experiments,0);assert.equal(new Set(book.entries.map(r=>r.id)).size,book.entries.length);

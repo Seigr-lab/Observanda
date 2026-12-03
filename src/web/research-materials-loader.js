@@ -15,7 +15,7 @@ export function researchMaterialsUI(options,{load=()=>import('./research-materia
   discardRecovery:form=>instance?.discardRecovery?.(form),recoveryForm:()=>instance?.recoveryForm?.(),canKeepRecovery:form=>instance?.canKeepRecovery?.(form),keepRecovery:()=>instance?.keepRecovery?.(),
   view:(subject=record(),settings={})=>instance?instance.view(subject,settings):researchMaterialsLaunch(subject,settings),
   action:control=>control.dataset.action?.startsWith('material-')?invoke('action',[control]):Promise.resolve(false),
-  openRevision:(...args)=>invoke('openRevision',args),openReference:(...args)=>invoke('openReference',args),openForFigure:(...args)=>invoke('openForFigure',args),pinFigureSources:(...args)=>invoke('pinFigureSources',args),
+  openRevision:(...args)=>invoke('openRevision',args),openReference:(...args)=>invoke('openReference',args),openEvidence:(...args)=>invoke('openEvidence',args),openForFigure:(...args)=>invoke('openForFigure',args),pinFigureSources:(...args)=>invoke('pinFigureSources',args),
   isReadingReference:()=>instance?.isReadingReference()??false,isBusy:()=>Boolean(pending)||Boolean(instance?.isBusy())
  };
 }

@@ -1,5 +1,6 @@
 import {researchId} from './research-reference.js';
-export const SELECTOR_KINDS=['section','figure','table','equation','citation','block'];
+// 'evidence' names one evidence file associated with the record; it is not part of the record's text.
+export const SELECTOR_KINDS=['section','figure','table','equation','citation','block','evidence'];
 export const validBookSelector=v=>v&&Object.keys(v).sort().join()==='id,kind,version'&&v.version===1&&SELECTOR_KINDS.includes(v.kind)&&researchId(v.id);
 export const selectorAnchor=s=>s.kind==='section'?'record-section-'+s.id:'record-'+s.kind+'-'+s.id;
 export function bookSelectors(record){
