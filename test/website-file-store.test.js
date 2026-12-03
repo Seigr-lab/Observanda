@@ -133,6 +133,21 @@ test('a nested revoked figure disappears without replacing the surrounding websi
  assert.match(changed,/Edited on website/);assert.match(changed,/New section/);assert.match(changed,/Before/);assert.doesNotMatch(changed,/figure\.png|figure:one/);
 });
 
+test('a record copy follows sections the lab book moved unless the author rearranged them on the page',()=>{
+ const id='1'.repeat(64),revision='a'.repeat(64),section=(key,text)=>'<section data-observanda-part="section:'+key+'"><h2>'+text+'</h2><p>'+text+' text</p></section>';
+ const article='<article>'+section('result','Result')+section('method','Method')+section('plan','Plan')+'</article>',moved='<article>'+section('method','Method')+section('plan','Plan')+section('result','Result')+'</article>';
+ const page=insertWebsiteSources('<!doctype html><html><head><title>A</title></head><body><main>Before</main></body></html>',[{id,revision,html:article}]).replace('Method text','Method worded on the website');
+ const order=html=>[...html.matchAll(/section:(\w+)/g)].map(match=>match[1]).join();
+ const followed=updateWebsiteSource(page,{id,revision:'b'.repeat(64),previousHtml:article,html:moved});
+ assert.equal(order(followed),'method,plan,result');assert.match(followed,/Method worded on the website/);assert.match(followed,/Before/);
+ const added=updateWebsiteSource(page,{id,revision:'b'.repeat(64),previousHtml:article,html:moved.replace('</article>',section('next','Next')+'</article>')});
+ assert.equal(order(added),'method,plan,result,next');
+ const rearranged=page.replace(section('result','Result'),'').replace(section('plan','Plan'),section('plan','Plan')+section('result','Result'));
+ assert.equal(order(rearranged),'method,plan,result');
+ const kept=updateWebsiteSource(rearranged,{id,revision:'b'.repeat(64),previousHtml:article,html:'<article>'+section('plan','Plan')+section('method','Method')+section('result','Result')+'</article>'});
+ assert.equal(order(kept),'method,plan,result');assert.match(kept,/Method worded on the website/);
+});
+
 test('version polling uses compact files and observes PDF fences, cancellation, failure and settlement',async()=>{
  const temporary=await mkdtemp(path.join(os.tmpdir(),'website-version-'));
  await mkdir(path.join(temporary,'.observanda'));

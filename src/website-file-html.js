@@ -57,21 +57,34 @@ function indexed(children){
  const values=new Map(),counts=new Map();for(const child of children){const at=counts.get(child.id)??0;counts.set(child.id,at+1);values.set(child.id+'#'+at,child);}return values;
 }
 function ownText(part){return patches(part.html,part.children.map(child=>({start:child.start-part.start,end:child.end-part.start,text:''})));}
+// A record's sections follow the lab book when it moves them, as long as the
+// page still shows them in the order of the previous copy. Sections the author
+// rearranged on the page keep the author's order. The result maps each
+// section's place on the page to the section that now belongs there.
+function followedSectionOrder(authored,old,incoming){
+ const shared=[...authored.keys()].filter(key=>key.startsWith('section:')&&incoming.has(key)),kept=new Set(shared);
+ const before=[...old.keys()].filter(key=>kept.has(key)),wanted=[...incoming.keys()].filter(key=>kept.has(key)),places=new Map();
+ if(before.length!==shared.length||before.some((key,i)=>key!==shared[i]))return places;
+ shared.forEach((place,i)=>{if(wanted[i]!==place)places.set(place,wanted[i]);});
+ return places;
+}
 function mergeParts(current,previous,next,{root=false}={}){
  if(!root&&ownText(previous)!==ownText(next))return next.html;
- const old=indexed(previous.children),incoming=indexed(next.children),authored=indexed(current.children),changes=[];
+ const old=indexed(previous.children),incoming=indexed(next.children),authored=indexed(current.children),changes=[],merged=new Map();
  for(const [id,child] of authored){
-  const candidate=incoming.get(id),before=old.get(id);let replacement;
-  if(!candidate)replacement='';
-  else if(!before)replacement=candidate.html;
-  else replacement=mergeParts(child,before,candidate);
+  const candidate=incoming.get(id),before=old.get(id);
+  merged.set(id,!candidate?'':!before?candidate.html:mergeParts(child,before,candidate));
+ }
+ const places=followedSectionOrder(authored,old,incoming),placeOf=new Map([...places].map(([place,id])=>[id,place]));
+ for(const [place,child] of authored){
+  const replacement=merged.get(places.get(place)??place);
   if(replacement!==child.html)changes.push({start:child.start-current.start,end:child.end-current.start,text:replacement});
  }
  // Honor source order when a formerly private component first appears. Keep
  // author-deleted components absent unless the source actually re-enabled them.
  if(root&&!current.html&&!previous.html)return next.html;
  const inserted=new Map(),sequence=[...incoming.keys()];let anchor=current.children.at(-1)?.end-current.start;if(!Number.isInteger(anchor))anchor=current.append-current.start;
- for(let i=sequence.length-1;i>=0;i--){const id=sequence[i],existing=authored.get(id);
+ for(let i=sequence.length-1;i>=0;i--){const id=sequence[i],existing=authored.get(placeOf.get(id)??id);
   if(existing)anchor=existing.start-current.start;
   else if(!old.has(id))inserted.set(anchor,incoming.get(id).html+(inserted.get(anchor)??''));
  }
