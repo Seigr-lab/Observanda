@@ -32,6 +32,13 @@ export function serverLoginsUI({api,esc,field,option,notify}){
   if(form?.id!=='server-login-form')return false;
   listing=await api('/api/server-logins/save',{login:editing,etag:listing.etag},{adopt:false});editing=null;checked=null;mount();return true;
  }
+ const passwordEntry=id=>document.querySelector(`[data-server-login-password="${CSS.escape(id)}"]`),typed=id=>Boolean(passwordEntry(id)?.value);
+ // Saves the typed password on this computer and clears the field.
+ async function usePassword(id){
+  const entry=passwordEntry(id);
+  try{listing=await api('/api/server-logins/password',{id,password:entry.value,remember:document.querySelector(`[data-server-login-remember="${CSS.escape(id)}"]`)?.checked!==false},{adopt:false});}
+  finally{entry.value='';}
+ }
  async function action(button){
   const name=button.dataset.action;if(!name?.startsWith('server-login-'))return false;
   const id=button.dataset.id,login=listing?.logins.find(item=>item.id===id);
@@ -41,12 +48,13 @@ export function serverLoginsUI({api,esc,field,option,notify}){
   button.disabled=true;
   try{
    if(name==='server-login-remove')listing=await api('/api/server-logins/remove',{id,etag:listing.etag},{adopt:false});
-   else if(name==='server-login-check'){checked=null;listing=await api('/api/server-logins/check',{id},{adopt:false});checked=listing.checked;}
-   else if(name==='server-login-password'){
-    const entry=document.querySelector(`[data-server-login-password="${CSS.escape(id)}"]`);
-    try{if(!entry?.value){notify(t('websiteAuthoring','loginPasswordMissing'),true);return true;}listing=await api('/api/server-logins/password',{id,password:entry.value,remember:document.querySelector(`[data-server-login-remember="${CSS.escape(id)}"]`)?.checked!==false},{adopt:false});}
-    finally{if(entry)entry.value='';}
-   }else if(name==='server-login-password-forget')listing=await api('/api/server-logins/password-forget',{id},{adopt:false});
+   else if(name==='server-login-check'){
+    // A password typed but not yet saved is the one the author means to check: it is saved first.
+    checked=null;if(login?.protocol==='ftp'&&typed(id))await usePassword(id);
+    // A failed check still shows that the password is now saved.
+    try{listing=await api('/api/server-logins/check',{id},{adopt:false});checked=listing.checked;}catch(error){mount();throw error;}
+   }else if(name==='server-login-password'){if(!typed(id)){notify(t('websiteAuthoring','loginPasswordMissing'),true);return true;}await usePassword(id);}
+   else if(name==='server-login-password-forget')listing=await api('/api/server-logins/password-forget',{id},{adopt:false});
    else return false;
    mount();return true;
   }finally{button.disabled=false;}
