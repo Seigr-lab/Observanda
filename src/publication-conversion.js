@@ -136,6 +136,15 @@ async function sharedRuns(store,snapshot,recordId,{signal,read}={}){
 const runsDigest=rows=>digest(serialize(rows.map(row=>row.id+'@'+row.revision).sort()));
 // The digest of the shared runs a website copy of this record lists. A copy
 // stores it as provenance.linkedRuns; a copy without one listed no runs.
+// The records the given records belong to as runs. Their website copies list their shared runs.
+async function runParents(storage,records){
+ if(!records?.size)return [];
+ return storage.catalogue(async store=>{
+  const snapshot=await store.snapshot(),parents=[];
+  for(const id of records.keys()){const row=await store.member(snapshot,id);for(const target of row?.runOf??[])parents.push(target.id);}
+  return parents;
+ });
+}
 export async function websiteLinkedRuns(store,snapshot,recordId,{signal}={}){return runsDigest((await sharedRuns(store,snapshot,recordId,{signal})).map(run=>run.row));}
 export const storedLinkedRuns=provenance=>typeof provenance?.linkedRuns==='string'?provenance.linkedRuns:runsDigest([]);
 // The version of how a website copy is made. A copy made by an earlier version
@@ -481,6 +490,7 @@ export class PublicationConversion{
   const deleting=state=>targets.removed?.has(state.provenance.recordId);
   const affected=state=>deleting(state)?state.visible&&state.provenance.target==='website':targets.liveOnly?state.visible&&state.liveSignature:targets.tagsOnly?state.tagsRevision:true;
   const before=await states(storage,targets,workspaceId,selectedChannels),pending=new Map();
+  const parentsBefore=targets.refresh?[]:await runParents(storage,targets.records);
   if(targets.removed?.size)await this.files.scope(async()=>{
    for(const id of await this.files.pendingSources()){
     if(before.has(id))continue;
@@ -536,6 +546,9 @@ export class PublicationConversion{
    if(targets.refresh&&!error&&!prior.pending&&prior.source?.visible&&next.visible&&next.provenance.target===targets.refresh)return {next,run:'capture'};
    if(!prior.pending&&samePermissions&&!tagsChanged&&!liveChanged&&(error||prior.source||!next.visible))return {next,run:'cancel'};
    if(prior.source?.visible&&next.visible&&samePermissions&&(!prior.pending||recover||targets.tagsOnly&&prior.pending.tagsOnly)){
+    // The record's readable content changed: every page and list that shows it takes the new
+    // copy, so a website draft always shows the record as it is now (pages keep their own edits).
+    if(liveChanged)return {next,run:'capture'};
     const retryTags=prior.pending?.tagsOnly||prior.pending?.policySignature===next.signature&&prior.pending.tagsRevision!==next.tagsRevision;
     if(next.tagsRevision&&(tagsChanged||retryTags))return {next,run:'tags',refreshLive:liveChanged||!!recover&&!targets.tagsOnly};
     return {next,run:next.provenance.target==='website'?'live':'capture'};
@@ -563,6 +576,29 @@ export class PublicationConversion{
    }
    await this.files.scope(()=>this.files.batchFences(()=>withDeferredFeedRefresh(this.files,async()=>{for(const [id,item,step] of group)await apply(id,item,step);})),{write:true});
   }
-  if(error)throw error;return result;
+  if(error)throw error;
+  if(!targets.refresh){
+   const parents=new Set([...parentsBefore,...await runParents(storage,targets.records)]);
+   for(const id of targets.records.keys())parents.delete(id);
+   if(parents.size)await this.refreshRunParents(storage,workspaceId,parents);
+  }
+  return result;
+ }
+ // A record's website copy lists its shared runs. When a save changed which runs it would list,
+ // or a listed run itself, the record's copy is taken again, on every page that shows it.
+ async refreshRunParents(storage,workspaceId,ids){
+  const rows=await storage.catalogue(async store=>{
+   const snapshot=await store.snapshot(),found=[];
+   for(const id of ids){
+    const row=await store.member(snapshot,id),provenance=row&&identity(snapshot.metadata,row.id,row.notebookId,'website');
+    if(provenance)found.push({row,sourceId:websiteSourceId(provenance),runs:await websiteLinkedRuns(store,snapshot,row.id)});
+   }
+   return found;
+  });
+  for(const {row,sourceId,runs} of rows){
+   const {source,pending}=await this.files.sourceStatus(sourceId);
+   if(!source?.visible||pending||storedLinkedRuns(source.provenance)===runs)continue;
+   await this.change(storage,{records:new Map([[row.id,row.notebookId]]),books:new Set(),refresh:'website'},workspaceId,async()=>undefined);
+  }
  }
 }

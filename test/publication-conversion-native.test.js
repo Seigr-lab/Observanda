@@ -49,7 +49,7 @@ test('first saves and recovered grants convert only approved parts and repair an
  assert.match(JSON.stringify(pdf.parts),/PDF-only reading/);assert.doesNotMatch(JSON.stringify(pdf.parts),/Private summary|Website-only reading|Hidden reading/);
 });
 
-test('a whole-record tag save updates only the tags in both previously converted compositions',async t=>{
+test('a whole-record save takes edited text into the website copy and only the tags into the PDF copy',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-converted-tags-')),book=sampleNotebook(),record=book.entries[2];
  book.entries=[record];book.notebooks.find(b=>b.id===record.notebookId).sharePdf=true;
  record.share=false;record.sharePdf=false;record.tags=[];record.body='The composed text';
@@ -60,14 +60,18 @@ test('a whole-record tag save updates only the tags in both previously converted
  for(const field of ['share','sharePdf']){const base=await cmd('values/read',{...identity,field});await cmd('values/save',{...identity,field,expectedRevision:base.revision,value:{value:true}});}
  const sources=await Promise.all(['website','pdf'].map(target=>files.sourceForRecord({...identity,target})));
  const oldPdf=(await files.sourceStatus(sources[1].id)).source;
- publicationConversion.capture=()=>{throw Error('Unrelated research content was reconverted');};
+ // A website copy follows the record's text; a PDF copy keeps its reviewed text and takes only the tags.
+ const capture=publicationConversion.capture.bind(publicationConversion);
+ publicationConversion.capture=(storage,state,...rest)=>{if(state.provenance.target!=='website')throw Error('Unrelated research content was reconverted');return capture(storage,state,...rest);};
  async function saveTags(tags){
   const current=(await workspace.read()).book.entries[0];
   await cmd('save',{workspaceId:book.id,changes:[{id:record.id,expectedRevision:recordRevision(current),record:{...current,tags,body:'Research text edited after conversion.'}}]});
  }
  await saveTags(['Co','CO','<ion, "peak">']);
  for(const {id,target} of sources){
-  const doc=await files.getSource(id,{target});assert.match(doc.html,/&lt;ion, "peak"&gt;/);assert.match(doc.html,/The composed text/);assert.doesNotMatch(doc.html,/Research text edited after conversion/);
+  const doc=await files.getSource(id,{target});assert.match(doc.html,/&lt;ion, "peak"&gt;/);
+  if(target==='website')assert.match(doc.html,/Research text edited after conversion/);
+  else{assert.match(doc.html,/The composed text/);assert.doesNotMatch(doc.html,/Research text edited after conversion/);}
  }
  assert.equal((await files.sourceStatus(sources[1].id)).source.pdfParts.blob,oldPdf.pdfParts.blob);
  assert.equal((await files.searchLibrary({tags:['<ion, "peak">']})).items.length,1);
@@ -77,7 +81,7 @@ test('a whole-record tag save updates only the tags in both previously converted
  await assert.rejects(cmd('tags',operation),/Interrupted tag update/);files.updateSourceTags=update;
  assert.equal((await files.sourceStatus(sources[0].id)).pending.tagsOnly,true);
  await cmd('tags',operation);
- for(const {id,target} of sources){const saved=await files.getSource(id,{target});assert.match(saved.html,/Replayed measurement/);assert.match(saved.html,/The composed text/);}
+ for(const {id,target} of sources){const saved=await files.getSource(id,{target});assert.match(saved.html,/Replayed measurement/);assert.match(saved.html,target==='website'?/Research text edited after conversion/:/The composed text/);}
 });
 
 test('explicit research saves update a placed HTML entry and withdrawing consent invalidates the old publication',async t=>{

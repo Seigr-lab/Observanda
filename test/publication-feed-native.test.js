@@ -17,7 +17,7 @@ import {upgradeControl} from '../src/website-upgrade-lease.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {createFigure} from '../src/web/figure-model.js';
 
-test('eligible lab edits update saved live feed files and matching rules while an ordinary website copy keeps its authored composition',async t=>{
+test('eligible lab edits update saved live feed files, matching rules and the website page that places the record',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-feed-')),book=sampleNotebook(),record=book.entries[2],hidden=randomUUID();
  record.share=false;record.title='First survey';record.body='The baseline measurement.';record.tags=['Co'];
  record.sections=[{id:hidden,title:'Field notes',body:'Withheld sample',share:false}];book.entries=[record];
@@ -36,8 +36,11 @@ test('eligible lab edits update saved live feed files and matching rules while a
  const html=await fragment(current);assert.match(html,/Second survey/);assert.match(html,/Live measurement after the storm/);assert.doesNotMatch(html,/Withheld sample/);
  const rule={search:'Second survey',searchField:'exact-title',tags:['Co'],dateFrom:'2026-11-03',status:'completed',recordType:'analysis'};
  assert.deepEqual((await enumerateFeedMembers(store,rule)).map(m=>m.id),[source.id]);assert.deepEqual(await enumerateFeedMembers(store,{search:'First survey',searchField:'exact-title'}),[]);
- const ordinary=await store.open(created.site.id);assert.equal(ordinary.html,saved.html);assert.equal(ordinary.site.revision,saved.site.revision);
- await writing(hidden,'Private text changed');assert.equal((await live()).revision,current.revision);
+ // The page that places the record shows it as it is now. The record's newer text replaces the page's
+ // own edit of that same part; the page keeps its style, and private parts stay out.
+ const ordinary=await store.open(created.site.id);assert.notEqual(ordinary.site.revision,saved.site.revision);assert.equal(ordinary.css,saved.css);
+ assert.match(ordinary.html,/Second survey/);assert.match(ordinary.html,/Live measurement after the storm/);assert.doesNotMatch(ordinary.html,/Withheld sample|An authored passage/);
+ await writing(hidden,'Private text changed');assert.equal((await live()).revision,current.revision);assert.equal((await store.open(created.site.id)).site.revision,ordinary.site.revision);
  await store.scope(()=>assert.rejects(readFeedSource(store,source.id,source.revision),{code:'CONFLICT'}));
  // A figure added through its selected value is new to the live site: the site is fenced before the write and refreshed after it.
  const beforeFigure=await live(),figure=createFigure();figure.title='Storm response';figure.series[0].points=[{x:1,y:2,error:null}];await value('figure:'+figure.id,figure);

@@ -13,7 +13,7 @@ import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {clearVault} from '../src/encryption.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 
-test('a record edited after it was placed updates its website copy only when the author asks',async t=>{
+test('a record edited after it was placed updates its website copy by itself and keeps the edits made on its page',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-updates-')),book=upgradeNotebook(sampleNotebook()),record=book.entries[0];record.share=false;
  const f=await encryptedFixture(directory,book),store=new WebsiteFileStore(f.workspace),conversion=new PublicationConversion(f.workspace,{store});
  let app=null;
@@ -37,19 +37,15 @@ test('a record edited after it was placed updates its website copy only when the
  assert.equal((await check(styled.site.revision)).total,0);
  assert.equal((await post('/api/website-record-updates/check',{siteId})).status,422);
 
- // A later lab book edit does not change the website by itself.
+ // A later lab book edit updates the website draft by itself; the author's styling stays.
  await save('title','Seeds unfold overnight');
- assert.doesNotMatch((await store.open(siteId)).html,/Seeds unfold overnight/);
- const changed=await check(styled.site.revision);
- assert.equal(changed.total,1);assert.deepEqual(changed.items.map(item=>({sourceId:item.sourceId,recordId:item.recordId})),[{sourceId,recordId:record.id}]);
-
- assert.equal((await post('/api/website-record-updates/apply',{siteId,expectedRevision:'0'.repeat(64),sourceIds:[sourceId]})).status,409);
- const applied=await post('/api/website-record-updates/apply',{siteId,expectedRevision:styled.site.revision,sourceIds:[sourceId]}),result=await applied.json();
- assert.equal(applied.status,200,JSON.stringify(result));assert.equal(result.updated,1);assert.notEqual(result.revision,styled.site.revision);
-
- const current=await store.open(siteId);
- assert.match(current.html,/Seeds unfold overnight/);assert.equal(current.css,'p{color:teal}');
- assert.equal((await check(result.revision)).total,0);
+ const current=await store.open(siteId),revision=await store.siteVersion(siteId);
+ assert.match(current.html,/Seeds unfold overnight/);assert.equal(current.css,'p{color:teal}');assert.notEqual(revision,styled.site.revision);
  const row=await f.workspace.catalogue(async catalogue=>catalogue.member(await catalogue.snapshot(),record.id));
  assert.equal((await store.scope(()=>store.source(sourceId))).provenance.recordRevision,row.revision);
+ // Nothing is left for the author to update by hand.
+ assert.equal((await check(revision)).total,0);
+ assert.equal((await post('/api/website-record-updates/apply',{siteId,expectedRevision:styled.site.revision,sourceIds:[sourceId]})).status,409);
+ const applied=await post('/api/website-record-updates/apply',{siteId,expectedRevision:revision,sourceIds:[sourceId]}),result=await applied.json();
+ assert.equal(applied.status,200,JSON.stringify(result));assert.equal(result.updated,0);
 });

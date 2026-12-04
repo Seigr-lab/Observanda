@@ -12,7 +12,7 @@ import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {clearVault} from '../src/encryption.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 
-test('an experiment placed on a website lists its shared runs and is flagged when they change',async t=>{
+test('an experiment placed on a website lists its shared runs and lists a newly shared run by itself',async t=>{
  const {book,parent,runs}=runFixture(3,0);
  runs[0].share=true;runs[1].share=true;runs[2].share=false;
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-incoming-runs-'));
@@ -50,15 +50,14 @@ test('an experiment placed on a website lists its shared runs and is flagged whe
  // Unchanged runs: nothing to update.
  assert.equal((await check(renewed.revision)).total,0);
 
- // Sharing another run changes what the copy should list, though the experiment itself was not saved.
+ // Sharing another run changes what the copy lists, though the experiment itself was not saved:
+ // the copy is taken again by itself, on the page that shows it.
  await share(runs[2].id);
- assert.deepEqual(listed((await store.open(siteId)).html),[runs[0].title,runs[1].title]);
- const changed=await check(renewed.revision);
- assert.equal(changed.total,1);assert.deepEqual(changed.items.map(item=>({sourceId:item.sourceId,recordId:item.recordId})),[{sourceId,recordId:parent.id}]);
-
- const applied=await post('/api/website-record-updates/apply',{siteId,expectedRevision:renewed.revision,sourceIds:[sourceId]}),result=await applied.json();
- assert.equal(applied.status,200,JSON.stringify(result));assert.equal(result.updated,1);
  assert.deepEqual(listed((await store.open(siteId)).html),runs.map(run=>run.title));
- assert.equal((await check(result.revision)).total,0);
-
+ assert.equal((await check(await store.siteVersion(siteId))).total,0);
+ // Editing a listed run takes the experiment's copy again too.
+ const edit=async(recordId,title)=>{const identity={workspaceId:book.id,recordId},base=await command('values/read',{...identity,field:'title'});await command('values/save',{...identity,field:'title',expectedRevision:base.revision,value:{value:title}});};
+ await edit(runs[0].id,'Run renamed after placing');
+ assert.match((await store.open(siteId)).html,/Run renamed after placing/);
+ assert.equal((await check(await store.siteVersion(siteId))).total,0);
 });
