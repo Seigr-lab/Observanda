@@ -34,8 +34,19 @@ test('FTPS is used by default with the certificate checked for the host name, pl
  }
  await assert.rejects(new FTPTransport({createClient:client}).open({...host,security:'tls'},{password:'x'}),{code:'PUBLISH_CONFIG'});
  await assert.rejects(new FTPTransport({createClient:client}).open({...host,security:'explicit'}),{code:'PUBLISH_PASSWORD'});
- const failing=client();failing.access=async()=>{throw new Error('530 Login incorrect');};
- await assert.rejects(new FTPTransport({createClient:()=>failing}).open({...host,security:'explicit'},{password:'wrong'}),{code:'PUBLISH_FTP'});
+ // Each failure says what went wrong.
+ const failing=thrown=>{const c=client();c.access=async()=>{throw thrown;};return new FTPTransport({createClient:()=>c}).open({...host,security:'explicit'},{password:'wrong'});};
+ await assert.rejects(failing(new FTPError({code:530,message:'530 Login authentication failed'})),{code:'PUBLISH_FTP_LOGIN'});
+ await assert.rejects(failing(Object.assign(new Error("Hostname/IP does not match certificate's altnames"),{code:'ERR_TLS_CERT_ALTNAME_INVALID'})),{code:'PUBLISH_FTP_CERTIFICATE'});
+ await assert.rejects(failing(Object.assign(new Error('self-signed certificate'),{code:'DEPTH_ZERO_SELF_SIGNED_CERT'})),{code:'PUBLISH_FTP_CERTIFICATE'});
+ await assert.rejects(failing(Object.assign(new Error('connect ECONNREFUSED'),{code:'ECONNREFUSED'})),{code:'PUBLISH_FTP_UNREACHABLE'});
+ await assert.rejects(failing(new Error('Timeout (control socket)')),{code:'PUBLISH_FTP_UNREACHABLE'});
+ await assert.rejects(failing(new Error('something else')),{code:'PUBLISH_FTP'});
+ // A refused step carries the server's own reply, on one line.
+ const c=client();c.uploadFrom=async()=>{throw new FTPError({code:553,message:'553 Prohibited file name:\r\n.observanda-owner'});};
+ const session=await new FTPTransport({createClient:()=>c}).open({...host,security:'explicit'},{password:'secret'});
+ await assert.rejects(session.writeText('/.observanda-owner','owner'),error=>error.code==='PUBLISH_FTP_REFUSED'&&error.details[0].reply==='553 Prohibited file name: .observanda-owner'&&error.message.endsWith('The server replied: 553 Prohibited file name: .observanda-owner'));
+ await session.close();
 });
 
 test('files are replaced in place on servers that refuse to rename over an existing file, and a repeated move is harmless',async()=>{

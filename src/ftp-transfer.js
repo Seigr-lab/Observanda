@@ -9,7 +9,19 @@ import {contentStream} from './file-content.js';
 import {FTP_SECURITY} from './server-logins.js';
 export {FTP_SECURITY};
 const missing=error=>error instanceof FTPError&&error.code>=550&&error.code<=553;
-const failed=error=>{if(error instanceof AppError||error?.name==='AbortError')return error;return new AppError('PUBLISH_FTP');};
+// Each failure says what went wrong: the server could not be reached, its
+// certificate is not valid for the server name, the login was refused, or the
+// server refused a step, with the server's own reply.
+const CERTIFICATE=/CERT|SELF_SIGNED|ALTNAME|UNABLE_TO_(?:GET|VERIFY)/;
+const UNREACHABLE=new Set(['ECONNREFUSED','ECONNRESET','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH','ENETUNREACH']);
+const refused=reply=>{const error=new AppError('PUBLISH_FTP_REFUSED'),text=String(reply).replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,300);error.details=[{reply:text}];error.message+=' '+text;return error;};
+const failed=error=>{
+ if(error instanceof AppError||error?.name==='AbortError')return error;
+ if(error instanceof FTPError)return error.code===530?new AppError('PUBLISH_FTP_LOGIN'):refused(error.message);
+ if(CERTIFICATE.test(String(error?.code??'')))return new AppError('PUBLISH_FTP_CERTIFICATE');
+ if(UNREACHABLE.has(error?.code)||/^Timeout/.test(String(error?.message??'')))return new AppError('PUBLISH_FTP_UNREACHABLE');
+ return new AppError('PUBLISH_FTP');
+};
 
 export class FTPTransport{
  constructor({createClient=()=>new Client(30000)}={}){this.createClient=createClient;}
