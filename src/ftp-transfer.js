@@ -10,35 +10,58 @@ import {FTP_SECURITY} from './server-logins.js';
 export {FTP_SECURITY};
 const missing=error=>error instanceof FTPError&&error.code>=550&&error.code<=553;
 // Each failure says what went wrong: the server could not be reached, its
-// certificate is not valid for the server name, the login was refused, or the
-// server refused a step, with the server's own reply.
+// certificate is not valid for the server name, the login was refused, the
+// server refused a step (with its own reply), or an open connection was lost
+// (with the cause the connection reported).
 const CERTIFICATE=/CERT|SELF_SIGNED|ALTNAME|UNABLE_TO_(?:GET|VERIFY)/;
-const UNREACHABLE=new Set(['ECONNREFUSED','ECONNRESET','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH','ENETUNREACH']);
-const refused=reply=>{const error=new AppError('PUBLISH_FTP_REFUSED'),text=String(reply).replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,300);error.details=[{reply:text}];error.message+=' '+text;return error;};
-const failed=error=>{
+const NETWORK=new Set(['ECONNREFUSED','ECONNRESET','ECONNABORTED','EPIPE','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH','ENETUNREACH','ENETRESET']);
+const connectionLost=error=>!(error instanceof AppError)&&!(error instanceof FTPError)&&error?.name!=='AbortError'&&(NETWORK.has(error?.code)||/^Timeout|closed|FIN packet|disconnected|transmission error/i.test(String(error?.message??'')));
+const oneLine=value=>String(value).replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,300);
+const withText=(code,text)=>{const error=new AppError(code);error.details=[{reply:text}];error.message+=' '+text;return error;};
+const failed=(error,{open=false}={})=>{
  if(error instanceof AppError||error?.name==='AbortError')return error;
- if(error instanceof FTPError)return error.code===530?new AppError('PUBLISH_FTP_LOGIN'):refused(error.message);
+ if(error instanceof FTPError)return error.code===530?new AppError('PUBLISH_FTP_LOGIN'):withText('PUBLISH_FTP_REFUSED',oneLine(error.message));
  if(CERTIFICATE.test(String(error?.code??'')))return new AppError('PUBLISH_FTP_CERTIFICATE');
- if(UNREACHABLE.has(error?.code)||/^Timeout/.test(String(error?.message??'')))return new AppError('PUBLISH_FTP_UNREACHABLE');
+ if(connectionLost(error))return open?new AppError('PUBLISH_FTP_UNREACHABLE'):withText('PUBLISH_FTP_CONNECTION_LOST',oneLine(error.code?error.code+' '+(error.message??''):error.message));
  return new AppError('PUBLISH_FTP');
 };
+// A lost connection is opened again and the interrupted step repeated: every
+// step can be repeated safely (uploads write the same bytes, a repeated move
+// finds its source gone, removals ignore files already gone).
+const RECONNECTS=3;
 
 export class FTPTransport{
- constructor({createClient=()=>new Client(30000)}={}){this.createClient=createClient;}
+ constructor({createClient=()=>new Client(30000),reconnectDelay=attempt=>1000*(attempt+1)}={}){this.createClient=createClient;this.reconnectDelay=reconnectDelay;}
  async open(c,{signal,password}={}){
   if(!FTP_SECURITY.includes(c.security))throw new AppError('PUBLISH_CONFIG');
   if(typeof password!=='string')throw new AppError('PUBLISH_PASSWORD');
-  const client=this.createClient(),abort=()=>client.close();signal?.addEventListener('abort',abort,{once:true});
-  try{
-   await client.access({host:c.host,port:c.port,user:c.user,password,secure:c.security==='none'?false:c.security==='implicit'?'implicit':true,secureOptions:{servername:c.host,minVersion:'TLSv1.2'}});
-  }catch(error){signal?.removeEventListener('abort',abort);client.close();signal?.throwIfAborted();throw failed(error);}
-  return new FTPSession(client,()=>signal?.removeEventListener('abort',abort),signal);
+  const connect=async()=>{
+   const client=this.createClient();
+   try{await client.access({host:c.host,port:c.port,user:c.user,password,secure:c.security==='none'?false:c.security==='implicit'?'implicit':true,secureOptions:{servername:c.host,minVersion:'TLSv1.2'}});}
+   catch(error){client.close();throw error;}
+   return client;
+  };
+  let session=null;const abort=()=>session?.client.close();signal?.addEventListener('abort',abort,{once:true});
+  try{session=new FTPSession(await connect(),connect,this.reconnectDelay,()=>signal?.removeEventListener('abort',abort),signal);}
+  catch(error){signal?.removeEventListener('abort',abort);signal?.throwIfAborted();throw failed(error,{open:true});}
+  return session;
  }
 }
 
 class FTPSession{
- constructor(client,detach,signal){this.client=client;this.detach=detach;this.signal=signal;}
- async run(operation){try{return await operation(this.client);}catch(error){this.signal?.throwIfAborted();throw failed(error);}}
+ constructor(client,connect,delay,detach,signal){this.client=client;this.connect=connect;this.delay=delay;this.detach=detach;this.signal=signal;}
+ async run(operation){
+  for(let attempt=0;;attempt++){
+   try{return await operation(this.client);}
+   catch(error){
+    this.signal?.throwIfAborted();
+    if(!connectionLost(error)||attempt>=RECONNECTS)throw failed(error);
+    this.client.close();
+    await new Promise(resolve=>setTimeout(resolve,this.delay(attempt)));this.signal?.throwIfAborted();
+    try{this.client=await this.connect();}catch(again){this.signal?.throwIfAborted();if(attempt+1>=RECONNECTS||!connectionLost(again))throw failed(again);}
+   }
+  }
+ }
  async exists(file){try{await this.client.size(file);return true;}catch(error){if(missing(error))return false;throw error;}}
  readText(file,{missing:allowMissing=false}={}){return this.run(async client=>{
   // Only a short marker is ever read. A longer file is drained, never kept,

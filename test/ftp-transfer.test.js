@@ -67,3 +67,24 @@ test('files are replaced in place on servers that refuse to rename over an exist
  c.files.set('/public_html/.observanda-owner',Buffer.alloc(5000,'x'));await assert.rejects(session.readText('/public_html/.observanda-owner'),{code:'PUBLISH_OWNERSHIP'});
  await session.close();
 });
+
+test('a connection lost during a transfer is opened again and the step repeated; one that stays lost says so with its cause',async()=>{
+ // The first connection drops while the server confirms an upload; the next one works.
+ const clients=[];let drops=1;
+ const create=()=>{const c=client();clients.push(c);const upload=c.uploadFrom;c.uploadFrom=async(stream,file)=>{if(drops>0){drops--;throw new Error('Timeout (control socket)');}return upload(stream,file);};return c;};
+ const transport=new FTPTransport({createClient:create,reconnectDelay:()=>0});
+ const session=await transport.open({...host,security:'explicit'},{password:'secret'});
+ await session.upload([{content:'<p>page</p>',target:'/public_html/index.html'},{content:'body{}',target:'/public_html/site.css'}]);
+ assert.equal(clients.length,2);assert.deepEqual(clients[0].calls.at(-1),['close']);
+ assert.equal(clients[1].files.get('/public_html/index.html').toString(),'<p>page</p>');assert.equal(clients[1].files.get('/public_html/site.css').toString(),'body{}');
+ assert.equal(clients[1].calls.filter(call=>call[0]==='access').length,1);
+ await session.close();
+ // A connection that keeps dropping is given up after a few new connections, with what the connection reported.
+ drops=Infinity;const failing=await transport.open({...host,security:'explicit'},{password:'secret'}),before=clients.length;
+ await assert.rejects(failing.writeText('/public_html/.observanda-owner','owner'),error=>error.code==='PUBLISH_FTP_CONNECTION_LOST'&&error.details[0].reply==='Timeout (control socket)'&&error.message.endsWith('The connection reported: Timeout (control socket)'));
+ assert.equal(clients.length-before,3);
+ // A refusal is the server's answer, not a lost connection: it is not repeated.
+ const refusing=client(),count=clients.length;refusing.uploadFrom=async()=>{throw new FTPError({code:552,message:'552 Disk quota exceeded'});};
+ const refused=await new FTPTransport({createClient:()=>{clients.push(refusing);return refusing;},reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
+ await assert.rejects(refused.writeText('/public_html/index.html','x'),{code:'PUBLISH_FTP_REFUSED'});assert.equal(clients.length,count+1);
+});

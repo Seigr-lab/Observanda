@@ -265,6 +265,7 @@
   "PUBLISH_FTP_CERTIFICATE": "El certificat del servidor FTP no és vàlid per a aquest nom de servidor. Fes servir el nom per al qual s'ha emès el certificat, normalment el nom propi del servidor d'allotjament.",
   "PUBLISH_FTP_LOGIN": "El servidor FTP ha rebutjat el nom d'usuari o la contrasenya.",
   "PUBLISH_FTP_REFUSED": "El servidor FTP ha rebutjat un pas de la publicació. Comprova que aquest inici de sessió pot escriure a la carpeta del lloc web. El servidor ha respost:",
+  "PUBLISH_FTP_CONNECTION_LOST": "La connexió amb el servidor FTP s'ha perdut durant la transferència i no s'ha pogut tornar a obrir. Si tornes a publicar, continuarà on s'ha aturat. La connexió ha informat:",
   "PUBLISH_SFTP": "La publicació SFTP ha fallat. Comprova OpenSSH, la teva clau o agent SSH, que la clau de l'amfitrió ja sigui coneguda i la carpeta del lloc web.",
   "PUBLISH_PASSWORD": "Falta la contrasenya d'aquest allotjament o ja no es pot llegir en aquest ordinador. Torna-la a introduir.",
   "PUBLISH_LOGIN": "L'inici de sessió del servidor que fa servir aquest lloc web ja no existeix. Tria un inici de sessió del servidor a la destinació de publicació del lloc web; els inicis de sessió es configuren a Preferències → Integracions.",

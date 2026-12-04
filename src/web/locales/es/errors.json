@@ -265,6 +265,7 @@
   "PUBLISH_FTP_CERTIFICATE": "El certificado del servidor FTP no es válido para este nombre de servidor. Usa el nombre para el que se emitió el certificado, normalmente el nombre propio del servidor de alojamiento.",
   "PUBLISH_FTP_LOGIN": "El servidor FTP ha rechazado el nombre de usuario o la contraseña.",
   "PUBLISH_FTP_REFUSED": "El servidor FTP ha rechazado un paso de la publicación. Comprueba que este inicio de sesión puede escribir en la carpeta del sitio web. El servidor respondió:",
+  "PUBLISH_FTP_CONNECTION_LOST": "La conexión con el servidor FTP se perdió durante la transferencia y no se pudo volver a abrir. Si vuelves a publicar, continuará donde se detuvo. La conexión informó:",
   "PUBLISH_SFTP": "La publicación SFTP ha fallado. Comprueba OpenSSH, tu clave o agente SSH, que la clave de host ya sea conocida y la carpeta del sitio web.",
   "PUBLISH_PASSWORD": "Falta la contraseña de este alojamiento o ya no se puede leer en este ordenador. Vuelve a introducirla.",
   "PUBLISH_LOGIN": "El inicio de sesión del servidor que usa este sitio web ya no existe. Elige un inicio de sesión del servidor en el destino de publicación del sitio web; los inicios de sesión se configuran en Preferencias → Integraciones.",
