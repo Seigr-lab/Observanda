@@ -107,5 +107,13 @@ test('a page\'s own footer becomes the website footer in two steps, after a revi
   await expect(footer).toContainText('© 2026 Apiary log');
   const [left,right]=await Promise.all([footer.locator('span').boundingBox(),footer.locator('a').boundingBox()]);
   expect(Math.abs(left.y-right.y)).toBeLessThan(2);expect(right.x).toBeGreaterThan(left.x+left.width);
+
+  // Selected on the page, the shared footer says it is shared and opens for editing on every page.
+  await footer.locator('span').click();
+  await page.getByRole('tab',{name:'Content',exact:true}).click();
+  await expect(page.getByText('This part is the website\'s shared header, footer or sidebar.',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Edit it everywhere',exact:true}).click();
+  const main=page.locator('dialog.component-main-editor');
+  await expect(main.getByRole('textbox',{name:'Component name'})).toHaveValue('Website footer');
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

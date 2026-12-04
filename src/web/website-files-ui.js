@@ -1511,6 +1511,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    }
    else if(operation==='media'){await save();await recordings.open(selected);mode='media';render();}
    else if(operation==='feeds')await openFeed(element);
+   else if(operation==='instance-edit')await components.openInstance(element.dataset.instance);
    else if(operation==='galleries'){
     const node=blockAt(websiteHTML(html),selected),group=node?.closest('[data-website-source-gallery]'),instance=node?.closest('[data-website-instance]');
     if(instance)await components.openInstance(instance.dataset.websiteInstance);

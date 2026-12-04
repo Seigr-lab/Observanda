@@ -25,6 +25,15 @@ export function websiteContentFields({document,host,t,make,listen,writable,befor
   list.replaceChildren();fields=[];
   if(!section?.isConnected)return;
   const found=owners(section);
+  // A part that belongs to a reusable component (the website's shared footer or header among them) is
+  // changed once for every place it is shown: say so, and open the component from here.
+  const instance=section.closest('[data-website-instance]');
+  if(instance){
+   const open=make('button',t('contentFieldsEditShared'));open.type='button';open.className='button';
+   open.dataset.action='website-files-instance-edit';open.dataset.instance=instance.dataset.websiteInstance;
+   list.append(make('p',t(instance.closest('[data-website-region]')?'contentFieldsRegion':'contentFieldsShared')),open);
+   if(!found.length)return;
+  }
   if(!found.length){list.append(make('p',t('contentFieldsNone')));return;}
   list.append(make('p',t('contentFieldsHelp')));
   for(const owner of found.slice(0,LIMIT)){
