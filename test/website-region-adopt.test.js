@@ -73,3 +73,34 @@ test('an agent reviewing a footer for every page only reads; using it changes th
  assert.equal(command('regions/adopt-review').write,false);
  assert.equal(command('regions/adopt').write,true);
 });
+
+test('a shared footer can hold a pop-up window and the buttons that open and close it',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-region-popup-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:100});});
+ const store=new WebsiteFileStore(new Workspace(root,{id:randomUUID(),key:randomBytes(32)})),id=randomUUID();
+ let site=await store.create({id,name:'Field station'});
+ const support='<footer><span>© 2026 Field station</span><button type="button" popovertarget="support">Support</button>'+
+  '<div class="site-popup" id="support" popover role="dialog" aria-labelledby="support-title"><h2 id="support-title">Support the station</h2><p><a href="https://example.org/give">Give</a></p>'+
+  '<button type="button" popovertarget="support" popovertargetaction="hide">Close</button></div></footer>';
+ const write=async(file,html,create=true)=>{
+  if(create)site=await store.createPage(id,{expectedRevision:site.site.revision,path:file,title:file,inclusion:'included'});
+  site=await store.save(id,{expectedRevision:site.site.revision,path:file,html,css:''});
+ };
+ await write('index.html',page('Home',support),false);
+ await write('notes/one.html',page('One','','../'));
+ // A form button, a pop-up named from outside the footer or an unknown action is not offered.
+ for(const footer of ['<footer><button type="submit">Send</button></footer>','<footer><button type="button" popovertarget="elsewhere">Open</button></footer>','<footer><div id="w" popover="sometimes"></div></footer>']){
+  await write('bad.html',page('Bad',footer),!site.site.pages.some(row=>row.path==='bad.html'));
+  assert.equal((await regionOperation(store,'list',id,{expectedRevision:site.site.revision,path:'bad.html'})).own.footer,false,footer);
+ }
+ const adopted=await regionOperation(store,'adopt',id,{expectedRevision:site.site.revision,path:'index.html',slot:'footer',name:'Website footer'});
+ // Every page shows the footer with a pop-up of its own, which its buttons name.
+ for(const file of ['index.html','notes/one.html']){
+  const html=(await store.open(id,{path:file})).html,popup=html.match(/<div class="site-popup" id="(wc-[^"]+-support)" popover="" role="dialog" aria-labelledby="(wc-[^"]+-support-title)">/);
+  assert.ok(popup,file);
+  assert.match(html,new RegExp('<button type="button" popovertarget="'+popup[1]+'">Support</button>'),file);
+  assert.match(html,new RegExp('<button type="button" popovertarget="'+popup[1]+'" popovertargetaction="hide">Close</button>'),file);
+  assert.match(html,new RegExp('<h2 id="'+popup[2]+'">Support the station</h2>'),file);
+ }
+ assert.equal((await regionOperation(store,'list',id,{expectedRevision:adopted.site.revision,path:'index.html'})).slots.find(row=>row.slot==='footer').name,'Website footer');
+});

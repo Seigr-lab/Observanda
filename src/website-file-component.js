@@ -11,15 +11,18 @@ import {mapImageCandidates} from './web/website-image-candidates.js';
 
 const marker='data-website-instance';
 const blocks=new Set('section article aside div figure picture table p h1 h2 h3 h4 h5 h6 blockquote ol ul dl details pre hr img video audio'.split(' '));
-const children=new Set([...blocks,...'span strong em b i u s sup sub small mark code br a time figcaption caption colgroup col thead tbody tfoot tr th td li dt dd summary source track'.split(' ')]);
+const children=new Set([...blocks,...'span strong em b i u s sup sub small mark code br a time figcaption caption colgroup col thead tbody tfoot tr th td li dt dd summary source track button'.split(' ')]);
 const containers=new Set('body main section article aside div blockquote li dd'.split(' '));
 const common=new Set([...('id class style title lang dir role aria-label aria-hidden aria-describedby aria-labelledby data-section-id data-website-theme'.split(' ')),slotMarker]);
 const playerAttrs=['src','controls','loop','muted','preload'];
 // A gallery's viewer labels and its choices: what a click does, how the viewer shows the pictures, how a carousel moves.
 const galleryAttrs=['data-image-gallery','data-viewer','data-previous','data-next','data-close','data-download','data-position','data-zoom','data-play','data-pause','data-gallery-click','data-gallery-viewer',...['backdrop','transition','thumbnails','interval','download','loop','size'].map(name=>'data-viewer-'+name),'data-carousel-play','data-carousel-dots'];
-const attributes={div:galleryAttrs,section:galleryAttrs,a:['href','rel','target','data-gallery-image','data-gallery-href','aria-haspopup','aria-current'],img:['src','srcset','sizes','alt','width','height','loading','decoding'],th:['scope','colspan','rowspan','headers'],td:['colspan','rowspan','headers'],ol:['start','reversed','type'],li:['value'],time:['datetime'],details:['open','data-website-transcript'],col:['span'],
+// A pop-up window (popover) and the buttons that open or close it, which name it within the component.
+const attributes={div:[...galleryAttrs,'popover'],section:[...galleryAttrs,'popover'],aside:['popover'],button:['type','popovertarget','popovertargetaction'],a:['href','rel','target','data-gallery-image','data-gallery-href','aria-haspopup','aria-current'],img:['src','srcset','sizes','alt','width','height','loading','decoding'],th:['scope','colspan','rowspan','headers'],td:['colspan','rowspan','headers'],ol:['start','reversed','type'],li:['value'],time:['datetime'],details:['open','data-website-transcript'],col:['span'],
  audio:playerAttrs,video:[...playerAttrs,'playsinline','poster','width','height'],track:['src','kind','srclang','label','default'],source:['src','type','srcset','sizes','media','width','height'],figure:['data-website-recording','data-website-equation']};
-const idRefs=new Set(['aria-describedby','aria-labelledby','headers']);
+const idRefs=new Set(['aria-describedby','aria-labelledby','headers','popovertarget']);
+// Only plain buttons: a component holds no form, so nothing is submitted.
+const choices={popover:['','auto','manual'],popovertargetaction:['show','hide','toggle']};
 const invalid=()=>{throw new AppError('INVALID');};
 const conflict=()=>{throw new AppError('CONFLICT');};
 const protectedNode=node=>['nav','header','footer','template'].includes(node.tagName)||node.attrs?.some(a=>a.name.startsWith('data-observanda-')||['data-record-id','data-public-record','data-feed-item','data-website-feed','data-website-feed-source','data-website-source-gallery',marker,'data-website-menu','data-website-region','hidden'].includes(a.name));
@@ -81,7 +84,7 @@ function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=fal
   }
   if(['track','source'].includes(node.tagName)&&!['audio','video'].includes(node.parentNode?.tagName)&&!(node.tagName==='source'&&node.parentNode?.tagName==='picture'&&attr(node,'src')===undefined))invalid();
   for(const attribute of node.attrs){
-   const {name,value}=attribute;if(!common.has(name)&&!attributes[node.tagName]?.includes(name))invalid();
+   const {name,value}=attribute;if(!common.has(name)&&!attributes[node.tagName]?.includes(name)||choices[name]&&!choices[name].includes(value)||node.tagName==='button'&&name==='type'&&value!=='button')invalid();
    if(name==='id')attribute.value=localId(value);
    if(idRefs.has(name))attribute.value=value.trim().split(/\s+/).map(localId).join(' ');
    if(name==='style')safeStyle(value);
