@@ -46,3 +46,20 @@ test('native export identity rejects substituted ordinary directories before res
   assert.deepEqual(await readdir(directory),[name]);assert.deepEqual(await readFile(path.join(directory,name)),data);assert.deepEqual(await readFile(path.join(original,name)),data);
  }finally{assert.equal(path.dirname(parent),path.resolve(os.tmpdir()));assert.ok(path.basename(parent).startsWith('observanda-native-export-identity-'));await rm(parent,{recursive:true,force:true});}
 });
+
+test('native export removes the folders its removed files leave empty and keeps any folder that still holds something',windows,async()=>{
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-native-export-folders-')),directory=path.join(parent,'output');
+ for(const folder of ['styles','deep/inner','pictures'])await mkdir(path.join(directory,folder),{recursive:true});
+ const published={'styles/style.css':'body{}','deep/inner/old.css':'p{}','pictures/old.png':'png'};
+ for(const [name,data] of Object.entries(published))await writeFile(path.join(directory,name),data);
+ await writeFile(path.join(directory,'pictures','mine.txt'),'the owner\'s own file');await writeFile(path.join(directory,'index.html'),'old');
+ const data=Buffer.from('notice'),changes=[{path:'index.html',kind:'replaced',before:await fingerprint(path.join(directory,'index.html')),after:digest(data)}];
+ for(const name of Object.keys(published))changes.push({path:name,kind:'removed',before:await fingerprint(path.join(directory,name)),after:null});
+ const plan={id:randomUUID(),directory,applied:0,changes};
+ try{await withMutationFilesSession(async()=>{
+  await checkOriginals(plan);await stageFiles(plan,{files:new Map([['index.html',data]])},async()=>{});
+  await applyFiles(plan,async()=>{},async count=>{plan.applied=count;});await cleanFiles(plan);await cleanFiles(plan);
+ });
+  assert.deepEqual((await readdir(directory)).sort(),['index.html','pictures']);assert.deepEqual(await readdir(path.join(directory,'pictures')),['mine.txt']);
+ }finally{assert.equal(path.dirname(parent),path.resolve(os.tmpdir()));assert.ok(path.basename(parent).startsWith('observanda-native-export-folders-'));await rm(parent,{recursive:true,force:true});}
+});

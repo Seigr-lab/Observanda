@@ -87,7 +87,17 @@ export async function applyNativeFiles(plan,checkpoint,applied,changes){return w
  for await(const change of changes())await member(root,change.path,{},async(directory,name)=>{if(!sameFile(directory?await installed(directory,name,temporary(name,plan.id,'new')):null,change.after))throw new AppError('LOCAL_EXPORT_CHANGED',[change.path]);});
 });}
 export async function cleanNativeFiles(plan,changes){return withNativeExport(plan,async root=>{
- for await(const change of changes())await member(root,change.path,{},async(directory,name)=>{if(!directory)return;await removeMatching(directory,temporary(name,plan.id,'new'),change.after,{links:true});await removeMatching(directory,temporary(name,plan.id,'old'),change.before);});
+ const folders=new Set();
+ for await(const change of changes()){
+  await member(root,change.path,{},async(directory,name)=>{if(!directory)return;await removeMatching(directory,temporary(name,plan.id,'new'),change.after,{links:true});await removeMatching(directory,temporary(name,plan.id,'old'),change.before);});
+  if(change.after===null){const parts=change.path.split('/');for(let end=parts.length-1;end>0;end--)folders.add(parts.slice(0,end).join('/'));}
+ }
+ // A folder the removed files leave empty goes with them, deepest first. Removal never reaches into
+ // a folder: one that still holds anything (the owner's own files included) is refused and stays.
+ for(const folder of [...folders].sort((a,b)=>b.split('/').length-a.split('/').length))await member(root,folder,{},async(directory,name)=>{
+  const stat=directory&&await directory.stat(name,{folder:true,missing:true});if(!stat)return;
+  try{await directory.remove(name,{folder:true,identity:stat.identity});}catch(error){if(!['ENOTEMPTY','ENOENT','CONFLICT'].includes(error.code))throw error;}
+ });
 });}
 export async function discardNativeFiles(plan,changes){return withNativeExport(plan,async root=>{
  for await(const change of changes())await member(root,change.path,{},async(directory,name)=>{
