@@ -1,6 +1,8 @@
 import {websiteLayoutWidths,breakpointLabel,breakpointCondition,defaultBreakpoints,matchesWidth} from './website-breakpoint-model.js';
 export {websiteLayoutWidths} from './website-breakpoint-model.js';
 const presets={desktop:1440,tablet:768,phone:375};
+// The alignment grid is drawn over the canvas in the editor window, never inside the page, so it is never saved.
+const gridSteps=[8,16,24,48];
 const breakpoint=width=>width<=websiteLayoutWidths.phone?'phone':width<=websiteLayoutWidths.tablet?'tablet':'desktop';
 
 // Child pointer events are in document CSS pixels. Overlays drawn in the
@@ -16,8 +18,8 @@ export function websiteFrameGeometry(frame){
 }
 
 export function websiteFileViewport({esc,t,changed,getRanges=defaultBreakpoints}){
- let preset='desktop',width=presets.desktop,zoom='fit',custom=1024,observer=null;
- function controls({readout=true}={}){
+ let preset='desktop',width=presets.desktop,zoom='fit',custom=1024,observer=null,grid=0,tracking=0,offset='';
+ function controls({readout=true,alignment=false}={}){
   const option=(key,text,current)=>'<option value="'+key+'"'+(key===current?' selected':'')+'>'+esc(text)+'</option>';
   const named=getRanges().filter(r=>!Object.hasOwn(presets,r.id));
   if(preset!=='custom'&&!Object.hasOwn(presets,preset)&&!named.some(r=>r.id===preset)){preset='custom';custom=width;}
@@ -25,10 +27,12 @@ export function websiteFileViewport({esc,t,changed,getRanges=defaultBreakpoints}
   return '<label>'+esc(t('viewport'))+' <select data-website-file-viewport>'+choices+option('custom',t('viewportCustom'),preset)+'</select></label>'+
    '<label data-viewport-custom'+(preset==='custom'?'':' hidden')+'><input type="number" required min="1" max="16384" step="1" value="'+custom+'" aria-label="'+esc(t('viewportPixels'))+'" data-viewport-width> px</label>'+
    '<label>'+esc(t('viewportZoom'))+' <select data-viewport-zoom>'+option('fit',t('viewportFit'),zoom)+option('actual','100%',zoom)+'</select></label>'+
+   (alignment?'<label title="'+esc(t('viewportGridHelp'))+'">'+esc(t('viewportGrid'))+' <select data-viewport-grid>'+option('0',t('viewportGridOff'),String(grid))+gridSteps.map(step=>option(String(step),t('viewportGridStep',{size:step}),String(grid))).join('')+'</select></label>':'')+
    (readout?'<output data-viewport-readout></output>':'');
  }
- function frame(id,title){
-  return '<div class="website-files-viewport" data-viewport-host><div data-viewport-surface><iframe id="'+id+'" class="website-files-canvas" title="'+esc(title)+'" sandbox="allow-same-origin"></iframe></div></div>';
+ // Only the editing canvas carries the alignment grid; a preview shows the site exactly as visitors see it.
+ function frame(id,title,{alignment=false}={}){
+  return '<div class="website-files-viewport" data-viewport-host><div data-viewport-surface><iframe id="'+id+'" class="website-files-canvas" title="'+esc(title)+'" sandbox="allow-same-origin"></iframe>'+(alignment?'<div class="website-files-grid" data-viewport-grid-layer aria-hidden="true" hidden></div>':'')+'</div></div>';
  }
  function measure(){
   const host=document.querySelector('[data-viewport-host]'),frame=host?.querySelector('iframe');
@@ -41,9 +45,25 @@ export function websiteFileViewport({esc,t,changed,getRanges=defaultBreakpoints}
   const applicable=getRanges().filter(r=>matchesWidth(r,width)),customRanges=applicable.some(r=>!Object.hasOwn(presets,r.id));
   const label=customRanges?applicable.map(r=>breakpointLabel(r,t)+' '+breakpointCondition(r)).join(', '):range==='desktop'?'> '+websiteLayoutWidths.tablet+' px':range==='phone'?'≤ '+websiteLayoutWidths.phone+' px':(websiteLayoutWidths.phone+1)+'–'+websiteLayoutWidths.tablet+' px';
   // The readout names the screen and the zoom; the exact measurement is its tooltip.
+  drawGrid(frame,scale);
   const percent=Math.round(scale*100),detail=t('viewportMeasured',{width,height,percent,range:label});
   const name=Object.hasOwn(presets,preset)?t(preset):getRanges().find(r=>r.id===preset)?.name??width+' px',text=t('viewportBrief',{name,percent});
   for(const readout of document.querySelectorAll('[data-viewport-readout]')){if(readout.textContent!==text)readout.textContent=text;readout.title=detail;readout.closest('summary')?.setAttribute('title',detail);}
+ }
+ // The grid follows the page as it scrolls, so its lines stay put against the content. The page is rewritten
+ // inside the same frame as it is edited, which drops listeners on it, so the grid reads its scroll position
+ // each frame while it is shown instead.
+ function drawGrid(frame,scale){
+  const layer=frame?.parentElement.querySelector('[data-viewport-grid-layer]');if(!layer)return;
+  layer.hidden=!grid;if(!grid){cancelAnimationFrame(tracking);tracking=0;return;}
+  const size=grid*scale;layer.style.backgroundSize=size+'px '+size+'px';offset='';
+  const follow=()=>{
+   if(!grid||!frame.isConnected){tracking=0;return;}
+   const view=frame.contentWindow,next=(-((view?.scrollX??0)*scale)%size)+'px '+(-((view?.scrollY??0)*scale)%size)+'px';
+   if(next!==offset){offset=next;layer.style.backgroundPosition=next;}
+   tracking=requestAnimationFrame(follow);
+  };
+  cancelAnimationFrame(tracking);follow();
  }
  function change(input){
   if(input.matches('[data-website-file-viewport]')){
@@ -54,6 +74,7 @@ export function websiteFileViewport({esc,t,changed,getRanges=defaultBreakpoints}
    if(!input.reportValidity()||!Number.isInteger(input.valueAsNumber))return true;
    width=custom=input.valueAsNumber;
   }else if(input.matches('[data-viewport-zoom]'))zoom=input.value;
+  else if(input.matches('[data-viewport-grid]')){grid=Number(input.value)||0;measure();return true;}
   else return false;
   measure();changed();return true;
  }
@@ -65,7 +86,7 @@ export function websiteFileViewport({esc,t,changed,getRanges=defaultBreakpoints}
   if(label){label.hidden=false;label.querySelector('input').value=String(px);}
   measure();changed();
  }
- function reset(){observer?.disconnect();observer=null;}
+ function reset(){observer?.disconnect();observer=null;cancelAnimationFrame(tracking);tracking=0;}
  function bind(){
   reset();const host=document.querySelector('[data-viewport-host]');if(!host)return;
   observer=new ResizeObserver(measure);observer.observe(host);measure();

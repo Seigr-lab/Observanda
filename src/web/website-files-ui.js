@@ -1096,7 +1096,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const tools='<span class="website-editor-modes">'+['visual','html','css'].map(key=>brief(key,shortKey[key],key,'aria-pressed="'+String(mode===key&&(key!=='visual'||!sourcePane.active))+'"')).join('')+brief('splitSource','viewSplitShort','split-source','aria-pressed="'+(mode==='visual'&&sourcePane.active)+'"')+'</span>';
   const history=iconButton('undo','undo',undo.length?'':'disabled')+iconButton('redo','redo',redo.length?'':'disabled')+brief('discard','discardShort','discard');
   // Screen width, zoom, screen sizes and the page check open from one control that names the screen.
-  const size=mode==='visual'||panel?sizeMenu.view({label:tr('screenSize'),className:'website-size-control',summary:'<span class="website-hidden-label">'+esc(tr('screenSize'))+' </span><span data-viewport-readout></span>',body:'<div class="website-size-panel">'+viewport.controls({readout:false})+button('breakpointManage','breakpoints')+button('checkPage','check-page')+'</div>'}):button('checkPage','check-page');
+  const size=mode==='visual'||panel?sizeMenu.view({label:tr('screenSize'),className:'website-size-control',summary:'<span class="website-hidden-label">'+esc(tr('screenSize'))+' </span><span data-viewport-readout></span>',body:'<div class="website-size-panel">'+viewport.controls({readout:false,alignment:mode==='visual'})+button('breakpointManage','breakpoints')+button('checkPage','check-page')+'</div>'}):button('checkPage','check-page');
   return '<div class="website-authoring-tools" role="group" aria-label="'+esc(tr('title'))+'">'+tools+'<div class="website-command-set">'+history+'</div><div class="website-canvas-tools">'+size+'</div></div>';
  }
  function editorView(panel=''){
@@ -1110,7 +1110,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies});
   const collapsed=layout.collapsed?' data-sidebar-collapsed':'';
   if(mode!=='visual'&&!panel)return '<div class="website-files-code-layout"'+collapsed+'>'+left+'<div>'+sourcePane.view(mode)+'</div></div>';
-  return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(!panel&&layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'))+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+(panel?'':inspectorView())+'</div>';
+  return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(!panel&&layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'),{alignment:true})+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+(panel?'':inspectorView())+'</div>';
  }
  // The selected part's properties, on the right; it collapses to a slim strip with the way to open it again.
  function inspectorView(){
