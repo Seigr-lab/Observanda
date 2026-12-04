@@ -5,6 +5,7 @@ import {AppError} from './errors.js';
 import {websiteFileName,validateWebsiteHTML,validateWebsiteCSS} from './website-file-policy.js';
 import {withNativeTree,nativeTreeFiles,nativeMemberCursor} from './native-storage-tree.js';
 import {nativeFileBlocks} from './native-destination.js';
+import {plainAssetLinks} from './website-asset-fingerprints.js';
 
 // An existing static website becomes a new standalone website. Lab book
 // content can enter a website only through its source projection, which
@@ -52,6 +53,7 @@ export function reviewWebsiteImport(input){
  }
  if(!files.has('index.html'))issues.push(issue('index.html','importIndex'));
  const scripts=new Set([...files.keys()].filter(name=>name.endsWith('.js')));
+ for(const [name,value] of files)if(name.endsWith('.html')&&typeof value==='string')files.set(name,plainAssetLinks(value,name,file=>files.has(file)));
  for(const [name,value] of files){
   if(typeof value!=='string')continue;
   try{

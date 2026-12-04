@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {applyAssetFingerprints,fingerprintAssetLinks} from '../src/website-asset-fingerprints.js';
+import {applyAssetFingerprints,fingerprintAssetLinks,plainAssetLinks} from '../src/website-asset-fingerprints.js';
 import {contentBuffer} from '../src/file-content.js';
 
 const fingerprint=text=>createHash('sha256').update(text).digest('hex').slice(0,12);
@@ -22,4 +22,11 @@ test('published pages ask for their stylesheets and scripts by a fingerprint of 
  assert.match(changed,new RegExp('href="\\.\\./styles/style\\.css\\?v='+fingerprint('body{color:teal}')+'"'));
  const plain=page('<title>No assets</title>');
  assert.equal(fingerprintAssetLinks(plain,'index.html',()=>'0123456789ab'),plain);
+});
+
+test('a website from elsewhere asks for its own stylesheets and scripts without their query',()=>{
+ const files=new Set(['styles/style.css','app.js']),exists=name=>files.has(name);
+ const arriving=page('<link rel="stylesheet" href="../styles/style.css?v=3c7361bdceaf"><script src="../app.js?build=7"></script><link rel="stylesheet" href="../styles/other.css?v=1"><link rel="stylesheet" href="https://example.org/remote.css?v=2">');
+ // Only links to files of the website lose their query; a missing file or a remote address keeps its address.
+ assert.equal(plainAssetLinks(arriving,'notes/one.html',exists),page('<link rel="stylesheet" href="../styles/style.css"><script src="../app.js"></script><link rel="stylesheet" href="../styles/other.css?v=1"><link rel="stylesheet" href="https://example.org/remote.css?v=2">'));
 });

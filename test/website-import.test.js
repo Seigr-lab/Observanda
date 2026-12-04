@@ -45,6 +45,9 @@ test('a website ZIP exported by Observanda imports back as a new website with it
  assert.equal(imported.issues,undefined);assert.notEqual(imported.site.id,id);
  assert.deepEqual(imported.site.pages.map(p=>p.path).sort(),['index.html','methods.html']);
  assert.equal((await store.open(imported.site.id,{path:'index.html'})).css,'main{color:rgb(20,40,60)}');
+ // The published pages ask for their stylesheets by content fingerprint; the imported pages link the plain files.
+ assert.ok([...exported.files.keys()].some(name=>name.endsWith('.html')&&/\?v=[0-9a-f]{12}"/.test(exported.files.get(name).toString())));
+ assert.ok(!(await store.open(imported.site.id,{path:'index.html'})).html.includes('?v='));
 });
 
 test('a ZIP wrapped in its folder imports from that folder and skips hidden and system files',async t=>{

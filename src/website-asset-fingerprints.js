@@ -29,6 +29,23 @@ export function fingerprintAssetLinks(html,page,fingerprint){
  return html;
 }
 
+// The reverse, for a website that arrives from elsewhere: a stylesheet or
+// script link that asks for a file of the website with a query (style.css?v=3,
+// as published websites often do) asks for the plain file. Publishing adds its
+// own fingerprints again.
+export function plainAssetLinks(html,page,exists){
+ const edits=[];
+ for(const node of nodes(parse(html,{sourceCodeLocationInfo:true}))){
+  const key=assetAttribute(node);if(!key)continue;
+  const value=node.attrs.find(a=>a.name===key)?.value,location=node.sourceCodeLocation?.attrs?.[key];
+  const query=value?.indexOf('?')??-1;if(query<0||!location)continue;
+  const plain=value.slice(0,query),name=websiteLocalURL(plain,page);
+  if(name&&/\.(?:css|m?js)$/i.test(name)&&exists(name))edits.push({start:location.startOffset,end:location.endOffset,text:key+'="'+esc(plain)+'"'});
+ }
+ for(const {start,end,text} of edits.sort((a,b)=>b.start-a.start))html=html.slice(0,start)+text+html.slice(end);
+ return html;
+}
+
 export async function applyAssetFingerprints(files,{signal}={}){
  const names=new Map([...files.keys()].map(name=>[name.toLowerCase(),name]));
  const fingerprint=name=>{
