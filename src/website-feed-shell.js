@@ -95,6 +95,8 @@ export async function applyFeedPageOutlines(manifest,files,{signal}={}){
 export async function syncFeedShells(store,manifest,signal,reflow){
  if(!manifest.feeds?.some(feed=>feed.groups.length>1))return manifest;
  const files=new Map(manifest.files.map(f=>[f.name,f])),pages=new Map(manifest.pages.map(p=>[p.path,p])),hosts=new Map(),feeds=[];
+ // A list's later pages carry the list's own script, so they are checked against the website's scripts.
+ let scripts;
  for(const feed of manifest.feeds){
   const host=files.get(feed.path);if(feed.groups.length<2||host.sha256===feed.shellHost){feeds.push(feed);continue;}
   if(!hosts.has(feed.path))hosts.set(feed.path,await store.readText(host,{signal}));
@@ -109,7 +111,8 @@ export async function syncFeedShells(store,manifest,signal,reflow){
     const partial={...manifest,files:[...files.values()],feeds:[...feeds,...manifest.feeds.slice(feeds.length)]};
     return syncFeedShells(store,await reflow(store,partial,feed,g.key,signal),signal,reflow);
    }
-   validateWebsiteHTML(output,{file:name});
+   scripts??=await store.scripts(manifest.files);
+   validateWebsiteHTML(output,{file:name,scripts});
    files.set(name,{...await store.siteFile(manifest.id,name,output,{draft:host.draft,signal}),feedPage:feed.id,feedShell:shell.stamp});
   }
   feeds.push({...feed,shellHost:host.sha256});

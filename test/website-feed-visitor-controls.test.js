@@ -69,6 +69,13 @@ test('a record list visitors can search publishes its public index and script, k
  current=await manifest();feed=current.feeds[0];items=(await index(current.revision)).items;
  assert.deepEqual(items.map(item=>[item.title,item.tags]),[['Amplifier stage',['valves']],['Apiary inspection',['bees']],['Clock source',['valves','timing']]]);
  assert.deepEqual(items.map(item=>item.page),['../../index.html','../../index.html',feed.groups[1].key+'.html']);
+ // Saving the host page outside the list rebuilds the list's later pages around the new layout, script included.
+ const opened=await store.open(site,{path:'index.html'});
+ await store.save(site,{expectedRevision:current.revision,path:'index.html',html:opened.html.replace('</body>','<footer><p>Field notes</p></footer></body>'),css:opened.css});
+ current=await manifest();feed=current.feeds[0];
+ const rebuilt=await read('feeds/'+feed.id+'/'+feed.groups[1].key+'.html',current.revision);
+ assert.match(rebuilt,/<footer><p>Field notes<\/p>/);
+ assert.match(rebuilt,/<script defer src="\.\.\/\.\.\/public-lists\.js"><\/script>/);
  // Turning the controls off removes the index, the script and the settings.
  const plain=await saveWebsiteFeed(store,site,{...options,expectedRevision:current.revision,feedId:feed.id,visitorControls:[]});
  current=await manifest();
