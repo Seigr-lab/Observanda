@@ -8,7 +8,7 @@ import {versionOwner} from './website-version-snapshots.js';
 import {versionContext,versionPage} from './website-versions.js';
 
 const unavailable=()=>{throw new AppError('CONFLICT');};
-const managed=file=>file?.sourceId||file?.feedAsset||file?.feedPage;
+const managed=file=>file?.sourceId||file?.feedAsset||file?.feedPage||file?.feedIndex||file?.feedScript;
 // Follow the selected document's saved, local dependency graph. A private
 // owner's bytes can never replace an included resource during restoration.
 async function dependencies(store,ctx,page,html,sheet,css,draft,signal){

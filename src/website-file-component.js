@@ -62,7 +62,7 @@ function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=fal
   if(!value||/[\\\s%:?\u0000-\u001f]/.test(value)||value.startsWith('/')||value.includes('#'))invalid();
   const name=path.posix.normalize(path.posix.join(path.posix.dirname(from),value));websiteFileName(name);
   const file=files.get(name),page=pages.get(name);
-  if(file?.sourceId||file?.feedAsset||file?.feedPage||!file||file.draft&&!draft)invalid();
+  if(file?.sourceId||file?.feedAsset||file?.feedPage||file?.feedIndex||file?.feedScript||!file||file.draft&&!draft)invalid();
   if(file.picture===true&&/^pictures\/[\da-f-]{36}\.png$/.test(name)&&['link','img'].includes(kind))pictures.set(name,file);
   else if(file.recording===true&&websiteRecordingKind(file)&&(kind==='link'||websiteRecordingKind(file)===kind))recordings.set(name,file);
   else if(kind!=='link'||!page||!verifyOnly&&page.placements.length)invalid();

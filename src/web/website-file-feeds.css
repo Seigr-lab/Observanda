@@ -10,6 +10,8 @@
 .website-feed-paging { grid-template-columns:minmax(0,2fr) minmax(8rem,1fr); align-items:start; }
 .website-feed-dialog .website-feed-paging > label,.website-feed-dialog .website-feed-paging > fieldset { margin-block:.55rem; }
 .website-feed-dialog fieldset { min-width:0; margin:0; padding:0; border:0; }
+/* A control scrolled into view by focus brings its label, written above it, along. */
+.website-feed-dialog label > :is(input,select,textarea) { scroll-margin-block-start:2rem; }
 .website-feed-dialog fieldset:not(.website-feed-editing) { margin-block:.65rem; }
 .website-feed-dialog legend { padding:0; font-weight:650; margin-bottom:.35rem; }
 .website-feed-dialog .website-feed-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.45rem; }

@@ -1,6 +1,7 @@
 import {enhancePublicPopups} from './public-popups.js';
 import {enhancePublicGalleries} from './public-gallery.js';
 import {enhancePublicFeeds} from './public-feeds.js';
+import {enhancePublicLists} from './public-lists.js';
 import {enhancePublicBook} from './public-book.js';
 import {enhancePublicIndex} from './public-index.js';
 import {matchesPublicRecord} from './public-browse-query.js';
@@ -27,5 +28,11 @@ export function enhanceSavedPreview(doc,{directory,pages,navigate,memory,failed}
  enhance(()=>enhancePublicGalleries(doc));
  if(doc.querySelector('[data-public-popup],.public-copy'))enhance(()=>enhancePublicPopups(doc));
  if(doc.querySelector('[data-public-feed]'))enhance(()=>enhancePublicFeeds(doc,win,fetchPage,{history:false}));
+ // A record list's public index is the one saved file besides pages that its script reads.
+ const fetchList=(href,options={})=>{
+  const url=new URL(href,base),name=url.href.startsWith(String(directory))?url.href.slice(String(directory).length).split(/[?#]/)[0]:'';
+  return /^feeds\/[0-9a-f-]{36}\/items\.json$/.test(name)?fetch(new URL(name,directory),{signal:options.signal,redirect:'error'}):fetchPage(href,options);
+ };
+ if(doc.querySelector('[data-feed-visitor]'))enhance(()=>enhancePublicLists(doc,win,fetchList));
  if(doc.querySelector('[data-book-index],[data-book-browse]'))enhance(()=>enhancePublicBook(doc,location,history,storage,reader,matchesPublicRecord,enhancePublicIndex));
 }

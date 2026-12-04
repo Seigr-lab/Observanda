@@ -31,7 +31,7 @@ export function exportWebsiteDesign(store,siteId,{expectedRevision,includeDrafts
   // Recordings and their captions travel only with the components that play them.
   const exportable=(name,draft,media=false)=>{
    const f=files.get(name);
-   if(!f||f.sourceId||f.feedAsset||f.feedPage||f.themeSheet||f.tokenSheet||f.tokenFont||f.draft&&!draft&&!includeDrafts||!designMemberName('files/'+name))return null;
+   if(!f||f.sourceId||f.feedAsset||f.feedPage||f.feedIndex||f.feedScript||f.themeSheet||f.tokenSheet||f.tokenFont||f.draft&&!draft&&!includeDrafts||!designMemberName('files/'+name))return null;
    if(f.recording)return media&&designRecording.test(name)&&websiteRecordingKind(f)?f:null;
    return (f.picture?designPicture.test(name):designResource.test(name)&&!name.startsWith('pictures/')&&!name.startsWith('recordings/'))?f:null;
   };

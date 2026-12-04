@@ -30,5 +30,10 @@
   "cancel": "Avbryt innlasting",
   "results": "Viste oppføringer",
   "pages": "Strømnavigasjon",
-  "return": "Tilbake til siden"
+  "return": "Tilbake til siden",
+  "any": "Alle",
+  "listed": "Som i listen",
+  "findLabel": "Finn oppføringer i denne listen",
+  "matches": "{count} treff",
+  "page": "Side {page} av {pages}"
 }

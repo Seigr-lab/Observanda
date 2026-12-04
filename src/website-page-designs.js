@@ -147,7 +147,7 @@ function pageDesignParts(manifest,owner,file,html,destination,labels,styles,{por
   const [file,hash,...extra]=value.split('#');if(extra.length||hash!==undefined&&(type!=='link'||!hash))return null;
   const name=file?path.posix.normalize(path.posix.join(sourceDir,file)):owner.path,asset=context.files.get(name);
   if(type==='link'&&name===owner.path&&hash)return anchors.has(hash)?'#'+anchors.get(hash):null;
-  if(!asset||asset.draft||asset.sourceId||asset.feedAsset||asset.feedPage||asset.themeSheet)return null;
+  if(!asset||asset.draft||asset.sourceId||asset.feedAsset||asset.feedPage||asset.feedIndex||asset.feedScript||asset.themeSheet)return null;
   if(type==='link'){
    const target=context.pages.get(name);
    if(!usable(context.files,target)||target.placements?.length||target.sourceGalleries?.length||feedHosts.has(name))return null;

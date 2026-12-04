@@ -69,6 +69,12 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const cardChecks=new Map(['date','type','excerpt'].map(key=>{const label=el('label',cardBox),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedCardField=key;el('span',label,t('feedCard_'+key));box.onchange=()=>{dirty=true;};return [key,box];}));
   const cardFields=()=>[...cardChecks].filter(([,box])=>box.checked).map(([key])=>key);
   const setCardFields=values=>{for(const [key,box] of cardChecks)box.checked=(values??[]).includes(key);};
+  // What visitors of the published website may do with the list.
+  const visitorBox=el('fieldset',editing);visitorBox.dataset.feedVisitors='';el('legend',visitorBox,t('feedVisitors'));
+  const visitorChecks=new Map(['search','type','tag','order'].map(key=>{const label=el('label',visitorBox),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedVisitor=key;el('span',label,t('feedVisitor_'+key));return [key,box];}));
+  el('p',visitorBox,t('feedVisitorsHelp')).className='muted';
+  const visitorControls=()=>[...visitorChecks].filter(([,box])=>box.checked).map(([key])=>key);
+  const setVisitorControls=values=>{for(const [key,box] of visitorChecks)box.checked=(values??[]).includes(key);};
   const custom=el('div',editing);custom.className='website-feed-custom';const item=feedItemEditor(custom,{t,changed:()=>{dirty=true;}});
   const paging=el('div',editing);paging.className='website-feed-paging';
   const layout=radios(paging,'feedLayout',[['list','feedList'],['grid','feedGrid']]);
@@ -81,7 +87,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const remove=btn(actions,'feedRemove',()=>write(true));remove.classList.add('website-feed-remove');const cancelButton=btn(actions,'cancel',cancel);
   const apply=el('button',actions,t('feedSave'));apply.type='submit';apply.className='button primary';apply.dataset.feedApply='';
   let selected='',selectedCriteria=null,filterName='',cursors=[],after=null,dirty=false,loading=false,saving=false,searchEpoch=0;
-  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields()}:null;
+  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields(),visitorControls:visitorControls()}:null;
   // A project or lab book is named, not shown by its identifier. Names come
   // from the website library, which knows only owners that share records.
   const ownerNames=new Map(),ownerKinds={projectId:'project',notebookId:'book'};
@@ -153,7 +159,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const feed=id?(await request('feed/read',{...pin,feedId:id})).feed:null;
    if(current!==dialog)return;
    searchEpoch++;selected=id;list.value=id;selectedCriteria=hasFilter(feed?.criteria)?feed.criteria:null;filterName='';
-   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);
+   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);setVisitorControls(feed?.visitorControls);
    capacity.hidden=feed?.unavailable!=='capacity';capacity.textContent=capacity.hidden?'':t('feedCapacity');
    size.value=String(feed?.pageSize??12);position.options[0].disabled=!id;position.value=id?'keep':[...position.options].some(o=>o.value===place)?place:'end';
    item.set(feed?.itemHTML);find.value='';cursors=[];after=null;saved.replaceChildren();dirty=false;fillRule();showCriteria();message();
@@ -167,6 +173,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
     Object.assign(payload,{heading:heading.value.trim(),criteria:scope.value()==='filtered'?selectedCriteria:{},template:template.value(),layout:layout.value(),pageSize:size.valueAsNumber});
     if(payload.template==='custom')payload.itemHTML=item.forSave();
     if(payload.template==='card')payload.cardFields=cardFields();
+    payload.visitorControls=visitorControls();
     if(position.value!=='keep')payload.position=['start','end'].includes(position.value)?position.value:{before:Number(position.value)};
    }
    saving=true;editing.disabled=list.disabled=true;paint();
@@ -196,7 +203,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const restore=pending&&await confirmAction(t('feedRestoreDraft'),{action:'restore'});if(pending)recovery=null;
    await choose(restore?(data.feeds.some(f=>f.id===pending.selected)?pending.selected:''):feedId??'');
    if(restore&&current===dialog){
-    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);
+    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);setVisitorControls(pending.visitorControls);
     size.value=pending.size;item.set(pending.itemHTML,pending.arrangement);dirty=true;fillRule();if(pending.scope==='filtered'&&presets.open)await loadSearches(null,true);
    }
   }catch(error){close();report(error);}finally{loading=false;editing.disabled=list.disabled=false;paint();if(current===dialog)(selected?list:heading).focus();}

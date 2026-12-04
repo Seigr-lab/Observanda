@@ -10,6 +10,8 @@ import {websiteHTMLByteLimit} from './website-file-policy.js';
 import {retainedArticleCSS} from './website-entry-styles.js';
 import {mapImageCandidates} from './web/website-image-candidates.js';
 import {figureVariantKey,mapFigureVariants} from './website-figure-variants.js';
+import {recordTypeName} from './website-record-language.js';
+import {RECORD_TYPES} from './web/record-types.js';
 import en from './web/locales/en/websiteFeeds.json' with {type:'json'};
 import ca from './web/locales/ca/websiteFeeds.json' with {type:'json'};
 import es from './web/locales/es/websiteFeeds.json' with {type:'json'};
@@ -23,6 +25,11 @@ import nnErrors from './web/locales/nn/errors.json' with {type:'json'};
 
 export const feedMarker='data-website-feed';
 export const feedCardFields=Object.freeze(['date','type','excerpt']);
+// What visitors of the published list may do: search it, filter it by record type or tag, and reorder it.
+export const feedVisitorControls=Object.freeze(['search','type','tag','order']);
+// A list visitors can search keeps a small public index of its items and the script that reads it.
+export const LIST_SCRIPT='public-lists.js';
+export const feedIndexName=feed=>'feeds/'+feed.id+'/items.json';
 export const maxPageBytes=websiteHTMLByteLimit;
 export const digest=value=>createHash('sha256').update(value).digest('hex');
 export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2rem);color:inherit}
@@ -38,6 +45,15 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed-card-excerpt){margin-block:.25em 0}
 :where(.website-feed-nav){display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;margin-block:1rem}
 :where(.website-feed-nav a:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
+:where(.website-feed-find){display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;margin-block:0 1rem}
+:where(.website-feed-find label){display:grid;gap:.25rem;font-size:.9em}
+:where(.website-feed-find input,.website-feed-find select,.website-feed-find button){font:inherit;min-block-size:2.5rem;padding:.35rem .6rem;border:1px solid var(--page-border,currentColor);border-radius:var(--corner-radius,.4rem);background:var(--page-surface,transparent);color:inherit}
+:where(.website-feed-find input[type="search"]){min-inline-size:min(16rem,100%)}
+:where(.website-feed-find :focus-visible,.website-feed-nav button:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
+:where(.website-feed-find-status){margin-block:0 .75rem;color:var(--page-muted,inherit);font-size:.9em}
+:where(.website-feed-nav button){font:inherit;padding:.35rem .6rem;border:1px solid var(--page-border,currentColor);border-radius:var(--corner-radius,.4rem);background:transparent;color:inherit;cursor:pointer}
+:where(.website-feed-nav button:disabled){opacity:.5;cursor:default}
+:where(.website-feed) [hidden]{display:none}
 `;
 export const feedStyle='feed-assets/layout-'+digest(feedCSS).slice(0,20)+'.css';
 export const pageName=(feed,key)=>key==='host'?feed.path:'feeds/'+feed.id+'/'+key+'.html';
@@ -112,7 +128,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
     for(const asset of source.assets)if(sheet.references.has(asset.name))used.set(isolated(asset.name),{...asset,name:isolated(asset.name),sourceId:source.id,feedAsset:true});
    }
   }
-  return {assets:used,style,html:'<article class="website-feed-item" role="listitem" data-website-feed-source="'+member.id+'"'+(styleKey?' data-website-feed-style="'+styleKey+'"':'')+'>'+markup+'</article>'};
+  return {entry:row,assets:used,style,html:'<article class="website-feed-item" role="listitem" data-website-feed-source="'+member.id+'"'+(styleKey?' data-website-feed-style="'+styleKey+'"':'')+'>'+markup+'</article>'};
  }
  return {render,admittedRows};
 }
@@ -174,6 +190,14 @@ export function feedSection(feed,rows,page,previous,next,language){
  const go=(key,rel,label)=>key===null?'':'<a rel="'+rel+'" href="'+esc(relative(page,pageName(feed,key))+'#website-feed-'+feed.id)+'">'+esc(label)+'</a>';
  const nav=go(previous,'prev',messages.previous)+go(next,'next',messages.next);
  const empty=!feed.members.length?'<p>'+esc(messages.empty)+'</p>':'';
- const markup='<section class="website-feed" id="website-feed-'+feed.id+'" '+feedMarker+'="'+feed.id+'" data-layout="'+feed.layout+'" data-template="'+feed.template+'">'+css+'<h2>'+esc(feed.heading)+'</h2>'+empty+'<div class="website-feed-items" role="list">'+rows.map(row=>row.html).join('')+'</div>'+(nav?'<nav class="website-feed-nav" aria-label="'+esc(messages.pages)+'">'+nav+'</nav>':'')+'</section>';
+ // Visitor controls are drawn by the list script from this configuration; without scripts the list reads as plain pages.
+ let visitor='',script='';
+ if(feed.visitorControls?.length&&feed.members.length){
+  const words=Object.fromEntries(['search','type','tag','order','clear','newest','oldest','alphabetical','reverse-alphabetical','loading','empty','failed','previous','next','pages','any','listed','findLabel','matches','page'].map(key=>[key,messages[key]??en[key]]));
+  const types=Object.fromEntries(RECORD_TYPES.map(type=>[type.id,recordTypeName(type.id,language)]).filter(([,name])=>name));
+  visitor=' data-feed-visitor="'+esc(JSON.stringify({index:relative(page,feedIndexName(feed)),controls:feed.visitorControls,pageSize:feed.pageSize,language,messages:words,types}))+'"';
+  script='<script defer src="'+esc(relative(page,LIST_SCRIPT))+'"></script>';
+ }
+ const markup='<section class="website-feed" id="website-feed-'+feed.id+'" '+feedMarker+'="'+feed.id+'" data-layout="'+feed.layout+'" data-template="'+feed.template+'"'+visitor+'>'+css+script+'<h2>'+esc(feed.heading)+'</h2>'+empty+'<div class="website-feed-items" role="list">'+rows.map(row=>row.html).join('')+'</div>'+(nav?'<nav class="website-feed-nav" aria-label="'+esc(messages.pages)+'">'+nav+'</nav>':'')+'</section>';
  return {markup,assets};
 }

@@ -5,7 +5,7 @@ import {omitPrivateStyleURLs} from './website-page-dependencies.js';
 
 const root='.observanda/website-files/sites';
 const maxDocumentBytes=64*1024*1024;
-const managed=file=>file.sourceId||file.feedAsset||file.feedPage;
+const managed=file=>file.sourceId||file.feedAsset||file.feedPage||file.feedIndex||file.feedScript;
 const derived=file=>file.themeSheet||file.appearanceSheet||file.tokenSheet||file.tokenFont||file.entryDisplaySheet;
 export const versionOwner=id=>root+'/'+(id??'default')+'/versions';
 export const governedResources=manifest=>new Set(manifest.files.filter(managed).map(file=>file.name.toLowerCase()));

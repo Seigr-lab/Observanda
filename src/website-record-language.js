@@ -57,6 +57,9 @@ function termText(kind,value,message){
  return null;
 }
 
+// A record type's name in a page's language, as the page localizer writes it.
+export function recordTypeName(type,language){return termText('type',type,recordMessages(language));}
+
 // Rewrites one saved page. Called for every page file written or rendered by
 // the website file store, so placements, displays, feeds and source updates
 // all show the same words in the page's language.

@@ -8,6 +8,7 @@ import {FileContent} from './file-content.js';
 import {relativePagePath} from './web/publication-links-model.js';
 import {knownPublicBookScript} from './publication-scripts.js';
 import {PUBLIC_FEEDS_SCRIPT,feedFilePath} from './publication-feeds.js';
+import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import { isBundledFont } from './fonts.js';
 import { AppError } from './errors.js';
 import {inspectFont} from './font-inspector.js';
@@ -63,6 +64,8 @@ export function assertPublicFiles(files, blockedValues = []) {
       if(content!==PUBLIC_REGIONS_SCRIPT)throw new AppError('UNSAFE');
     } else if(name==='public-feeds.js'){
       if(content!==PUBLIC_FEEDS_SCRIPT)throw new AppError('UNSAFE');
+    } else if(name==='public-lists.js'){
+      if(content!==PUBLIC_LISTS_SCRIPT)throw new AppError('UNSAFE');
     } else if (publicTextFile(name)) {
       if (typeof content !== 'string') throw new AppError('UNSAFE');
       if (hasPrivateText(content, blockedValues)) throw new AppError('PRIVACY', [{ field: 'generated output' }]);

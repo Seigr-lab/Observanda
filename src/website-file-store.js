@@ -522,7 +522,7 @@ export class WebsiteFileStore{
   let protectedFiles;
   if(manifest.sources.length||manifest.feeds?.length){
    const names=new Set([...(selected.references??websiteFileReferences(html,page)),...(css?.references??(css?websiteFileReferences(styles,css.name):[]))].map(r=>r.name.toLowerCase()));
-   protectedFiles=manifest.files.filter(f=>(f.sourceId||f.feedAsset||f.feedPage)&&names.has(f.name.toLowerCase())).map(f=>f.name);
+   protectedFiles=manifest.files.filter(f=>(f.sourceId||f.feedAsset||f.feedPage||f.feedIndex||f.feedScript)&&names.has(f.name.toLowerCase())).map(f=>f.name);
   }
   const owner=manifest.pages.find(p=>p.path===page);
   return {site,path:page,pageId:owner&&websitePageIdentity(manifest.id,owner),updatedBy:manifest.updatedBy,protectedFiles,assetStamp,surfaceStamp:this.surfaceStamp(manifest,page,assetStamp),sourceStamp:this.sourceStamp(manifest,page),html:fitRecordOutlines(legacy?styledPageHTML(html,page).html:html),css:styles};

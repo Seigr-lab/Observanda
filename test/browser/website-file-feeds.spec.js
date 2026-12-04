@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
+import {createServer} from 'node:http';
 import {sampleNotebook} from '../../src/sample.js';
 import {clearVault} from '../../src/encryption.js';
 import {WebsiteFileStore,websiteSourceId} from '../../src/website-file-store.js';
@@ -41,7 +42,7 @@ async function checkFeedDialogLayout(page,dialog){
 test('authors design, filter, rearrange and publish automatic entry feeds while research storage is offline',async({page,browser})=>{
  test.setTimeout(240000);page.setDefaultTimeout(20000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-website-entry-feeds-')),out=path.join(directory,'published'),database=process.env.OBSERVANDA_DATABASE_URL;
- let fixture,app,visitor;
+ let fixture,app,visitor,hosted;
  try{
   const book=sampleNotebook(),base=book.entries[2],notebook=book.notebooks[0];
   book.entries=Array.from({length:5},(_,i)=>({...structuredClone(base),id:randomUUID(),share:true,title:'Transect station '+(i+1),body:'Approved tide reading '+(i+1),tags:[i%2?'east':'west'],
@@ -76,7 +77,10 @@ test('authors design, filter, rearrange and publish automatic entry feeds while 
   // The heading is required; an empty one is pointed out before anything is sent.
   await dialog.locator('[data-feed-apply]').click();await expect(dialog.locator('[data-feed-heading]')).toBeFocused();await expect(dialog).toBeVisible();
   await dialog.locator('[data-feed-heading]').fill('All stations');await dialog.locator('[data-feed-page-size]').fill('2');
-  await dialog.getByRole('radio',{name:'Grid',exact:true}).check();await save();
+  await dialog.getByRole('radio',{name:'Grid',exact:true}).check();
+  // Visitors of the published website may search this list, filter it by tag and reorder it.
+  for(const name of ['Search it','Filter by tag','Change the order'])await dialog.getByLabel(name,{exact:true}).check();
+  await save();
   const all=feed.filter({hasText:'All stations'});
   await expect(all).toContainText('Paired water samples.');await expect(all).not.toContainText('private-landowner-canary');
   expect(await all.locator('h2').first().evaluate(node=>node.isContentEditable)).toBe(false);
@@ -84,6 +88,7 @@ test('authors design, filter, rearrange and publish automatic entry feeds while 
   // Choosing a list to edit opens it at once; nothing has changed, so nothing is asked.
   await add();await dialog.locator('[data-feed-select]').selectOption({label:'All stations'});
   await expect(dialog.locator('[data-feed-heading]')).toHaveValue('All stations');await expect(page.locator('dialog.confirm-action[open]')).toHaveCount(0);
+  await expect(dialog.getByLabel('Filter by tag',{exact:true})).toBeChecked();await expect(dialog.getByLabel('Filter by record type',{exact:true})).not.toBeChecked();
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toBeHidden();
   const customHTML='<article class="tide-plate">\n  <h3 data-feed-field="title"></h3>\n  <p data-feed-field="tags"></p>\n  <div data-feed-field="content"></div>\n</article>';
   await add();await dialog.locator('[data-feed-heading]').fill('Western stations');
@@ -133,12 +138,37 @@ test('authors design, filter, rearrange and publish automatic entry feeds while 
   await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible({timeout:60000});
   visitor=await browser.newPage();await visitor.goto(pathToFileURL(path.join(out,'index.html')).href);
   await expect(visitor.locator('.tide-plate')).toHaveCount(2);await visitor.locator('a[rel=next]').first().click();await expect(visitor.locator('section[data-website-feed]')).toBeVisible();
+  // Served as a website, the searchable list covers all its pages.
+  hosted=createServer(async(request,response)=>{
+   const name=decodeURIComponent(new URL(request.url,'http://site').pathname).replace(/^\/+/,'')||'index.html',file=path.resolve(out,name);
+   if(!file.startsWith(path.resolve(out)+path.sep)){response.writeHead(404).end();return;}
+   try{const body=await readFile(file);response.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css'}[path.extname(file)]??'application/octet-stream'}).end(body);}
+   catch{response.writeHead(404).end();}
+  });
+  await new Promise(resolve=>hosted.listen(0,'127.0.0.1',resolve));
+  await visitor.goto('http://127.0.0.1:'+hosted.address().port+'/index.html');
+  const listed=visitor.locator('section[data-website-feed]').filter({hasText:'All stations'}),cards=listed.locator('.website-feed-item'),find=listed.getByRole('search');
+  // A withdrawn record can leave its page one item short: pages keep their items as records come and go.
+  await expect(find).toBeVisible();await expect(find.getByLabel('Record type')).toHaveCount(0);const first=await cards.allTextContents();expect(first.length).toBeGreaterThan(0);
+  await find.getByLabel('Search this feed').fill('station 5');await expect(cards).toHaveCount(1);await expect(cards).toContainText('Transect station 5');
+  await expect(listed.getByRole('status').filter({hasText:'1 matching'})).toBeVisible();
+  await find.getByLabel('Search this feed').fill('');await find.getByLabel('Tag').selectOption('east');
+  await expect(cards).toHaveCount(2);await expect(cards.filter({hasText:'Transect station 2'})).toHaveCount(1);await expect(cards.filter({hasText:'Transect station 4'})).toHaveCount(1);
+  // While filtered, the list's own page links give way to the matching pages.
+  await expect(listed.locator('a[rel=next]')).toBeHidden();
+  await find.getByLabel('Order').selectOption({label:'Z to A'});await expect(cards.nth(0)).toContainText('Transect station 4');
+  await find.getByLabel('Tag').selectOption('');await expect(listed.getByText('Page 1 of 2',{exact:true})).toBeVisible();
+  await expect(cards.nth(0)).toContainText('Transect station 5');await listed.getByRole('button',{name:'Next entries'}).click();
+  await expect(listed.getByText('Page 2 of 2',{exact:true})).toBeVisible();await expect(cards.nth(1)).toContainText('Transect station 2');
+  await visitor.screenshot({path:test.info().outputPath('list-visitor-controls.png'),fullPage:true});
+  await find.getByRole('button',{name:'Clear filters'}).click();await expect(listed.locator('a[rel=next]')).toBeVisible();expect(await cards.allTextContents()).toEqual(first);
+  expect(await readFile(path.join(out,(await listed.getAttribute('data-feed-visitor')).match(/"index":"([^"]+)"/)[1]),'utf8')).not.toMatch(/private-landowner-canary|Transect station 1/);
   const published=await readFile(path.join(out,'index.html'),'utf8'),continuation=await readFile(path.join(out,more.split('#')[0]),'utf8');
   expect(published+continuation).not.toMatch(/private-landowner-canary|Transect station 1/);
   await page.reload();await edit('Western stations');await dialog.getByRole('button',{name:'Remove record list',exact:true}).click();await answerConfirmation(page,'Remove');
   await expect(feed).toHaveCount(1);await expect(feed.first()).toContainText('All stations');expect(unexpected).toEqual([]);
  }finally{
-  try{await visitor?.close();await app?.close();if(fixture)await clearVault(fixture.vault);}finally{if(database===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=database;}
+  try{await visitor?.close();hosted?.close();await app?.close();if(fixture)await clearVault(fixture.vault);}finally{if(database===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=database;}
   if(path.dirname(directory)!==path.resolve(os.tmpdir())||!path.basename(directory).startsWith('observanda-website-entry-feeds-'))throw Error('Unexpected fixture directory');
   await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:120});
  }

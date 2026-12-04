@@ -30,5 +30,10 @@
   "cancel": "Cancel·la la càrrega",
   "results": "Entrades mostrades",
   "pages": "Navegació del canal",
-  "return": "Torna a la pàgina"
+  "return": "Torna a la pàgina",
+  "any": "Tots",
+  "listed": "Com a la llista",
+  "findLabel": "Cerca registres en aquesta llista",
+  "matches": "{count} coincidents",
+  "page": "Pàgina {page} de {pages}"
 }

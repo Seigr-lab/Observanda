@@ -30,5 +30,10 @@
  "cancel":"Cancel loading",
  "results":"Entries displayed",
  "pages":"Feed navigation",
- "return":"Return to the page"
+ "return":"Return to the page",
+ "any":"All",
+ "listed":"As listed",
+ "findLabel":"Find records in this list",
+ "matches":"{count} matching",
+ "page":"Page {page} of {pages}"
 }

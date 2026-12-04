@@ -13,7 +13,7 @@ import {remappedTemplate} from './website-page-designs.js';
 
 const idsFor=rows=>new Map((rows??[]).map(row=>[row.id,randomUUID()]));
 const assignments=(table,ids)=>Object.fromEntries(Object.entries(table).map(([name,id])=>[name,ids.get(id)]));
-const derived=file=>file.themeSheet||file.appearanceSheet||file.tokenSheet||file.entryDisplaySheet||file.feedStyle;
+const derived=file=>file.themeSheet||file.appearanceSheet||file.tokenSheet||file.entryDisplaySheet||file.feedStyle||file.feedScript||file.feedIndex;
 const invalid=()=>{throw new AppError('INVALID');};
 
 async function duplicateSite(store,source,options){

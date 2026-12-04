@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {operationStage,operationAdvance} from './operation-progress.js';
 import {parse} from 'parse5';
@@ -9,7 +10,8 @@ import {websiteInsertionOffset} from './website-file-html.js';
 import {validateWebsiteHTML,websiteFileName} from './website-file-policy.js';
 import {normalizeFeedCriteria,enumerateFeedMembers,feedMemberForSource,compareFeedMembers} from './website-feed-query.js';
 import {changeGroups,initialGroups} from './website-feed-groups.js';
-import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,FEED_MARKUP_VERSION} from './website-feed-render.js';
+import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,feedVisitorControls,feedIndexName,LIST_SCRIPT,FEED_MARKUP_VERSION} from './website-feed-render.js';
+import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import {continuationShell} from './website-feed-shell.js';
 import {styledPageHTML} from './website-entry-styles.js';
 
@@ -19,8 +21,8 @@ const bucket=criteria=>criteria.notebookId?'book-'+criteria.notebookId:criteria.
 const buckets=site=>new Set((site?.feeds??[]).map(feed=>bucket(feed.criteria)));
 const bucketDir=key=>registry+'/scopes/'+key;
 function publicDefinition(feed){
- const {id,path,heading,criteria,layout,template,itemHTML,pageSize,cardFields}=feed;
- return {id,path,heading,criteria,layout,template,...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
+ const {id,path,heading,criteria,layout,template,itemHTML,pageSize,cardFields,visitorControls}=feed;
+ return {id,path,heading,criteria,layout,template,...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),...(visitorControls?.length?{visitorControls}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
 }
 function sitePage(manifest,path){
  websiteFileName(path);const page=manifest.pages.find(p=>p.path===path);if(!page)throw new AppError('NOT_FOUND');return page;
@@ -30,12 +32,13 @@ function selectedFeed(manifest,id,path){
  if(!feed)throw new AppError('NOT_FOUND');return feed;
 }
 function feedDefinition(options,id){
- const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[]}=options;
+ const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[],visitorControls=[]}=options;
+ if(!Array.isArray(visitorControls)||visitorControls.some(value=>!feedVisitorControls.includes(value))||new Set(visitorControls).size!==visitorControls.length)throw new AppError('INVALID');
  // A card shows its title and, chosen visually, the date, type and a short excerpt.
  if(!Array.isArray(cardFields)||cardFields.some(field=>!feedCardFields.includes(field))||new Set(cardFields).size!==cardFields.length||cardFields.length&&template!=='card')throw new AppError('INVALID');
  if(typeof heading!=='string'||!heading.trim()||heading.length>200||!['full','card','custom'].includes(template)||!['list','grid'].includes(layout)||!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw new AppError('INVALID');
  if(template!=='custom'&&itemHTML!==undefined&&itemHTML!==null&&itemHTML!=='')throw new AppError('INVALID');
- return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),pageSize};
+ return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),pageSize};
 }
 function hostSlot(html,id,existing,position){
  const doc=parse(html,{sourceCodeLocationInfo:true}),nodes=[...descendants(doc)];
@@ -95,6 +98,11 @@ export function validateFeedFiles(manifest,files){
    if(feed.groups.length!==1||index||feed.groups[0].assets.length)throw new AppError('FORMAT');
    for(const row of feed.members){if(!hex(row.id)||!hex(row.revision)||members.has(row.id))throw new AppError('FORMAT');members.add(row.id);}
   }else if(feed.unavailable||index!==feed.members.length)throw new AppError('FORMAT');
+ }
+ // A list's public index belongs to a list visitors can search, at that list's own address.
+ for(const file of files.values())if(file.feedIndex){
+  const feed=manifest.feeds.find(row=>row.id===file.feedIndex);
+  if(!feed?.visitorControls?.length||file.name!==feedIndexName(feed))throw new AppError('FORMAT');
  }
 }
 export function websiteFeedOccurrences(manifest,sourceId){
@@ -162,9 +170,30 @@ function stylesheet(store,manifest,files,feeds,signal){
  if(previous&&Boolean(previous.draft)===draft){files.set(feedStyle,previous);return;}
  return store.siteFile(manifest.id,feedStyle,feedCSS,{draft,signal}).then(file=>files.set(feedStyle,{...file,feedStyle:true}));
 }
+// The script that lets visitors search lists, present while any list offers it.
+async function listScript(store,manifest,files,feeds,signal){
+ const previous=files.get(LIST_SCRIPT);if(previous&&!previous.feedScript)throw new AppError('CONFLICT');
+ const searchable=feeds.filter(feed=>feed.visitorControls?.length);
+ if(!searchable.length){files.delete(LIST_SCRIPT);return;}
+ const draft=searchable.every(feed=>manifest.pages.find(p=>p.path===feed.path).draft);
+ if(previous&&Boolean(previous.draft)===draft&&previous.sha256===digest(PUBLIC_LISTS_SCRIPT))return;
+ files.set(LIST_SCRIPT,{...await store.siteFile(manifest.id,LIST_SCRIPT,PUBLIC_LISTS_SCRIPT,{draft,signal}),feedScript:true});
+}
+// The public index of a list visitors can search: for each item, in the list's order, the page that
+// shows it and the card details the list already publishes (title, date, type, tags and excerpt).
+async function readFeedIndex(store,files,old,signal){
+ const file=old?.visitorControls?.length?files.get(feedIndexName(old)):null;if(!file?.feedIndex)return new Map();
+ try{const value=JSON.parse(await store.readText(file,{signal}));return new Map(value.items.map(item=>[item.id,item]));}
+ catch(error){if(error.name==='AbortError')throw error;return new Map();}
+}
+function indexEntry(row,href){
+ return {id:row.id,page:href,title:row.title??'',date:row.dateFrom??null,type:row.recordType??null,tags:Array.isArray(row.tags)?row.tags:[],text:typeof row.preview==='string'?row.preview:''};
+}
 async function materialize(store,manifest,old,feed,groups,position,signal,shared,renderer){
  const page=sitePage(manifest,feed?.path??old.path),files=new Map(manifest.files.map(f=>[f.name,f]));
  const id=feed?.id??old.id,original=await store.readText(files.get(page.path),{signal}),slot=hostSlot(original,id,Boolean(old),position);
+ // Other lists on the site may already offer the list script; this list adds it when it does.
+ const scripts=await store.scripts(manifest.files);
  const compatible=old?.layoutAsset===feedStyle?old:null;
  const previous=new Map(compatible?.groups.map(g=>[g.key,g])??[]),rendered=[];
  const feedList=(manifest.feeds??[]).filter(f=>f.id!==id);
@@ -172,13 +201,18 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  if(feed){
   const {render}=renderer??makeFeedRenderer(feed,Boolean(shared),manifest.id,Boolean(page.draft),shared);
   const byId=new Map(feed.members.map(m=>[m.id,m])),priorRow=priorFeedRows(store,manifest,compatible,feed,original,signal);
-  const templatePin=digest(JSON.stringify([feed.heading,feed.template,feed.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(feed.cardFields?.length?[feed.cardFields]:[])]));
+  const templatePin=digest(JSON.stringify([feed.heading,feed.template,feed.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(feed.cardFields?.length?[feed.cardFields]:[]),...(feed.visitorControls?.length?[feed.visitorControls,feed.pageSize]:[])]));
+  // Items of pages left as they were keep the index entries written with them.
+  const indexed=Boolean(feed.visitorControls?.length&&!feed.unavailable),earlier=indexed&&compatible?await readFeedIndex(store,files,compatible,signal):new Map(),entries=new Map();
+  if(indexed){scripts.add(LIST_SCRIPT);}
   let shell;
   for(let i=0;i<groups.length;i++){
    signal?.throwIfAborted();
    const group=groups[i],file=pageName(feed,group.key),prev=groups[i-1]?.key??null,next=groups[i+1]?.key??null;
    const stamp=digest(JSON.stringify([templatePin,prev,next,group.ids.map(key=>byId.get(key)?.revision)])),prior=previous.get(group.key);
-   if(prior?.stamp===stamp){
+   const href=path.posix.relative(path.posix.dirname(feedIndexName(feed)),file);
+   if(prior?.stamp===stamp&&(!indexed||group.ids.every(key=>earlier.has(key)))){
+    for(const key of indexed?group.ids:[])entries.set(key,{...earlier.get(key),page:href});
     if(i===0)hostMarkup=slot.old;rendered.push(prior);operationAdvance(group.ids.length,'feedRender');continue;
    }
    if(i>0)reservePath(files,file,id);
@@ -186,7 +220,8 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    let split=null;
    for(const key of group.ids){
     const member=byId.get(key);if(!member)throw new AppError('FORMAT');
-    const row=await priorRow(member,file)??await render(store,member,file,signal);bytes+=Buffer.byteLength(row.html);
+    const reused=!indexed||earlier.has(key)?await priorRow(member,file):null,row=reused??await render(store,member,file,signal);bytes+=Buffer.byteLength(row.html);
+    if(indexed)entries.set(key,reused?{...earlier.get(key),page:href}:indexEntry(row.entry,href));
     if(bytes>maxPageBytes){split=rows.length;break;}rows.push(row);
    }
    if(split!==null){
@@ -204,21 +239,27 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    }
    if(i===0)hostMarkup=markup;
    else{
-    validateWebsiteHTML(html,{file});files.set(file,{...await store.siteFile(manifest.id,file,html,{draft:page.draft,signal}),feedPage:id,feedShell:shell.stamp});
+    validateWebsiteHTML(html,{file,scripts});files.set(file,{...await store.siteFile(manifest.id,file,html,{draft:page.draft,signal}),feedPage:id,feedShell:shell.stamp});
    }
    rendered.push({key:group.key,ids:group.ids,stamp,assets});
    operationAdvance(group.ids.length,'feedRender');
   }
   feedList.push({...feed,groups:rendered,layoutAsset:feedStyle,markup:FEED_MARKUP_VERSION});
- }
+  if(indexed){
+   const items=feed.members.map(member=>entries.get(member.id));if(items.some(item=>!item))throw new AppError('FORMAT');
+   const text=JSON.stringify({format:1,pageSize:feed.pageSize,items});
+   files.set(feedIndexName(feed),{...await store.siteFile(manifest.id,feedIndexName(feed),text,{draft:page.draft,signal}),feedIndex:feed.id});
+  }else files.delete(feedIndexName(feed));
+ }else if(old)files.delete(feedIndexName(old));
  const kept=new Set(rendered.map(g=>g.key));
  for(const g of old?.groups??[])if(g.key!=='host'&&!kept.has(g.key))files.delete(pageName(old,g.key));
  const html=slot.insert(hostMarkup);
  if(html!==original){
-  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(manifest.files)});
+  validateWebsiteHTML(html,{file:page.path,scripts});
   files.set(page.path,await store.siteFile(manifest.id,page.path,html,{signal,draft:page.draft}));
  }
  await stylesheet(store,manifest,files,feedList,signal);
+ await listScript(store,manifest,files,feedList,signal);
  return {...manifest,files:[...files.values()],feeds:feedList};
 }
 async function materializeUpdate(store,manifest,old,feed,groups,signal,shared){

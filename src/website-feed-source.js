@@ -14,7 +14,7 @@ const filesOf=source=>members(source).map(file=>file.blob);
 const table=prefix=>{if(!/^[0-9a-f]{2}$/.test(prefix))throw new AppError('INVALID');return root+'/feed-index/'+prefix+'.json';};
 export async function feedRowShard(store,prefix,signal){return await store.control(table(prefix),{missing:true,signal})??{};}
 // A list item's display fields, and its record's identity so its title can lead to the record's page.
-export function feedTemplateMetadata({id,revision,title,displayDate,recordType,tags,preview,workspaceId,recordId}){return {id,revision,title,displayDate,recordType,tags,...(typeof preview==='string'?{preview}:{}),...(workspaceId&&recordId?{workspaceId,recordId}:{})};}
+export function feedTemplateMetadata({id,revision,title,displayDate,dateFrom,recordType,tags,preview,workspaceId,recordId}){return {id,revision,title,displayDate,dateFrom:dateFrom??null,recordType,tags,...(typeof preview==='string'?{preview}:{}),...(workspaceId&&recordId?{workspaceId,recordId}:{})};}
 
 async function rowFor(store,source,base,html,context,signal){
  const parent=await indexedWebsiteRow(store,base,{signal});

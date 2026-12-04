@@ -30,5 +30,10 @@
   "cancel": "Cancelar la carga",
   "results": "Entradas mostradas",
   "pages": "Navegación de la fuente de entradas",
-  "return": "Volver a la página"
+  "return": "Volver a la página",
+  "any": "Todos",
+  "listed": "Como en la lista",
+  "findLabel": "Buscar registros en esta lista",
+  "matches": "{count} coincidentes",
+  "page": "Página {page} de {pages}"
 }
