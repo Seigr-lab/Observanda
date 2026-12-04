@@ -369,7 +369,7 @@ export class PublicationConversion{
       if(current){
        // Ordinary edits do not replace an independently authored website
        // copy. A different grant can never endorse its old section selection.
-       const prior=await withRecordDocument(store,row.id,captured,doc=>status(metadata,{id:row.id,revision:captured},doc,'website'));
+       const prior=await withRecordDocument(store,row.id,captured,doc=>status(metadata,{id:row.id,notebookId:row.notebookId,revision:captured},doc,'website'));
        if(!prior.visible||prior.sourceId!==current.sourceId)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
        if(prior.signature!==current.signature){if(!refreshHistoricalLive)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');repairPermissions=true;}
       }
