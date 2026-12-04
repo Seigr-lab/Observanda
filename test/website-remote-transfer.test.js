@@ -193,7 +193,11 @@ test('an FTP attempt left unfinished is not offered for resuming once the login 
  transfer=(await call('destination')).transfer;assert.equal(transfer.uncertain,true);assert.equal(transfer.destinationChanged,true);
  await assert.rejects(call('publish',intent),{code:'PUBLISH_STALE'});
  const settled=await call('publish/settle',{expectedRevision:page.site.revision,configEtag:config.etag,id:transfer.id});assert.equal(settled.state,'settled');
- const fresh=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),result=await call('publish',confirmation(fresh,page.site,config));
- assert.equal(result.receipt.status,'uploaded-remote');assert.ok(host.files.has('/public_html/index.html'));
+ const fresh=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),observed=[];
+ const result=await withOperationProgress(value=>observed.push(value),()=>call('publish',confirmation(fresh,page.site,config)));
+ assert.equal(result.receipt.status,'uploaded-remote');
+ // While files are put in place the count moves in small steps up to every file.
+ const placed=[...new Set(observed.map(value=>value.transfer).filter(value=>value?.phase==='remoteActivate'&&Number.isFinite(value.placed)).map(value=>value.placed))];
+ assert.equal(placed[0],0);assert.equal(placed.at(-1),result.transfer.total);assert.ok(placed.every((value,index)=>index===0||value-placed[index-1]<=10),String(placed));assert.ok(host.files.has('/public_html/index.html'));
  assert.equal((await call('destination')).transfer.destinationChanged,false);
 });

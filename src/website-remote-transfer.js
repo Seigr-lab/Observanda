@@ -43,6 +43,7 @@ function uploadProgress(){
  let phase;
  return {start(files,totalFiles){phase='remoteUpload';operationTransfer({phase,files,totalFiles,bytes:0});},
   phase(next){if(phase!==next){phase=next;operationTransfer({phase});}},
+  placed(files){operationTransfer({placed:files});},
   verified(files){operationTransfer({files});},
   confirmed(files,bytes){operationTransferred({files,bytes});}};
 }

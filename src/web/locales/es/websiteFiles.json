@@ -303,6 +303,7 @@
   "remoteLiveCheck": "Comprobando los archivos del sitio publicado",
   "remoteSettleProgress": "Comprobando la transferencia anterior",
   "remoteConfirmedFiles": "El destino ha confirmado {done} de {total} elementos de la transferencia.",
+  "remotePlacedFiles": "Archivos colocados en su sitio: {done} de {total}.",
   "remoteCheckFiles": "Verificando los archivos guardados del sitio web",
   "remoteIndexFiles": "Registrando la lista de archivos revisados",
   "remoteReadRepository": "Leyendo los archivos del destino",

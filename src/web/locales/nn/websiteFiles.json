@@ -303,6 +303,7 @@
   "remoteLiveCheck": "Kontrollerer filene på den publiserte nettstaden",
   "remoteSettleProgress": "Kontrollerer den førre overføringa",
   "remoteConfirmedFiles": "Målet har stadfesta {done} av {total} element i overføringa.",
+  "remotePlacedFiles": "Filer sette på plass: {done} av {total}.",
   "remoteCheckFiles": "Kontrollerer dei lagra nettstadfilene",
   "remoteIndexFiles": "Lagrar lista over gjennomgåtte filer",
   "remoteReadRepository": "Les filene på målet",

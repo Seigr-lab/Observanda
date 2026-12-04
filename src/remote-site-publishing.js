@@ -16,6 +16,8 @@ import {reviewedManifest} from './publication-live-budget.js';
 export const REMOTE_OWNER_MARKER='.observanda-owner';
 const UPLOAD_PREFIX='.observanda-upload-';
 const BATCH=50;
+// Files are put in place in small batches, so the author sees the count move.
+const PLACE_BATCH=10;
 const owner=value=>/^[a-f0-9-]{36}$/.test(value);
 const hash=value=>/^[a-f0-9]{64}$/.test(value);
 // Published names are relative POSIX paths without empty, dot or private parts.
@@ -88,7 +90,7 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
   }
   if(journal.phase==='activate'){
    // From here the site changes: every write still passes today's consent.
-   journal.pushAttempted=true;await checkpoint();uploads?.phase('remoteActivate');await report('remoteActivate');
+   journal.pushAttempted=true;await checkpoint();uploads?.phase('remoteActivate');uploads?.placed?.(journal.activatedCount);await report('remoteActivate');
    const made=new Set();let batch=[],position=0;
    const flush=async()=>{
     if(!batch.length)return;
@@ -97,9 +99,9 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
     const moves=batch.filter(([name,content])=>!unchanged(name,content));
     await step();if(moves.length)await session.replace(moves.map(([name])=>({from:join(upload,name),to:join(root,name)})),{signal});
     for(const [name,content] of moves)journal.remote[name]=[contentHash(content),contentSize(content)];
-    journal.activatedCount+=batch.length;await checkpoint();batch=[];
+    journal.activatedCount+=batch.length;await checkpoint();uploads?.placed?.(journal.activatedCount);batch=[];
    };
-   for await(const item of candidate.files){if(position++<journal.activatedCount)continue;batch.push(item);if(batch.length===BATCH)await flush();}
+   for await(const item of candidate.files){if(position++<journal.activatedCount)continue;batch.push(item);if(batch.length===PLACE_BATCH)await flush();}
    await flush();
    journal.phase='remove';await checkpoint();
   }

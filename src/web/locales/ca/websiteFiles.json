@@ -303,6 +303,7 @@
   "remoteLiveCheck": "Comprovant els fitxers del lloc publicat",
   "remoteSettleProgress": "Comprovant la transferència anterior",
   "remoteConfirmedFiles": "La destinació ha confirmat {done} de {total} elements de la transferència.",
+  "remotePlacedFiles": "Fitxers posats al seu lloc: {done} de {total}.",
   "remoteCheckFiles": "Verificant els fitxers desats del lloc web",
   "remoteIndexFiles": "Desant la llista de fitxers revisats",
   "remoteReadRepository": "Llegint els fitxers de la destinació",
