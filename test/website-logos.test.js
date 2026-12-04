@@ -53,9 +53,10 @@ test('page and website logos publish and preview from the website\'s own files, 
  // The published edition keeps its stylesheets in styles/; the editor's names stay as they are.
  assert.ok(files.has(mark)&&files.has(station)&&files.has('styles/'+LOGOS_STYLESHEET)&&!files.has(LOGOS_STYLESHEET));
  assert.ok((await store.publicationInventory(id)).files.includes(LOGOS_STYLESHEET));
- // Previewing the published edition serves the same pages (its stylesheets placed as published); the editor keeps the authored page.
- const layout=exported.styles;
- for(const name of ['about.html','guide/station.html'])assert.equal(layout.text(name,(await store.file(id,name,{revision})).content.toString('utf8')),await text(files.get(name)));
+ // Previewing the published edition serves the same pages (its stylesheets placed as published, without the content
+ // fingerprints only the published files carry); the editor keeps the authored page.
+ const layout=exported.styles,unfingerprinted=html=>html.replace(/\?v=[0-9a-f]{12}"/g,'"');
+ for(const name of ['about.html','guide/station.html'])assert.equal(layout.text(name,(await store.file(id,name,{revision})).content.toString('utf8')),unfingerprinted(await text(files.get(name))));
  assert.equal((await store.file(id,LOGOS_STYLESHEET,{revision})).contentType,'text/css; charset=utf-8');
  assert.ok((await text((await store.file(id,'index.html',{revision,editor:true})).content)).includes('<template '+PAGE_LOGOS_ATTRIBUTE));
  // Removing the website's logos retires their picture and the stylesheet when nothing shows logos.
