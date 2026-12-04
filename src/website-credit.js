@@ -16,7 +16,13 @@ const elements=node=>(node?.childNodes??[]).filter(child=>child.tagName);
 const linksHome=node=>[...descendants(node)].some(child=>child.tagName==='a'&&(attr(child,'href')??'').startsWith(OBSERVANDA_REPOSITORY));
 
 export function creditLine(language){
- return '<p class="observanda-credit"><a href="'+esc(OBSERVANDA_REPOSITORY)+'" target="_blank" rel="noopener noreferrer">'+esc(recordMessages(language)('websiteRecordText','poweredBy'))+'</a></p>';
+ // No margins of its own: placed in a footer that lays its items out in a row, it lines up with them.
+ return '<p class="observanda-credit" style="margin: 0"><a href="'+esc(OBSERVANDA_REPOSITORY)+'" target="_blank" rel="noopener noreferrer">'+esc(recordMessages(language)('websiteRecordText','poweredBy'))+'</a></p>';
+}
+
+// The line in the language a saved page declares, for the editor to show where publishing puts it.
+export function pageCreditLine(html){
+ return creditLine(/<html\b[^>]*?\slang\s*=\s*["']?([A-Za-z-]+)/i.exec(html)?.[1]??'en');
 }
 
 export function applyCredit(html){

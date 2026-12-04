@@ -1827,6 +1827,7 @@
   "contentField_button": "Button text",
   "contentField_text": "Text",
   "contentFieldsNone": "This section has no text to edit.",
+  "canvasCredit": "Observanda adds this line to the end of every published page. It can't be changed or removed.",
   "contentFieldsRegion": "This part is the website's shared header, footer or sidebar. It is the same on every page that follows the website, so it is changed once for all of them.",
   "contentFieldsShared": "This part is a reusable component. Changing it changes every place it is used.",
   "contentFieldsEditShared": "Edit it everywhere",

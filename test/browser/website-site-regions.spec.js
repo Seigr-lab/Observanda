@@ -105,8 +105,13 @@ test('a page\'s own footer becomes the website footer in two steps, after a revi
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();
   const footer=canvas.locator('footer[data-website-region="footer"]');
   await expect(footer).toContainText('© 2026 Apiary log');
-  const [left,right]=await Promise.all([footer.locator('span').boundingBox(),footer.locator('a').boundingBox()]);
+  const credit=footer.locator('p.observanda-credit');
+  const [left,right,line]=await Promise.all([footer.locator('span').boundingBox(),footer.getByRole('link',{name:'Home',exact:true}).boundingBox(),credit.boundingBox()]);
   expect(Math.abs(left.y-right.y)).toBeLessThan(2);expect(right.x).toBeGreaterThan(left.x+left.width);
+  // The page ends, as when published, with Powered by Observanda in the same row; it is shown, never saved.
+  await expect(credit).toHaveText('Powered by Observanda');await expect(credit).toHaveAttribute('contenteditable','false');
+  expect(Math.abs(line.y-left.y)).toBeLessThan(2);expect(line.x).toBeGreaterThan(right.x+right.width);
+  expect((await store.open(id,{path:'index.html'})).html).not.toContain('Powered by Observanda');
 
   // Selected on the page, the shared footer says it is shared and opens for editing on every page.
   await footer.locator('span').click();

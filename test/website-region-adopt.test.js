@@ -65,7 +65,7 @@ test('a page\'s own footer becomes the website footer on every page that follows
  // Published, the shared footer carries the Observanda credit once.
  const exported=await store.export(id,{expectedRevision:second.site.revision}),home=(await contentBuffer(exported.files.get('index.html'))).toString('utf8');
  assert.equal(home.split('Powered by Observanda').length,2);
- assert.match(home,/<footer data-website-region="footer">.*<p class="observanda-credit">.*<\/footer><\/body>/);
+ assert.match(home,/<footer data-website-region="footer">.*<p class="observanda-credit" style="margin: 0">.*<\/footer><\/body>/);
 });
 
 test('an agent reviewing a footer for every page only reads; using it changes the website',()=>{

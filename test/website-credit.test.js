@@ -4,14 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import {mkdtemp,mkdir,rm} from 'node:fs/promises';
 import {randomUUID,randomBytes} from 'node:crypto';
-import {applyCredit,creditLine} from '../src/website-credit.js';
+import {applyCredit,creditLine,pageCreditLine} from '../src/website-credit.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {Workspace} from '../src/storage.js';
 import {contentBuffer} from '../src/file-content.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 
 const page=(lang,body)=>'<!doctype html><html lang="'+lang+'"><head><title>P</title></head><body><main><p>Text <a href="https://github.com/Seigr-lab/Observanda">source</a></p></main>'+body+'</body></html>';
-const credit='<p class="observanda-credit"><a href="https://github.com/Seigr-lab/Observanda" target="_blank" rel="noopener noreferrer">Powered by Observanda</a></p>';
+const credit='<p class="observanda-credit" style="margin: 0"><a href="https://github.com/Seigr-lab/Observanda" target="_blank" rel="noopener noreferrer">Powered by Observanda</a></p>';
 
 test('every published page ends its footer with Powered by Observanda, in the page language',()=>{
  assert.equal(creditLine('en'),credit);
@@ -20,10 +20,13 @@ test('every published page ends its footer with Powered by Observanda, in the pa
  // The site footer region is preferred over another footer.
  assert.equal(applyCredit(page('en','<footer>Own</footer><footer data-website-region="footer"><section>Site</section></footer>')),page('en','<footer>Own</footer><footer data-website-region="footer"><section>Site</section>'+credit+'</footer>'));
  // A page without a footer gets one holding only the line, in its language.
- assert.match(applyCredit(page('es','')),/<\/main><footer class="observanda-credit"><p class="observanda-credit"><a [^>]+>Funciona con Observanda<\/a><\/p><\/footer><\/body>/);
+ assert.match(applyCredit(page('es','')),/<\/main><footer class="observanda-credit"><p class="observanda-credit" style="margin: 0"><a [^>]+>Funciona con Observanda<\/a><\/p><\/footer><\/body>/);
  // A footer that already links to Observanda keeps its own wording.
  const own=page('en','<footer><a href="https://github.com/Seigr-lab/Observanda" target="_blank">Powered by Observanda</a></footer>');
  assert.equal(applyCredit(own),own);
+ // The editor is given the line in the language the saved page declares, to show it where publishing puts it.
+ assert.match(pageCreditLine(page('es','')),/>Funciona con Observanda<\/a><\/p>$/);
+ assert.equal(pageCreditLine('<p>No document</p>'),credit);
 });
 
 test('a published website carries the line on its pages',async t=>{

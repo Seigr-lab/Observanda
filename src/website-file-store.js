@@ -32,7 +32,7 @@ import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
-import {applyCredit,applyWebsiteCredit} from './website-credit.js';
+import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
@@ -528,7 +528,7 @@ export class WebsiteFileStore{
    protectedFiles=manifest.files.filter(f=>(f.sourceId||f.feedAsset||f.feedPage||f.feedIndex||f.feedScript)&&names.has(f.name.toLowerCase())).map(f=>f.name);
   }
   const owner=manifest.pages.find(p=>p.path===page);
-  return {site,path:page,pageId:owner&&websitePageIdentity(manifest.id,owner),updatedBy:manifest.updatedBy,protectedFiles,assetStamp,surfaceStamp:this.surfaceStamp(manifest,page,assetStamp),sourceStamp:this.sourceStamp(manifest,page),html:fitRecordOutlines(legacy?styledPageHTML(html,page).html:html),css:styles};
+  return {site,path:page,pageId:owner&&websitePageIdentity(manifest.id,owner),updatedBy:manifest.updatedBy,protectedFiles,assetStamp,surfaceStamp:this.surfaceStamp(manifest,page,assetStamp),sourceStamp:this.sourceStamp(manifest,page),html:fitRecordOutlines(legacy?styledPageHTML(html,page).html:html),css:styles,credit:pageCreditLine(html)};
  }
  sourceStamp(manifest,page){
   const feeds=manifest.feeds?.filter(f=>f.path===page).flatMap(f=>f.groups.map(g=>g.stamp))??[];

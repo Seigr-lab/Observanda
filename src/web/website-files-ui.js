@@ -15,6 +15,7 @@ import {remoteAddress,remoteReceiptView,remoteProgressRequest} from './website-r
 import {createBlock,duplicateBlock} from './website-files-blocks.js';
 import {websiteElementLibrary,elementGroups} from './website-element-library.js';
 import {createPopupButton,popupCSS} from './website-popups.js';
+import {showCanvasCredit} from './website-credit-canvas.js';
 import {websiteEditorSidebar,websiteEditorLayout,panelToggleIcon} from './website-files-sidebar.js';
 import {websiteSiteMenu} from './website-site-menu.js';
 import {websitePageStarters} from './website-page-starters.js';
@@ -644,6 +645,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  // An undo or redo step is shown in the page already in the canvas: nothing is loaded, and the
  // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
+ // The page ends, as when published, with the line Observanda adds; it is never saved.
+ const canvasCredit=source=>showCanvasCredit(source,opened?.credit,tr('canvasCredit'));
  function refillCanvas(){
   const frame=canvasLoaded?.frame,doc=frame?.contentDocument;
   if(!doc||!frame.isConnected||mode!=='visual'||docked()||stale||canvasLoaded.docked||canvasLoaded.url!==canvasURL())return;
@@ -660,6 +663,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     const mark=source.createElement('template');mark.dataset.observandaKeptImage=String(kept.length);
     kept.push({prior,attributes:[...img.attributes].map(({name,value})=>[name,value])});img.replaceWith(mark);
    }
+   canvasCredit(source);
   });
   for(const mark of [...doc.querySelectorAll('template[data-observanda-kept-image]')]){
    const {prior,attributes}=kept[Number(mark.dataset.observandaKeptImage)],names=new Set(attributes.map(([name])=>name));
@@ -1256,7 +1260,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   if(frame&&!reused){frame.onload=()=>{
    const doc=frame.contentDocument;if(!doc||!frame.isConnected||!opened)return;
-   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource);
+   const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource,canvasCredit);
    canvasLoaded={frame,url:canvasURL(),html:draft.html,css:draft.css,docked:docked()};frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
    if(docked()){referenceOnly(doc);return;}
