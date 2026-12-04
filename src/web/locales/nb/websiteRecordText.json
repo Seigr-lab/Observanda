@@ -12,5 +12,8 @@
   "yes": "Ja",
   "no": "Nei",
   "tableWindow": "Rader {rowFrom}–{rowTo}; kolonner {columnFrom}–{columnTo}",
-  "recording": "Opptak"
+  "recording": "Opptak",
+  "prevRecord": "Forrige oppføring",
+  "nextRecord": "Neste oppføring",
+  "recordPager": "Oppføringer i denne labboka"
 }

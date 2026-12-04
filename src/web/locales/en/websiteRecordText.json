@@ -12,5 +12,8 @@
   "yes": "Yes",
   "no": "No",
   "tableWindow": "Rows {rowFrom}–{rowTo}; columns {columnFrom}–{columnTo}",
-  "recording": "Recording"
+  "recording": "Recording",
+  "prevRecord": "Previous record",
+  "nextRecord": "Next record",
+  "recordPager": "Records in this lab book"
 }

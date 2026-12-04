@@ -30,6 +30,7 @@ import {applyForwards,applyNotFoundPage,forwardNames,validateForwards,withoutFor
 import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.js';
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
+import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
@@ -791,6 +792,7 @@ export class WebsiteFileStore{
    if(editor!==true){
     const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
     output=logos.includes('#observanda-record-')?applyRecordLinks(logos,name,await websiteRecordPages(this,manifest,{signal})):logos;
+    if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal}));
    }
    if(output!==html){const bytes=Buffer.from(output);return {content:bytes,contentType:descriptor.contentType,revision:manifest.revision,size:bytes.length,sha256:contentHash(bytes)};}
   }
@@ -809,6 +811,7 @@ export class WebsiteFileStore{
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
+  await applyWebsiteRecordPagers(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});
   const layout=await applyPublishedStyles(files,{signal});
   await applyNotFoundPage(manifest,files,{signal});

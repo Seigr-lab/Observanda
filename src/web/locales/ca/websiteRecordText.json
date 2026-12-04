@@ -12,5 +12,8 @@
   "yes": "Sí",
   "no": "No",
   "tableWindow": "Files {rowFrom}–{rowTo}; columnes {columnFrom}–{columnTo}",
-  "recording": "Enregistrament"
+  "recording": "Enregistrament",
+  "prevRecord": "Registre anterior",
+  "nextRecord": "Registre següent",
+  "recordPager": "Registres d'aquest quadern de laboratori"
 }

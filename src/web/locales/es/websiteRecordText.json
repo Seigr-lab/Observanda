@@ -12,5 +12,8 @@
   "yes": "Sí",
   "no": "No",
   "tableWindow": "Filas {rowFrom}–{rowTo}; columnas {columnFrom}–{columnTo}",
-  "recording": "Grabación"
+  "recording": "Grabación",
+  "prevRecord": "Registro anterior",
+  "nextRecord": "Registro siguiente",
+  "recordPager": "Registros de este cuaderno de laboratorio"
 }

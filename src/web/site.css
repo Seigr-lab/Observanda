@@ -160,6 +160,10 @@ footer{padding-block:28px;border-top:1px solid var(--page-border);color:var(--pa
 .section-heading[data-custom-text-size]>:is(h1,h2,h3,h4,h5,h6){font-size:inherit}
 
 .record-contributors{display:flex;flex-wrap:wrap;gap:.4em 1.2em;list-style:none;padding:0;color:var(--page-muted)}.record-contributors span{font-size:.9em}.record-related{margin-block:2em}
+/* Previous and next record of the same lab book, after a record page. */
+.record-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:var(--reading-width);margin:var(--section-space) auto 0}.record-pager a{display:flex;flex-direction:column;gap:6px;padding:16px 20px;border:1px solid var(--page-border);border-radius:var(--corner-radius);background:var(--page-surface);color:var(--page-text);text-decoration:none}.record-pager a:hover{border-color:var(--accent)}.record-pager a:hover strong{text-decoration:underline}.record-pager a[rel=next]{grid-column:2;text-align:end}.record-pager span{color:var(--page-muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}.record-pager a[rel=prev] span::before{content:"\2190\00a0"/""}.record-pager a[rel=next] span::after{content:"\00a0\2192"/""}.record-pager strong{color:var(--accent);font-size:1.05em;overflow-wrap:anywhere}
+@media(max-width:760px){.record-pager{grid-template-columns:1fr}.record-pager a[rel=next]{grid-column:auto}}
+@media print{.record-pager{display:none}}
 .result-statements { min-width:0; overflow-wrap:anywhere; }
 .result-statement-text { white-space:pre-wrap; overflow-wrap:anywhere; }
 
