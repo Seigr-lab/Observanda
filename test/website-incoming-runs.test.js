@@ -7,7 +7,7 @@ import {runFixture} from './run-fixture.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {testServer} from './device-fixture.js';
 import {executeResearchRequest} from '../src/research-requests.js';
-import {PublicationConversion} from '../src/publication-conversion.js';
+import {PublicationConversion,WEBSITE_COPY_VERSION} from '../src/publication-conversion.js';
 import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {clearVault} from '../src/encryption.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
@@ -29,13 +29,18 @@ test('an experiment placed on a website lists its shared runs and lists a newly 
  const listed=html=>runs.filter(run=>html.includes(run.title)).map(run=>run.title);
  const first=await store.open(siteId);
  assert.match(first.html,/Runs and takes/);
+ // The records that refer to it follow the record's own content.
+ const after=html=>html.indexOf('Runs and takes')>html.indexOf('data-observanda-part="metadata"');
+ assert.ok(after(first.html));
  assert.deepEqual(listed(first.html),[runs[0].title,runs[1].title]);
 
  // A copy made by an earlier version of website copies is offered for update like a changed record.
- const current=await store.scope(()=>store.source(sourceId));assert.equal(current.provenance.copyVersion,2);
- const {copyVersion,...earlier}=current.provenance,copyHTML=await store.scope(()=>store.readText(current.html));
+ // An earlier version wrote those records first.
+ const current=await store.scope(()=>store.source(sourceId));assert.equal(current.provenance.copyVersion,WEBSITE_COPY_VERSION);
+ const {copyVersion,...earlier}=current.provenance,written=await store.scope(()=>store.readText(current.html));
+ const related=written.match(/<section[^>]*class="record-related"[\s\S]*?<\/section>/)[0],copyHTML=written.replace(related,'').replace(/(<article[^>]*>)/,'$1'+related);
  await store.putSource({sourceId,provenance:earlier,target:'website',visible:true,title:current.title,html:copyHTML},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance:earlier})});
- const olderSite=await store.siteVersion(siteId);
+ const olderSite=await store.siteVersion(siteId);assert.ok(!after((await store.open(siteId)).html));
 
  app=await testServer({root:f.workspace.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')});
  const session=await fetch(app.origin+'/api/session',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:JSON.stringify({token:app.launchToken})});
@@ -46,7 +51,8 @@ test('an experiment placed on a website lists its shared runs and lists a newly 
 
  const outdated=await check(olderSite);assert.deepEqual(outdated.items.map(item=>item.sourceId),[sourceId]);
  const renewal=await post('/api/website-record-updates/apply',{siteId,expectedRevision:olderSite,sourceIds:[sourceId]}),renewed=await renewal.json();
- assert.equal(renewal.status,200,JSON.stringify(renewed));assert.equal((await store.scope(()=>store.source(sourceId))).provenance.copyVersion,2);
+ assert.equal(renewal.status,200,JSON.stringify(renewed));assert.equal((await store.scope(()=>store.source(sourceId))).provenance.copyVersion,WEBSITE_COPY_VERSION);
+ assert.ok(after((await store.open(siteId)).html));
  // Unchanged runs: nothing to update.
  assert.equal((await check(renewed.revision)).total,0);
 

@@ -57,12 +57,13 @@ function indexed(children){
  const values=new Map(),counts=new Map();for(const child of children){const at=counts.get(child.id)??0;counts.set(child.id,at+1);values.set(child.id+'#'+at,child);}return values;
 }
 function ownText(part){return patches(part.html,part.children.map(child=>({start:child.start-part.start,end:child.end-part.start,text:''})));}
-// A record's sections follow the lab book when it moves them, as long as the
-// page still shows them in the order of the previous copy. Sections the author
-// rearranged on the page keep the author's order. The result maps each
-// section's place on the page to the section that now belongs there.
+// A record's parts (its sections, details and the records that refer to it)
+// follow the new copy when it moves them, as long as the page still shows them
+// in the order of the previous copy. Parts the author rearranged on the page keep
+// the author's order. The result maps each part's place on the page to the part
+// that now belongs there.
 function followedSectionOrder(authored,old,incoming){
- const shared=[...authored.keys()].filter(key=>key.startsWith('section:')&&incoming.has(key)),kept=new Set(shared);
+ const shared=[...authored.keys()].filter(key=>incoming.has(key)),kept=new Set(shared);
  const before=[...old.keys()].filter(key=>kept.has(key)),wanted=[...incoming.keys()].filter(key=>kept.has(key)),places=new Map();
  if(before.length!==shared.length||before.some((key,i)=>key!==shared[i]))return places;
  shared.forEach((place,i)=>{if(wanted[i]!==place)places.set(place,wanted[i]);});
