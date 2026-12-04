@@ -293,7 +293,7 @@ export {hasPlace as collageHasPlace};
 // The first value of each is the default, kept without an attribute.
 export const galleryClickChoices=['viewer','picture','none'];
 export const galleryViewerChoices=['steps','slideshow'];
-export const galleryViewerOptions={backdrop:['dark','light','page','blur'],transition:['none','fade','slide','zoom'],thumbnails:['off','on'],interval:['5','3','8','12'],download:['on','off'],loop:['off','on'],size:['window','full']};
+export const galleryViewerOptions={backdrop:['dark','light','page','blur'],transition:['none','fade','slide','zoom'],thumbnails:['off','on'],interval:['5','3','8','12'],download:['off','on'],loop:['off','on'],size:['window','full']};
 export const galleryCarouselOptions={play:['off','3','5','8','12'],dots:['on','off']};
 // The classes and attributes a gallery's look may use, for galleries whose markup the service writes.
 export function galleryClassAllowed(token){

@@ -62,7 +62,7 @@ export function enhancePublicGalleries(doc){
   const candidates=[...gallery.querySelectorAll('a[data-gallery-image][href]')].filter(item=>item.closest('[data-image-gallery]')===gallery&&item.querySelector('img'));
   const selected=candidates.indexOf(link);if(selected<0)return;
   event.preventDefault();items=candidates;opener=link;labels=gallery.dataset;
-  options={backdrop:option(gallery,'backdrop','dark'),transition:option(gallery,'transition','none'),thumbnails:option(gallery,'thumbnails','off')==='on',interval:Number(option(gallery,'interval','5'))||5,download:option(gallery,'download','on')!=='off',loop:option(gallery,'loop','off')==='on',size:option(gallery,'size','window')};
+  options={backdrop:option(gallery,'backdrop','dark'),transition:option(gallery,'transition','none'),thumbnails:option(gallery,'thumbnails','off')==='on',interval:Number(option(gallery,'interval','5'))||5,download:option(gallery,'download','off')==='on',loop:option(gallery,'loop','off')==='on',size:option(gallery,'size','window')};
   dialog.className='public-gallery-viewer public-gallery-backdrop-'+options.backdrop+' public-gallery-transition-'+options.transition+' public-gallery-size-'+options.size;
   dialog.setAttribute('aria-label',labels.viewer);previous.textContent=labels.previous;next.textContent=labels.next;zoom.textContent=labels.zoom;close.textContent=labels.close;download.textContent=labels.download;download.hidden=!options.download;
   thumbs.replaceChildren();thumbs.hidden=!options.thumbnails||candidates.length<2;

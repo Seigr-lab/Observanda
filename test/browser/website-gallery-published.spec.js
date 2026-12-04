@@ -24,8 +24,8 @@ test('published carousels, spotlights and viewers follow each gallery\'s own cho
   await writeFile(path.join(directory,'public-gallery.css'),await canonicalGalleryText('public-gallery.css'));
   await writeFile(path.join(directory,'public-gallery.js'),PUBLIC_GALLERY_SCRIPT);
   await writeFile(path.join(directory,'index.html'),page(
-   '<section id="carousel">'+gallery('gallery-columns-1 gallery-layout-carousel gallery-shape-wide',' data-carousel-play="5"')+'</section>'+
-   '<section id="spotlight">'+gallery('gallery-columns-3 gallery-layout-spotlight gallery-row-300',' data-viewer-backdrop="light" data-viewer-thumbnails="on" data-viewer-loop="on" data-viewer-download="off" data-viewer-size="full" data-viewer-transition="fade"')+'</section>'));
+   '<section id="carousel">'+gallery('gallery-columns-1 gallery-layout-carousel gallery-shape-wide',' data-carousel-play="5" data-viewer-download="on"')+'</section>'+
+   '<section id="spotlight">'+gallery('gallery-columns-3 gallery-layout-spotlight gallery-row-300',' data-viewer-backdrop="light" data-viewer-thumbnails="on" data-viewer-loop="on" data-viewer-size="full" data-viewer-transition="fade"')+'</section>'));
   const errors=[];visitor.on('pageerror',error=>errors.push(error.message));
   await visitor.setViewportSize({width:1366,height:900});await visitor.clock.install();
   await visitor.goto(pathToFileURL(path.join(directory,'index.html')).href);
@@ -48,7 +48,8 @@ test('published carousels, spotlights and viewers follow each gallery\'s own cho
   await expect.poll(large).toBe('Habitat 3');await expect(visitor.getByRole('dialog')).toHaveCount(0);
   await spotlight.screenshot({path:test.info().outputPath('spotlight.png')});
   // The large picture opens this gallery's viewer: the whole screen, a light backdrop, small pictures to choose from,
-  // no download button, and the arrows going round from the last picture to the first.
+  // no download button (downloads are offered only when a gallery chooses them), and the arrows going round
+  // from the last picture to the first.
   await spotlight.getByRole('link',{name:'Habitat 3',exact:true}).click();
   const viewer=visitor.getByRole('dialog',{name:'Image gallery'});await expect(viewer).toBeVisible();
   await expect(viewer).toContainText('Image 3 of 5');await expect(viewer).toHaveClass(/public-gallery-backdrop-light/);await expect(viewer).toHaveClass(/public-gallery-size-full/);
@@ -61,6 +62,12 @@ test('published carousels, spotlights and viewers follow each gallery\'s own cho
   await visitor.clock.resume();await expect.poll(()=>viewer.locator('.public-gallery-image img').evaluate(img=>getComputedStyle(img).opacity)).toBe('1');
   await visitor.screenshot({path:test.info().outputPath('viewer.png')});
   await viewer.getByRole('button',{name:'Close gallery',exact:true}).click();await expect(viewer).toHaveCount(0);
+  // A gallery that chooses downloads offers each picture's own file.
+  await carousel.getByRole('link',{name:'Habitat 4',exact:true}).click();
+  const second=visitor.getByRole('dialog',{name:'Image gallery'});await expect(second).toContainText('Image 4 of 5');
+  const download=second.getByRole('link',{name:'Download image',exact:true});
+  await expect(download).toBeVisible();await expect(download).toHaveAttribute('href',/\/pictures\/p3\.svg$/);await expect(download).toHaveAttribute('download','p3.svg');
+  await visitor.keyboard.press('Escape');await expect(second).toHaveCount(0);
   expect(errors).toEqual([]);
  }finally{await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
 });
