@@ -9,6 +9,7 @@ import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {regionOperation} from '../src/website-region-storage.js';
 import {contentBuffer} from '../src/file-content.js';
+import {agentAppCommand} from '../src/agent-app-commands.js';
 
 const page=(title,body,base='')=>'<!doctype html><html lang="en"><head><title>'+title+'</title></head><body><header><nav aria-label="Site"><a href="'+base+'index.html">Home</a></nav></header><main><h1>'+title+'</h1></main>'+body+'</body></html>';
 const footer=base=>'<footer><span>© 2026 Field station</span><a href="'+base+'about.html">About</a></footer>';
@@ -65,4 +66,10 @@ test('a page\'s own footer becomes the website footer on every page that follows
  const exported=await store.export(id,{expectedRevision:second.site.revision}),home=(await contentBuffer(exported.files.get('index.html'))).toString('utf8');
  assert.equal(home.split('Powered by Observanda').length,2);
  assert.match(home,/<footer data-website-region="footer">.*<p class="observanda-credit">.*<\/footer><\/body>/);
+});
+
+test('an agent reviewing a footer for every page only reads; using it changes the website',()=>{
+ const command=name=>agentAppCommand('POST','/api/v1/agent/app/website-files/'+name);
+ assert.equal(command('regions/adopt-review').write,false);
+ assert.equal(command('regions/adopt').write,true);
 });
