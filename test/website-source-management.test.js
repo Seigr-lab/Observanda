@@ -9,6 +9,7 @@ import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {websiteLibraryFacets,validateWebsiteLibraryRows} from '../src/website-file-library.js';
 import {websiteSourceUsage,websitesUsingSource,changeWebsitePlacement} from '../src/website-file-placements.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
+import {contentBuffer} from '../src/file-content.js';
 
 async function fixture(t){
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-source-management-'));await mkdir(path.join(root,'.observanda'));
@@ -44,7 +45,7 @@ test('scoped eligible sources keep private owner labels, permitted dates and pag
  await store.cancelSourceUpdate({sourceId:first.id,token:pending});
  const site=await store.create({name:'Field site'}),placed=await store.insertSource(site.site.id,{expectedRevision:site.site.revision,sourceId:first.id});
  assert.doesNotMatch(placed.html,/Picker-only owner|Field log/);
- const publication=await store.export(site.site.id),content=publication.files.get('index.html');let html='';for await(const chunk of content.readStaged())html+=chunk;
+ const publication=await store.export(site.site.id),html=(await contentBuffer(publication.files.get('index.html'))).toString('utf8');
  assert.doesNotMatch(html,/Picker-only owner|Field log/);
 });
 
