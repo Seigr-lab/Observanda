@@ -42,4 +42,17 @@ test('a card list shows the date, type and excerpt chosen for it, in the page la
  assert.equal(feed.markup,FEED_MARKUP_VERSION);
  const {markup,...earlier}=feed,manifest=await store.scope(()=>store.raw(site));
  assert.equal(await priorFeedRows(store,manifest,earlier,feed,'',undefined)(feed.members[0]),null);
+ // Saving the list again keeps a page written with the current markup, and writes again one an earlier version wrote.
+ const stale=async version=>{
+  const current=await store.scope(()=>store.raw(site)),host=current.files.find(file=>file.name==='index.html');
+  const html=(await store.readText(host)).replace('Brood frames inspected after the spring flow.','An excerpt written by an earlier version.');
+  const committed=await store.scope(async()=>{
+   const file=await store.siteFile(site,'index.html',html);
+   return store.commit({...current,files:current.files.map(f=>f.name==='index.html'?{...host,...file}:f),feeds:current.feeds.map(f=>({...f,markup:version}))});
+  },{write:true});
+  return (await saveWebsiteFeed(store,site,{expectedRevision:committed.revision,path:'index.html',feedId:feed.id,heading:'Entrades',template:'card',cardFields:['excerpt','date','type']})).html;
+ };
+ assert.match(await stale(FEED_MARKUP_VERSION),/An excerpt written by an earlier version\./);
+ const rewritten=await stale(FEED_MARKUP_VERSION-1);
+ assert.doesNotMatch(rewritten,/An excerpt written by an earlier version\./);assert.match(rewritten,/Brood frames inspected after the spring flow\./);
 });
