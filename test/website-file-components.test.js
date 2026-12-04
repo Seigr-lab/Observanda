@@ -159,3 +159,15 @@ test('a gallery keeps its viewer, slideshow and carousel choices when it becomes
  for(const name of ['data-gallery-viewer="slideshow"','data-viewer-backdrop="blur"','data-viewer-thumbnails="on"','data-viewer-size="full"','data-viewer-download="on"','data-carousel-play="5"','data-carousel-dots="off"','data-play="Play"'])assert.ok(kept.includes(name),name);
  assert.throws(()=>prepareComponent(html.replace('data-carousel-dots','data-carousel-other'),'index.html',{pages:new Map([['index.html',{}]]),files:new Map([[picture,{picture:true}]]),themes:new Set()}),{code:'INVALID'});
 });
+
+test('a component carries the look of the pop-up windows, buttons and Copy blocks added to it, and no other rule of the page',async()=>{
+ const {componentCSS}=await import('../src/website-component-styles.js');
+ const {popupCSS,copyCSS}=await import('../src/web/website-popups.js');
+ const {buttonCSS}=await import('../src/web/website-files-dialogs.js');
+ const html='<div><p><button type="button" class="website-button" popovertarget="p">Support</button></p><div class="site-popup" id="p" popover=""><div class="public-copy"><code class="copy-value">bc1q</code><button type="button" class="copy-button">Copy</button><p class="copy-status" role="status"></p></div></div></div>';
+ const css='\n'+popupCSS+'\n'+copyCSS+buttonCSS;
+ assert.equal(componentCSS(css,html),popupCSS+'\n'+copyCSS+'\n'+buttonCSS.trim()+'\n');
+ // A rule written by hand, or one of those rules changed, is still refused.
+ assert.throws(()=>componentCSS(css+'\n.site-popup{color:red}',html),{code:'INVALID'});
+ assert.throws(()=>componentCSS(copyCSS.replace('gap:.5rem','gap:9rem'),html),{code:'INVALID'});
+});

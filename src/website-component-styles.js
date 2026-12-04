@@ -5,6 +5,8 @@ import {digest} from './storage-format.js';
 import {designStyleCopies} from './website-design-styles.js';
 import {attr,descendants} from './website-migration-views.js';
 import {websiteCSSByteLimit} from './web/website-css-urls.js';
+import {popupCSS,copyCSS} from './web/website-popups.js';
+import {buttonCSS} from './web/website-files-dialogs.js';
 
 export const componentPaint='data-website-component-style';
 const linkMarker='data-website-component-sheet';
@@ -16,13 +18,18 @@ export function componentStyleId(main){
  if(!main.css)return null;
  if(!styleIds.has(main))styleIds.set(main,digest(main.css));return styleIds.get(main);
 }
+// Observanda's own rules for the parts the component editor adds (a pop-up window and the button that opens
+// it, a text visitors copy) travel with the component to every page that shows it, exactly as written.
+const elementRules=[popupCSS,copyCSS,buttonCSS.trim()];
 export function componentCSS(css,html,ranges){
  if(typeof css!=='string'||Buffer.byteLength(css)>websiteCSSByteLimit)invalid();
  if(!css)return '';
  const classes=new Set();
  for(const n of descendants(parseFragment(html)))for(const name of (attr(n,'class')??'').split(/\s+/))if(name)classes.add(name);
- const valid=designStyleCopies(css,ranges).admittedRules(classes);
- if(!valid)invalid();return valid.join('');
+ let rest=css;const kept=[];
+ for(const rule of elementRules)if(rest.includes(rule)){rest=rest.replace(rule,'');kept.push(rule+'\n');}
+ const valid=rest.trim()?designStyleCopies(rest,ranges).admittedRules(classes):[];
+ if(!valid)invalid();return kept.join('')+valid.join('');
 }
 function scopedCSS(css,hash){
  // Each immutable revision also styles detached copies remaining on the

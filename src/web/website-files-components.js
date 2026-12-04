@@ -6,6 +6,31 @@ import {componentFragment,componentReviewView,instanceForm} from './website-comp
 import {defaultBreakpoints} from './website-breakpoint-model.js';
 import {layerPath,websiteLayerAt} from './website-layer-model.js';
 import {componentGallery} from './website-component-gallery.js';
+import {createBlock} from './website-files-blocks.js';
+import {createPopupButton,popupCSS,createCopyBlock,copyCSS} from './website-popups.js';
+import {buttonCSS} from './website-files-dialogs.js';
+
+// What the component editor adds to a component: texts, a button with its pop-up window, and a text
+// visitors copy. Everything goes inside the component's one root part, or inside the pop-up window
+// open for editing, after the selected part.
+const addable=['heading','paragraph','popupButton','copyText'];
+function addToComponent(doc,type,at,t){
+ const root=[...doc.body.children].find(node=>!node.hasAttribute('data-observanda-editor'));if(!root)return null;
+ const inside=at&&root.contains(at)?at.closest('[popover]'):null,holder=inside&&root.contains(inside)?inside:root;
+ let created,popup=null;
+ if(type==='popupButton'){({holder:created,popup}=createPopupButton(doc,t));}
+ else created=type==='copyText'?createCopyBlock(doc,t):createBlock(doc,type,t);
+ let anchor=at&&holder.contains(at)&&at!==holder?at:null;while(anchor&&anchor.parentElement!==holder)anchor=anchor.parentElement;
+ // In a pop-up window, a new part goes before its Close button unless a part of it is selected.
+ const close=holder===root?null:[...holder.children].findLast(node=>node.matches('button[popovertargetaction="hide"]'));
+ if(anchor&&anchor!==close)anchor.after(created);else if(close)close.before(created);else root.append(created);
+ if(popup)root.append(popup);
+ return created;
+}
+const addedCSS=(type,siteCSS,css)=>{
+ const rules=type==='popupButton'?[popupCSS,...(siteCSS.includes('.website-button{')?[]:[buttonCSS.trim()])]:type==='copyText'?[copyCSS]:[];
+ return rules.filter(rule=>!css.includes(rule)).map(rule=>'\n'+rule).join('');
+};
 
 const marker='data-website-instance',dragType='application/x-observanda-component';
 const blocks='section,article,aside,div,figure,table,p,h1,h2,h3,h4,h5,h6,blockquote,ol,ul,dl,details,pre,hr,img,video,audio';
@@ -144,11 +169,23 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
   const tools=host.querySelector('[data-main-tools]');
   const controls=document.createElement('section'),review=document.createElement('section'),wrap=document.createElement('div');wrap.className='component-main-workspace';
   tools.before(wrap);wrap.append(frame,tools);wrap.after(controls);apply.parentElement.before(review);review.setAttribute('aria-live','polite');
+  // Parts are added without code, after the selected part, as in the page's Add panel.
+  const adds=document.createElement('div');adds.className='inline-actions component-main-add';adds.setAttribute('role','group');adds.setAttribute('aria-labelledby','component-main-add-label');
+  const addLabel=document.createElement('span');addLabel.id='component-main-add-label';addLabel.textContent=tr('componentAddPart');adds.append(addLabel);
+  for(const type of addable){const button=document.createElement('button');button.type='button';button.className='button';button.dataset.mainAdd=type;button.textContent=tr('element_'+type);adds.append(button);}
+  wrap.before(adds);
   const life=new AbortController();let code=false,gallery,visual,schema,plan=null,css=value.css??'';
   let editSequence=0;
   const revise=()=>{editSequence++;plan=null;review.replaceChildren();apply.textContent=tr('componentReviewTitle');};
   const changed=()=>{if(code)return;source.value=componentFragment(frame.contentDocument);gallery?.syncText(source.value);revise();};
-  revise();title.oninput=revise;source.oninput=()=>{code=true;frame.inert=tools.inert=controls.inert=true;host.querySelector('[data-main-gallery]').inert=true;revise();};
+  revise();title.oninput=revise;source.oninput=()=>{code=true;frame.inert=tools.inert=controls.inert=adds.inert=true;host.querySelector('[data-main-gallery]').inert=true;revise();};
+  adds.onclick=event=>{
+   const type=event.target.closest('[data-main-add]')?.dataset.mainAdd,doc=frame.contentDocument;if(!type||code||!visual||!doc)return;
+   const extra=addedCSS(type,site()?.css??'',css);
+   if(extra){css+=extra;const own=doc.head.querySelector('style[data-observanda-editor="css"]');if(own)own.textContent=css;}
+   const created=addToComponent(doc,type,visual.selectedNode(),tr);if(!created)return;
+   changed();visual.select(layerPath(created));
+  };
   frame.onload=()=>{
    const doc=frame.contentDocument;if(!doc||!host.isConnected)return;
    const fragment=doc.createElement('template');fragment.innerHTML=value.html;

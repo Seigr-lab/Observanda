@@ -494,6 +494,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   return {
     styleTarget(){return (styleRange(range,body)?element(range.startContainer):selected)??body;},
     textStyleSelection(){return styleRange(range,body)?pinStyleText(document,range):null;},
+    selectedNode(){return selected?.isConnected?selected:null;},
     viewportChanged(){responsive.refresh();schedule();},
     select(path,{edit:focus=false}={}){
       if(typeof path!=='string'||!/^\d+(?:\/\d+)*$/.test(path))return false;

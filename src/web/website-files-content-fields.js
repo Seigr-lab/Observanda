@@ -14,13 +14,14 @@ export function websiteContentFields({document,host,t,make,listen,writable,befor
   const found=[],walker=document.createTreeWalker(node,4);
   for(let text=walker.nextNode();text&&found.length<=LIMIT;text=walker.nextNode()){
    if(!text.data.trim()||!writable(text.parentElement))continue;
-   let owner=text.parentElement;while(formatting.has(owner.localName)&&owner!==node&&owner.parentElement)owner=owner.parentElement;
+   // The text a Copy block copies is a text of its own, though it is shown as code.
+   let owner=text.parentElement;while(formatting.has(owner.localName)&&!owner.matches('.public-copy>.copy-value')&&owner!==node&&owner.parentElement)owner=owner.parentElement;
    if(!found.includes(owner))found.push(owner);
   }
   return found;
  }
  const plain=owner=>![...owner.children].some(child=>child.localName!=='br');
- function label(owner){return t('contentField_'+(kinds[owner.localName]??'text'));}
+ function label(owner){return t('contentField_'+(owner.matches('.public-copy>.copy-value')?'copyValue':kinds[owner.localName]??'text'));}
  function render(){
   list.replaceChildren();fields=[];
   if(!section?.isConnected)return;

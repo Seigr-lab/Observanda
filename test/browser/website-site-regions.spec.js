@@ -120,5 +120,35 @@ test('a page\'s own footer becomes the website footer in two steps, after a revi
   await page.getByRole('button',{name:'Edit it everywhere',exact:true}).click();
   const main=page.locator('dialog.component-main-editor');
   await expect(main.getByRole('textbox',{name:'Component name'})).toHaveValue('Website footer');
+
+  // There, without code, the footer gets a button with its own pop-up window, and the window a text visitors copy.
+  const parts=main.frameLocator('iframe[data-main-canvas]');
+  await parts.getByRole('link',{name:'Home',exact:true}).click();
+  await main.getByRole('button',{name:'Button with a pop-up window',exact:true}).click();
+  await expect(parts.getByRole('button',{name:'Read more',exact:true})).toBeVisible();
+  await parts.getByRole('button',{name:'Edit its pop-up window',exact:true}).click();
+  await expect(parts.getByRole('dialog',{name:'More about this'})).toBeVisible();
+  await main.getByRole('button',{name:'Copy text',exact:true}).click();
+  // The text to copy is a field of its own; the new part sits in the window, before its Close button.
+  await main.locator('.website-content-field').filter({hasText:'Text to copy'}).getByRole('textbox').fill('bc1qj8lfhnuwdmnjaxfw6jd3p70ugjz4n4tg7ewzzw');
+  await expect(parts.locator('.site-popup .public-copy + button.site-popup-close')).toHaveCount(1);
+  await expect(parts.locator('.site-popup .copy-value')).toHaveText('bc1qj8lfhnuwdmnjaxfw6jd3p70ugjz4n4tg7ewzzw');
+  await main.getByRole('button',{name:'Review component changes',exact:true}).click();
+  await expect(main.getByText('Pages 3',{exact:false})).toBeVisible();
+  await main.getByRole('button',{name:'Update all instances',exact:true}).click();
+  await expect(main).toHaveCount(0);
+  // Every page shows the button, its window and the text, named for its own place, with the copy script and their look.
+  for(const [file,base] of [['index.html',''],['notes/one.html','../'],['notes/two.html','../']]){
+   const html=(await store.open(id,{path:file})).html,instance=html.match(/data-website-instance="([^"]+)"/)[1];
+   expect(html).toContain('<button type="button" class="website-button" popovertarget="wc-'+instance+'-popup">Read more</button>');
+   expect(html).toMatch(new RegExp('<div class="site-popup" id="wc-'+instance+'-popup" popover="" role="dialog" aria-labelledby="wc-'+instance+'-popup-title">'));
+   expect(html).toContain('<code class="copy-value">bc1qj8lfhnuwdmnjaxfw6jd3p70ugjz4n4tg7ewzzw</code>');
+   expect(html).toContain('<script defer src="'+base+'public-popups.js"></script>');
+   expect(html).toMatch(new RegExp('<link rel="stylesheet" href="'+base.replaceAll('.','\\.')+'component-style-[0-9a-f]{64}\\.css"'));
+  }
+  const sheet=(await store.open(id)).html.match(/component-style-([0-9a-f]{64})\.css/)[0];
+  const {contentBuffer}=await import('../../src/file-content.js');
+  const styles=(await contentBuffer((await store.file(id,sheet,{editor:true})).content)).toString('utf8');
+  expect(styles).toContain('.site-popup{');expect(styles).toContain('.public-copy{');
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
