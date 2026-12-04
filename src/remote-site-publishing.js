@@ -42,7 +42,7 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
   Object.assign(journal,{nonce:randomUUID(),releaseId:candidate.id,total:candidate.files.size,phase:'claim',uploadedCount:0,activatedCount:0,remote:structuredClone(previousFiles??{}),lockAttempted:true});
   await checkpoint();
  }
- if(journal.releaseId!==candidate.id||!/^[a-f0-9-]{36}$/.test(journal.nonce)||!validRemoteFiles(journal.remote)||!['claim','upload','activate','remove','clean','done'].includes(journal.phase)||![journal.uploadedCount,journal.activatedCount].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=candidate.files.size))throw new AppError('JOB_DAMAGED');
+ if(journal.releaseId!==candidate.id||!/^[a-f0-9-]{36}$/.test(journal.nonce)||!validRemoteFiles(journal.remote)||!['claim','upload','activate','remove','clean','done'].includes(journal.phase)||![journal.uploadedCount,journal.activatedCount].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=candidate.files.size)||journal.emptied!==undefined&&!(Array.isArray(journal.emptied)&&journal.emptied.every(remoteSitePath)))throw new AppError('JOB_DAMAGED');
  const root=c.directory,upload=join(root,UPLOAD_PREFIX+journal.nonce);
  // A file needs no transfer when this destination's record shows exactly
  // these bytes were confirmed in place by an earlier publication.
@@ -106,13 +106,19 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
   if(journal.phase==='remove'){
    await report('remoteRemove');
    const gone=[];for(const name of Object.keys(journal.remote))if(!await candidate.files.has(name))gone.push(name);
+   // The folders those files may leave empty, recorded before any is removed so a resumed publication still knows them.
+   if(!journal.emptied){journal.emptied=[...new Set(gone.flatMap(parents))];await checkpoint();}
    for(let at=0;at<gone.length;at+=BATCH){
     const part=gone.slice(at,at+BATCH);await step();await session.remove(part.map(name=>join(root,name)),{signal});
     for(const name of part)delete journal.remote[name];await checkpoint();
    }
    journal.phase='clean';await checkpoint();
   }
-  if(journal.phase==='clean'){await step();await session.removeTree(upload,{signal});journal.phase='done';await checkpoint();}
+  if(journal.phase==='clean'){
+   const emptied=(journal.emptied??[]).toSorted((a,b)=>b.split('/').length-a.split('/').length);
+   if(emptied.length){await step();await session.removeEmptyFolders(emptied.map(name=>join(root,name)),{signal});}
+   await step();await session.removeTree(upload,{signal});journal.phase='done';await checkpoint();
+  }
   uploads?.verified(candidate.files.size);
   if(!journal.receipt){
    journal.commit=candidate.id;

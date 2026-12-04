@@ -53,6 +53,8 @@ class FTPSession{
   }
  });}
  remove(files){return this.run(async client=>{for(const file of files){this.signal?.throwIfAborted();await client.remove(file,true);}});}
+ // Only an empty folder is removed; one that still holds anything (or is already gone) is left as it is.
+ removeEmptyFolders(directories){return this.run(async client=>{for(const directory of directories){this.signal?.throwIfAborted();await client.removeEmptyDir(directory).catch(()=>{});}});}
  removeTree(directory){return this.run(async client=>{try{await client.removeDir(directory);}catch(error){if(!missing(error))throw error;}await client.cd('/');});}
  async close(){this.detach();this.client.close();}
 }

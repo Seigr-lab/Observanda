@@ -19,6 +19,7 @@ function client(){
   async rename(from,to){if(!files.has(from))throw missing();if(files.has(to))throw new FTPError({code:553,message:'553 exists'});files.set(to,files.get(from));files.delete(from);calls.push(['rename',from,to]);},
   async remove(file,ignore){if(!files.has(file)){if(ignore)return;throw missing();}files.delete(file);calls.push(['remove',file]);},
   async removeDir(directory){calls.push(['removeDir',directory]);},
+  async removeEmptyDir(directory){if([...files.keys()].some(name=>name.startsWith(directory+'/')))throw new FTPError({code:550,message:'550 Directory not empty'});calls.push(['removeEmptyDir',directory]);},
   close(){calls.push(['close']);},
   get cwd(){return cwd;}};
  return value;
@@ -49,6 +50,9 @@ test('files are replaced in place on servers that refuse to rename over an exist
  await session.replace([{from:'/public_html/.up/index.html',to:'/public_html/index.html'}]);
  assert.equal(c.files.get('/public_html/index.html').toString(),'new');
  await session.remove(['/public_html/index.html','/public_html/never-existed.html']);assert.equal(c.files.has('/public_html/index.html'),false);
+ // Emptied folders are removed one by one; a folder that still holds a file is refused by the server and stays.
+ c.files.set('/public_html/notes/kept.html',Buffer.from('kept'));await session.removeEmptyFolders(['/public_html/emptied','/public_html/notes']);
+ assert.deepEqual(c.calls.filter(call=>call[0]==='removeEmptyDir'),[['removeEmptyDir','/public_html/emptied']]);assert.ok(c.files.has('/public_html/notes/kept.html'));
  c.files.set('/public_html/.observanda-owner',Buffer.alloc(5000,'x'));await assert.rejects(session.readText('/public_html/.observanda-owner'),{code:'PUBLISH_OWNERSHIP'});
  await session.close();
 });

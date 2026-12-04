@@ -97,6 +97,8 @@ class SFTPSession{
   if(left.length)await this.batch(left.flatMap(move=>['-rm '+quote(move.to),'rename '+quote(move.from)+' '+quote(move.to)]));
  }
  async remove(files){this.checked(...files);if(files.length)await this.batch(files.map(file=>'-rm '+quote(file)));}
+ // Only an empty folder is removed; one that still holds anything is left as it is.
+ async removeEmptyFolders(directories){this.checked(...directories);if(directories.length)await this.batch(directories.map(directory=>'-rmdir '+quote(directory)));}
  async removeTree(directory){
   this.checked(directory);
   const entries=await this.list(directory).catch(()=>null);if(entries===null)return;

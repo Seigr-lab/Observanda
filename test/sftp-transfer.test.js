@@ -25,7 +25,7 @@ function server(){
    else if(command==='get'){if(!files.has(rest[0]))fail();else await writeFile(rest[1],files.get(rest[0]));}
    else if(command==='rename'){if(!files.has(rest[0])||files.has(rest[1]))fail();else{files.set(rest[1],files.get(rest[0]));files.delete(rest[0]);}}
    else if(command==='rm'){if(!files.has(rest[0]))fail();else files.delete(rest[0]);}
-   else if(command==='rmdir'){if(!directories.has(rest[0]))fail();else directories.delete(rest[0]);}
+   else if(command==='rmdir'){if(!directories.has(rest[0])||[...directories,...files.keys()].some(name=>name!==rest[0]&&parent(name)===rest[0]))fail();else directories.delete(rest[0]);}
    else if(command==='ls'){const directory=rest.at(-1);if(!directories.has(directory)){fail();continue;}
     for(const name of [...directories,...files.keys()])if(name!==directory&&parent(name)===directory)output+=(directories.has(name)?'drwxr-xr-x':'-rw-r--r--')+'    1 1000     1000     '+(files.get(name)?.length??4096)+' Nov 14 10:00 '+name+'\n';}
    else throw Error('unexpected command '+command);
@@ -55,6 +55,9 @@ test('SFTP publishes through batches alone: folders, uploads, in-place replaceme
  assert.deepEqual(listed.map(entry=>[entry.name,entry.directory]).sort(),[['.observanda-owner',false],['.observanda-upload-x',true],['index.html',false],['media files',true]]);
  await session.removeTree(c.directory+'/.observanda-upload-x');assert.equal(s.directories.has(c.directory+'/.observanda-upload-x'),false);
  await session.remove([c.directory+'/index.html',c.directory+'/gone.html']);assert.equal(s.files.has(c.directory+'/index.html'),false);
+ // Emptied folders are removed one by one; a folder that still holds a file stays.
+ s.directories.add(c.directory+'/emptied');await session.removeEmptyFolders([c.directory+'/emptied',c.directory+'/media files']);
+ assert.equal(s.directories.has(c.directory+'/emptied'),false);assert.ok(s.directories.has(c.directory+'/media files'));
  await session.close();assert.deepEqual(await readdir(staging),[],'local copies are removed');
 });
 

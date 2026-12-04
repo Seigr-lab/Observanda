@@ -16,6 +16,7 @@ export function memoryHost(){
   async upload(items){for(const {content,target} of items){maybeFail('upload');assert.ok(directories.has(parent(target)),'upload into an existing folder');files.set(target,Buffer.from(await contentBuffer(content)));counts.upload++;}},
   async replace(moves){for(const {from,to} of moves){maybeFail('replace');if(!files.has(from))continue;assert.ok(directories.has(parent(to)));files.set(to,files.get(from));files.delete(from);counts.replace++;}},
   async remove(list){for(const file of list){maybeFail('remove');files.delete(file);counts.remove++;}},
+  async removeEmptyFolders(list){for(const directory of list)if(directories.has(directory)&&![...files.keys(),...directories].some(name=>name.startsWith(directory+'/')))directories.delete(directory);},
   async removeTree(directory){for(const name of [...files.keys()])if(name.startsWith(directory+'/'))files.delete(name);for(const name of [...directories])if(name===directory||name.startsWith(directory+'/'))directories.delete(name);},
   async close(){}
  };
