@@ -1585,6 +1585,7 @@
   "regionInvalidPadding": "Introduce un espacio interior de 0 a 80 píxeles.",
   "regionNeedsPhoneTitle": "Introduce el título que muestran los teléfonos para una región plegada.",
   "regionSave": "Actualizar la cabecera, el pie y la barra lateral",
+  "componentSave": "Actualizar todas las páginas que muestran esta parte",
   "regionSaved": "Cabecera, pie y barra lateral actualizados.",
   "regionOwnTitle": "Encabezado y pie propios de esta página",
   "regionOwnHeader": "Esta página tiene su propio encabezado. Úsalo en todas las páginas y se convertirá en el encabezado del sitio web, que cambiarás en un solo lugar.",

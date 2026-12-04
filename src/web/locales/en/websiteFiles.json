@@ -1585,6 +1585,7 @@
   "regionInvalidPadding": "Enter an inner spacing from 0 to 80 pixels.",
   "regionNeedsPhoneTitle": "Enter the title phones show for a collapsed region.",
   "regionSave": "Update header, footer and sidebar",
+  "componentSave": "Update every page that shows this part",
   "regionSaved": "Header, footer and sidebar updated.",
   "regionOwnTitle": "This page's own header and footer",
   "regionOwnHeader": "This page has its own header. Use it on every page and it becomes the website's header, which you change in one place.",

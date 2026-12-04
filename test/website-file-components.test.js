@@ -171,3 +171,20 @@ test('a component carries the look of the pop-up windows, buttons and Copy block
  assert.throws(()=>componentCSS(css+'\n.site-popup{color:red}',html),{code:'INVALID'});
  assert.throws(()=>componentCSS(copyCSS.replace('gap:.5rem','gap:9rem'),html),{code:'INVALID'});
 });
+
+test('changing a shared part reports its progress while every page is written, so a long change keeps its connection',async t=>{
+ const {workspace,id,op,opened}=await fixture(t,'<section><h2>Support</h2><p>Help</p></section>');
+ const state=await op('create',opened.site.revision,{blockPath:'0/0',name:'Support'});
+ const main=(await op('list',state.site.revision)).items[0],value=await op('main',state.site.revision,{component:main.id});
+ const html=value.html.replace('<p>Help</p>','<p>Help us</p>'),data={component:main.id,name:'Support',html,css:'',slots:[],variants:[]};
+ const review=await op('review',state.site.revision,{path:'index.html',...data});
+ const lines=[],res=Object.assign(new EventEmitter(),{writableEnded:false,destroyed:false,writableNeedDrain:false,setTimeout(){},writeHead(status,headers){this.status=status;this.type=headers['Content-Type'];},write(line){lines.push(JSON.parse(line));return true;},end(){this.writableEnded=true;}});
+ const req={method:'POST',headers:{accept:'application/x-ndjson'},socket:{timeout:60000,setTimeout(){}}};
+ await websiteFilesHttp(req,res,{workspace,url:new URL('http://localhost/api/website-files/components/update'),body:async()=>({siteId:id,expectedRevision:state.site.revision,path:'index.html',...data,reviewId:review.reviewId}),check:async()=>{},json:()=>assert.fail('A page-changing component write answered without progress')});
+ assert.equal(res.type,'application/x-ndjson; charset=utf-8');
+ assert.ok(lines.some(line=>line.progress),JSON.stringify(lines));
+ const last=lines.at(-1);assert.ok(last.result,JSON.stringify(last));assert.match(last.result.html,/<p>Help us<\/p>/);
+ // Reading a part stays a plain answer.
+ let answered;await websiteFilesHttp({...req},new EventEmitter(),{workspace,url:new URL('http://localhost/api/website-files/components/list'),body:async()=>({siteId:id,expectedRevision:last.result.site.revision,path:'index.html'}),check:async()=>{},json:value=>{answered=value;}});
+ assert.equal(answered.items[0].name,'Support');
+});

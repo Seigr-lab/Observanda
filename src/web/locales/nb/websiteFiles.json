@@ -1585,6 +1585,7 @@
   "regionInvalidPadding": "Skriv inn en indre avstand fra 0 til 80 piksler.",
   "regionNeedsPhoneTitle": "Skriv inn tittelen telefoner viser for et skjult område.",
   "regionSave": "Oppdater topp, bunn og sidefelt",
+  "componentSave": "Oppdater alle sider som viser denne delen",
   "regionSaved": "Topp, bunn og sidefelt er oppdatert.",
   "regionOwnTitle": "Sidens egen topp og bunntekst",
   "regionOwnHeader": "Denne siden har sin egen topp. Bruk den på alle sider, så blir den nettstedets topp, som du endrer på ett sted.",

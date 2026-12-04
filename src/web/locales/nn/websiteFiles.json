@@ -1585,6 +1585,7 @@
   "regionInvalidPadding": "Skriv inn ein indre avstand frå 0 til 80 pikslar.",
   "regionNeedsPhoneTitle": "Skriv inn tittelen telefonar viser for eit gøymt område.",
   "regionSave": "Oppdater topp, botn og sidefelt",
+  "componentSave": "Oppdater alle sider som viser denne delen",
   "regionSaved": "Topp, botn og sidefelt er oppdaterte.",
   "regionOwnTitle": "Sida sin eigen topp og botntekst",
   "regionOwnHeader": "Denne sida har sin eigen topp. Bruk han på alle sider, så blir han toppen til nettstaden, som du endrar på éin stad.",

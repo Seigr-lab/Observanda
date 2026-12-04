@@ -1585,6 +1585,7 @@
   "regionInvalidPadding": "Introdueix un espai interior de 0 a 80 píxels.",
   "regionNeedsPhoneTitle": "Introdueix el títol que mostren els telèfons per a una regió plegada.",
   "regionSave": "Actualitza la capçalera, el peu i la barra lateral",
+  "componentSave": "Actualitza totes les pàgines que mostren aquesta part",
   "regionSaved": "S'han actualitzat la capçalera, el peu i la barra lateral.",
   "regionOwnTitle": "Capçalera i peu propis d'aquesta pàgina",
   "regionOwnHeader": "Aquesta pàgina té la seva pròpia capçalera. Feu-la servir a totes les pàgines i esdevindrà la capçalera del lloc web, que canviareu en un sol lloc.",

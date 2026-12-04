@@ -1,4 +1,5 @@
 import {bindWebsiteVisual} from './website-files-visual.js';
+import {operationProgress} from './operation-progress-ui.js';
 import {uiTheme} from './ui-theme-values.js';
 import {confirmAction} from './confirm-action.js';
 import {componentMainControls} from './website-component-controls.js';
@@ -147,7 +148,10 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
   return true;
  }
  async function write(op,options,gallery){
-  const pin=local(),data={...pin,...options},upload=gallery?.upload(data),result=await request(upload?'components/update-pictures':'components/'+op,upload??data);
+  const pin=local(),data={...pin,...options},upload=gallery?.upload(data);
+  // Every page that shows the part is written again; the progress says how far that is.
+  const host=upload?null:dialog??panel(),progress=host?operationProgress({host,stageText:tr,title:()=>tr('componentSave'),compact:true,disableControls:true}):null;
+  let result;try{result=await request(upload?'components/update-pictures':'components/'+op,upload??data,progress?{onProgress:progress.update}:undefined);}finally{progress?.close();}
   if(site()?.site.id!==pin.siteId||site()?.path!==pin.path||site().site.revision!==pin.expectedRevision)return;
   controller?.abort();controller=null;epoch++;
   closeDialog();adopt(result);if(op==='create'){name='';query='';}revision=null;render();

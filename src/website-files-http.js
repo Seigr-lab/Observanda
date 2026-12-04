@@ -58,6 +58,8 @@ import {pipeline} from 'node:stream/promises';
 import {githubOwners,githubRepositories,checkGithubDestination} from './github/destination-check.js';
 
 const prefix='/api/website-files/';
+// Component operations that change pages.
+const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
 const writes=new Set(['create','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
@@ -200,7 +202,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   }
   const data=req.method==='POST'?await body(req,20*1024*1024):{};
   if(!data||typeof data!=='object'||Array.isArray(data))throw new AppError('INVALID');
-  if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||operation==='regions/adopt'||/^components\/(create|insert|wrap|update|detach|remove|customize)$/.test(operation)||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
+  if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||operation==='regions/adopt'||operation.startsWith('components/')&&componentWrites.has(operation.slice(11))||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
   if(operation==='session'){
    const [result,progress]=await Promise.all([store.list({limit:100}),preparation()]);
    json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId});return true;
@@ -409,7 +411,12 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='library/present-placement'){json(await setPlacementPresentation(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='library/presentation-preview'){json(await previewPlacementPresentation(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='library/move-placement'||operation==='library/remove-placement'){json(await changeWebsitePlacement(store,siteId,operation==='library/move-placement'?'move':'remove',{...options,expectedRevision,signal}));return true;}
-  if(operation.startsWith('components/')){json(await componentOperation(store,operation.slice(11),siteId,{...options,expectedRevision,signal},true));return true;}
+  if(operation.startsWith('components/')){
+   // A change to a shared part rewrites every page that shows it, which takes long on a large website:
+   // it reports its progress, so the connection is kept while the pages are written.
+   const op=operation.slice(11),task=()=>componentOperation(store,op,siteId,{...options,expectedRevision,signal},true);
+   if(componentWrites.has(op))await observed(()=>operationStage('componentSave',{unit:'files'},task));else json(await task());return true;
+  }
   if(operation==='open'){json(await store.open(siteId,{...options,signal}));return true;}
   if(operation==='media/library'){json(await websiteRecordingLibrary(store,siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='regions'){json(await regionOperation(store,'list',siteId,{...options,expectedRevision,signal}));return true;}
