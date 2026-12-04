@@ -8,6 +8,7 @@ import {LocalExport} from '../../src/local-export.js';
 import {websiteLibraryState,websiteWithRecords} from './website-preparation-helper.js';
 import {navigate} from './preferences-helper.js';
 import {publishPanel} from './website-site-menu-helper.js';
+import {WebsiteFileStore} from '../../src/website-file-store.js';
 
 // Signing in discovers the records shared for websites. The author then places
 // them on a website made in the website editor; the folder export is one of its
@@ -49,6 +50,18 @@ test('Publishing exports through folder review, preserves existing pages, and in
   await expect(page.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await expect(folder).toHaveValue(destination,{timeout:60000});
   await expect(panel.getByText('Conflicts: 0',{exact:true})).toBeVisible({timeout:60000});await expect(panel.getByText(/^Unchanged: \d+$/)).toBeVisible();await expect(panel.getByText(/^Add: \d+$/)).toHaveCount(0);await expect(panel.getByText('No completed publication recorded',{exact:true})).toHaveCount(0);
   expect(await readFile(path.join(destination,'unrelated.html'),'utf8')).toBe('Unrelated page');
+  // The Publish panel says whether the saved website has changes its last publication does not show.
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();
+  const publish=page.getByRole('button',{name:'Publish',exact:true});
+  await expect((await publishPanel(page)).getByRole('status').filter({hasText:'The published website shows the current saved draft.'})).toBeVisible({timeout:60000});
+  await expect(publish).not.toHaveAttribute('data-publication-pending');
+  // A change saved after publishing marks the Publish button, which keeps its name, and the panel says so.
+  const store=new WebsiteFileStore(f.workspace),[site]=(await store.list({limit:1})).items,current=await store.open(site.id);
+  await store.save(site.id,{path:current.path,html:current.html,css:current.css+' p{letter-spacing:0}',expectedRevision:current.site.revision});
+  await page.reload();
+  await expect(publish).toHaveAttribute('data-publication-pending','',{timeout:60000});await expect(publish).toHaveAccessibleDescription('changes not published');
+  await expect((await publishPanel(page)).getByText(/^This website has changes that are not published yet\. Last published: /)).toBeVisible();
+  await page.screenshot({path:test.info().outputPath('publication-pending.png')});
  }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 

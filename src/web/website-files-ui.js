@@ -109,6 +109,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const draftPage=()=>opened?.site.pages.find(page=>page.path===opened.path)?.draft===true;
  let nextSite=null,preparationTimer=null,missingSite=false;
  let requestedSite=null,openPublishing=false,running=null,lookSaves=Promise.resolve();
+ let publication=null,publicationKey='';
  const connectionState={get storage(){return session?{contextId:session.contextId}:null;},publishing:{}};
  const github=githubConnectionUI({state:connectionState,api:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),endpoint:'/api/website-files/connection/',esc,field:(label,control)=>'<label>'+esc(label)+' '+control+'</label>',notify,temporaryCredentials:false,check:()=>destinationForm.check(),onConnectionChange:()=>{plan=null;destinationForm.reloadOwners();document.querySelector('[data-website-files-review]')?.remove();}});
  // The destination form: refused fields, tidied input, and the account's owners and repositories.
@@ -853,7 +854,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  function siteSelector(inGroup=false){
   if(!sites.length)return '';
   const choose=opened?'':'<option value="" selected disabled>'+esc(tr('chooseSite'))+'</option>';
-  const options=sites.map(site=>'<option value="'+esc(site.id)+'" '+(site.id===siteId()?'selected':'')+'>'+esc(site.name)+'</option>').join('');
+  const options=sites.map(site=>'<option value="'+esc(site.id)+'" '+(site.id===siteId()?'selected':'')+'>'+esc(site.name+(site.publication?.pending?' · '+tr('publicationPendingShort'):''))+'</option>').join('');
   const select='<select class="website-file-select" data-website-file-site aria-label="'+esc(tr('site'))+'">'+choose+options+'</select>';
   return (inGroup?select:'<label>'+esc(tr('site'))+' '+select+'</label>')+(nextSite?button('more','sites-more'):'');
  }
@@ -867,10 +868,38 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return siteMenu.view({label:tr('sitesMenu'),summary:dots,icon:true,className:'website-sites-menu',groups:[{label:tr('site'),items:button('create','new')+button('lifeManageSite','manage-site')}]});
  }
  // Every publishing step in one docked panel, in the order they are taken.
+ // Whether the open website has changes its last publication does not show. Saving a lab book record
+ // changes the website's draft by itself, so the author is told here, on the Publish button and in the
+ // list of websites. Read again whenever the saved website changes.
+ function publicationState(){
+  const site=opened?.site;if(!site)return null;
+  const key=site.id+'@'+site.revision;
+  if(publicationKey!==key){
+   publicationKey=key;publication=null;
+   request('release/pending',{siteId:site.id}).then(value=>{
+    if(publicationKey!==key)return;publication=value;
+    const listed=sites.find(item=>item.id===site.id);if(listed)listed.publication=value;render();
+   }).catch(()=>{});
+  }
+  return publication;
+ }
+ function publicationNotice(){
+  const state=publicationState();if(!state)return '';
+  const date=state.publishedAt?new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(state.publishedAt)):'';
+  const text=state.withdrawn?tr('publicationWithdrawn',{date}):!state.published?tr('publicationNever'):state.pending?tr('publicationPending',{date}):tr('publicationCurrent',{date});
+  const records=state.pending&&state.records?'<p>'+esc(tr('publicationPendingRecords',{count:state.records}))+'</p>':'';
+  return '<div class="website-publication-state" role="status"'+(state.pending?' data-pending':'')+'><p>'+esc(text)+'</p>'+records+'</div>';
+ }
+ function publishButton(){
+  const pending=publicationState()?.pending;
+  // The button keeps its name; the waiting changes are its description.
+  return '<button type="button" class="button" data-action="website-files-publish-panel" aria-pressed="'+(mode==='publish')+'"'+(pending?' data-publication-pending aria-describedby="website-publication-pending"':'')+'>'+esc(tr('publishOpen'))+'</button>'+
+   (pending?'<span id="website-publication-pending" hidden>'+esc(tr('publicationPendingShort'))+'</span>':'');
+ }
  function publishPanelView(){
   const step=(key,operation,text,extra='')=>'<li>'+button(key,operation,extra)+'<p class="hint">'+esc(tr(text))+'</p></li>';
   const group=(title,rows)=>'<section class="website-publish-group"><h3>'+esc(tr(title))+'</h3><ul>'+rows+'</ul></section>';
-  return '<section class="panel website-publish-panel"><h2>'+esc(tr('publishOpen'))+'</h2><p class="hint">'+esc(tr('publishPanelHelp'))+'</p>'+
+  return '<section class="panel website-publish-panel"><h2>'+esc(tr('publishOpen'))+'</h2><p class="hint">'+esc(tr('publishPanelHelp'))+'</p>'+publicationNotice()+
    group('publishGroupWhere',step('destination','destination','destinationText'))+
    group('publishGroupCheck',step('checkWebsite','check-website','checkWebsiteText')+step('reviewTitle','review','reviewText')+step('discoveryTitle','discovery','discoveryText'))+
    group('publishGroupSend',step('publishUpdate','publish-update','publishUpdateText','data-website-file-requires-clean')+step('folderPublish','folder','folderPublishText')+step('download','download','downloadText','data-website-file-requires-clean'))+
@@ -900,7 +929,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const currentTask=taskLabel();
   // Save, preview and one way to publish: the Publish panel holds every publishing step.
   // While the saved website is previewed, the same button takes the author back to editing, in the same place.
-  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+button('publishOpen','publish-panel','aria-pressed="'+(mode==='publish')+'"')+'</div>':'';
+  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
   const guideButton='<button type="button" class="button subtle" data-action="context-help" data-saved-website-guide title="'+esc(tr('websiteGuide'))+'">'+esc(tr('help'))+'</button>';
   let body,tools='';
   if(stale)body=conflictingPage?conflicts.view():awaitingAccess?'<section class="panel"><h2>'+esc(tr('savedPageWaiting'))+'</h2><p>'+esc(tr('savedPageWaitingDetail'))+'</p>'+button('retry','check-access')+'</section>':'';

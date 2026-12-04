@@ -42,7 +42,7 @@ import {websiteVersions} from './website-versions.js';
 import {restoreWebsitePageVersion} from './website-version-restore.js';
 import {websiteVersionDesign} from './website-version-design.js';
 import {websiteEdition,isWithdrawalRelease} from './website-withdrawal-edition.js';
-import {placedReleaseRecords} from './website-release-records.js';
+import {placedReleaseRecords,websiteReleasePending} from './website-release-records.js';
 import {recordRelease} from './website-release-ledger.js';
 import {websiteReleaseOverview} from './website-release-overview.js';
 import {websiteDiscovery} from './website-discovery-settings.js';
@@ -92,6 +92,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();},releaseClose=onResponseClose(res,abort);
  const signal=controller.signal;
  const observed=task=>req.headers?.accept==='application/x-ndjson'?operationResponse(req,res,task,json):task().then(json);
+ // Each listed website says whether its saved draft has changes not yet published. A site whose
+ // publication state cannot be read is listed without it.
+ const publicationStates=items=>Promise.all(items.map(async site=>({...site,publication:await websiteReleasePending(store,site.id,store.publicationWorkspace(site.id),{signal}).catch(()=>null)})));
  const publisher=async siteId=>{
   const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId));
   return new Publisher(workspace.root,{...publisherOptions,workspace:metadata,authorizeCandidate:async candidate=>{
@@ -200,7 +203,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||/^components\/(create|insert|wrap|update|detach|remove|customize)$/.test(operation)||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
   if(operation==='session'){
    const [result,progress]=await Promise.all([store.list({limit:100}),preparation()]);
-   json({workspaceId:workspace.vault?.id,title,contextId,sites:result.items,next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId});return true;
+   json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId});return true;
   }
   if(operation==='preparation'){json({preparation:await preparation()});return true;}
   // An export is checked before it is downloaded, so a refused website (a private
@@ -211,7 +214,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    json({ready:true});return true;
   }
   if((operation==='preparation/cancel'||operation==='preparation/resume')&&req.method==='POST'){if(!preparationControl)throw new AppError('INVALID');json({preparation:await preparationControl[operation.slice(12)]()});return true;}
-  if(operation==='list'){json(await store.list(data));return true;}
+  if(operation==='list'){const result=await store.list(data);json(data.archived?result:{...result,items:await publicationStates(result.items)});return true;}
   if(operation==='recovery/list'){json(await listWebsiteRecovery(store,{...data,signal}));return true;}
   if(operation==='pdf-version'){json({revision:await store.pdfVersion({signal})});return true;}
   if(operation==='library'){json(await store.library(data));return true;}
@@ -357,6 +360,12 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId)),candidate=await WebsiteFilesCandidate.open(store,siteId,expectedRevision,{blockedValues});
    const result=await websiteReview(metadata,candidate,{...options,operation:action,actor:actor??{kind:'workspace'}});
    await store.checkRevision(siteId,expectedRevision);json(result);return true;
+  }
+  // Whether the saved draft has changes its last publication does not show, and how many of the
+  // lab book records on it changed since then. Read from the release ledger only.
+  if(operation==='release/pending'){
+   if(Object.keys(data).length!==1)throw new AppError('INVALID');
+   json(await websiteReleasePending(store,siteId,store.publicationWorkspace(siteId),{records:true,signal}));return true;
   }
   if(operation==='release/overview'){
    if(!revision(expectedRevision))throw new AppError('INVALID');
