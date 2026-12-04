@@ -65,7 +65,8 @@ export function websiteFilesRegions({request,site,esc,tr,render,adopt,close}){
  }
  function ownView(){
   if(review)return reviewView();
-  const rows=['header','footer'].filter(slot=>data.own?.[slot]!==null&&data.own?.[slot]!==undefined);
+  // What can be shared comes first, so its button is in view; the explanations follow.
+  const rows=['header','footer'].filter(slot=>data.own?.[slot]!==null&&data.own?.[slot]!==undefined).sort((a,b)=>Number(data.own[b])-Number(data.own[a]));
   if(!rows.length)return '';
   return '<section class="website-region-own"><h3>'+esc(tr('regionOwnTitle'))+'</h3>'+rows.map(slot=>data.own[slot]?
    '<p>'+esc(tr(ADOPT[slot].own))+'</p>'+action(ADOPT[slot].action,'adopt-review','data-region="'+slot+'"'):
