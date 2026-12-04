@@ -32,7 +32,7 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  const {transfer,receipt,config}=destination;
  if(!transfer&&!receipt)return '';
  const unfinished=transfer&&['running','failed'].includes(transfer.state);
- const same=transfer?.revision===revision&&transfer?.configEtag===destination.etag;
+ const same=transfer?.revision===revision&&transfer?.configEtag===destination.etag&&!transfer?.destinationChanged;
  const line=(label,value)=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>';
  const statusKeys={'uploaded-remote-verified':'pubSshUploaded','uploaded-repository-only':'pubRepositoryUploaded','uploaded-pages-setup-required':'pubPagesFailed','uploaded-awaiting-pages':'pubPagesPending'};
  const status=receipt&&(statusKeys[receipt.status]?t('websiteAuthoring',statusKeys[receipt.status]):t('publication','livePending'));

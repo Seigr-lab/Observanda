@@ -25,7 +25,17 @@ function summary(value){
  const {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,journal}=value;
  return {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
 }
-export async function remoteTransferStatus(target,saved){return summary(await read(target,saved));}
+// An attempt over SFTP or FTP is bound to the server and account it started
+// with. Once the login names another server or account it cannot be resumed;
+// it can only be closed before the new destination is reviewed.
+export async function remoteTransferStatus(target,saved){
+ const value=await read(target,saved),result=summary(value);
+ if(result&&['sftp','ftp'].includes(value.kind)&&value.journal.record){
+  const current=await target.serverDestination(saved.config).then(c=>target.remoteRecordKey(saved.config,c),()=>null);
+  result.destinationChanged=current!==value.journal.record;
+ }
+ return result;
+}
 
 // Upload cursors include confirmed items from earlier attempts. The byte
 // count covers only payload acknowledged during this connection's attempt.

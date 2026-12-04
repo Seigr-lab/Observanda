@@ -17,6 +17,10 @@ import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {withOperationProgress} from '../src/operation-progress.js';
+import {memoryHost} from './remote-host-fixture.js';
+import {HostCredentials} from '../src/host-credentials.js';
+import {ServerLogins} from '../src/server-logins.js';
+import {serverLoginRequest} from '../src/server-login-requests.js';
 
 // Website files never open the research catalogue. A server login is workspace metadata, kept in the
 // workspace database, so a test that publishes over SSH uses a real workspace instead of the guard.
@@ -171,4 +175,25 @@ test('retrying a failed Pages setup reuses the confirmed branch commit and revie
  assert.equal(remote.calls.filter(c=>c.method==='POST'&&c.route.endsWith('/git/blobs')).length,writes);
  assert.equal(remote.calls.filter(c=>c.method==='PATCH'&&c.route.includes('/git/refs/heads/')).length,1);
  assert.deepEqual(remote.pages.source,{branch:'main',path:'/'});
+});
+
+test('an FTP attempt left unfinished is not offered for resuming once the login names another account, and closes before a new publication',async t=>{
+ const computer=await mkdtemp(path.join(os.tmpdir(),'observanda-host-credentials-'));t.after(()=>rm(computer,{recursive:true,force:true}));
+ const host=memoryHost(),credentials=new HostCredentials({file:path.join(computer,'host-credentials.json'),deviceStore:{available:()=>false}});
+ const {page,workspace,call}=await fixture(t,{ftp:host.transport,hostCredentials:credentials},{serverLogins:true});
+ const logins=new ServerLogins(workspace),{logins:[login],etag}=await logins.save({name:'Hosting',protocol:'ftp',host:'shared.example',port:21,user:'site',security:'explicit'},'new');
+ await serverLoginRequest('password',{id:login.id,password:'host secret'},{workspace,hostCredentials:credentials});
+ const cfg=defaultPublishing();cfg.kind='ftp';cfg.ftp={login:login.id,directory:'/public_html',allowExisting:false};
+ const config=await call('destination/save',{config:cfg,etag:'new'}),plan=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),intent=confirmation(plan,page.site,config);
+ host.fail('upload');await assert.rejects(call('publish',intent));
+ let transfer=(await call('destination')).transfer;assert.equal(transfer.uncertain,true);assert.equal(transfer.destinationChanged,false);
+ // Hosting companies may rename an FTP account; the login then names another account.
+ await logins.save({...login,user:'Site'},etag);
+ await serverLoginRequest('password',{id:login.id,password:'host secret'},{workspace,hostCredentials:credentials});
+ transfer=(await call('destination')).transfer;assert.equal(transfer.uncertain,true);assert.equal(transfer.destinationChanged,true);
+ await assert.rejects(call('publish',intent),{code:'PUBLISH_STALE'});
+ const settled=await call('publish/settle',{expectedRevision:page.site.revision,configEtag:config.etag,id:transfer.id});assert.equal(settled.state,'settled');
+ const fresh=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),result=await call('publish',confirmation(fresh,page.site,config));
+ assert.equal(result.receipt.status,'uploaded-remote');assert.ok(host.files.has('/public_html/index.html'));
+ assert.equal((await call('destination')).transfer.destinationChanged,false);
 });
