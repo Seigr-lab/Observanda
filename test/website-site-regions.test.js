@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import {mkdtemp,mkdir,rm} from 'node:fs/promises';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
@@ -103,7 +103,9 @@ test('a site region is written into every page, inherited by new pages, kept cur
  const exported=await store.export(id,{expectedRevision:state.site.revision});
  // The published edition keeps its stylesheets in styles/, and its pages link there.
  assert.equal(exported.files.has('website-regions.css'),false);const sheet=(await contentBuffer(exported.files.get('styles/website-regions.css'))).toString();
- for(const [name,up] of [['index.html',''],['notes/one.html','../']])assert.ok((await contentBuffer(exported.files.get(name))).toString().includes('<link rel="stylesheet" href="'+up+'styles/website-regions.css">'),name);
+ // Each link carries a fingerprint of the file's content, so cached copies of an earlier file are not used.
+ const fingerprint=text=>createHash('sha256').update(text).digest('hex').slice(0,12),script=(await contentBuffer(exported.files.get('public-regions.js'))).toString();
+ for(const [name,up] of [['index.html',''],['notes/one.html','../']])assert.ok((await contentBuffer(exported.files.get(name))).toString().includes('<link rel="stylesheet" href="'+up+'styles/website-regions.css?v='+fingerprint(sheet)+'"><script defer src="'+up+'public-regions.js?v='+fingerprint(script)+'"></script>'),name);
  assert.match(sheet,/body > \[data-website-region="header"\]/);
  assert.equal((await contentBuffer(exported.files.get('public-regions.js'))).toString(),PUBLIC_REGIONS_SCRIPT);
 

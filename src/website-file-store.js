@@ -31,6 +31,7 @@ import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
+import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
@@ -816,6 +817,7 @@ export class WebsiteFileStore{
   const layout=await applyPublishedStyles(files,{signal});
   await applyNotFoundPage(manifest,files,{signal});
   applyForwards(manifest,files);
+  await applyAssetFingerprints(files,{signal});
   return {revision:manifest.revision,site,files,styles:layout};
  },{signal});}
  publicationInventory(id,{expectedRevision,signal}={}){return this.scope(async()=>{

@@ -54,7 +54,7 @@ test('a published website orders the record pages of each lab book by date',asyn
  assert.match(pager(await text('records/seed.html')),/^<a rel="prev" href="paper\.html">.*Does paper change the color we see\?<\/strong><\/a>$/);
  assert.equal(pager(await text('index.html')),null);
  // The record copy's own styles lay the links out.
- const sheet=/<link rel="stylesheet" href="\.\.\/(styles\/shared-[0-9a-f]+\.css)"/.exec(await text('records/paper.html'))[1];
+ const sheet=/<link rel="stylesheet" href="\.\.\/(styles\/shared-[0-9a-f]+\.css)\?v=[0-9a-f]{12}"/.exec(await text('records/paper.html'))[1];
  assert.match(await text(sheet),/@scope \(\[data-observanda-source\]\)[^]*\.record-pager\{display:grid/);
  // A page served for preview has the same links.
  const served=await files.file(site.id,'records/paper.html',{revision:site.revision});

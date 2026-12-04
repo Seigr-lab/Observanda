@@ -118,9 +118,10 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   const authored=await store.save(id,{path:'index.html',expectedRevision:placed.site.revision,html:placed.html.replace('Original summary','Website wording'),css:'body{color:navy}'});
   assert.match(placed.sourceStamp,/^[a-f0-9]{64}$/);assert.equal(authored.sourceStamp,placed.sourceStamp);
   const exported=await store.export(id,{expectedRevision:authored.site.revision});const published=(await contentBuffer(exported.files.get('index.html'))).toString();
-  // The copied source has no styles of its own, so its empty sheet and link are left out; the site sheet is linked in styles/.
+  // The copied source has no styles of its own, so its empty sheet and link are left out; the site sheet is linked in styles/,
+  // with a fingerprint of its content so cached copies of an earlier sheet are not used.
   const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
-  assert.equal(published,authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css"'));
+  assert.equal(published,authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"'));
   await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'CONFLICT'});
   const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'CONFLICT'});
   await assert.rejects(store.cancelSourceUpdate({sourceId,token:abandoned}),{code:'CONFLICT'});await assert.rejects(store.cancelSourceUpdate({sourceId,token:update}),{code:'CONFLICT'});
