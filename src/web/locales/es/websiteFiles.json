@@ -1782,6 +1782,7 @@
   "recordUpdatesApply": "Actualizar los seleccionados desde el cuaderno de laboratorio",
   "recordUpdatesAgain": "Volver a comprobar",
   "recordUpdatesUpdating": "Actualizando los registros seleccionados desde el cuaderno de laboratorio…",
+  "recordUpdatesProgress": "Actualizando los registros seleccionados desde el cuaderno de laboratorio: {completed} de {total}…",
   "recordUpdatesDone": "Registros actualizados desde el cuaderno de laboratorio: {count}",
   "analysisTitle": "Análisis detrás de la investigación colocada",
   "analysisChecking": "Comprobando los análisis detrás de la investigación colocada en este sitio web…",

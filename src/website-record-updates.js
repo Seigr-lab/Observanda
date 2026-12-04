@@ -4,6 +4,7 @@ import {revisionId} from './web/revision-model.js';
 import {storedLinkedRuns,websiteLinkedRuns,currentWebsiteCopy} from './publication-conversion.js';
 import {withDeferredFeedRefresh} from './website-dynamic-feeds.js';
 import {withRecordStore} from './record-source-store.js';
+import {operationAdvance} from './operation-progress.js';
 
 // A website made in the website editor keeps the copy of each lab book record
 // it places. When the author saves the record again, the website keeps showing
@@ -35,8 +36,10 @@ async function changedRecords(reader,groups,signal,visit){
   await withRecordStore(reader,workspaceId,async(storage,catalogue,snapshot)=>{
    for(const row of rows){
     signal?.throwIfAborted();const member=await catalogue.member(snapshot,row.origin.recordId);
-    if(!member||member.notebookId!==row.origin.notebookId)continue;
+    if(!member||member.notebookId!==row.origin.notebookId){operationAdvance();continue;}
     if(member.revision!==row.origin.recordRevision||!currentWebsiteCopy(row.origin)||storedLinkedRuns(row.origin)!==await websiteLinkedRuns(catalogue,snapshot,member.id,{signal}))await visit(row,storage);
+    // Each record examined counts, updated or found current, so an update shows how far it is.
+    operationAdvance();
    }
   });
  }

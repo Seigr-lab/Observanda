@@ -1782,6 +1782,7 @@
   "recordUpdatesApply": "Oppdater valgte fra labboken",
   "recordUpdatesAgain": "Sjekk på nytt",
   "recordUpdatesUpdating": "Oppdaterer de valgte oppføringene fra labboken …",
+  "recordUpdatesProgress": "Oppdaterer de valgte oppføringene fra labboken: {completed} av {total} …",
   "recordUpdatesDone": "Oppføringer oppdatert fra labboken: {count}",
   "analysisTitle": "Analyser bak plassert forskning",
   "analysisChecking": "Sjekker analysene bak forskningen som er plassert på dette nettstedet …",

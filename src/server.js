@@ -740,7 +740,9 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         const data=await body(req);if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).sort().join()!=='expectedRevision,siteId,sourceIds')throw new AppError('INVALID');
         await req.checkWriter();if(!countedWrite){activeWrites++;countedWrite=true;}
         const conversion=selectedContext.publicationConversion??=new PublicationConversion(workspace);
-        return json(await refreshWebsiteRecords(conversion.files,conversion,data.siteId,{expectedRevision:data.expectedRevision,sourceIds:data.sourceIds,sourceReader}));
+        // Updating many copies takes minutes; the operation keeps its connection open and reports each record.
+        return await operationResponse(req,res,()=>operationStage('recordUpdates',{unit:'records',total:Array.isArray(data.sourceIds)?data.sourceIds.length:undefined},()=>
+         refreshWebsiteRecords(conversion.files,conversion,data.siteId,{expectedRevision:data.expectedRevision,sourceIds:data.sourceIds,sourceReader})),json);
       }
       if(req.method==='POST'&&url.pathname==='/api/website-analysis/check'){
         const data=await body(req);if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).sort().join()!=='expectedRevision,siteId')throw new AppError('INVALID');

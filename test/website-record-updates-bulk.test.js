@@ -52,8 +52,15 @@ test('a bulk record update commits each page once and refreshes its lists once',
  let commits=0,sourceReads=0;const commit=WebsiteFileStore.prototype.commit,source=WebsiteFileStore.prototype.source;
  WebsiteFileStore.prototype.commit=function(...args){commits++;return commit.apply(this,args);};WebsiteFileStore.prototype.source=function(...args){sourceReads++;return source.apply(this,args);};
  t.after(()=>{WebsiteFileStore.prototype.commit=commit;WebsiteFileStore.prototype.source=source;});
- const applied=await post('/api/website-record-updates/apply',{siteId:site.id,expectedRevision:pending.revision,sourceIds:pending.items.map(item=>item.sourceId)});
- const value=await applied.json();assert.equal(applied.status,200,JSON.stringify(value));
+ // An update of many copies takes longer than a connection may stay silent, so it reports each
+ // record as it goes, as the Publish panel asks it to.
+ const applied=await fetch(app.origin+'/api/website-record-updates/apply',{method:'POST',headers:{...headers,'X-Observanda-Workspace':context,'X-Observanda-Wait':'1',Accept:'application/x-ndjson'},body:JSON.stringify({siteId:site.id,expectedRevision:pending.revision,sourceIds:pending.items.map(item=>item.sourceId)})});
+ assert.equal(applied.status,200);assert.match(applied.headers.get('content-type'),/application\/x-ndjson/);
+ const events=(await applied.text()).trim().split('\n').map(line=>JSON.parse(line)),end=events.at(-1);
+ assert.equal(end.error,undefined,JSON.stringify(end));const value=end.result;
+ const counted=events.map(event=>event.progress).filter(progress=>progress?.stage==='recordUpdates');
+ assert.ok(counted.length,'no record progress');assert.ok(counted.every(progress=>progress.unit==='records'&&progress.total===N));
+ assert.equal(counted.at(-1).completed,N);
  assert.equal(value.updated,N);
  // One commit per record page and at most one for both lists, never one per record per list.
  // (The app's own background work may already have brought the lists up to date.)

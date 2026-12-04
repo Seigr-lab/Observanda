@@ -7,6 +7,7 @@ import {t} from './i18n/index.js';
 export function websiteRecordUpdates({api,esc,site,render,reopen}){
  const text=(key,args)=>esc(t('websiteFiles',key,args));
  let state=null;
+ const progressText=()=>state?.status==='updating'&&state.progress?t('websiteFiles','recordUpdatesProgress',state.progress):t('websiteFiles','recordUpdatesUpdating');
  const pin=()=>{const opened=site();return opened?{siteId:opened.site.id,revision:opened.site.revision}:null;};
  const current=()=>{const scope=pin();return Boolean(state&&scope&&state.scope.siteId===scope.siteId&&state.scope.revision===scope.revision);};
  async function check({paint=true}={}){
@@ -24,7 +25,13 @@ export function websiteRecordUpdates({api,esc,site,render,reopen}){
   if(!current()||state.status!=='done'||!state.selected.size)return;
   const scope=state.scope,sourceIds=[...state.selected];state={...state,status:'updating'};render();
   try{
-   const result=await api('/api/website-record-updates/apply',{siteId:scope.siteId,expectedRevision:scope.revision,sourceIds},{owner:null,adopt:false});
+   // Each record examined is counted; only the status line is rewritten as the count moves.
+   const onProgress=value=>{
+    if(state?.status!=='updating'||!Number.isSafeInteger(value?.completed)||!Number.isSafeInteger(value?.total))return;
+    state.progress={completed:value.completed,total:value.total};
+    const line=document.querySelector('[data-website-record-updates] [data-record-updates-progress]');if(line)line.textContent=progressText();
+   };
+   const result=await api('/api/website-record-updates/apply',{siteId:scope.siteId,expectedRevision:scope.revision,sourceIds},{owner:null,adopt:false,onProgress});
    state={scope:{siteId:scope.siteId,revision:result.revision},status:'updated',updated:result.updated};
    // Every page that shows these records now holds the new copies.
    await reopen();
@@ -40,7 +47,7 @@ export function websiteRecordUpdates({api,esc,site,render,reopen}){
   const done=state?.updated?'<p role="status">'+text('recordUpdatesDone',{count:state.updated})+'</p>':'';
   let body;
   if(!state||state.status==='checking')body='<p role="status">'+text('recordUpdatesChecking')+'</p>';
-  else if(state.status==='updating'||state.status==='updated')body='<p role="status">'+text('recordUpdatesUpdating')+'</p>';
+  else if(state.status==='updating'||state.status==='updated')body='<p role="status" data-record-updates-progress>'+esc(progressText())+'</p>';
   else if(state.status==='failed')body='<p role="note">'+text('recordUpdatesUnavailable')+'</p>'+(state.message?'<p class="muted">'+esc(state.message)+'</p>':'')+again;
   else if(!state.result.items.length)body=done+'<p role="status">'+text('recordUpdatesCurrent')+'</p>';
   else body=done+'<p role="alert">'+text('recordUpdatesChanged',{count:state.result.total})+'</p><ul class="website-record-updates-items">'+state.result.items.map(item).join('')+'</ul>'+

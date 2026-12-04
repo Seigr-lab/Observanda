@@ -1782,6 +1782,7 @@
   "recordUpdatesApply": "Update selected from the lab book",
   "recordUpdatesAgain": "Check again",
   "recordUpdatesUpdating": "Updating the selected records from the lab book…",
+  "recordUpdatesProgress": "Updating the selected records from the lab book: {completed} of {total}…",
   "recordUpdatesDone": "Records updated from the lab book: {count}",
   "analysisTitle": "Analyses behind placed research",
   "analysisChecking": "Checking the analyses behind the research placed on this website…",
