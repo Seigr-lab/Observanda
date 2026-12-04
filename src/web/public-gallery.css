@@ -2,35 +2,51 @@
 .site-gallery[data-gallery-click=picture] a[data-gallery-image]{cursor:pointer}
 .site-gallery a[data-gallery-image]:not([href]){cursor:default}
 .site-gallery a[data-gallery-image]:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:4px}
-.public-gallery-viewer{box-sizing:border-box;width:min(1400px,96vw);max-width:96vw;max-height:96dvh;padding:1rem;border:1px solid var(--page-border,#c8c8c8);border-radius:var(--corner-radius,.5rem);background:var(--page-surface,#fff);color:var(--page-text,#1f1f1f);overflow:auto}
-.public-gallery-viewer::backdrop{background:#000b}
-.public-gallery-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
-.public-gallery-controls button,.public-gallery-controls a{font:inherit;font-size:.875rem;color:inherit;background:var(--page-surface,#fff);border:1px solid var(--page-border,#c8c8c8);padding:.5rem .75rem;border-radius:.25rem;cursor:pointer;min-height:2.5rem}
-.public-gallery-controls button:disabled{opacity:.45;cursor:default}
-.public-gallery-controls button[aria-pressed=true]{outline:2px solid var(--accent,#2a6f97)}
-.public-gallery-controls>:last-child{margin-inline-start:auto}
-.public-gallery-image{max-height:65dvh;overflow:auto;text-align:center;background:var(--page-background,#f3f3f3)}
-.public-gallery-image img{display:inline-block;max-width:100%;max-height:65dvh;width:auto;height:auto;vertical-align:middle}
+/* The viewer: the picture as large as the window allows, its arrows beside it, the tools in a quiet top bar.
+   A dark or blurred backdrop gets light controls; a light or page backdrop gets the page's own colours. */
+.public-gallery-viewer{--viewer-ink:#f5f5f5;--viewer-muted:#f5f5f5b3;--viewer-control:#ffffff1f;--viewer-control-hover:#ffffff38;box-sizing:border-box;display:none;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:clamp(.5rem,2vw,1.25rem);border:0;background:transparent;color:var(--viewer-ink);overflow:hidden}
+.public-gallery-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.75rem}
+.public-gallery-viewer::backdrop{background:#000000eb}
+.public-gallery-viewer:is(.public-gallery-backdrop-light,.public-gallery-backdrop-page){--viewer-ink:var(--page-text,#1f1f1f);--viewer-muted:var(--page-muted,#5f5f5f);--viewer-control:color-mix(in srgb,var(--page-text,#1f1f1f) 8%,transparent);--viewer-control-hover:color-mix(in srgb,var(--page-text,#1f1f1f) 16%,transparent)}
+.public-gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.public-gallery-tools{display:flex;align-items:center;gap:.5rem}
+.public-gallery-button{display:inline-grid;place-items:center;flex:none;inline-size:2.75rem;block-size:2.75rem;padding:0;border:0;border-radius:50%;background:var(--viewer-control);color:inherit;cursor:pointer;transition:background-color .15s ease}
+.public-gallery-button:hover{background:var(--viewer-control-hover)}
+.public-gallery-button:focus-visible,.public-gallery-thumb:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:3px}
+.public-gallery-button:disabled{opacity:.3;cursor:default}
+.public-gallery-button[hidden]{display:none}
+.public-gallery-button[aria-pressed=true]{background:var(--viewer-ink);color:var(--page-background,#111)}
+.public-gallery-stage{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(.25rem,1.5vw,1rem);min-height:0}
+.public-gallery-arrow{inline-size:3.25rem;block-size:3.25rem}
+.public-gallery-previous{grid-column:1}.public-gallery-next{grid-column:3}
+/* A flex box gives the picture a definite height to fit in; its auto margins centre it and keep a larger picture scrollable from its start. */
+.public-gallery-image{grid-column:2;grid-row:1;display:flex;height:100%;min-height:0;overflow:auto}
+.public-gallery-image img{display:block;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:calc(var(--corner-radius,.5rem) * .5);box-shadow:0 1.5rem 4rem #00000059}
 .public-gallery-image.gallery-actual-size img{max-width:none;max-height:none}
-.public-gallery-caption,.public-gallery-position{overflow-wrap:anywhere;margin:.6rem 0 0}
-.public-gallery-position{font-size:.85rem;color:var(--page-muted,#5f5f5f)}
+.public-gallery-caption{max-inline-size:70ch;margin:0 auto;text-align:center;overflow-wrap:anywhere;line-height:1.5}
+.public-gallery-caption:empty{display:none}
+.public-gallery-position{margin:0;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--viewer-muted)}
 @media print{.public-gallery-viewer{display:none!important}}
-.public-gallery-viewer.public-gallery-backdrop-light::backdrop{background:#fffe}
+.public-gallery-viewer.public-gallery-backdrop-light::backdrop{background:#fffffff5}
 .public-gallery-viewer.public-gallery-backdrop-page::backdrop{background:var(--page-background,#fff)}
-.public-gallery-viewer.public-gallery-backdrop-blur::backdrop{background:#0006;backdrop-filter:blur(14px)}
-.public-gallery-viewer.public-gallery-size-full{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
-.public-gallery-size-full .public-gallery-image,.public-gallery-size-full .public-gallery-image img{max-height:calc(100dvh - 11rem)}
+.public-gallery-viewer.public-gallery-backdrop-blur::backdrop{background:#00000080;backdrop-filter:blur(18px)}
+/* A framed viewer leaves the page visible around it; the whole-screen viewer reaches every edge. */
+.public-gallery-viewer.public-gallery-size-window{inset:0;width:min(1400px,94vw);height:min(92dvh,62rem);margin:auto;border-radius:var(--corner-radius,.5rem)}
 .public-gallery-image img.public-gallery-enter{animation:public-gallery-fade .35s ease}
 .public-gallery-transition-slide .public-gallery-image img.public-gallery-enter{animation-name:public-gallery-slide}
 .public-gallery-transition-zoom .public-gallery-image img.public-gallery-enter{animation-name:public-gallery-zoom}
 @keyframes public-gallery-fade{from{opacity:0}}
 @keyframes public-gallery-slide{from{opacity:0;translate:calc(var(--gallery-from,1) * 3rem) 0}}
 @keyframes public-gallery-zoom{from{opacity:0;scale:.92}}
-.public-gallery-thumbs{display:flex;gap:.4rem;overflow-x:auto;padding:.5rem 0 .25rem;scrollbar-width:thin}
-.public-gallery-thumb{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:.3rem;background:none;cursor:pointer;opacity:.65}
+.public-gallery-thumbs{display:flex;gap:.5rem;overflow-x:auto;padding:.25rem;scrollbar-width:thin}
+/* Centred while they fit; a longer row starts at its first picture and scrolls. */
+.public-gallery-thumbs>:first-child{margin-inline-start:auto}.public-gallery-thumbs>:last-child{margin-inline-end:auto}
+.public-gallery-thumbs[hidden]{display:none}
+.public-gallery-thumb{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:.35rem;background:none;cursor:pointer;opacity:.55;transition:opacity .15s ease}
+.public-gallery-thumb:hover{opacity:.85}
 .public-gallery-thumb img{display:block;width:4.5rem;height:3.25rem;object-fit:cover;border-radius:.2rem}
-.public-gallery-thumb[aria-current=true]{border-color:var(--accent,#2a6f97);opacity:1}
-.public-gallery-thumb:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:2px}
+.public-gallery-thumb[aria-current=true]{border-color:var(--viewer-ink);opacity:1}
+@media (max-width:40rem){.public-gallery-stage{grid-template-columns:minmax(0,1fr)}.public-gallery-arrow{position:absolute;z-index:1;inset-block-start:50%;translate:0 -50%;background:#00000073;color:#fff}.public-gallery-previous{inset-inline-start:.25rem}.public-gallery-next{inset-inline-end:.25rem}.public-gallery-image{grid-column:1}}
 .gallery-carousel-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin-block:.75rem}
 .gallery-carousel-button{font:inherit;font-size:.875rem;color:inherit;background:var(--page-surface,#fff);border:1px solid var(--page-border,#c8c8c8);padding:.45rem .8rem;border-radius:.25rem;cursor:pointer;min-height:2.5rem}
 .gallery-carousel-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:.15rem}

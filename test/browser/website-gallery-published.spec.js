@@ -62,11 +62,18 @@ test('published carousels, spotlights and viewers follow each gallery\'s own cho
   await visitor.clock.resume();await expect.poll(()=>viewer.locator('.public-gallery-image img').evaluate(img=>getComputedStyle(img).opacity)).toBe('1');
   await visitor.screenshot({path:test.info().outputPath('viewer.png')});
   await viewer.getByRole('button',{name:'Close gallery',exact:true}).click();await expect(viewer).toHaveCount(0);
-  // A gallery that chooses downloads offers each picture's own file.
+  // A gallery that chooses downloads offers each picture's own file, and the arrows sit beside the picture.
   await carousel.getByRole('link',{name:'Habitat 4',exact:true}).click();
   const second=visitor.getByRole('dialog',{name:'Image gallery'});await expect(second).toContainText('Image 4 of 5');
   const download=second.getByRole('link',{name:'Download image',exact:true});
   await expect(download).toBeVisible();await expect(download).toHaveAttribute('href',/\/pictures\/p3\.svg$/);await expect(download).toHaveAttribute('download','p3.svg');
+  await expect.poll(()=>second.locator('.public-gallery-image img').evaluate(img=>img.complete?img.naturalWidth:0)).toBeGreaterThan(0);
+  const [left,picture,right]=await Promise.all(['Previous image','Next image'].map(name=>second.getByRole('button',{name,exact:true}).boundingBox()).toSpliced(1,0,second.locator('.public-gallery-image img').boundingBox()));
+  expect(left.x+left.width).toBeLessThanOrEqual(picture.x);expect(right.x).toBeGreaterThanOrEqual(picture.x+picture.width);
+  // The picture fits its place, and the fade chosen by the other gallery does not play in this one.
+  const stage=await second.locator('.public-gallery-image').boundingBox();expect(picture.height).toBeLessThanOrEqual(stage.height+1);
+  await expect(second.locator('.public-gallery-image img')).not.toHaveClass(/public-gallery-enter/);
+  await visitor.screenshot({path:test.info().outputPath('viewer-download.png')});
   await visitor.keyboard.press('Escape');await expect(second).toHaveCount(0);
   expect(errors).toEqual([]);
  }finally{await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});}
