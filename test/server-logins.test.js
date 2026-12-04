@@ -11,6 +11,7 @@ import {clearVault} from '../src/encryption.js';
 import {Publisher,defaultPublishing,readRemoteFiles} from '../src/publishing.js';
 import {ServerLogins,validServerLogin} from '../src/server-logins.js';
 import {serverLoginRequest} from '../src/server-login-requests.js';
+import {serverAccount} from '../src/web/website-remote-receipt.js';
 import {HostCredentials} from '../src/host-credentials.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {websitePublicationMetadata} from '../src/website-publication-metadata.js';
@@ -31,7 +32,14 @@ test('server logins are set up once for the workspace, hold no secrets, and refu
  assert.equal(saved.logins.length,1);assert.equal(validServerLogin(saved.logins[0]),true);
  saved=await logins.save({...saved.logins[0],name:'Shared hosting (main)'},saved.etag);assert.equal(saved.logins[0].id,id);assert.equal(saved.logins[0].name,'Shared hosting (main)');
  await assert.rejects(logins.save(ftpLogin,'new'),{code:'PUBLISH_STALE'});
- for(const bad of [{...ftpLogin,password:'x'},{...ftpLogin,security:'tls'},{...ftpLogin,host:'-oProxy'},{...ftpLogin,protocol:'ssh',identityFile:'',security:undefined},{...ftpLogin,name:' '},{...ftpLogin,id:'x'}])await assert.rejects(logins.save(bad,saved.etag),{code:'PUBLISH_CONFIG'},JSON.stringify(bad));
+ const sftp={name:'Hosting over SFTP',protocol:'sftp',host:'shared.example',port:22,user:'account',identityFile:''};
+ for(const bad of [{...ftpLogin,password:'x'},{...ftpLogin,security:'tls'},{...ftpLogin,host:'-oProxy'},{...ftpLogin,protocol:'ssh',identityFile:'',security:undefined},{...ftpLogin,name:' '},{...ftpLogin,id:'x'},
+  {...ftpLogin,user:'account\r\nDELE index.html'},{...ftpLogin,user:' '},{...sftp,user:'account@example.org'},{...sftp,user:'9account'}])await assert.rejects(logins.save(bad,saved.etag),{code:'SERVER_LOGIN_INVALID'},JSON.stringify(bad));
+ // Hosting companies often name an FTP account after an address; the list sets that name apart from the server.
+ saved=await logins.save({...saved.logins[0],user:'account@example.org'},saved.etag);assert.equal(saved.logins[0].user,'account@example.org');
+ assert.equal(serverAccount(saved.logins[0]),'account@example.org · shared.example');assert.equal(serverAccount(ftpLogin),'account@shared.example');
+ assert.equal(validServerLogin({...sftp,id,user:'web.account'}),true);
+ saved=await logins.save({...saved.logins[0],user:'account'},saved.etag);
  await assert.rejects(logins.save({...ftpLogin,id:randomUUID()},saved.etag),{code:'PUBLISH_LOGIN'});
  // The password of an FTP login is entered once on this computer and never returned.
  let listed=await serverLoginRequest('password',{id,password:'host secret'},{workspace:s.workspace,hostCredentials:s.credentials});

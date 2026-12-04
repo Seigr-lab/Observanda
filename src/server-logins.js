@@ -15,8 +15,11 @@ export const FTP_SECURITY=['explicit','implicit','none'];
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const text=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max&&!/[\x00-\x1f]/.test(value);
 const hostName=value=>typeof value==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/.test(value);
-// SSH runs remote commands as this user, so its name is restricted further.
-const userName=(protocol,value)=>protocol==='ssh'?/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(value):typeof value==='string'&&value.length>0&&value.length<=128&&!/[\x00-\x1f@:/\\]/.test(value);
+// SSH and SFTP name the user on the ssh/sftp command line (user@host), so their
+// names follow the same rules as ssh-host.js and sftp-transfer.js. FTP sends the
+// name on its own, and hosting companies often name FTP accounts after an
+// address (account@example.org), so only control characters are refused there.
+const userName=(protocol,value)=>typeof value==='string'&&(protocol==='ssh'?/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(value):protocol==='sftp'?/^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/.test(value):value.trim().length>0&&value.length<=128&&!/[\x00-\x1f\x7f]/.test(value));
 const fields={ssh:['host','id','identityFile','name','port','protocol','user'],sftp:['host','id','identityFile','name','port','protocol','user'],ftp:['host','id','name','port','protocol','security','user']};
 
 export function validServerLogin(value){
@@ -49,7 +52,7 @@ export class ServerLogins{
  // A new login receives its identity here; an edit keeps it.
  async save(login,etag){
   const value={...login,id:login.id??randomUUID()};
-  if(!validServerLogin(value))throw new AppError('PUBLISH_CONFIG');
+  if(!validServerLogin(value))throw new AppError('SERVER_LOGIN_INVALID');
   return this.write(logins=>{const at=logins.findIndex(item=>item.id===value.id);if(at<0&&login.id)throw new AppError('PUBLISH_LOGIN');if(at<0)logins.push(value);else logins[at]=value;return logins;},etag);
  }
  async remove(id,etag){return this.write(logins=>{const next=logins.filter(login=>login.id!==id);if(next.length===logins.length)throw new AppError('PUBLISH_LOGIN');return next;},etag);}

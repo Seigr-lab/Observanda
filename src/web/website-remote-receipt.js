@@ -15,6 +15,9 @@ export async function remoteProgressRequest(request,operation,data,{signal,t,tr}
  try{return await request(operation,data,{signal,onProgress:progress.update});}finally{progress.close();}
 }
 
+// A login's account on its server, written user@host; a user name that is itself an
+// address (account@example.org, as many hosting companies name FTP accounts) is set apart.
+export const serverAccount=login=>(login.user?login.user+(login.user.includes('@')?' · ':'@'):'')+login.host;
 // A server destination shows its shared login and this website's folder.
 export function remoteAddress(config,server=null){
  if(config.kind==='github'){
@@ -22,7 +25,7 @@ export function remoteAddress(config,server=null){
   return [owner+'/'+repository,branch,directory].filter(Boolean).join(' / ');
  }
  const v=config[config.kind],login=server&&!server.missing?server:null;
- return (login?login.name+' · '+(login.user?login.user+'@':'')+login.host+(login.port&&login.port!==(config.kind==='ftp'?21:22)?':'+login.port:''):'')+':'+v.directory+(config.kind==='ssh'?'/current':'');
+ return (login?login.name+' · '+serverAccount(login)+(login.port&&login.port!==(config.kind==='ftp'?21:22)?':'+login.port:''):'')+':'+v.directory+(config.kind==='ssh'?'/current':'');
 }
 export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  if(!destination)return '';
