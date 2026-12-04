@@ -9,7 +9,7 @@ import {savedPageLink} from './website-files-navigation.js';
 
 // Keep arbitrary website scripts disabled in the frame. The same trusted
 // controls used in publication may only request HTML from this saved revision.
-export function enhanceSavedPreview(doc,{directory,pages,navigate,memory,failed}){
+export function enhanceSavedPreview(doc,{directory,pages,navigate,memory,failed,copyMessages}){
  const win=doc.defaultView,base=win.location.href;
  const page=href=>savedPageLink(href,base,directory,pages);
  const fetchPage=(href,{signal}={})=>{
@@ -26,7 +26,7 @@ export function enhanceSavedPreview(doc,{directory,pages,navigate,memory,failed}
  const storage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
  const enhance=fn=>{try{fn();}catch{failed();}};
  enhance(()=>enhancePublicGalleries(doc));
- if(doc.querySelector('[data-public-popup],.public-copy'))enhance(()=>enhancePublicPopups(doc));
+ if(doc.querySelector('[data-public-popup],.public-copy'))enhance(()=>enhancePublicPopups(doc,copyMessages));
  if(doc.querySelector('[data-public-feed]'))enhance(()=>enhancePublicFeeds(doc,win,fetchPage,{history:false}));
  // A record list's public index is the one saved file besides pages that its script reads.
  const fetchList=(href,options={})=>{

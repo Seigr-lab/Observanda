@@ -81,6 +81,10 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   // A new pop-up window is announced as a dialog named by its heading.
   const fresh=canvas.locator('.site-popup').last();await expect(fresh).toHaveAttribute('role','dialog');
   expect(await fresh.evaluate(node=>node.ownerDocument.getElementById(node.getAttribute('aria-labelledby'))?.textContent)).toBe('More about this');
+  // The Add panel offers a text visitors copy with one click, such as an address.
+  const copyCard=page.locator('.element-card[data-block="copyText"]');if(!await copyCard.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  await copyCard.click();await expect(canvas.locator('.public-copy .copy-value')).toHaveText('Text to copy');
+  await expect(canvas.locator('.public-copy button.copy-button')).toHaveText('Copy');expect(canvasLoads).toHaveLength(1);
   // The chosen part is duplicated and deleted from its Edit section, as from Layers.
   await canvas.getByRole('button',{name:'Read more',exact:true}).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
   await tools.getByRole('button',{name:'Duplicate this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(2);
@@ -94,14 +98,18 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   const saved=await store.open(id);
   const kraakaCard=/<button type="button" class="product-card" popovertarget="kraaka">(<img [^>]*>)/.exec(saved.html)[1];expect(kraakaCard).toContain('class="picture"');expect(kraakaCard).toContain('alt="Kråka pedal"');expect(saved.html).not.toContain('style=""');
   expect(saved.html).toContain('The one that bites hardest.');expect(saved.html).toContain('popovertarget="'+newId+'"');expect(saved.css).toContain('.site-popup{');
+  expect(saved.html).toContain('<code class="copy-value">Text to copy</code>');expect(saved.html).toMatch(/<script defer src="public-popups\.js"><\/script><\/head>/);expect(saved.css).toContain('.public-copy{');
   // Published, a card opens its pop-up window and its Close button closes it.
   const exported=await store.export(id),files=new Map();for(const [name,file] of exported.files)files.set(name,file);
   reader=await browser.newPage();
-  await reader.route('https://site.test/**',async route=>{const name=new URL(route.request().url()).pathname.slice(1)||'index.html',file=files.get(name);if(!file)return route.fulfill({status:404});const {contentBuffer}=await import('../../src/file-content.js');await route.fulfill({body:await contentBuffer(file),contentType:name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':'image/png'});});
+  await reader.route('https://site.test/**',async route=>{const name=new URL(route.request().url()).pathname.slice(1)||'index.html',file=files.get(name);if(!file)return route.fulfill({status:404});const {contentBuffer}=await import('../../src/file-content.js');await route.fulfill({body:await contentBuffer(file),contentType:name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':name.endsWith('.js')?'text/javascript':'image/png'});});
   await reader.goto('https://site.test/index.html');
   await reader.locator('.product-card').first().click();const opened=reader.locator('#kraaka');await expect(opened).toBeVisible();
   await expect(opened.getByText('The one that bites hardest.',{exact:true})).toBeVisible();
   await opened.getByRole('button',{name:'Close',exact:true}).click();await expect(opened).toBeHidden();
+  // Its Copy button copies the text and says so, in the page's language.
+  await reader.locator('.public-copy button.copy-button').click();
+  await expect(reader.locator('.public-copy [role=status]')).toHaveText(/^(Copied to clipboard\.|Automatic copying is unavailable\. Select and copy the text above\.)$/);
   expect(errors).toEqual([]);
  }finally{await reader?.close();await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

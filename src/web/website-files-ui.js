@@ -14,7 +14,7 @@ import {destinationPlanRows,destinationConflictCount} from './publication-review
 import {remoteAddress,remoteReceiptView,remoteProgressRequest} from './website-remote-receipt.js';
 import {createBlock,duplicateBlock} from './website-files-blocks.js';
 import {websiteElementLibrary,elementGroups} from './website-element-library.js';
-import {createPopupButton,popupCSS} from './website-popups.js';
+import {createPopupButton,popupCSS,createCopyBlock,copyCSS} from './website-popups.js';
 import {showCanvasCredit} from './website-credit-canvas.js';
 import {websiteEditorSidebar,websiteEditorLayout,panelToggleIcon} from './website-files-sidebar.js';
 import {websiteSiteMenu} from './website-site-menu.js';
@@ -1100,6 +1100,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     const {holder}=createPopupButton(doc,tr);placeTool(doc,holder);mode='visual';locatedPlacement=layerPath(holder);editPlacement=true;
    });return;
   }
+  // A text visitors copy with one click; Observanda publishes the script that copies it.
+  if(type==='copyText'){
+   documentChange(doc=>{if(!css.includes(copyCSS)){ensureStyle(doc);css+='\n'+copyCSS;}const created=createCopyBlock(doc,tr);placeTool(doc,created);mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});return;
+  }
   if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
   if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
   // A gallery or a picture goes into the page and opens in its Edit section, where its pictures are added.
@@ -1233,7 +1237,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const all=previewPages(),privatePage=all.find(p=>p.path===entry.path)?.draft;
    const base=directory(opened.site.revision,privatePage?'preview':'edition'),members=privatePage?all:all.filter(p=>!p.draft);
    openSavedPreview(preview,new URL(entry.path,base).href+(entry.search??'')+entry.hash,doc=>{
-    hierarchy.bindKeys(doc);enhanceSavedPreview(doc,{directory:base,pages:members,memory:previewMemory,navigate:navigatePreview,failed:()=>notify(tr('failed'),true)});
+    hierarchy.bindKeys(doc);enhanceSavedPreview(doc,{directory:base,pages:members,memory:previewMemory,navigate:navigatePreview,failed:()=>notify(tr('failed'),true),copyMessages:{en:{copied:t('publication','copySuccess'),fallback:t('publication','copyFallback')}}});
     bindNavigation(doc,entry.path,true,base,members);
     if(entry.feedId&&entry.sourceId){
      const item=doc.querySelector('section[data-website-feed="'+CSS.escape(entry.feedId)+'"] [data-website-feed-source="'+CSS.escape(entry.sourceId)+'"]');

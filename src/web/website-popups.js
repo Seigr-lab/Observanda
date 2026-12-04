@@ -62,3 +62,16 @@ export function removePopup(popup){
 }
 export function openPopup(popup){if(!popup.matches(':popover-open'))popup.showPopover();}
 export function closePopup(popup){if(popup.matches(':popover-open'))popup.hidePopover();}
+// A text visitors copy with one click (an address, a code): the text itself, its Copy button and a
+// line that says it was copied. Observanda's own script does the copying on the published page;
+// without it the text can still be selected and copied by hand.
+export const copyCSS='.public-copy{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}.public-copy .copy-value{font-family:ui-monospace,monospace;overflow-wrap:anywhere;word-break:break-all;padding:.4em .6em;border:1px solid var(--page-border,#c8c8c8);border-radius:var(--corner-radius,.5rem)}.public-copy .copy-button{font:inherit;padding:.4em .9em;border:1px solid currentColor;border-radius:var(--corner-radius,.5rem);background:none;color:inherit;cursor:pointer}.public-copy .copy-status{flex-basis:100%;margin:0;font-size:.9em}.public-copy .copy-status:empty{display:none}';
+export function createCopyBlock(doc,t){
+ const block=doc.createElement('div'),value=doc.createElement('code'),button=doc.createElement('button'),status=doc.createElement('p');
+ block.className='public-copy';block.dataset.sectionId='ow-section-'+crypto.randomUUID();
+ value.className='copy-value';value.textContent=t('copyTextValue');
+ button.type='button';button.className='copy-button';button.textContent=t('copyTextButton');
+ status.className='copy-status';status.setAttribute('role','status');
+ block.append(value,button,status);
+ return block;
+}

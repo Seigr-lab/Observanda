@@ -27,6 +27,7 @@ const icons={
  video:icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>'),
  actionLink:icon('<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h8"/>'),
  download:icon('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>'),
+ copyText:icon('<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/>'),
  popupButton:icon('<rect x="6" y="4" width="15" height="11" rx="1.5"/><path d="M3 9v10h13"/><path d="M10 8h7M10 11h5"/>'),
  embed:icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/><path d="M15 3l3 2-3 2"/>'),
  form:icon('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/>'),
@@ -39,7 +40,7 @@ export const elementGroups=[
  ['text',['heading','paragraph','quote','details','table','equationEdit']],
  ['layout',['section','columns','divider']],
  ['media',['image','gallery','video','embed','logos']],
- ['actions',['actionLink','popupButton','form','download']],
+ ['actions',['actionLink','popupButton','copyText','form','download']],
  ['labBook',['feed','labBookFigures']]
 ];
 

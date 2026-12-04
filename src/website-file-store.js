@@ -33,6 +33,7 @@ import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './web
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js';
+import {syncPopupsScript} from './website-copy-script.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
@@ -458,6 +459,7 @@ export class WebsiteFileStore{
   }
   manifest=await syncEntryStyles(this,manifest,signal);
   manifest=await syncFeedShells(this,manifest,signal,reflowFeedShell);
+  manifest=await syncPopupsScript(this,manifest,signal);
   manifest=await syncSavedAppearance(this,manifest,signal);
   manifest=await syncWebsiteThemes(this,manifest,signal);
   manifest=await syncComponentStyles(this,manifest,signal);
