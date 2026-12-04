@@ -10,4 +10,9 @@
 .website-region-slots > li { display:grid; gap:.5rem; align-content:start; padding:.75rem; border:1px solid var(--border,var(--ui-border)); border-radius:.4rem; }
 .website-region-settings { display:grid; gap:.5rem; }
 .website-region-settings[open] > summary { margin-bottom:.4rem; }
+.website-region-own, .website-region-review { display:grid; gap:.5rem; padding:.75rem; border:1px solid var(--ui-border); border-radius:.4rem; }
+.website-region-own p, .website-region-review ul { margin:0; }
+.website-region-review ul { padding-inline-start:1.2rem; display:grid; gap:.25rem; }
+.website-region-review #website-region-review-title { outline:none; }
+.website-region-review-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
 .website-region-overrides { margin:0; padding-inline-start:1.2rem; display:grid; gap:.4rem; }

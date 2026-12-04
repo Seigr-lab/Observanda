@@ -60,3 +60,52 @@ test('a site header region appears on every page, survives page edits and can be
   expect((await store.open(id)).html).toContain('data-website-region="header"');
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
+
+test('a page\'s own footer becomes the website footer in two steps, after a review of the pages it changes',async({page})=>{
+ test.setTimeout(45000);page.setDefaultTimeout(8000);
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-site-footer-'));
+ const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace),id=randomUUID();
+ workspace.openCatalogue=workspace.catalogue=()=>{throw Error('Site regions opened research storage');};
+ try{
+  await mkdir(path.join(root,'.observanda'));
+  const doc=(title,base,footer)=>'<html lang="en"><head><title>'+title+'</title><link rel="stylesheet" href="'+base+'style.css"></head><body><main><h1>'+title+'</h1></main>'+footer+'</body></html>';
+  const own=base=>'<footer><span>© 2026 Apiary log</span><a href="'+base+'index.html">Home</a></footer>';
+  await store.importFiles(id,{name:'Apiary log',files:new Map([['style.css','body > footer{display:flex;justify-content:space-between}'],['index.html',doc('Hives','',own(''))],['notes/one.html',doc('Notes','../',own('../'))],['notes/two.html',doc('More notes','../','<footer>Older footer</footer>')]])});
+  await page.exposeFunction('filesAPI',async(route,data)=>{
+   let value;await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{workspace,url:new URL(route,'https://website.test'),body:async()=>data??{},json:r=>{value=r;},check:async()=>{},title:'Apiary log',preparation:async()=>({state:'ready',defaultSiteId:id})});return value;
+  });
+  await page.setViewportSize({width:1360,height:850});await mountFilesEditor(page);
+  const canvas=page.frameLocator('#website-files-canvas'),panel=page.locator('.website-files-regions');
+  await expect(canvas.getByRole('heading',{name:'Hives'})).toBeVisible();
+
+  // Step one: the tool offers the page's own footer; the review says what changes before anything does.
+  await page.getByRole('button',{name:'Header, footer and sidebar',exact:true}).click();
+  await expect(panel.getByText('This page has its own footer.',{exact:false})).toBeVisible();
+  await panel.getByRole('button',{name:'Use this footer on every page',exact:true}).click();
+  const review=panel.locator('.website-region-review');
+  await expect(review.getByRole('heading',{name:'Use this footer on every page'})).toBeFocused();
+  await expect(review).toContainText('Pages that will show it: 3');
+  await expect(review).toContainText('Pages whose own one is removed: 3');
+  await expect(review).toContainText('Of those, pages whose own one differs from this page\'s: 1');
+  await review.getByText('Pages whose own one differs',{exact:true}).click();
+  await expect(review.getByText('notes/two.html',{exact:true})).toBeVisible();
+  expect((await store.open(id)).html).not.toContain('data-website-region');
+
+  // Step two: confirm.
+  await review.getByRole('button',{name:'Use on every page',exact:true}).click();
+  await expect(panel.getByRole('status')).toContainText('Every page that follows the website now shows this one.');
+  await expect(panel.getByText('Shown on this page: Footer: Website footer')).toBeVisible();
+  await expect(panel.locator('.website-region-own')).toHaveCount(0);
+  for(const [file,base] of [['index.html',''],['notes/one.html','../'],['notes/two.html','../']]){
+   const html=(await store.open(id,{path:file})).html;
+   expect(html).not.toMatch(/<footer>/);
+   expect(html).toMatch(new RegExp('<footer data-website-region="footer"><div style="display: contents" data-website-instance="[^"]+"><span>© 2026 Apiary log</span><a href="'+base.replaceAll('.','\\.')+'index\\.html">Home</a></div></footer>'));
+  }
+  // The footer keeps the layout the stylesheet gives the page footer: its items sit side by side.
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();
+  const footer=canvas.locator('footer[data-website-region="footer"]');
+  await expect(footer).toContainText('© 2026 Apiary log');
+  const [left,right]=await Promise.all([footer.locator('span').boundingBox(),footer.locator('a').boundingBox()]);
+  expect(Math.abs(left.y-right.y)).toBeLessThan(2);expect(right.x).toBeGreaterThan(left.x+left.width);
+ }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+});

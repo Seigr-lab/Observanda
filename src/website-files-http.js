@@ -200,7 +200,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   }
   const data=req.method==='POST'?await body(req,20*1024*1024):{};
   if(!data||typeof data!=='object'||Array.isArray(data))throw new AppError('INVALID');
-  if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||/^components\/(create|insert|wrap|update|detach|remove|customize)$/.test(operation)||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
+  if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||operation==='regions/adopt'||/^components\/(create|insert|wrap|update|detach|remove|customize)$/.test(operation)||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
   if(operation==='session'){
    const [result,progress]=await Promise.all([store.list({limit:100}),preparation()]);
    json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId});return true;
@@ -415,6 +415,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='regions'){json(await regionOperation(store,'list',siteId,{...options,expectedRevision,signal}));return true;}
   // A save answers with the panel's own data at the new revision, so the panel need not ask again.
   if(operation==='regions/assign'){await observed(()=>operationStage('regionSave',{unit:'files'},async()=>{const saved=await regionOperation(store,'assign',siteId,{...options,expectedRevision,signal});return {...saved,panel:await regionOperation(store,'list',siteId,{path:options.path,expectedRevision:saved.site.revision,signal})};}));return true;}
+  // A page's own header or footer used on every page: first what changes, then the change itself.
+  if(operation==='regions/adopt-review'){json(await regionOperation(store,'adopt-review',siteId,{...options,expectedRevision,signal}));return true;}
+  if(operation==='regions/adopt'){await observed(()=>operationStage('regionSave',{unit:'files'},async()=>{const saved=await regionOperation(store,'adopt',siteId,{...options,expectedRevision,signal});return {...saved,panel:await regionOperation(store,'list',siteId,{path:options.path,expectedRevision:saved.site.revision,signal})};}));return true;}
   if(operation==='menu'){json(await store.menu(siteId,{expectedRevision,menuId:options.menuId,signal}));return true;}
   if(operation==='menu/save'){await observed(()=>operationStage('menuSave',{unit:'files'},async()=>{const saved=await store.saveMenu(siteId,{...options,expectedRevision,signal});return {...saved,panel:await store.menu(siteId,{expectedRevision:saved.site.revision,menuId:options.remove?null:options.menuId??null,signal})};}));return true;}
   if(operation==='version'){
