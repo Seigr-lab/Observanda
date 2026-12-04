@@ -15,6 +15,7 @@ import {ServerLogins} from '../src/server-logins.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {createNotebook} from '../src/model.js';
 
+import {applyCredit} from '../src/website-credit.js';
 const fingerprint=text=>createHash('sha256').update(text).digest('hex').slice(0,12);
 import {clearVault} from '../src/encryption.js';
 
@@ -50,8 +51,9 @@ test('reviewed publication writes the saved HTML and CSS to a real folder withou
   const plan=await call('folder/plan',command);assert.equal(plan.counts.added,3);
   await assert.rejects(call('folder/apply',{...command,id:plan.id,reviewed:false}),{code:'LOCAL_EXPORT_REVIEW'});
   const saved=await store.open(site.id),receipt=await call('folder/apply',{...command,id:plan.id,reviewed:true});assert.equal(receipt.state,'completed');
-  // The published edition keeps its stylesheets in styles/, and the page links there with a fingerprint of the sheet's content.
-  assert.equal(await readFile(path.join(folder,'index.html'),'utf8'),saved.html.replace('href="style.css"','href="styles/style.css?v='+fingerprint(saved.css)+'"'));assert.equal(await readFile(path.join(folder,'styles','style.css'),'utf8'),saved.css);
+  // The published edition keeps its stylesheets in styles/, and the page links there with a fingerprint of the sheet's content;
+  // the page ends with the Observanda credit.
+  assert.equal(await readFile(path.join(folder,'index.html'),'utf8'),applyCredit(saved.html.replace('href="style.css"','href="styles/style.css?v='+fingerprint(saved.css)+'"')));assert.equal(await readFile(path.join(folder,'styles','style.css'),'utf8'),saved.css);
   const next=await call('save',{siteId:site.id,path:'index.html',html:saved.html.replace('Laboratory</h1>','Published edit</h1>'),css:'main{color:navy}',expectedRevision:site.revision});
   await assert.rejects(call('folder/plan',command),{code:'CONFLICT'});
   const updated={...command,expectedRevision:next.site.revision};const review=await call('folder/plan',updated);await call('folder/apply',{...updated,id:review.id,reviewed:true});
@@ -76,7 +78,7 @@ test('GitHub destination review, ownership and upload use the file revision with
   await assert.rejects(call('publish',{configEtag:saved.etag,destinationReviewed:true}),{code:'PUBLISH_STALE'});
   await assert.rejects(call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:false}),{code:'PUBLISH_STALE'});
   const {receipt}=await call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:true});assert.equal(receipt.status,'uploaded-awaiting-pages');
-  assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.html.replace('href="style.css"','href="styles/style.css?v='+fingerprint(initial.css)+'"')))));assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.css))));
+  assert.ok(remote.blobs.has(sha('blob',Buffer.from(applyCredit(initial.html.replace('href="style.css"','href="styles/style.css?v='+fingerprint(initial.css)+'"'))))));assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.css))));
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
 });
 

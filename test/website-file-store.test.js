@@ -10,6 +10,7 @@ import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {insertWebsiteSources,updateWebsiteSource} from '../src/website-file-html.js';
 import {validateWebsiteHTML,validateWebsiteCSS} from '../src/website-file-policy.js';
 import {contentBuffer} from '../src/file-content.js';
+import {applyCredit} from '../src/website-credit.js';
 
 test('a reviewed batch of eligible entries is placed in order or leaves the saved page untouched',async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'website-reviewed-batch-'));await mkdir(path.join(root,'.observanda'));
@@ -121,7 +122,7 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   // The copied source has no styles of its own, so its empty sheet and link are left out; the site sheet is linked in styles/,
   // with a fingerprint of its content so cached copies of an earlier sheet are not used.
   const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
-  assert.equal(published,authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"'));
+  assert.equal(published,applyCredit(authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"')));
   await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'CONFLICT'});
   const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'CONFLICT'});
   await assert.rejects(store.cancelSourceUpdate({sourceId,token:abandoned}),{code:'CONFLICT'});await assert.rejects(store.cancelSourceUpdate({sourceId,token:update}),{code:'CONFLICT'});
@@ -186,9 +187,12 @@ test('version polling uses compact files and observes PDF fences, cancellation, 
   assert.equal(await reader.siteVersion(id),placed.site.revision);
   await assert.rejects(writer.putSource({sourceId:websiteId,title:'Withdrawn',target:'website',visible:false},{token:overlay}),{code:'CONFLICT'});
   await writer.cancelSourceUpdate({sourceId:websiteId,token:overlay});
-  const {content}=await reader.file(id,'index.html',{revision:placed.site.revision});
+  // A published page is assembled when it is requested (it gains the Observanda credit); other files are read
+  // when their content is read, from the compact files only.
+  assert.match((await contentBuffer((await reader.file(id,'index.html',{revision:placed.site.revision})).content)).toString(),/Public/);
+  const {content}=await reader.file(id,'style.css',{revision:placed.site.revision});
   reads.length=0;
-  assert.match((await contentBuffer(content)).toString(),/Public/);
+  assert.equal((await contentBuffer(content)).toString(),placed.css);
   assert.deepEqual(reads.map(file=>file.split('/').pop()),['head.json','pending.json']);
   const edit=await writer.beginSourceUpdate({sourceId:websiteId,target:'website'});
   await assert.rejects(reader.siteVersion(id),{code:'CONFLICT'});

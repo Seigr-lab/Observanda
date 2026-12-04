@@ -12,6 +12,7 @@ import {WebsiteFileStore} from '../src/website-file-store.js';
 import {contentBuffer} from '../src/file-content.js';
 import {normalizeBaseUrl} from '../src/website-discovery-settings.js';
 import {publicPageURL} from '../src/website-discovery-output.js';
+import {applyCredit} from '../src/website-credit.js';
 
 async function fixture(t){
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-'));await mkdir(path.join(root,'.observanda'));
@@ -33,8 +34,9 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  state=await call('page/create',{expectedRevision:state.site.revision,path:'ca/index.html',title:'Atles de l’estuari',language:'ca',inclusion:'included'});
  state=await call('page/create',{expectedRevision:state.site.revision,path:'draft.html',title:'Unpublished draft canary',language:'en'});
  const authoredHome=(await store.open(siteId,{path:'index.html'})).html;
- // The site stylesheet was saved empty, so the published edition leaves it and the home page's link to it out.
- const publishedHome=authoredHome.replace('<link rel="stylesheet" href="style.css">','');assert.notEqual(publishedHome,authoredHome);
+ // The site stylesheet was saved empty, so the published edition leaves it and the home page's link to it out;
+ // the page ends with the Observanda credit.
+ const publishedHome=applyCredit(authoredHome.replace('<link rel="stylesheet" href="style.css">',''));assert.notEqual(publishedHome,authoredHome);
 
  // Settings are validated declarations; they never include remote resources.
  for(const baseUrl of ['ftp://example.org/','https://user:secret@example.org/','https://example.org/?q=1','https://example.org/#top','/atlas/'])

@@ -15,5 +15,6 @@
   "recording": "Opptak",
   "prevRecord": "Forrige oppføring",
   "nextRecord": "Neste oppføring",
-  "recordPager": "Oppføringer i denne labboka"
+  "recordPager": "Oppføringer i denne labboka",
+  "poweredBy": "Drevet av Observanda"
 }

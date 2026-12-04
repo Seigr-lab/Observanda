@@ -15,5 +15,6 @@
   "recording": "Recording",
   "prevRecord": "Previous record",
   "nextRecord": "Next record",
-  "recordPager": "Records in this lab book"
+  "recordPager": "Records in this lab book",
+  "poweredBy": "Powered by Observanda"
 }

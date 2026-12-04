@@ -15,5 +15,6 @@
   "recording": "Grabación",
   "prevRecord": "Registro anterior",
   "nextRecord": "Registro siguiente",
-  "recordPager": "Registros de este cuaderno de laboratorio"
+  "recordPager": "Registros de este cuaderno de laboratorio",
+  "poweredBy": "Funciona con Observanda"
 }
