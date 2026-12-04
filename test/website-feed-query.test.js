@@ -6,7 +6,7 @@ test('a 10,000-entry rule reads each compact shard once and reads no research or
  const rows={},overrides={},reads=new Map(),pending=new Set();
  for(let i=0;i<10000;i++){
   const id=i.toString(16).padStart(64,'0'),revision=(i+10000).toString(16).padStart(64,'0');
-  rows[id]={id,revision,title:'Survey '+i,tags:[i%2?'CO':'Co'],dateFrom:i%3===0?'2025-10-01':'2026-01-10',dateTo:'2026-01-10',status:'completed',media:false,searchVersion:1};
+  rows[id]={id,revision,title:'Survey '+i,tags:[i%2?'CO':'Co'],dateFrom:i%3===0?'2025-10-01':'2026-01-10',dateTo:'2026-01-10',status:'completed',media:false,searchVersion:1,previewVersion:2};
  }
  const [first]=Object.values(rows);overrides[first.id]={baseRevision:first.revision,row:{...first,title:'New survey',tags:['CO']}};
  const scope={member:async(path,visit)=>visit({async *entries(){for(const id of Object.keys(rows))yield {name:id,directory:true};}})};

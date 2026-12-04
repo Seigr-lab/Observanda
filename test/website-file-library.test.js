@@ -48,9 +48,31 @@ test('file picker searches compact permitted summaries, falls back to earlier sa
  await assert.rejects(store.previewSource({sourceId:b.id,sourceRevision:b.revision}),{code:'NOT_FOUND'});
 });
 
+test('record list excerpts read the summary, never the outcome, headings or related records, and end on a whole word',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-file-excerpt-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{await closeIdleMutationFiles();assert.equal(path.dirname(root),path.resolve(os.tmpdir()));await rm(root,{recursive:true,maxRetries:8});});
+ const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace),notebookId=randomUUID();
+ async function put(title,html){
+  const provenance={workspaceId:workspace.vault.id,notebookId,recordId:randomUUID()},sourceId=websiteSourceId({...provenance,target:'website'}),token=await store.beginSourceUpdate({sourceId,target:'website'});
+  return store.putSource({sourceId,provenance,target:'website',visible:true,title,html},{token});
+ }
+ const record=(summary,section)=>'<h1 data-observanda-part="title">Run 3</h1><div data-observanda-part="outcome"><p>Outcome: Criterion met</p></div>'
+  +'<ul class="record-related" data-observanda-part="relations"><li>Run of Valve tuning</li></ul><div data-observanda-part="body">'+summary+'</div>'
+  +'<section data-observanda-part="section:a"><h2 data-observanda-term="profile">Method</h2><p>'+section+'</p></section>';
+ const short=await put('Run 3',record('<p>The second stage settles at <em>4.1 V</em> .</p>','Section text'));
+ const long=await put('Run 4',record('<p>'+'Measured plate voltage across the stage '.repeat(8)+'</p>','Section text'));
+ const empty=await put('Run 5',record('','Only the method says anything'));
+ const preview=async id=>(await store.searchLibrary({})).items.find(item=>item.id===id).preview;
+ assert.equal(await preview(short.id),'The second stage settles at 4.1 V.');
+ const cut=await preview(long.id);
+ assert.ok(cut.endsWith('…')&&cut.length<=201,cut);assert.match(cut,/\bstage…$|\bvoltage…$|\bacross…$|\bthe…$|\bMeasured…$|\bplate…$/u);
+ // A record without a summary falls back to its readable text, still without the outcome or headings.
+ assert.equal(await preview(empty.id),'Only the method says anything');
+});
+
 test('search spans compact summaries in keyset order with a bounded result and no fragment or source-head reads',async()=>{
  const all=Array.from({length:1050},(_,i)=>i.toString(16).padStart(64,'0')),suffix=all.at(-1);
- const metadata=Object.fromEntries(all.map(id=>[id,{id,revision:id,title:id===suffix?'Volcanic ash':'Other',media:false,preview:'',tags:[],searchVersion:1}]));
+ const metadata=Object.fromEntries(all.map(id=>[id,{id,revision:id,title:id===suffix?'Volcanic ash':'Other',media:false,preview:'',tags:[],searchVersion:1,previewVersion:2}]));
  let directoryScans=0,shardReads=0;
  const store={absolute:s=>s,workspace:{root:'disposable',vault:{}},pendingSources:async()=>new Set(),control:async name=>{if(name.endsWith('/generation.json'))return null;shardReads++;return metadata;},source:()=>assert.fail('full source read')};
  const scope={member:async(_p,fn)=>{directoryScans++;return fn({async *entries(){for(const id of all)yield {name:id,directory:true};}});}};
@@ -63,7 +85,7 @@ test('concurrent picker panes share one directory read and filtered results read
  const projectId=randomUUID(),notebookId=randomUUID(),otherNotebook=randomUUID(),shards=new Map(),pending=new Set(),names=[];
  for(let i=0;i<16;i++){
   const prefix=i.toString(16).padStart(2,'0'),id=prefix+'0'.repeat(62);names.push(id);
-  shards.set(prefix,{[id]:{id,revision:id,title:'Observation',notebookId:i===7?notebookId:otherNotebook,projectId,media:false,tags:[],searchVersion:1}});
+  shards.set(prefix,{[id]:{id,revision:id,title:'Observation',notebookId:i===7?notebookId:otherNotebook,projectId,media:false,tags:[],searchVersion:1,previewVersion:2}});
  }
  let scans=0,shardReads=0;
  const store={absolute:s=>s,workspace:{root:'disposable',vault:{}},pendingSources:async()=>pending,control:async name=>{

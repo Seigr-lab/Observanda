@@ -143,7 +143,7 @@ test('large sorted catalogues reuse an encrypted file-only result and make progr
   const prefix=(i%64).toString(16).padStart(2,'0'),id=prefix+i.toString(16).padStart(62,'0');
   if(!shards.has(prefix))shards.set(prefix,{});
   const day=String(i%3+1).padStart(2,'0'),date='2024-01-'+day;
-  const item={id,revision:id,projectId:null,notebookId:null,searchVersion:1,title:'Repeated '+('x'.repeat(172)),stamp:i,recordType:'observation',status:'completed',media:false,tags:[i%5?'other':'selected'],displayDate:date,dateFrom:date,dateTo:date,dateKnowledge:'known'};
+  const item={id,revision:id,projectId:null,notebookId:null,searchVersion:1,previewVersion:2,title:'Repeated '+('x'.repeat(172)),stamp:i,recordType:'observation',status:'completed',media:false,tags:[i%5?'other':'selected'],displayDate:date,dateFrom:date,dateTo:date,dateKnowledge:'known'};
   if(i===4210)item.title='Selected';
   shards.get(prefix)[id]=item;names.push(id);if(!i||i%5===0)allowed.push(item);
  }

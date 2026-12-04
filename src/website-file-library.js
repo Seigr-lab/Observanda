@@ -19,16 +19,28 @@ function shown(node){for(let parent=node;parent;parent=parent.parentNode)if(conc
 // The record's title, its type, date and status line and its tags are shown
 // apart; the excerpt is the record's own writing.
 const labelling=new Set(['title','metadata','tags','relations']);
+// The excerpt is the record's summary when it has one; otherwise the start of its own writing,
+// without its outcome line or section headings. It ends on a whole word, marked when shortened.
+const PREVIEW_VERSION=2,previewLimit=200,excluded=new Set([...labelling,'outcome']);
 function excerpt(root,title){
+ const summary=[...descendants(root)].find(node=>attr(node,'data-observanda-part')==='body'&&shown(node));
  const parts=[];let length=0;
  function visit(node){
   // A record's labels and its links to other records are not its own text.
-  if(length>=240||concealed(node)||labelling.has(attr(node,'data-observanda-part'))||/(^|\s)record-related(\s|$)/.test(attr(node,'class')??''))return;
+  if(length>previewLimit||concealed(node)||excluded.has(attr(node,'data-observanda-part'))||node!==start&&/^h[1-6]$/.test(node.tagName??'')||/(^|\s)record-related(\s|$)/.test(attr(node,'class')??''))return;
   if(node.nodeName==='#text'){const part=node.value.slice(0,1000).replace(/\s+/gu,' ').trim();if(part&&part!==title){parts.push(part);length+=part.length+1;}return;}
-  for(const child of node.childNodes??[]){visit(child);if(length>=240)break;}
+  for(const child of node.childNodes??[]){visit(child);if(length>previewLimit)break;}
  }
- visit(root);return [...parts.join(' ')].slice(0,200).join('');
+ let start=summary??root;visit(start);
+ if(summary&&!parts.length){start=root;visit(root);}
+ const text=[...parts.join(' ').replace(/\s+([.,;:!?)])/gu,'$1')];
+ if(text.length<=previewLimit)return text.join('');
+ const cut=text.slice(0,previewLimit).join(''),space=cut.lastIndexOf(' ');
+ return (space>previewLimit/2?cut.slice(0,space):cut).replace(/[\s.,;:!?(–—-]+$/u,'')+'…';
 }
+const previewFields=(fragment,title)=>({preview:excerpt(fragment,title),previewVersion:PREVIEW_VERSION});
+// A row from before the current search fields or excerpt is rebuilt from its saved fragment.
+const currentRow=item=>item.searchVersion===1&&item.previewVersion===PREVIEW_VERSION;
 function describe(source,preview='',context={}){
  const media=source.assets.some(f=>/^(?:image|audio|video)\//.test(f.contentType));
  const {recordId,notebookId,projectId=null,workspaceId=null}=source.provenance??{};
@@ -42,7 +54,7 @@ export async function indexWebsiteSource(store,source,html,signal,context){
  let item=null;
  if(source.visible&&source.target==='website'){
   const fragment=parseFragment(html);
-  item={...describe(source,excerpt(fragment,source.title),context),...websiteSearchFields(fragment)};
+  item={...describe(source,'',context),...previewFields(fragment,source.title),...websiteSearchFields(fragment)};
  }
  entries[source.id]=item;
  await store.writeControl(shardFile(source.id),entries,{signal});
@@ -107,7 +119,7 @@ async function visitWindow(store,names,at,stamp,{signal,visit,carry}){
   signal?.throwIfAborted();const id=names[at];if(stamp.pending.has(id))continue;
   if(group!==id.slice(0,2)){if(++groups>32)break;group=id.slice(0,2);metadata=carry?.key===group?carry.rows:await shard(store,id);if(carry){carry.key=group;carry.rows=metadata;}}
   let item=metadata[id];
-  if(item===undefined||item&&item.searchVersion!==1){
+  if(item===undefined||item&&!currentRow(item)){
    // Recover only approved fields from a saved fragment when its compact
    // metadata predates those fields. PDF and withdrawn sources have no row.
    const vault=store.workspace.vault;let cache=legacyViews.get(vault);
@@ -118,7 +130,7 @@ async function visitWindow(store,names,at,stamp,{signal,visit,carry}){
     if(!source?.visible||source.target!=='website')item=null;
     else{
      const fragment=parseFragment(await store.readText(source.html,{signal})),prior=item?.revision===source.revision?item:null;
-     item={...describe(source,prior?.preview??excerpt(fragment,source.title),prior??{}),...websiteSearchFields(fragment)};
+     item={...describe(source,'',prior??{}),...previewFields(fragment,source.title),...websiteSearchFields(fragment)};
     }
     const bytes=128+Buffer.byteLength(JSON.stringify(item))*2;
     if(bytes<=2*1024*1024){
@@ -147,9 +159,9 @@ export async function* scanEligibleWebsiteRows(store,scope,stamp,{signal}={}){
 export async function indexedWebsiteRow(store,source,{signal}={}){
  if(!source?.visible||source.target!=='website')return null;
  const prior=(await shard(store,source.id))[source.id];
- if(prior?.revision===source.revision&&prior.searchVersion===1)return prior;
+ if(prior?.revision===source.revision&&currentRow(prior))return prior;
  const fragment=parseFragment(await store.readText(source.html,{signal}));
- return {...describe(source,excerpt(fragment,source.title),prior??{}),...websiteSearchFields(fragment)};
+ return {...describe(source,'',prior??{}),...previewFields(fragment,source.title),...websiteSearchFields(fragment)};
 }
 async function sourceRows(store,names,stamp,signal){
  const ordered=[...names].sort(),rows=new Map();let at=0;
