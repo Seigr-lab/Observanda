@@ -35,10 +35,11 @@ test('retained entry styles share one public file while a footer actually presen
  }
  await saveWebsiteFeed(store,id,{expectedRevision:start.site.revision,path:'index.html',heading:'Entries',template:'full',layout:'list',pageSize:1});
  const {files}=await store.export(id);
- assert.equal([...files.keys()].filter(name=>name.startsWith('feed-assets/styles-')).length,2);
+ // The published edition keeps its stylesheets in styles/.
+ assert.equal([...files.keys()].filter(name=>name.startsWith('styles/feed-assets/styles-')).length,2);
  await store.putSource({...first,title:'Withdrawn',visible:false},{token:await store.beginSourceUpdate({...first,target:'website'})});
  const current=await store.export(id);
- assert.equal([...current.files.keys()].filter(name=>name.startsWith('feed-assets/styles-')).length,2);
+ assert.equal([...current.files.keys()].filter(name=>name.startsWith('styles/feed-assets/styles-')).length,2);
 });
 
 test('card and metadata templates share index and fence reads but still reject replayed publication metadata',async t=>{

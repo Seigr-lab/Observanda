@@ -34,7 +34,7 @@ test('static MathML saves, exports and reuses across website pages with research
  const library=await componentOperation(store,'list',id,{expectedRevision:main.site.revision});
  const placed=await componentOperation(store,'insert',id,{expectedRevision:main.site.revision,component:library.items[0].id,position:'end'});
  const files=(await store.export(id,{expectedRevision:placed.site.revision})).files;
- assert.deepEqual([...files.keys()].sort(),['index.html','style.css']);
+ assert.deepEqual([...files.keys()].sort(),['index.html']);
  const content=(await contentBuffer(files.get('index.html'))).toString();assert.equal((content.match(/<mfrac>/g)??[]).length,2);assert.ok(content.includes(source));assert.doesNotMatch(content,/<script|data-equation-source/);
  for(const attack of ['<annotation-xml encoding="text/html"><img src="secret.png"></annotation-xml>','<mi href="saved.html">x</mi>','<mtext><img src="secret.png"></mtext>','<mglyph src="secret.png"></mglyph>','<mrow onclick="alert(1)"></mrow>']){
   assert.throws(()=>validateWebsiteHTML('<figure data-website-equation><math>'+attack+'</math></figure>'),{code:'INVALID'});

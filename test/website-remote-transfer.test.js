@@ -9,6 +9,7 @@ import os from 'node:os';
 import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {websiteFilesHttp} from '../src/website-files-http.js';
+import {WebsiteFileStore} from '../src/website-file-store.js';
 import {defaultPublishing} from '../src/publishing.js';
 import {githubFixture} from './github-fixture.js';
 import {sshFixture} from './ssh-fixture.js';
@@ -49,7 +50,7 @@ test('the remote destination receives only included pages and removes a withdraw
  t.after(()=>new Promise(resolve=>receiver.close(resolve)));
  const origin='http://127.0.0.1:'+receiver.address().port;
  const request=(url,options)=>fetch(origin+'/git-api'+new URL(url).pathname,options);
- const {page,call}=await fixture(t,{request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}});
+ const {page,workspace,call}=await fixture(t,{request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}});
  const cfg=defaultPublishing();Object.assign(cfg.github,{owner:'example',repository:'notebook',branch:'main',directory:'atlas',pages:false});
  const config=await call('destination/save',{config:cfg,etag:'new'}),path='reports/findings.html';
  let current=await call('page/create',{expectedRevision:page.site.revision,path,title:'Internal draft canary'});
@@ -57,13 +58,16 @@ test('the remote destination receives only included pages and removes a withdraw
  const publish=async(included=false)=>{
   const plan=await call('plan',{...pin(),configEtag:config.etag});
   const reviewed=await call('review/catalogue',pin());
+  // The check lists the saved files; each is published where the published layout places it, or left out when it styles nothing.
+  const {styles}=await new WebsiteFileStore(workspace).export(page.site.id,{expectedRevision:current.site.revision});
+  const names=[...new Set(reviewed.files.filter(name=>!styles.dropped.has(name.toLowerCase())).map(name=>styles.target.get(name)??name))];
   const {receipt}=await call('publish',confirmation(plan,current.site,config));
   const files=remote.trees.get(remote.commits.get(remote.head).tree);
-  assert.deepEqual(files.map(f=>f.path).sort(),['README.md',...reviewed.files.map(name=>'atlas/'+name)].sort());
+  assert.deepEqual(files.map(f=>f.path).sort(),['README.md',...names.map(name=>'atlas/'+name)].sort());
   assert.equal(await (await fetch(origin+'/README.md')).text(),'Independent document');
   const manifest=await (await fetch(origin+'/atlas/publication.json')).json();
   assert.equal(manifest.releaseId,receipt.releaseId);
-  assert.deepEqual(manifest.files.map(f=>f.path).sort(),reviewed.files.filter(name=>name!=='publication.json').sort());
+  assert.deepEqual(manifest.files.map(f=>f.path).sort(),names.filter(name=>name!=='publication.json').sort());
   for(const file of manifest.files){
    const response=await fetch(origin+'/atlas/'+file.path);assert.equal(response.status,200);
    const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.length,file.bytes);

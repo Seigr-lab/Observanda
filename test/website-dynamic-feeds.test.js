@@ -102,7 +102,7 @@ test('a previously unplaced grant refreshes subscribed feeds, scoped assets and 
  for(const {path:published} of withoutNav.site.feedPages){const html=(await contentBuffer(withoutNav.files.get(published))).toString();assert.doesNotMatch(html,/C observations|entries\/approved\.html|data-observanda-link/);}
  const removed=await removeWebsiteFeed(store,a,{expectedRevision:await store.siteVersion(a),path:host,feedId:one.feedId});
  assert.doesNotMatch(removed.html,/data-website-feed=/);assert.ok(!removed.site.feedPages?.length);
- assert.ok(![...(await store.export(a)).files.keys()].some(name=>name.startsWith('feeds/')||name.startsWith('feed-assets/')));
+ assert.ok(![...(await store.export(a)).files.keys()].some(name=>name.startsWith('feeds/')||name.startsWith('feed-assets/')||name.startsWith('styles/feed-assets/')));
  const untouched=removed.site.revision;await publish(third,'D updated');assert.equal(await store.siteVersion(a),untouched);
  const pdfId=websiteSourceId({...third,target:'pdf'}),pdf=await store.beginSourceUpdate({sourceId:pdfId,target:'pdf',provenance:third});
  assert.equal((await status(b,two.feedId)).feed.total,2);await store.cancelSourceUpdate({sourceId:pdfId,token:pdf});

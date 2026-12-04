@@ -58,7 +58,8 @@ test('title cards publish in reviewed order with theme defaults and author overr
   const preview=await store.file(site,nested,{revision:previous});expect((await contentBuffer(preview.content)).toString()).toBe(opened.html);
   const edition=await WebsiteFilesCandidate.open(store,site,previous);await edition.verify({});
   expect(edition.files.has(draft)).toBe(false);
-  for(const name of [nested,'style.css',entryStyleName]){
+  // The published edition keeps its stylesheets in styles/.
+  for(const name of [nested,'styles/style.css','styles/'+entryStyleName]){
    const file=path.join(output,...name.split('/'));await mkdir(path.dirname(file),{recursive:true});
    await writeFile(file,await contentBuffer(edition.files.get(name)));
   }

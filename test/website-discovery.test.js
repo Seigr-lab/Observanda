@@ -33,6 +33,8 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  state=await call('page/create',{expectedRevision:state.site.revision,path:'ca/index.html',title:'Atles de l’estuari',language:'ca',inclusion:'included'});
  state=await call('page/create',{expectedRevision:state.site.revision,path:'draft.html',title:'Unpublished draft canary',language:'en'});
  const authoredHome=(await store.open(siteId,{path:'index.html'})).html;
+ // The site stylesheet was saved empty, so the published edition leaves it and the home page's link to it out.
+ const publishedHome=authoredHome.replace('<link rel="stylesheet" href="style.css">','');assert.notEqual(publishedHome,authoredHome);
 
  // Settings are validated declarations; they never include remote resources.
  for(const baseUrl of ['ftp://example.org/','https://user:secret@example.org/','https://example.org/?q=1','https://example.org/#top','/atlas/'])
@@ -52,7 +54,7 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  const {files}=await store.export(siteId,{expectedRevision:saved.site.revision});
  assert.ok(!files.has('draft.html'));assert.ok(!files.has('robots.txt'),'robots.txt is only meaningful at a host root');
  const published=await text(files.get('index.html'));
- assert.equal(published.replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),authoredHome,'Only a generated head block is added');
+ assert.equal(published.replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),publishedHome,'Only a generated head block is added');
  assert.match(published,/<link rel="canonical" href="https:\/\/example\.org\/atlas\/">/);
  assert.match(published,/<link rel="alternate" hreflang="ca" href="https:\/\/example\.org\/atlas\/ca\/">/);
  assert.match(published,/<link rel="alternate" hreflang="x-default" href="https:\/\/example\.org\/atlas\/">/);
@@ -79,12 +81,12 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  assert.equal(await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('robots.txt')),'User-agent: *\nAllow: /\n\nSitemap: https://atlas.example.org/sitemap.xml\n');
 
  // Leaving a translation group and clearing settings returns the site to
- // byte-identical publication of the authored files.
+ // byte-identical publication of the authored files (less the empty stylesheet).
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,path:'ca/index.html',translation:{of:null}});assert.deepEqual(saved.discovery.group,[]);
  // A save that leaves the site icon out keeps it; clearing every setting names it too.
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}});assert.equal(saved.discovery.settings.siteIcon,picture);
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null}});
- assert.equal(await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html')),authoredHome);
+ assert.equal(await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html')),publishedHome);
 
  // Authored HTML policy is unchanged: absolute metadata links stay generated declarations.
  await assert.rejects(store.save(siteId,{expectedRevision:saved.site.revision,path:'index.html',html:authoredHome.replace('</head>','<link rel="canonical" href="https://elsewhere.example/">\n</head>'),css:''}),{code:'INVALID'});

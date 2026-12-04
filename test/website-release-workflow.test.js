@@ -48,8 +48,9 @@ test('a folder release reports outstanding changes, withdraws only owned files a
  let saved=await call('save',{expectedRevision:site.revision,path:'index.html',html:html.replace('</main>','<p>Turbidity rose after the storm.</p></main>'),css:'main{color:#123}'});
  site=saved.site;saved=await call('page/create',{expectedRevision:site.revision,path:'stations.html',title:'Stations',inclusion:'included'});site=saved.site;
  overview=await call('release/overview',{expectedRevision:site.revision});
- assert.equal(overview.current,false);assert.ok(overview.changes.counts.changed>=2);assert.ok(overview.changes.samples.added.every(name=>name==='stations.html'||/^page-[a-f0-9-]{36}\.css$/.test(name)));
- assert.ok(overview.changes.samples.added.includes('stations.html'));assert.ok(overview.changes.samples.changed.includes('index.html'));
+ assert.equal(overview.current,false);assert.ok(overview.changes.counts.changed>=2);assert.deepEqual(overview.changes.samples.added,['stations.html']);
+ // The new page's empty stylesheet styles nothing, so it is not published; the site sheet is published in styles/.
+ assert.ok(overview.changes.samples.changed.includes('index.html'));assert.ok(overview.changes.samples.changed.includes('styles/style.css'));
 
  // Withdrawal replaces the delivered pages with one notice and leaves
  // independent files in place.
@@ -98,13 +99,13 @@ test('a GitHub destination withdraws through the reviewed transfer and records t
   return call('publish',{expectedRevision:site.revision,configEtag:config.etag,destinationReview:plan.id,destinationReviewed:true,...(edition?{edition}:{})});
  };
  const tree=()=>remote.trees.get(remote.commits.get(remote.head).tree).map(entry=>entry.path).sort();
- await deliver();assert.ok(tree().includes('atlas/style.css'));
+ await deliver();assert.ok(tree().includes('atlas/styles/style.css'));assert.ok(!tree().includes('atlas/style.css'));
  const {receipt}=await deliver('withdrawal');assert.ok(isWithdrawalRelease(receipt.releaseId));
  assert.deepEqual(tree(),['README.md','atlas/index.html','atlas/publication.json']);
  const overview=await call('release/overview',{expectedRevision:site.revision});
  assert.equal(overview.destination.kind,'github');assert.equal(overview.delivered.edition,'withdrawal');
  assert.deepEqual(overview.releases.map(row=>[row.edition,row.destination.kind]),[['withdrawal','github'],['website','github']]);
- assert.equal(overview.changes.counts.removed,0);assert.ok(overview.changes.samples.added.includes('style.css'));
+ assert.equal(overview.changes.counts.removed,0);assert.ok(overview.changes.samples.added.includes('styles/style.css'));
 });
 
 test('the release ledger is bounded, idempotent, keeps the records each release showed and rejects damaged rows',async()=>{

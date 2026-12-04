@@ -50,15 +50,17 @@ test('page and website logos publish and preview from the website\'s own files, 
  assert.ok((await text(files.get('about.html'))).includes(logos('<img src="'+mark+'" alt="Station mark">')),'A page without its own logos shows the website\'s');
  const guide=await text(files.get('guide/station.html'));
  assert.ok(guide.includes(logos('<img src="../'+station+'" alt="Field station">'))&&!guide.includes(mark)&&!guide.includes('<template'));
- assert.ok(files.has(mark)&&files.has(station)&&files.has(LOGOS_STYLESHEET));
+ // The published edition keeps its stylesheets in styles/; the editor's names stay as they are.
+ assert.ok(files.has(mark)&&files.has(station)&&files.has('styles/'+LOGOS_STYLESHEET)&&!files.has(LOGOS_STYLESHEET));
  assert.ok((await store.publicationInventory(id)).files.includes(LOGOS_STYLESHEET));
- // Previewing serves the same pages; the editor keeps the authored page.
- for(const name of ['about.html','guide/station.html'])assert.equal((await store.file(id,name,{revision})).content.toString('utf8'),await text(files.get(name)));
+ // Previewing the published edition serves the same pages (its stylesheets placed as published); the editor keeps the authored page.
+ const layout=exported.styles;
+ for(const name of ['about.html','guide/station.html'])assert.equal(layout.text(name,(await store.file(id,name,{revision})).content.toString('utf8')),await text(files.get(name)));
  assert.equal((await store.file(id,LOGOS_STYLESHEET,{revision})).contentType,'text/css; charset=utf-8');
  assert.ok((await text((await store.file(id,'index.html',{revision,editor:true})).content)).includes('<template '+PAGE_LOGOS_ATTRIBUTE));
  // Removing the website's logos retires their picture and the stylesheet when nothing shows logos.
  site=await store.save(id,{expectedRevision:revision,path:'index.html',html:page('Home'),css:''});
  site=await store.save(id,{expectedRevision:site.site.revision,path:'guide/station.html',html:page('Station'),css:''});
  const after=(await store.export(id,{expectedRevision:site.site.revision})).files;
- assert.ok(!after.has(mark)&&!after.has(station)&&!after.has(LOGOS_STYLESHEET));
+ assert.ok(!after.has(mark)&&!after.has(station)&&!after.has(LOGOS_STYLESHEET)&&!after.has('styles/'+LOGOS_STYLESHEET));
 });

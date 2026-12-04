@@ -68,7 +68,7 @@ test('the not-found page links to full addresses once the public address is know
  const settings={baseUrl:'https://example.net/atlas/',indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null,translations:[]};
  saved=await websiteDiscovery(store,id,{expectedRevision:saved.site.revision,settings},true);
  const edition=await store.export(id);page=await text(edition.files.get('404.html'));
- assert.ok(page.includes('href="https://example.net/atlas/index.html"'),page);assert.ok(page.includes('https://example.net/atlas/style.css'));
+ assert.ok(page.includes('href="https://example.net/atlas/index.html"'),page);assert.ok(page.includes('https://example.net/atlas/styles/style.css'));
  assert.ok(page.includes('href="#top"'));assert.ok(page.includes('href="https://example.org/"'));
  assert.equal(page.match(/name="robots"/g).length,1);assert.ok(!page.includes('rel="canonical"'));assert.ok(!page.includes('og:url'));
  const sitemap=await text(edition.files.get('sitemap.xml'));assert.ok(sitemap.includes('https://example.net/atlas/'));assert.ok(!sitemap.includes('404'));

@@ -33,7 +33,7 @@ test('a folder theme follows new feed pages, selected sections override it and p
  const next=feed.site.feedPages[0].path,exported=await store.export(id),text=async name=>(await contentBuffer(exported.files.get(name))).toString();
  for(const p of [methods,'atlas/core/samples.html',next])assert.match(await text(p),new RegExp('data-website-page-theme="'+palette.themeId+'"'));
  assert.doesNotMatch(await text('index.html'),/data-website-theme/);
- assert.ok(!exported.files.has('website-themes/'+secret.themeId+'.css'));
+ for(const name of ['website-themes/','styles/website-themes/'])assert.ok(!exported.files.has(name+secret.themeId+'.css'));
  const update=await change({action:'design',themeId:palette.themeId,name:'Ocean atlas',values:{background:'#0a5c58'}});
  assert.equal((await store.open(id,{path:methods})).html,update.html);
  await assert.rejects(websiteThemes(store,id,{action:'apply',themeId:palette.themeId,scope:'page',path:methods,expectedRevision:palette.site.revision},true),{code:'CONFLICT'});

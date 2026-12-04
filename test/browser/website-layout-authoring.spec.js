@@ -71,6 +71,6 @@ test('author a named figure grid and position a scientific annotation visually i
   await expect(reader.locator('[data-website-annotation]')).toHaveCSS('left',offsets[0]);
   await expect(reader.locator('#plate1')).toHaveCSS('flex-grow','2');await expect(reader.locator('#plate1')).toHaveCSS('justify-self','start');
   const boxes=await reader.locator('#plates>figure').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width};}));expect(boxes[1].x).toBeGreaterThan(boxes[0].x);expect(boxes[2].y).toBeGreaterThan(boxes[0].y);expect(boxes[0].width).toBeGreaterThan(boxes[1].width*1.9);
-  expect(await readFile(path.join(out,'style.css'),'utf8')).toContain('grid-template-areas:');if(process.env.OBSERVANDA_LAYOUT_SCREENSHOT)await reader.screenshot({path:process.env.OBSERVANDA_LAYOUT_SCREENSHOT});
+  expect(await readFile(path.join(out,'styles','style.css'),'utf8')).toContain('grid-template-areas:');if(process.env.OBSERVANDA_LAYOUT_SCREENSHOT)await reader.screenshot({path:process.env.OBSERVANDA_LAYOUT_SCREENSHOT});
  }finally{if(database===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=database;await reader?.close();try{await app?.close();if(fixture)await clearVault(fixture.vault);}finally{await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}}
 });

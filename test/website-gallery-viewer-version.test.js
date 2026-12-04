@@ -52,6 +52,6 @@ test('a site saved with an earlier gallery viewer still saves, and the save brin
  const exported=await store.export(id),text=async name=>(await contentBuffer(exported.files.get(name))).toString('utf8');
  assert.match(await text('index.html'),/Insect Reserve, edited/);
  assert.equal(await text('public-gallery.js'),PUBLIC_GALLERY_SCRIPT);
- assert.equal(await text('public-gallery.css'),await canonicalGalleryText('public-gallery.css'));
+ assert.equal(exported.files.has('public-gallery.css'),false);assert.equal(await text('styles/public-gallery.css'),await canonicalGalleryText('public-gallery.css'));
  assert.ok((await readFile('src/web/public-gallery.css','utf8')).length>0);
 });

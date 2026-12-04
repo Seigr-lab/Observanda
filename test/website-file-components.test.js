@@ -51,7 +51,7 @@ test('a private main propagates to deep public and draft pages in one pinned rev
  state=await op('detach',state.site.revision,{path:'pages/next.html',instance:copy});assert.doesNotMatch(state.html,/data-website-instance/);
  state=await op('update',state.site.revision,{component:main.id,name:main.name,html:frag.replace('Old title','Latest')});
  const result=await store.export(id,{expectedRevision:state.site.revision});
- assert.deepEqual([...result.files.keys()].sort(),['index.html','pages/next.html','style.css']);
+ assert.deepEqual([...result.files.keys()].sort(),['index.html','pages/next.html']);
  const home=(await contentBuffer(result.files.get('index.html'))).toString(),other=(await contentBuffer(result.files.get('pages/next.html'))).toString();
  assert.match(home,/Latest/);assert.match(home,/Authored layout/);assert.match(other,/Edited title/);assert.doesNotMatch(other,/Latest/);
 });

@@ -44,7 +44,7 @@ test('review and move into and out of a folder revise incoming and outgoing URLs
   assert.ok(review.items.some(r=>r.kind==='asset'&&r.name==='style.css'));
   result=await websitePageLifecycle(store,id,{...options,reviewId:review.reviewId},true);
   const candidate=await store.export(id,{expectedRevision:result.site.revision});
-  for(const [name,wanted] of [['index.html',destination+'#plots'],['style.css',destination+'#plots'],[destination,image],[destination,homePath],[destination,'#plots'],[destination,'https://example.org/external']]){
+  for(const [name,wanted] of [['index.html',destination+'#plots'],['styles/style.css','../'+destination+'#plots'],[destination,image],[destination,homePath],[destination,'#plots'],[destination,'https://example.org/external']]){
    const bytes=await text(candidate.files.get(name));assert.ok(bytes.includes(wanted),name+' is missing '+wanted);
   }
   // The old address now holds only a forwarding file that sends visitors on to the new one.
@@ -53,7 +53,7 @@ test('review and move into and out of a folder revise incoming and outgoing URLs
   assert.ok(forward.includes('<meta http-equiv="refresh" content="0; url='+onward+'">'),forward);assert.ok(forward.includes('<meta name="robots" content="noindex">'));
   assert.equal(candidate.files.has(destination),true);assert.ok((await text(candidate.files.get(destination))).includes('Here'));
   assert.equal(result.path,destination);source=destination;
-  assert.ok((await text(candidate.files.get('style.css'))).startsWith(literal));
+  assert.ok((await text(candidate.files.get('styles/style.css'))).startsWith(literal));
  }
  for(const [path,destination,code] of [['index.html','root.html','WEBSITE_HOME_REQUIRED'],['field.html','FIELD.html','EXISTS'],['field.html','STYLE.css/deep.html','EXISTS']]){
   await assert.rejects(websitePageLifecycle(store,id,{path,destination,action:'move',expectedRevision:result.site.revision}),{code});

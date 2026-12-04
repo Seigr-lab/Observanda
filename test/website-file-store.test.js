@@ -66,7 +66,7 @@ test('cross-entry references retain authored labels, revoke target titles and ne
  opened=await store.save(site,{...opened,expectedRevision:opened.site.revision,html:opened.html.replace('Footer','Authored footer')});
  await put(targetId,'Revised target title');opened=await store.open(site);
  assert.ok(opened.html.includes('href="'+href+'"'));assert.match(opened.html,/Revised target title/);assert.match(opened.html,/Authored footer/);assert.match(opened.html,/my edited wording/);
- assert.equal((await store.export(site)).files.has(assetName),false);assert.equal((await store.export(site)).files.has('source-'+targetId+'.css'),false);
+ assert.equal((await store.export(site)).files.has(assetName),false);for(const name of ['source-'+targetId+'.css','styles/source-'+targetId+'.css'])assert.equal((await store.export(site)).files.has(name),false);
  await put(parentId,'Parent',false);await put(targetId,'Another title');opened=await store.open(site);
  assert.equal(opened.html.includes(href),false);assert.doesNotMatch(opened.html,/Another title|my edited wording|Surrounding copy/);assert.match(opened.html,/Authored footer/);
 });
@@ -88,8 +88,9 @@ test('private drafts remain editable and a draft-only placement contributes no p
  for(const member of [draft,privateCSS,'private.png',assetPath,'source-'+sourceId+'.css']){
   await assert.rejects(store.file(id,member),{code:'NOT_FOUND'});assert.ok((await store.file(id,member,{editor:true})).content);
  }
- const exported=await store.export(id);assert.deepEqual([...exported.files.keys()].sort(),['index.html','style.css']);assert.deepEqual(exported.site.pages.map(p=>p.path),['index.html']);
- assert.equal((await contentBuffer(exported.files.get('style.css'))).toString(),'body{color:navy}');
+ // The published edition keeps its stylesheets in styles/.
+ const exported=await store.export(id);assert.deepEqual([...exported.files.keys()].sort(),['index.html','styles/style.css']);assert.deepEqual(exported.site.pages.map(p=>p.path),['index.html']);
+ assert.equal((await contentBuffer(exported.files.get('styles/style.css'))).toString(),'body{color:navy}');
  const shared=await store.insertSource(id,{path:'index.html',expectedRevision:opened.site.revision,sourceId});assert.ok((await store.export(id)).files.has(assetPath));
  const withdrew=await store.beginSourceUpdate({sourceId});await store.putSource({sourceId,title:'Withdrawn',visible:false},{token:withdrew});
  assert.doesNotMatch((await store.open(id,{path:draft})).html,/Source detail/);assert.equal((await store.export(id)).files.has(assetPath),false);
@@ -97,7 +98,9 @@ test('private drafts remain editable and a draft-only placement contributes no p
  const currentExport=await store.export(id);
  store.readText=()=>assert.fail('Listing this site read a page or asset body');
  const inventory=await store.publicationInventory(id,{expectedRevision:currentExport.revision});
- assert.deepEqual(inventory.files.sort(),[...currentExport.files.keys()].sort());assert.deepEqual(inventory.pages,currentExport.site.pages);
+ // The listing names the saved files; each is published under its place in the published layout, or left out when it styles nothing.
+ const {styles}=currentExport,published=new Set(inventory.files.filter(name=>!styles.dropped.has(name.toLowerCase())).map(name=>styles.target.get(name)??name));
+ assert.deepEqual([...published].sort(),[...currentExport.files.keys()].sort());assert.deepEqual(inventory.pages,currentExport.site.pages);
  await assert.rejects(store.publicationInventory(id,{expectedRevision:shared.site.revision}),{code:'CONFLICT'});
 });
 
@@ -114,7 +117,10 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   const placed=await store.insertSource(id,{sourceId,expectedRevision:first.site.revision});assert.match(placed.html,/Original summary/);
   const authored=await store.save(id,{path:'index.html',expectedRevision:placed.site.revision,html:placed.html.replace('Original summary','Website wording'),css:'body{color:navy}'});
   assert.match(placed.sourceStamp,/^[a-f0-9]{64}$/);assert.equal(authored.sourceStamp,placed.sourceStamp);
-  const exported=await store.export(id,{expectedRevision:authored.site.revision});let published='';for await(const part of exported.files.get('index.html').stream())published+=part;assert.equal(published,authored.html);
+  const exported=await store.export(id,{expectedRevision:authored.site.revision});const published=(await contentBuffer(exported.files.get('index.html'))).toString();
+  // The copied source has no styles of its own, so its empty sheet and link are left out; the site sheet is linked in styles/.
+  const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
+  assert.equal(published,authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css"'));
   await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'CONFLICT'});
   const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'CONFLICT'});
   await assert.rejects(store.cancelSourceUpdate({sourceId,token:abandoned}),{code:'CONFLICT'});await assert.rejects(store.cancelSourceUpdate({sourceId,token:update}),{code:'CONFLICT'});

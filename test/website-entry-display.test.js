@@ -57,7 +57,7 @@ test('different copies publish only their selected writing, sections and current
  const files=await exported(),cardHTML=(await contentBuffer(files.get('index.html'))).toString();
  assert.match(cardHTML,/Field method overview/);assert.doesNotMatch(cardHTML,/More detail|Unselected details|Reference probe|record-section/);
  assert.equal([...descendants(parse(cardHTML))].filter(n=>attr(n,'data-observanda-display')==='card').length,2);
- assert.deepEqual(await contentBuffer(files.get(selected.path)),selected.bytes);assert.ok(!files.has(unselected.path));assert.ok(!files.has('source-'+sourceId+'.css'));
+ assert.deepEqual(await contentBuffer(files.get(selected.path)),selected.bytes);assert.ok(!files.has(unselected.path));assert.ok(!files.has('source-'+sourceId+'.css'));assert.ok(!files.has('styles/source-'+sourceId+'.css'));
  assert.deepEqual(await contentBuffer((await store.file(site,unselected.path,{editor:true})).content),unselected.bytes);
  await assert.rejects(store.file(site,unselected.path),{code:'NOT_FOUND'});
  await publishSource(false,true,'Changed field text.');page=await store.open(site,{path:articlePath});

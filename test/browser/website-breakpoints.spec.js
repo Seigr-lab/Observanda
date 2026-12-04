@@ -63,7 +63,7 @@ test('author a 1100 px scientific grid, follow its cascade and independently rea
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(folder);
   await button('Review file changes').click();await page.locator('[data-website-file-folder-confirm]').check();await button('Write reviewed files').click();
   await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
-  expect(await readFile(path.join(folder,'style.css'),'utf8')).toContain(original);
+  expect(await readFile(path.join(folder,'styles','style.css'),'utf8')).toContain(original);
   reader=await browser.newPage();await reader.goto(pathToFileURL(path.join(folder,'index.html')).href);
   const published=reader.locator('#plates');await expect(published.locator('figure')).toHaveCount(36);
   const failures=[];

@@ -53,7 +53,7 @@ for(const id of STARTER_IDS){
   }
   const exported=await store.export(site.id,{expectedRevision:site.revision});
   assert.ok(exported.files.has('index.html'));
-  if(starter.regions)assert.match((await contentBuffer(exported.files.get('website-regions.css'))).toString(),/data-website-region/);
+  if(starter.regions)assert.match((await contentBuffer(exported.files.get('styles/website-regions.css'))).toString(),/data-website-region/);
  });
 }
 

@@ -29,7 +29,7 @@ test('a saved gallery commits its pictures together, rejects truncated uploads, 
  await assert.rejects(submit([png,png.subarray(0,-1)]),{code:'INVALID'});
  assert.equal((await store.open(id)).site.revision,created.site.revision);
  const saved=await submit([png,png]),output=await store.export(id,{expectedRevision:saved.site.revision});
- for(const name of [...names,'public-gallery.js','public-gallery.css'])assert.ok(output.files.has(name));
+ for(const name of [...names,'public-gallery.js','styles/public-gallery.css'])assert.ok(output.files.has(name));
  const removed=await store.save(id,{expectedRevision:saved.site.revision,path:'index.html',html:created.html,css:''});
  const files=(await store.export(id,{expectedRevision:removed.site.revision})).files;
  for(const name of names)assert.ok(!files.has(name));

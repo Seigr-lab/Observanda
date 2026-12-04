@@ -36,8 +36,9 @@ test('creating and saving standalone drafts keeps every page stylesheet and priv
  assert.equal((await store.open(id,{path:working.path})).css,styles);
  const publicOne=await store.createPage(id,{expectedRevision:privateTwo.site.revision,title:'Published methods',path:'methods.html',inclusion:'included'});
  const candidate=await WebsiteFilesCandidate.open(store,id,publicOne.site.revision);
- assert.deepEqual([...candidate.files.keys()].sort(),['index.html','methods.html',publicOne.site.cssPath,'publication.json','style.css'].sort());
- assert.ok((await contentBuffer(candidate.files.get('style.css'))).equals(Buffer.from(first.css)));
+ // The new public page's empty stylesheet styles nothing and is left out; the site sheet is published in styles/.
+ assert.deepEqual([...candidate.files.keys()].sort(),['index.html','methods.html','publication.json','styles/style.css']);
+ assert.ok((await contentBuffer(candidate.files.get('styles/style.css'))).equals(Buffer.from(first.css)));
  for(const part of [privateStyle,picture,working.path,privateTwo.path]){
   await assert.rejects(store.file(id,part),{code:'NOT_FOUND'});
   assert.ok(await store.file(id,part,{editor:true}));
@@ -65,7 +66,8 @@ test('reviewed inclusion updates navigation, nested media and styles together an
  await assert.rejects(pageInclusion(store,id,{...args('included'),reviewId:'a'.repeat(64)},true),{code:'CONFLICT'});
  current=await pageInclusion(store,id,{...args('included'),reviewId:promote.reviewId},true);
  files=await output();
- assert.ok(files.has(picture)&&files.has(ownStyle));
+ assert.ok(files.has(picture)&&files.has('styles/'+ownStyle)&&!files.has(ownStyle));
+ assert.equal((await contentBuffer(files.get('styles/'+ownStyle))).toString(),'article{background:url("../'+picture+'")}');
  assert.ok((await contentBuffer(files.get(draft.path))).toString().includes(privateText));
  assert.ok((await contentBuffer(files.get('index.html'))).toString().includes(privateLabel));
  const demote=await pageInclusion(store,id,args('private'));
@@ -74,7 +76,7 @@ test('reviewed inclusion updates navigation, nested media and styles together an
  current=changed;const latest=await pageInclusion(store,id,args('private'));
  current=await pageInclusion(store,id,{...args('private'),reviewId:latest.reviewId},true);
  files=await output();
- for(const name of [picture,ownStyle,draft.path])assert.ok(!files.has(name));
+ for(const name of [picture,ownStyle,'styles/'+ownStyle,draft.path])assert.ok(!files.has(name));
  assert.doesNotMatch((await contentBuffer(files.get('index.html'))).toString(),/Read unreleased|Open study|notes\/report/);
  assert.ok((await store.open(id,{path:draft.path})).html.includes(privateText));
 });
@@ -165,7 +167,7 @@ test('reviewing an imported draft never promotes another private page stylesheet
  assert.equal(review.counts.sharedStyle,1);assert.ok(!review.items.some(r=>[photo,secret].includes(r.name)));
  const promoted=await pageInclusion(store,id,{...options,reviewId:review.reviewId},true);
  const out=(await store.export(id)).files;
- for(const name of [b,styles,secret,photo])assert.equal(out.has(name),false);
+ for(const name of [b,styles,'styles/'+styles,secret,photo])assert.equal(out.has(name),false);
  assert.doesNotMatch((await contentBuffer(out.get(a))).toString(),/Another private|other\.html|inside\.png|draft-styles/);
  const edited=await store.save(id,{...promoted,expectedRevision:promoted.site.revision,css:'p{padding:10px}'});
  const back={...options,expectedRevision:edited.site.revision,inclusion:'private'};

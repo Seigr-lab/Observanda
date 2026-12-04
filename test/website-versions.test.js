@@ -166,5 +166,5 @@ test('reviewing and restoring shared component and theme versions updates all cu
  }
  const result=await store.export(id);
  for(const name of ['index.html','methods.html'])assert.doesNotMatch((await contentBuffer(result.files.get(name))).toString(),/Later legend/);
- assert.match((await contentBuffer(result.files.get('website-themes/'+theme+'.css'))).toString(),/#17364b/);
+ assert.match((await contentBuffer(result.files.get('styles/website-themes/'+theme+'.css'))).toString(),/#17364b/);
 });

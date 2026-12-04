@@ -104,7 +104,7 @@ test('site appearance previews and publishes shared scientific pages while raw a
   const candidate=await WebsiteFilesCandidate.open(store,id,manifest.revision,{blockedValues:['PRIVATE_DESIGN_TOKEN','Private field technique']});await candidate.verify({});
   const exporter=new LocalExport(websitePublicationMetadata(store.publicationWorkspace(id)),{fileOwner:{locked:(_dir,work)=>store.withSite(id,manifest.revision,work),candidate:async()=>candidate}});
   const plan=await exporter.plan({reviewId:candidate.reviewId,directory:out});await exporter.apply({id:plan.id,reviewed:true});
-  await expect(readFile(path.join(out,draft))).rejects.toMatchObject({code:'ENOENT'});await expect(readFile(path.join(out,'draft-styles.css'))).rejects.toMatchObject({code:'ENOENT'});
+  await expect(readFile(path.join(out,draft))).rejects.toMatchObject({code:'ENOENT'});for(const name of ['draft-styles.css','styles/draft-styles.css'])await expect(readFile(path.join(out,name))).rejects.toMatchObject({code:'ENOENT'});
   visitor=await browser.newPage();for(const name of [method,'studies/new-method.html',continuation]){
    await visitor.goto(pathToFileURL(path.join(out,name)).href);await expect(visitor.locator('body'),name).toHaveCSS('background-color','rgb(24, 35, 44)');await expect(visitor.locator('body'),name).toHaveCSS('font-family',/monospace/);await expect(visitor.locator('h1,h2').first(),name).toHaveCSS('font-family',/Georgia/);
   }

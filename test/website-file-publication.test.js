@@ -48,7 +48,8 @@ test('reviewed publication writes the saved HTML and CSS to a real folder withou
   const plan=await call('folder/plan',command);assert.equal(plan.counts.added,3);
   await assert.rejects(call('folder/apply',{...command,id:plan.id,reviewed:false}),{code:'LOCAL_EXPORT_REVIEW'});
   const saved=await store.open(site.id),receipt=await call('folder/apply',{...command,id:plan.id,reviewed:true});assert.equal(receipt.state,'completed');
-  assert.equal(await readFile(path.join(folder,'index.html'),'utf8'),saved.html);assert.equal(await readFile(path.join(folder,'style.css'),'utf8'),saved.css);
+  // The published edition keeps its stylesheets in styles/, and the page links there.
+  assert.equal(await readFile(path.join(folder,'index.html'),'utf8'),saved.html.replace('href="style.css"','href="styles/style.css"'));assert.equal(await readFile(path.join(folder,'styles','style.css'),'utf8'),saved.css);
   const next=await call('save',{siteId:site.id,path:'index.html',html:saved.html.replace('Laboratory</h1>','Published edit</h1>'),css:'main{color:navy}',expectedRevision:site.revision});
   await assert.rejects(call('folder/plan',command),{code:'CONFLICT'});
   const updated={...command,expectedRevision:next.site.revision};const review=await call('folder/plan',updated);await call('folder/apply',{...updated,id:review.id,reviewed:true});
@@ -73,7 +74,7 @@ test('GitHub destination review, ownership and upload use the file revision with
   await assert.rejects(call('publish',{configEtag:saved.etag,destinationReviewed:true}),{code:'PUBLISH_STALE'});
   await assert.rejects(call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:false}),{code:'PUBLISH_STALE'});
   const {receipt}=await call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:true});assert.equal(receipt.status,'uploaded-awaiting-pages');
-  assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.html))));assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.css))));
+  assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.html.replace('href="style.css"','href="styles/style.css"')))));assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.css))));
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
 });
 
@@ -96,7 +97,8 @@ test('SSH update review pages the exact outgoing files without connecting to the
   assert.equal((await call('publish-target')).destination.config.kind,'ssh');
   const plan=await call('plan',{configEtag});assert.equal(plan.included.length,32);
   const next=await call('plan/page',{configEtag,id:plan.id,kind:'included',offset:plan.windows.included.next});
-  assert.deepEqual([...plan.included,...next.items].sort(),[...files.keys(),'publication.json'].sort());assert.equal(next.next,null);
+  // The empty stylesheet styles nothing and is not published.
+  assert.deepEqual([...plan.included,...next.items].sort(),[...files.keys(),'publication.json'].filter(name=>name!=='style.css').sort());assert.equal(next.next,null);
   await assert.rejects(call('plan/page',{configEtag,id:randomUUID(),kind:'included',offset:32}),{code:'PUBLISH_STALE'});
  }finally{await closeIdleMutationFiles();await clearVault(vault);await rm(root,{recursive:true,force:true});}
 });

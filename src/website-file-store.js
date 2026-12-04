@@ -27,6 +27,7 @@ import {websiteSourceLocation} from './website-source-location.js';
 import {validateDiscovery} from './website-discovery-settings.js';
 import {applyDiscovery,discoveryNames} from './website-discovery-output.js';
 import {applyForwards,applyNotFoundPage,forwardNames,validateForwards,withoutForwardAt} from './website-page-forwards.js';
+import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.js';
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {cssStructureIssue} from './web/website-source-text.js';
@@ -68,6 +69,8 @@ const ROOT='.observanda/website-files',CONTROL_LIMIT=32*1024*1024,TEXT_LIMIT=16*
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const recordIndex=(owner,record,target)=>ROOT+'/record-sources/'+hash(plain([owner,record,target]))+'.json';
 const styleName=id=>'source-'+id+'.css';
+// A published site keeps its stylesheets in styles/ (website-published-styles.js), so its own sheet is found there too.
+const siteStylesheets=['style.css','styles.css',PUBLISHED_STYLES+'/style.css',PUBLISHED_STYLES+'/styles.css'];
 const sourceFiles=source=>[...source.assets,{...source.css,name:styleName(source.id)}];
 function includeAsset(files,source,asset,draft){
  const other=files.get(asset.name);if(other&&other.sha256!==asset.sha256)throw new AppError('CONFLICT');
@@ -582,7 +585,7 @@ export class WebsiteFileStore{
   }
   const scripts=await this.scripts(descriptors),pages=[],sources=new Map();
   for(const descriptor of descriptors){if(descriptor.name.endsWith('.html')){const html=await this.readText(descriptor,{signal});const pictureSets=new Map();validateWebsiteHTML(html,{scripts,file:descriptor.name,pictureSets});const placements=websiteSourcePlacements(html);pages.push({path:descriptor.name,title:websiteDocumentTitle(html),placements,...(pictureSets.size?{pictureSets:[...pictureSets.values()]}:{}),...(descriptor.draft?{draft:true}:{})});for(const source of placements)sources.set(source.id,source);}else if(descriptor.name.endsWith('.css'))validateWebsiteCSS(await this.readText(descriptor,{signal}),{file:descriptor.name});}
-  const placements=[...sources.values()],candidate={id,name,pages,cssPath:files.has('style.css')?'style.css':files.has('styles.css')?'styles.css':'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements};await this.assertSources(candidate);
+  const placements=[...sources.values()],candidate={id,name,pages,cssPath:siteStylesheets.find(name=>files.has(name))??'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements};await this.assertSources(candidate);
   return this.present(await this.commit(candidate,{signal}),'index.html',{signal});
  },{write:true,signal});}
  open(id,{path:page='index.html',signal}={}){return this.scope(async()=>this.present(await this.current(id),page,{signal}),{signal});}
@@ -807,9 +810,10 @@ export class WebsiteFileStore{
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});
+  const layout=await applyPublishedStyles(files,{signal});
   await applyNotFoundPage(manifest,files,{signal});
   applyForwards(manifest,files);
-  return {revision:manifest.revision,site,files};
+  return {revision:manifest.revision,site,files,styles:layout};
  },{signal});}
  publicationInventory(id,{expectedRevision,signal}={}){return this.scope(async()=>{
   const manifest=await this.current(id,expectedRevision),{site,descriptors,styles}=await this.publicationFiles(manifest,signal,false);

@@ -101,7 +101,9 @@ test('a site region is written into every page, inherited by new pages, kept cur
  await assert.rejects(component('remove',state.site.revision,{component:banner.id}),{code:'INVALID'});
 
  const exported=await store.export(id,{expectedRevision:state.site.revision});
- const sheet=(await contentBuffer(exported.files.get('website-regions.css'))).toString();
+ // The published edition keeps its stylesheets in styles/, and its pages link there.
+ assert.equal(exported.files.has('website-regions.css'),false);const sheet=(await contentBuffer(exported.files.get('styles/website-regions.css'))).toString();
+ for(const [name,up] of [['index.html',''],['notes/one.html','../']])assert.ok((await contentBuffer(exported.files.get(name))).toString().includes('<link rel="stylesheet" href="'+up+'styles/website-regions.css">'),name);
  assert.match(sheet,/body > \[data-website-region="header"\]/);
  assert.equal((await contentBuffer(exported.files.get('public-regions.js'))).toString(),PUBLIC_REGIONS_SCRIPT);
 
@@ -110,7 +112,7 @@ test('a site region is written into every page, inherited by new pages, kept cur
   const text=await html(store,id,name);assert.doesNotMatch(text,/data-website-region|website-regions\.css|public-regions\.js/,name);
  }
  const after=await store.export(id,{expectedRevision:state.site.revision});
- assert.equal(after.files.has('website-regions.css'),false);assert.equal(after.files.has('public-regions.js'),false);
+ assert.equal(after.files.has('website-regions.css'),false);assert.equal(after.files.has('styles/website-regions.css'),false);assert.equal(after.files.has('public-regions.js'),false);
  await component('remove',state.site.revision,{component:banner.id});
 });
 

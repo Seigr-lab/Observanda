@@ -69,8 +69,8 @@ test('desktop formatting controls demonstrate their effect and save mixed text a
   const html=(await contentBuffer(candidate.files.get('index.html'),{maxBytes:65536})).toString();
   expect(html).not.toMatch(/contenteditable|data-observanda-editor/);
   await page.context().route('https://published.test/index.html',route=>route.fulfill({contentType:'text/html',body:html}));
-  const css=await contentBuffer(candidate.files.get('style.css'),{maxBytes:65536});
-  await page.context().route('https://published.test/style.css',route=>route.fulfill({contentType:'text/css',body:css}));
+  // The site's empty stylesheet styles nothing, so it is left out of the published edition with its link; the marks need no sheet.
+  expect(candidate.files.has('style.css')||candidate.files.has('styles/style.css')).toBe(false);expect(html).not.toContain('href="style.css"');
   await page.goto('https://published.test/index.html');
   await expect(page.locator('#water')).toHaveText('H2O');await expect(page.locator('#water sub')).toHaveCSS('vertical-align','sub');
   await expect(page.locator('#iron')).toHaveText('Fe3+');await expect(page.locator('#iron sup')).toHaveCSS('vertical-align','super');

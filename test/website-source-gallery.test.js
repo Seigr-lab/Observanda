@@ -67,7 +67,7 @@ test('a saved mixed gallery exports only its ordered visual assets, follows chan
  assert.ok(opened.html.indexOf('Marsh edge')<opened.html.indexOf('Salinity curve'));
  assert.ok(opened.html.includes('../'+photo.path));assert.ok(opened.html.includes('../'+graph.path));
  for(const descriptor of [photo,graph])assert.deepEqual(await contentBuffer((await store.export(site)).files.get(descriptor.path)),descriptor.bytes);
- for(const name of [other.path,data.path,'source-'+a+'.css','source-'+b+'.css',draft])assert.ok(!(await store.export(site)).files.has(name),name);
+ for(const name of [other.path,data.path,'source-'+a+'.css','source-'+b+'.css','styles/source-'+a+'.css','styles/source-'+b+'.css',draft])assert.ok(!(await store.export(site)).files.has(name),name);
  assert.deepEqual(await contentBuffer((await store.file(site,other.path,{editor:true})).content),other.bytes);
  await assert.rejects(store.file(site,other.path),{code:'NOT_FOUND'});
  const read=()=>readSourceGallery(store,site,{path:page,expectedRevision:opened.site.revision,galleryId:id});

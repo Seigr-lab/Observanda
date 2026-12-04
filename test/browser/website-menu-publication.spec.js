@@ -49,7 +49,9 @@ test('editor-created menus publish with standalone theme styling, native keyboar
   const plan=await publish.plan({reviewId:candidate.reviewId,directory:output});
   await publish.apply({id:plan.id,reviewed:true});
   expect((await raw()).revision).toBe(old);expect((await raw()).files.some(f=>f.name===entryStyleName)).toBe(false);
-  expect(await readFile(path.join(output,nested),'utf8')).toBe(opened.html);expect(await readFile(path.join(output,entryStyleName),'utf8')).toContain('nav[data-website-menu]');
+  // The published edition keeps its stylesheets in styles/; only the page's links to them differ from the editor's page.
+  const published=opened.html.replace('href="../style.css"','href="../styles/style.css"').replace('href="../'+entryStyleName+'"','href="../styles/'+entryStyleName+'"');
+  expect(await readFile(path.join(output,nested),'utf8')).toBe(published);expect(await readFile(path.join(output,'styles',entryStyleName),'utf8')).toContain('nav[data-website-menu]');
   await page.goto(pathToFileURL(path.join(output,'index.html')).href);
   const nav=page.locator('nav[data-website-menu]'),list=nav.locator(':scope>ul'),home=nav.getByRole('link',{name:'Home'});
   await expect(list).toHaveCSS('list-style-type','none');await expect(list).toHaveCSS('display','flex');
