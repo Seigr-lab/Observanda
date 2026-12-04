@@ -38,7 +38,10 @@ test('a refused destination names each field and what is wrong with it, for ever
  assert.deepEqual(issues({...githubConfig({owner:'example',repository:'notebook'}),publicUrl:'https://user:secret@example.org/'}),[{field:'publicUrl',problem:'address'}]);
  const login='0e6f1a52-6d1c-4d8e-9a43-0c9f3c1f2b7a';
  assert.deepEqual(issues({...defaultPublishing(),kind:'ssh',ssh:{login:'',directory:'www'}}),[{field:'ssh.login',problem:'required'},{field:'ssh.directory',problem:'serverPath'}]);
- assert.deepEqual(issues({...defaultPublishing(),kind:'sftp',sftp:{login,directory:'/',allowExisting:false}}),[{field:'sftp.directory',problem:'folder'}]);
+ // Shared hosting often opens an FTP or SFTP account straight in the website's folder, so the account's top folder / is a destination.
+ for(const kind of ['sftp','ftp'])assert.deepEqual(issues({...defaultPublishing(),kind,[kind]:{login,directory:'/',allowExisting:false}}),[]);
+ assert.deepEqual(issues({...defaultPublishing(),kind:'sftp',sftp:{login,directory:'/public_html/../etc',allowExisting:false}}),[{field:'sftp.directory',problem:'folder'}]);
+ assert.deepEqual(issues({...defaultPublishing(),kind:'ftp',ftp:{login,directory:'public_html',allowExisting:false}}),[{field:'ftp.directory',problem:'folder'}]);
  assert.deepEqual(issues({...defaultPublishing(),kind:'ftp',ftp:{login,directory:'',allowExisting:false}}),[{field:'ftp.directory',problem:'required'}]);
  assert.deepEqual(issues({...defaultPublishing(),kind:'ftp',ftp:{login,directory:'/public_html/atlas',allowExisting:true}}),[]);
  // A malformed shape is refused as a whole: no field could explain it.

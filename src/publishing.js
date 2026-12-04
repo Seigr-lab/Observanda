@@ -33,7 +33,10 @@ const serverLoginsOf=workspace=>new ServerLogins(workspace.baseWorkspace??worksp
 export const REMOTE_SITE_KINDS=['sftp','ftp'];
 const loginId=value=>value===''||/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 // SSH runs shell commands in the folder, so its names are restricted further.
-const serverFolder=(kind,value)=>kind==='ssh'?/^\/(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_.-]+$/.test(value):sftpPath(value)&&value!=='/';
+// SSH publishes releases beside a link, so it needs a folder of its own. FTP and SFTP
+// publish into the web folder itself, which on shared hosting is often the account's
+// top folder /; publishing there removes only files its own record lists.
+const serverFolder=(kind,value)=>kind==='ssh'?/^\/(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_.-]+$/.test(value):sftpPath(value);
 // The shape of a server destination; whether its values are usable is checked
 // field by field (destinationIssues) when it is the chosen destination.
 const serverShape=(kind,v)=>keys(v,kind==='ssh'?['login','directory']:['login','directory','allowExisting'])&&loginId(v.login)&&string(v.directory,1000)&&(kind==='ssh'||typeof v.allowExisting==='boolean');
