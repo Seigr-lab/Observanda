@@ -283,7 +283,7 @@ export class Publisher {
   async checkRemoteSite(config){
     const {c,transport}=await this.remoteSite(config),session=await transport.open(c);
     try{
-      const marker=await session.readText(c.directory+'/.observanda-owner',{missing:true});
+      const marker=await session.readText((c.directory==='/'?'':c.directory)+'/.observanda-owner',{missing:true});
       const entries=marker===null?await session.list(c.directory).catch(()=>[]):[];
       if(marker===null&&entries.length&&!c.allowExisting)throw new AppError('PUBLISH_OWNERSHIP');
       return {message:publicationText(marker===null?entries.length?'remoteCheckExisting':'remoteCheckEmpty':'remoteCheckOwned')};

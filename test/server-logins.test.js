@@ -16,6 +16,7 @@ import {HostCredentials} from '../src/host-credentials.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {websitePublicationMetadata} from '../src/website-publication-metadata.js';
 import {memoryHost} from './remote-host-fixture.js';
+import {publicationText} from '../src/web/publication-messages.js';
 
 async function setup(t){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-server-logins-')),f=await encryptedFixture(directory,sampleNotebook());
@@ -77,4 +78,20 @@ test('websites share one server login with their own folders, records and file o
  await new ServerLogins(s.workspace).remove(login.id,moved.etag);
  assert.deepEqual((await first.publisher.read()).server,{missing:true});
  await assert.rejects(first.publisher.deploy(atlas,first.saved.etag,randomUUID()),{code:'PUBLISH_LOGIN'});
+});
+
+test('a website published into the folder the login opens in, given as /, is found again by the destination check',async t=>{
+ const s=await setup(t),host=memoryHost();
+ const {logins:[login]}=await new ServerLogins(s.workspace).save(ftpLogin,'new');
+ await serverLoginRequest('password',{id:login.id,password:'host secret'},{workspace:s.workspace,hostCredentials:s.credentials});
+ const siteFiles=new WebsiteFileStore(s.workspace),id=(await siteFiles.create({name:'Atlas'})).site.id,workspace=websitePublicationMetadata(await siteFiles.publicationWorkspace(id));
+ const publisher=new Publisher(s.workspace.root,{workspace,ftp:host.transport,hostCredentials:s.credentials,authorizeCandidate:async()=>{}},s.workspace.vault),config=defaultPublishing();
+ // The hosting company's own files in the web folder stay where they are.
+ host.files.set('/parking-page.shtml',Buffer.from('parked'));host.directories.add('/cgi-bin');
+ config.kind='ftp';config.ftp={login:login.id,directory:'/',allowExisting:true};const saved=await publisher.save(config,'new');
+ assert.equal((await publisher.checkRemoteSite(saved.config)).message,publicationText('remoteCheckExisting'));
+ await publisher.deploy(bookWebsiteCandidate(sampleNotebook()),saved.etag,randomUUID());
+ assert.ok(host.files.has('/index.html'));assert.ok(host.files.has('/.observanda-owner'));assert.ok(host.files.has('/parking-page.shtml'));assert.ok(host.directories.has('/cgi-bin'));
+ assert.equal([...host.files.keys()].some(name=>name.startsWith('//')),false);
+ assert.equal((await publisher.checkRemoteSite(saved.config)).message,publicationText('remoteCheckOwned'));
 });
