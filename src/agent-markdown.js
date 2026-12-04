@@ -1,11 +1,15 @@
 // Agents write record text in a small, bounded Markdown: headings (#, ##, ###),
 // paragraphs with line breaks, bulleted and numbered lists, quotes, fenced code,
-// **bold**, *italic*, `code` and https links. It becomes the app's rich text
+// **bold**, *italic*, `code` and links. It becomes the app's rich text
 // document, the same grammar formatted-text.js renders. Raw HTML stays text.
+// A link is any address the app's rich text accepts (web, mail and phone
+// addresses, and links to records, sections and figures), the same rule
+// reading applies, so a text read back with its record links can be sent back
+// changed without losing them. Any other address stays as typed.
 import {validRichText,richTextPlain,safeRichLink} from './web/rich-text-model.js';
 import {AppError} from './errors.js';
 
-const INLINE=/(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\(https:\/\/[^\s)]+\))/g;
+const INLINE=/(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\([^\s)]+\))/g;
 function text(value,marks){return value?[{type:'text',text:value,...(marks?{marks}:{})}]:[];}
 function inline(source){
  const nodes=[];let last=0;

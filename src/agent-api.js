@@ -19,7 +19,7 @@ const UUID='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$';
 const id={type:'string',pattern:UUID},nullableId={type:['string','null'],pattern:UUID};
 const cursor={type:['string','null'],maxLength:4096,description:'Opaque cursor from the previous page, or null for the first page.'};
 const limit=max=>({type:'integer',minimum:1,maximum:max,description:'Items per page, at most '+max+'.'});
-const markdown={type:'string',maxLength:60000,description:'Text in a small Markdown: # to ### headings, paragraphs, - and 1. lists, > quotes, ``` code blocks, **bold**, *italic*, `code` and [label](https://...) links. HTML is kept as text.'};
+const markdown={type:'string',maxLength:60000,description:'Text in a small Markdown: # to ### headings, paragraphs, - and 1. lists, > quotes, ``` code blocks, **bold**, *italic*, `code` and [label](address) links: web addresses, and record links (observanda://...) exactly as records/get returns them. HTML is kept as text.'};
 const date={type:['string','null'],pattern:'^\\d{4}-\\d{2}-\\d{2}$',description:'The day the work happened (YYYY-MM-DD), or null when unknown.'};
 const sectionInput={type:'object',additionalProperties:false,required:['title'],properties:{id:{...id,description:'Keep an existing section by its id; omit for a new section.'},title:{type:'string',minLength:1,maxLength:160},text:markdown}};
 const recordFields={
