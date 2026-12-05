@@ -10,7 +10,7 @@ import {projectResults} from './web/result-statements.js';
 import {selectorAnchor} from './web/book-selectors.js';
 import {readingJourney} from './web/book-journeys.js';
 import {publicationLinkResolver,publicationRecordText,publicationRecordDestination,publicationCollectionDestination,publicationTargetSelector} from './publication-prose.js';
-import {customFieldLabel} from './web/custom-field-presentation.js';
+import {publishedFieldLabel} from './web/custom-field-presentation.js';
 // Template field labels may be shipped profile text, which reads its catalogue;
 // a website build registers it itself instead of relying on the interface.
 import './web/i18n/catalogues/labBookProfiles.js';
@@ -37,7 +37,7 @@ export function projectPublication(book,selection,{entryDestinations,publication
       return [{type:link.type,...(link.role?{role:link.role}:{}),kind:link.target.kind,id:target?.id??book.id,...(link.target.selector?{fragment:selectorAnchor(publicationTargetSelector(target,link.target.selector))}:{}),label:link.target.kind==='workspace'?book.title:target.title}];
     }),
     tags: [...e.tags], occurredOn: structuredClone(e.occurredOn), status: e.status, outcome:e.outcome??'',
-    sections: [...(e.template?.fields??[]).map(f=>({id:'field-'+f.key,title:customFieldLabel(f),body:String(e.template.values[f.key]??''),field:{type:f.type,...(f.format?{format:f.format}:{}),value:e.template.values[f.key]??null}})),...e.sections.map(s => ({ id:s.id,title: s.title, body: recordText(s.body,e) }))],
+    sections: [...(e.template?.fields??[]).map(f=>({id:'field-'+f.key,title:publishedFieldLabel(f),body:String(e.template.values[f.key]??''),field:{type:f.type,...(f.format?{format:f.format}:{}),value:e.template.values[f.key]??null}})),...e.sections.map(s => ({ id:s.id,title: s.title, body: recordText(s.body,e) }))],
     attachments: e.attachments.filter(a => a.share===true).map(a => ({ id: a.id, kind: a.kind, caption: a.caption, alt: a.alt, transcript: a.transcript, ...(a.attribution?{attribution:{...a.attribution}}:{}), ...(a.captions?{captions:a.captions.map(track=>({...track}))}:{}) })),
     figures: e.figures.map(withoutFigureSources),
     figureDownloads:[],

@@ -24,6 +24,8 @@ test('template values are published by type and read in the page language',()=>{
  // A link field's web address is a link; an address a browser cannot open stays as text.
  assert.match(html,/<p class="record-field-value record-field-link"><a href="https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en">https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en<\/a><\/p>/);
  assert.match(html,/<div class="prose rich-document"><p>urn:isbn:9780000000000<\/p><\/div>/);
+ // Readers see a link field's name alone; the format named in the editor is not repeated.
+ assert.match(html,/<h2 data-observanda-term="profile">Report<\/h2>/);
  const article=html.slice(html.indexOf('<article'),html.indexOf('</article>')+10);
  const page='<!doctype html><html lang="nb"><body><main><section data-observanda-source="'+'a'.repeat(64)+'" data-observanda-source-revision="'+'b'.repeat(64)+'">'+article+'</section></main></body></html>';
  const localized=localizedRecordPage(page);
