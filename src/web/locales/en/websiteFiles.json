@@ -352,6 +352,7 @@
   "remoteVerify": "Verify live website",
   "remoteLiveFailed": "The last live check failed.",
   "remoteLiveFailedAt": "The last live check failed at {path}: {reason}",
+  "remoteBehind": "The website has changed since this release was published. Those changes are not online until you publish them.",
   "feedScan": "Finding eligible records",
   "feedRender": "Rendering records on website pages",
   "feedCommit": "Saving the record list revision",

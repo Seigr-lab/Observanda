@@ -352,6 +352,7 @@
   "remoteVerify": "Verifica el lloc web publicat",
   "remoteLiveFailed": "Ha fallat la darrera verificació del lloc web publicat.",
   "remoteLiveFailedAt": "La darrera verificació del lloc web publicat ha fallat a {path}: {reason}",
+  "remoteBehind": "El lloc web ha canviat des que es va publicar aquesta versió. Aquests canvis no són en línia fins que els publiquis.",
   "feedScan": "Cercant registres disponibles",
   "feedRender": "Maquetant els registres a les pàgines del lloc web",
   "feedCommit": "Desant la revisió de la llista de registres",

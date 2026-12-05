@@ -39,7 +39,8 @@ test('the author updates a placed record from the lab book before writing the we
   await updates.getByRole('button',{name:'Update selected from the lab book',exact:true}).click();
   // Every page of the website that shows the record now holds the corrected copy.
   await expect.poll(async()=>{const {items}=await store.list();const pages=await Promise.all(items.map(site=>store.open(site.id)));return pages.some(opened=>opened.html.includes(record.title)&&!opened.html.includes('Superseded copy'));},{timeout:60000}).toBe(true);
-  await panel.getByRole('button',{name:'Review file changes',exact:true}).click();
+  // The review is made again for the updated website, so the author goes on to write it without asking for it again.
   await expect(panel.locator('[data-website-record-updates]').getByRole('status').last()).toHaveText('The lab book records placed on this website have not changed since they were placed.',{timeout:60000});
+  await expect(panel.locator('[data-website-file-folder-confirm]')).toBeVisible();
  }finally{await app.close();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

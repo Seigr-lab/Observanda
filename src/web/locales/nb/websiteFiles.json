@@ -352,6 +352,7 @@
   "remoteVerify": "Kontroller det publiserte nettstedet",
   "remoteLiveFailed": "Den siste kontrollen av det publiserte nettstedet mislyktes.",
   "remoteLiveFailedAt": "Den siste kontrollen av det publiserte nettstedet mislyktes ved {path}: {reason}",
+  "remoteBehind": "Nettstedet er endret siden denne utgaven ble publisert. Endringene er ikke på nett før du publiserer dem.",
   "feedScan": "Finner tilgjengelige oppføringer",
   "feedRender": "Plasserer oppføringer på nettsidene",
   "feedCommit": "Lagrer strømrevisjonen",

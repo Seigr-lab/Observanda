@@ -42,7 +42,10 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  const status=receipt&&(statusKeys[receipt.status]?t('websiteAuthoring',statusKeys[receipt.status]):t('publication','livePending'));
  const date=at=>Number.isFinite(Date.parse(at))?new Date(at).toLocaleString(document.documentElement.lang||undefined):'–';
  const live=receipt?.verification;
+ // A finished release of an earlier version: the website's later changes are not online yet.
+ const behind=transfer?.state==='completed'&&receipt&&transfer.revision!==revision;
  return '<section data-website-files-transfer><h3>'+esc(t('websiteAuthoring','pubLastOperation'))+'</h3>'+
+  (behind?'<p role="alert" data-website-files-unpublished>'+esc(tr('remoteBehind'))+'</p>':'')+
   (unfinished?'<p role="status">'+esc(tr(transfer.uncertain?'remoteUnknown':'remoteIncomplete'))+'</p>'+(transfer.total===null?'':'<p>'+esc(tr('remoteProgress',{done:transfer.uploaded,total:transfer.total}))+'</p>')+
    (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode))+'</p>':'')+
    (same?button('remoteResume','publish-retry'):'<p>'+esc(tr('remoteChanged'))+'</p>')+

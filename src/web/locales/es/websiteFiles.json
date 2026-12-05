@@ -352,6 +352,7 @@
   "remoteVerify": "Verificar el sitio web publicado",
   "remoteLiveFailed": "Falló la última verificación del sitio web publicado.",
   "remoteLiveFailedAt": "La última verificación del sitio web publicado falló en {path}: {reason}",
+  "remoteBehind": "El sitio web ha cambiado desde que se publicó esta versión. Esos cambios no están en línea hasta que los publiques.",
   "feedScan": "Buscando registros disponibles",
   "feedRender": "Componiendo los registros en las páginas del sitio",
   "feedCommit": "Guardando la revisión de la lista de registros",

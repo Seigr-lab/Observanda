@@ -51,6 +51,13 @@ test('the saved editor resumes a GitHub transfer, displays its receipt after reo
   expect(manifest).toBeTruthy();remote.setManifest(manifest.toString());
   await transfer.getByRole('button',{name:'Verify live website'}).click();
   await expect(transfer).toContainText('live website is verified');
+  await expect(transfer.locator('[data-website-files-unpublished]')).toHaveCount(0);
+  // A later change to the website is not online until it is published, and the panel says so
+  // instead of presenting the earlier release as current.
+  const home=await request('/api/website-files/open',{siteId:site.id,path:'index.html'});
+  await request('/api/website-files/save',{siteId:site.id,path:'index.html',expectedRevision:home.site.revision,html:home.html.replace('</main>','<p>Later field note.</p></main>'),css:home.css});
+  await page.reload();await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();
+  await expect(transfer.locator('[data-website-files-unpublished]')).toHaveText('The website has changed since this release was published. Those changes are not online until you publish them.');
   expect(remote.calls.filter(row=>row.method==='PATCH'&&row.route.includes('/git/refs/heads/'))).toHaveLength(1);
  }finally{
   await page.close();await closeIdleMutationFiles();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:150});

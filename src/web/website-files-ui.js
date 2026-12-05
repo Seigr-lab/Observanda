@@ -141,7 +141,14 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Forms and embeds that reach other websites are reviewed before every publication.
  const outgoing=websiteOutgoingReview({api,esc,site:()=>opened,render,onChange:()=>paintStatus()});
  // Placed lab book records changed since this website took its copies; never a publishing gate.
- const recordUpdates=websiteRecordUpdates({api,esc,site:()=>opened,render,reopen:()=>open(opened.site.id,opened.path)});
+ // Updating records changes the website, so a review open for publishing is made again for the
+ // updated website: the author stays in the review, ready to publish what was just updated.
+ async function reopenAfterRecordUpdates(){
+  await open(opened.site.id,opened.path);
+  if(mode==='publish-review'&&destination&&remoteEdition==='website'&&!stale&&!dirty){plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});render();}
+  else if(mode==='folder')await folder.action('plan');
+ }
+ const recordUpdates=websiteRecordUpdates({api,esc,site:()=>opened,render,reopen:reopenAfterRecordUpdates});
  const publishReview={view:()=>recordUpdates.view()+analysis.view()+outgoing.view(),ready:()=>analysis.ready()&&outgoing.ready()};
  const folder=websiteFilesFolder({request,site:()=>opened,esc,render,current:()=>!stale&&!dirty,gate:publishReview});
  const directory=(stamp=opened.site.revision,route='preview')=>new URL('/api/website-files/'+route+'/'+siteId()+'/'+stamp+'/',location.origin);

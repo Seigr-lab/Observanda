@@ -352,6 +352,7 @@
   "remoteVerify": "Kontroller den publiserte nettstaden",
   "remoteLiveFailed": "Den siste kontrollen av den publiserte nettstaden mislukkast.",
   "remoteLiveFailedAt": "Den siste kontrollen av den publiserte nettstaden mislukkast ved {path}: {reason}",
+  "remoteBehind": "Nettstaden er endra sidan denne utgjevinga vart publisert. Endringane er ikkje på nett før du publiserer dei.",
   "feedScan": "Finn tilgjengelege oppføringar",
   "feedRender": "Plasserer oppføringar på nettsidene",
   "feedCommit": "Lagrar straumrevisjonen",
