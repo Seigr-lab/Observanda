@@ -50,6 +50,15 @@ test('a copy that cannot be made is withdrawn, never left blocking its lab book'
  for(const record of others)assert.ok(saved.html.includes((await copy(record,'website')).id),record.title);
  assert.ok(!saved.html.includes((await copy(broken,'website')).id));
 
+ // A save in the app is answered once the record is stored; the copy is tried after that,
+ // and its failure is reported to the save's activity, where the author sees it.
+ const reported=[];
+ const answered=await conversion.mutate(f.workspace,{route:'/api/research/records/media',data:{workspaceId:book.id,recordId:broken.id}},async()=>({saved:true}),{background:true,failAfterAnswer:error=>reported.push(error)});
+ assert.deepEqual(answered,{saved:true});
+ await conversion.settled();
+ assert.deepEqual(reported.map(error=>error.code),['WEBSITE_COPY_FAILED']);
+ assert.equal(await pending(),0);assert.equal((await copy(broken,'website')).visible,false);
+
  // Once the copy can be made, the record's next save makes it.
  failing=false;
  await conversion.mutateRecord(f.workspace,{workspaceId:book.id,notebookId:notebook.id,recordId:broken.id},async()=>undefined);

@@ -13,7 +13,7 @@ export async function operationResponse(req,res,operation,json,{continueAfterDis
  const activity=req.operationActivity?.();
  const execute=async(options={})=>{
   const onProgress=value=>{activity?.progress(value);options.onProgress?.(value);};
-  try{const result=await withOperationProgress(onProgress,()=>operation({...options,...(continueAfterDisconnect?{signal:undefined}:{}),onProgress}));activity?.finish(completionError(result));return result;}
+  try{const result=await withOperationProgress(onProgress,()=>operation({...options,...(continueAfterDisconnect?{signal:undefined}:{}),onProgress,failAfterAnswer:error=>activity?.failAfterAnswer(error)}));activity?.finish(completionError(result));return result;}
   catch(error){if(error.operationNotStarted===true)activity?.remove();else activity?.finish(error);throw error;}
  };
  try{

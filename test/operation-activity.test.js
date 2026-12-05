@@ -149,3 +149,20 @@ test('a recovered cancelled move returns its receipt and records cancellation wi
  assert.equal(result,receipt);assert.equal(registry.list('a')[0].state,'cancelled');assert.equal(registry.list('a')[0].error.code,'RECORD_TRANSFER_CANCELLED');assert.equal(registry.failureSequence,0);
  assert.equal(recordOwnerTransferCompletionError({phase:'complete'}),null);
 });
+test('work that fails after the command answered marks its finished activity as failed',async()=>{
+ const registry=new OperationActivity(),req={socket:{timeout:60000,setTimeout(){}},headers:{},operationActivity:()=>registry.begin('a','/api/research/records/media',{view:'#/records'})};
+ let report;
+ const answer=await operationResponse(req,new Response(),async({failAfterAnswer})=>{report=failAfterAnswer;return {saved:true};},value=>value);
+ assert.deepEqual(answer,{saved:true});assert.equal(registry.list('a')[0].state,'completed');
+ // The work the command left running fails later; the entry the author sees says so.
+ const before=registry.failureSequence;report(new AppError('WEBSITE_COPY_FAILED'));
+ const [entry]=registry.list('a');
+ assert.equal(entry.state,'failed');assert.equal(entry.error.code,'WEBSITE_COPY_FAILED');assert.match(entry.error.message,/was saved/);
+ assert.equal(registry.failureSequence,before+1);
+ // A failure reported before the command finished is kept for its finish.
+ const early=registry.begin('b','/api/research/records/media');early.failAfterAnswer(new AppError('WEBSITE_COPY_FAILED'));early.finish();
+ assert.equal(registry.list('b')[0].state,'failed');
+ // A cleared entry comes back when its later work fails.
+ const cleared=registry.begin('c','/api/research/records/media');cleared.finish();registry.clear('c');assert.equal(registry.list('c').length,0);
+ cleared.failAfterAnswer(new AppError('WEBSITE_COPY_FAILED'));assert.equal(registry.list('c')[0].state,'failed');
+});

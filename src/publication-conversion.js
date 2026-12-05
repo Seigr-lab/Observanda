@@ -444,14 +444,15 @@ export class PublicationConversion{
    throw error;
   }
  }
- async mutate(storage,{route,data},operation,{background=false}={}){
+ async mutate(storage,{route,data},operation,{background=false,failAfterAnswer}={}){
   const targets=commandTargets(route,data);if(!targets)return operation();
   if(!background||!deferredRoutes.has(route))return this.withProducer(storage,()=>this.mutateTargets(storage,{route,data},targets,operation));
   // The producer lease is held until the rebuild finishes, so the next edit
   // of this owner waits for it; the author's request returns at the commit.
   let committed=false,answer;const answered=new Promise(resolve=>answer=resolve);
   const work=this.withProducer(storage,()=>this.mutateTargets(storage,{route,data},targets,operation,{committed:result=>{committed=true;answer(result);}}));
-  const rebuild=work.then(()=>{},async()=>{if(committed)await this.recover(storage,{route,data}).catch(()=>{});}).finally(()=>this.rebuilds.delete(rebuild));
+  // A rebuild that still fails once resumed is reported to the author, who was already answered.
+  const rebuild=work.then(()=>{},async()=>{if(committed)await this.recover(storage,{route,data}).catch(error=>failAfterAnswer?.(error));}).finally(()=>this.rebuilds.delete(rebuild));
   this.rebuilds.add(rebuild);
   return Promise.race([answered,work]);
  }

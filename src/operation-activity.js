@@ -23,7 +23,16 @@ export class OperationActivity{
     }
     entry.updatedAt=Date.now();
    },
-   finish:error=>{if(entry.finishedAt)return;entry.state=['WRITE_CANCELLED','RECORD_TRANSFER_CANCELLED'].includes(error?.code)?'cancelled':error?'failed':'completed';entry.updatedAt=Date.now();entry.finishedAt=entry.updatedAt;if(error)entry.error=failure(error);if(entry.state==='failed')this.failureSequence++;
+   // A command can answer before all its work is done (a record save answers once the record is
+   // stored, then makes its website copies). A failure of that later work turns the finished entry
+   // into a failed one, so the author learns of it where the save's activity is shown.
+   failAfterAnswer:error=>{
+    if(!entry.finishedAt){entry.afterAnswer=error;return;}
+    if(entry.state!=='completed')return;
+    entry.state='failed';entry.error=failure(error);entry.updatedAt=Date.now();this.failureSequence++;
+    if(!this.entries.has(entry.id))this.entries.set(entry.id,entry);
+   },
+   finish:error=>{if(entry.finishedAt)return;error??=entry.afterAnswer;delete entry.afterAnswer;entry.state=['WRITE_CANCELLED','RECORD_TRANSFER_CANCELLED'].includes(error?.code)?'cancelled':error?'failed':'completed';entry.updatedAt=Date.now();entry.finishedAt=entry.updatedAt;if(error)entry.error=failure(error);if(entry.state==='failed')this.failureSequence++;
     if(!error&&entry.recoveryKey)for(const previous of this.entries.values()){if(previous===entry)break;if(previous.scope===entry.scope&&previous.recoveryKey===entry.recoveryKey&&previous.state==='failed')previous.resolvedAt=entry.finishedAt;}
    }
   };
