@@ -4,10 +4,6 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm,realpath} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {clearVault} from '../src/encryption.js';
 import {ConfigurationCommands} from '../src/configuration-commands.js';
 import {ConfigurationDocuments} from '../src/configuration-documents.js';
 import {RecordConfigurationSeed} from '../src/record-configuration-seed.js';
@@ -20,14 +16,16 @@ import {DashboardRecords} from '../src/dashboard-records.js';
 import {DashboardDiscovery} from '../src/dashboard-discovery.js';
 import {defaultPanelConfig} from '../src/web/dashboard-model.js';
 import {laboratoryProfiles} from '../src/web/laboratory/catalog.js';
+import {labBookWorkspace,sampleRecords} from './lab-book-fixture.js';
 const media={get:async()=>{throw Error('Unexpected synthetic media');}};
 
 test('selected configuration checkpoints preserve saves, retry identity, pinned readers and initial record authoring',{timeout:120000},async t=>{
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-commands-')),book=upgradeNotebook(sampleNotebook()),sectionId=randomUUID();
- book.entries=[{...book.entries[0],body:'Synthetic observation',share:false,attachments:[],figures:[],relations:[],sections:[]}];
- const notebook=book.notebooks[0];notebook.configuration={profiles:laboratoryProfiles.map(({id,version})=>({id,version,enabled:true})),sections:[{id:sectionId,profileId:null,key:'conditions',label:'Conditions',description:'Selected schema',enabled:true,fields:[{key:'condition',label:'Condition',type:'select',unit:'',required:true,choices:Array.from({length:97},(_,i)=>'Condition '+i)}]}]};
- const fixture=await encryptedFixture(directory,book),workspace=fixture.workspace,commands=new ConfigurationCommands(workspace),owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'};
- t.after(async()=>{await clearVault(fixture.vault);assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-commands-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The lab book's settings define the selected schema; its one record is kept in the lab book's store (`workspace`).
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-commands-')),sectionId=randomUUID();
+ const configuration={profiles:laboratoryProfiles.map(({id,version})=>({id,version,enabled:true})),sections:[{id:sectionId,profileId:null,key:'conditions',label:'Conditions',description:'Selected schema',enabled:true,fields:[{key:'condition',label:'Condition',type:'select',unit:'',required:true,choices:Array.from({length:97},(_,i)=>'Condition '+i)}]}]};
+ const fixture=await labBookWorkspace(directory,{configuration,records:id=>[{...sampleRecords(id)[0],body:'Synthetic observation',share:false,attachments:[],figures:[],relations:[],sections:[]}]});
+ t.after(async()=>{try{await fixture.close();}finally{assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-commands-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const workspace=fixture.book.storage,book=(await workspace.read()).book,notebook=book.notebooks[0],commands=new ConfigurationCommands(workspace),owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'};
  const count=()=>workspace.catalogue(async store=>Number((await store.db.get("SELECT COUNT(*)::text AS n FROM state WHERE starts_with(slot,'configuration-')")).n));
  const before=await count(),opened=await commands.open(owner);assert.equal(opened.draft,null);assert.equal(await count(),before);
  const change={...owner,configurationPin:opened.configurationPin,draftId:null,expectedRevision:null,commandId:randomUUID(),operations:[{type:'replace',collection:'choices',sectionId,fieldKey:'condition',key:'Condition 96',value:'Final condition'}]};
@@ -37,18 +35,19 @@ test('selected configuration checkpoints preserve saves, retry identity, pinned 
  const savedWindow=await commands.window({...owner,configurationPin:opened.configurationPin,collection:'choices',sectionId,fieldKey:'condition',offset:96,limit:1});assert.equal(savedWindow.rows[0].value,'Condition 96');
  const draftWindow=await commands.window({...owner,configurationPin:opened.configurationPin,draftId:changed.draft.id,draftRevision:changed.draft.revision,collection:'choices',sectionId,fieldKey:'condition',offset:96,limit:1});assert.equal(draftWindow.rows[0].value,'Final condition');
  const record=book.entries[0];await new ResearchRecords(workspace,media).save({workspaceId:book.id,changes:[{id:record.id,expectedRevision:recordRevision(record),record:{...record,title:'Independent record save'}}]},{receipt:true});
- const current=await workspace.outline(),command={etag:current.etag,commandId:randomUUID(),response:'outline',change:{kind:'notebook',value:{...notebook,title:'Updated book'}},configurationPin:opened.configurationPin,configurationDraft:{id:changed.draft.id,revision:changed.draft.revision}};
+ // A lab book store keeps its folder's name, so this structure change shares the book instead of renaming it.
+ const current=await workspace.outline(),command={etag:current.etag,commandId:randomUUID(),response:'outline',change:{kind:'notebook',value:{...notebook,share:notebook.share!==true}},configurationPin:opened.configurationPin,configurationDraft:{id:changed.draft.id,revision:changed.draft.revision}};
  const validate=ConfigurationDocuments.prototype.validate;let validations=0,saved;
  ConfigurationDocuments.prototype.validate=async function(...args){validations++;return validate.apply(this,args);};
  try{saved=await executeResearchRequest(workspace,'/api/workspace/structure',command);}finally{ConfigurationDocuments.prototype.validate=validate;}
- assert.equal(validations,1);assert.equal(saved.book.notebooks[0].title,'Updated book');assert.equal(saved.book.notebooks[0].configuration.format,'observanda-configuration');
+ assert.equal(validations,1);assert.equal(saved.book.notebooks[0].share,notebook.share!==true);assert.equal(saved.book.notebooks[0].configuration.format,'observanda-configuration');
  assert.deepEqual(await executeResearchRequest(workspace,'/api/workspace/structure',command),saved);assert.equal((await commands.open(owner)).draft,null);
  assert.equal((await commands.window({...owner,configurationPin:opened.configurationPin,collection:'choices',sectionId,fieldKey:'condition',offset:96,limit:1})).rows[0].value,'Condition 96');
  const dashboard=new DashboardRecords(workspace),discovery=new DashboardDiscovery(workspace),request={workspaceId:book.id,etag:saved.etag,provider:'lab-spaces',config:defaultPanelConfig(),options:{},limit:1,key:null,cursor:null};
  const cards=await dashboard.read(request);assert.equal(cards.items[0].key,notebook.id);assert.equal(cards.items[0].data.profiles.length,8);assert.equal(cards.items[0].data.profilesMore,true);assert.equal(cards.items[0].data.count,1);assert.equal(cards.nextCursor,null);
  const repeated=await dashboard.read({...request,cursor:cards.cursor});assert.deepEqual(repeated.items,cards.items);assert.equal(repeated.total,cards.total);assert.equal(repeated.offset,cards.offset);
  await assert.rejects(dashboard.read({...request,provider:'notebooks',cursor:cards.cursor}),{code:'RECORD_QUERY_CURSOR'});
- const found=await discovery.read({workspaceId:book.id,etag:saved.etag,provider:'laboratory-'+laboratoryProfiles[0].id+'-spaces',search:'Updated',offset:0,limit:12});assert.equal(found.total,1);assert.equal(found.items[0].key,notebook.id);
+ const found=await discovery.read({workspaceId:book.id,etag:saved.etag,provider:'laboratory-'+laboratoryProfiles[0].id+'-spaces',search:notebook.title,offset:0,limit:12});assert.equal(found.total,1);assert.equal(found.items[0].key,notebook.id);
  const other=await discovery.read({workspaceId:book.id,etag:saved.etag,provider:'lab-spaces',search:'Absent',offset:0,limit:12});assert.equal(other.total,0);
  const pin=(await commands.open({...owner,saved:true})).configurationPin,id=randomUUID(),recordId=randomUUID(),initial={...record,id:recordId,title:'New configured observation',template:null};
  const seedCommand={id,workspaceId:book.id,recordId,notebookId:notebook.id,configurationPin:pin,sectionId,record:initial},seed=new RecordConfigurationSeed(workspace),receipt=await seed.seed(seedCommand);
