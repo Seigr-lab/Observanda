@@ -241,3 +241,44 @@ test('reviewing a measured 6,400 incoming links pages metadata without rereading
  await assert.rejects(websitePageLifecycle(reader,id,{...input,offset:40}),{code:'CONFLICT'});
  await assert.rejects(websitePageLifecycle(reader,id,{...input,reviewId:first},true),{code:'CONFLICT'});
 });
+test('a private page is deleted for good with its lists, theme and old addresses, and its address can be used again',async t=>{
+ const {store,id}=await fixture(t);
+ const provenance={workspaceId:store.workspace.vault.id,notebookId:randomUUID(),recordId:randomUUID()},sourceId=websiteSourceId(provenance);
+ const s=await store.putSource({sourceId,title:'Entry',visible:true,provenance,html:'<p data-observanda-part="title">Entry</p>'},{token:await store.beginSourceUpdate({sourceId})});
+ const name='notes.html',pages=new Map([['index.html',document('Home','<a href="about.html">About</a>')],['about.html',document('About','<main><p>Old about</p></main>')],[name,document('Notes','<main><section><h2>Notes</h2></section></main>')],['style.css','main{color:navy}']]);
+ let saved=await store.importFiles(id,{name:'Lab',files:pages});
+ const perform=async(action,path,options={})=>{
+  const input={action,path,expectedRevision:saved.site.revision,...options},review=await websitePageLifecycle(store,id,input);
+  saved=await websitePageLifecycle(store,id,{...input,reviewId:review.reviewId},true);return review;
+ };
+ saved=await websiteThemes(store,id,{expectedRevision:saved.site.revision,path:name,action:'create',name:'Night',values:{text:'#224466'},scope:'page'},true);
+ saved=await store.insertSources(id,{expectedRevision:saved.site.revision,path:name,sources:[{sourceId:s.id,sourceRevision:s.revision}]});
+ saved=await saveWebsiteFeed(store,id,{expectedRevision:saved.site.revision,path:name,heading:'All entries',template:'card',pageSize:1});
+ // The page moved once, so its old address forwards to it.
+ const moved='old/notes.html';await perform('move',name,{destination:moved});
+ // The home page and published pages are never deleted; a published page is archived first.
+ for(const [path,code] of [['index.html','WEBSITE_HOME_REQUIRED'],['about.html','NOT_FOUND'],[moved,'NOT_FOUND']]){
+  await assert.rejects(websitePageLifecycle(store,id,{action:'delete',path,expectedRevision:saved.site.revision}),{code},path);
+ }
+ await perform('archive',moved);
+ let manifest=await store.scope(()=>store.raw(id));
+ assert.ok(manifest.feeds.length&&manifest.forwards.length&&manifest.themeBook?.pages[moved]);
+ const review=await perform('delete',moved);
+ assert.ok(review.items.some(row=>row.kind==='feed')&&review.items.some(row=>row.kind==='source'));
+ manifest=await store.scope(()=>store.raw(id));
+ assert.equal(manifest.pages.some(p=>p.path===moved),false);assert.equal(saved.site.archivedPages,undefined);
+ assert.equal((await archivedWebsitePages(store,id,{expectedRevision:saved.site.revision})).total,0);
+ assert.deepEqual(manifest.feeds,[]);assert.deepEqual(manifest.sources,[]);assert.deepEqual(manifest.forwards,[]);
+ assert.equal(manifest.themeBook?.pages[moved],undefined);
+ assert.equal(manifest.files.some(f=>f.name===moved||f.name===name||f.feedPage||f.feedIndex),false);
+ const exported=(await store.export(id)).files;assert.equal(exported.has(name),false);assert.equal(exported.has(moved),false);
+ // Its address is free: a new page can take it, and a private draft is deleted without archiving.
+ await perform('duplicate','index.html',{destination:moved,title:'New notes'});
+ assert.equal(saved.site.pages.find(p=>p.path===moved).draft,true);
+ await perform('delete',moved);
+ assert.equal(saved.site.pages.some(p=>p.path===moved),false);
+ // Deleting the page the site had only as an archived copy of 'about.html' frees that name for a fresh page.
+ await perform('archive','about.html');await perform('delete','about.html');
+ await perform('duplicate','index.html',{destination:'about.html',title:'About us'});
+ assert.equal(saved.site.pages.find(p=>p.path==='about.html').title,'About us');
+});

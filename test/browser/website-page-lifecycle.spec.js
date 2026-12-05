@@ -12,7 +12,7 @@ import {encryptedFixture} from './encrypted-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {siteMenu,publishPanel} from './website-site-menu-helper.js';
 
-test('the editor moves, copies, archives and restores saved pages and sites offline, then publishes the reviewed site to a folder',async({page,browser})=>{
+test('the editor moves, copies, archives, restores and deletes saved pages and sites offline, then publishes the reviewed site to a folder',async({page,browser})=>{
  test.setTimeout(120000);
  const root=await mkdtemp(path.join(os.tmpdir(),'website-organization-')),folder=path.join(root,'published'),database=process.env.OBSERVANDA_DATABASE_URL;
  let fixture,app,reader;
@@ -46,8 +46,15 @@ test('the editor moves, copies, archives and restores saved pages and sites offl
   await expect(websitePageFinder(page)).toHaveAttribute('data-current','private-field-copy.html');
   await managePage();await field('operation').selectOption('archive');await review();await apply();
   await expect(websitePageFinder(page)).toHaveAttribute('data-current','index.html');
-  await managePage();await button('Archived pages').click();await button('Private field copy private-field-copy.html').click();await apply();
+  await managePage();await button('Archived pages').click();await button('Restore “Private field copy”').click();await apply();
   await expect(websitePageFinder(page)).toHaveAttribute('data-current','private-field-copy.html');
+  // An archived page is deleted for good from the archived pages, after a review that says so.
+  await managePage();await field('operation').selectOption('archive');await review();await apply();
+  await managePage();await button('Archived pages').click();await button('Delete “Private field copy” permanently').click();
+  await expect(page.locator('.website-page-form')).toContainText('cannot be restored from archived pages');await apply();
+  await expect(websitePageFinder(page)).toHaveAttribute('data-current','index.html');
+  await managePage();await button('Archived pages').click();await expect(page.getByText('No archived items on this results page.',{exact:true})).toBeVisible();
+  await page.locator('[data-action="website-files-life-close"]').click();
   await (await siteMenu(page)).getByRole('button',{name:'Manage website',exact:true}).click();await field('operation').selectOption('duplicate');await field('title').fill('Independent atlas');await review();await apply();
   await expect(page.getByRole('heading',{name:'Independent atlas',exact:true})).toBeVisible();
   await (await siteMenu(page)).getByRole('button',{name:'Manage website',exact:true}).click();await field('operation').selectOption('archive');await review();await apply();

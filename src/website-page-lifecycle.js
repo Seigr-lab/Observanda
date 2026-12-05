@@ -8,6 +8,7 @@ import {hasWebsitePageRecovery} from './website-recovery.js';
 import {pageInclusion} from './website-page-inclusion.js';
 import {duplicateWebsitePage} from './website-page-duplicate.js';
 import {movedPageForwards} from './website-page-forwards.js';
+import {deleteWebsitePage} from './website-page-delete.js';
 
 const openReviews=new WeakMap();
 const fold=name=>name.normalize('NFC').toLowerCase();
@@ -121,7 +122,7 @@ async function moveOrRename(store,manifest,owner,plan,{action,destination,title,
 
 export function websitePageLifecycle(store,siteId,options,apply=false){
  const {action,path,destination,title,includeEntries=false,expectedRevision,offset=0,reviewId,signal}=options;
- if(!['rename','move','duplicate','archive','restore'].includes(action)||!/^[a-f0-9]{64}$/.test(expectedRevision??'')||!Number.isSafeInteger(offset)||offset<0||typeof includeEntries!=='boolean')fail('INVALID');
+ if(!['rename','move','duplicate','archive','restore','delete'].includes(action)||!/^[a-f0-9]{64}$/.test(expectedRevision??'')||!Number.isSafeInteger(offset)||offset<0||typeof includeEntries!=='boolean')fail('INVALID');
  if(['rename','duplicate'].includes(action)&&(typeof title!=='string'||!title.trim()||title.length>200))fail('INVALID');
  websiteFileName(path);
  return store.scope(async()=>{
@@ -129,16 +130,19 @@ export function websitePageLifecycle(store,siteId,options,apply=false){
   let plan=prior?.key===key?prior.plan:null,manifest,page;
   if(!plan||apply){
    manifest=await store.current(siteId,expectedRevision);page=manifest.pages.find(p=>p.path===path);
-   if(!page||Boolean(page.archived)!==(action==='restore'))fail('NOT_FOUND');
-   if(['archive','move'].includes(action)&&path==='index.html')fail('WEBSITE_HOME_REQUIRED');
+   // Only a private page is deleted (an archived page is always private); a published page is
+   // archived first, which makes it private.
+   if(page&&['archive','move','delete'].includes(action)&&path==='index.html')fail('WEBSITE_HOME_REQUIRED');
+   if(!page||(action==='delete'?!page.draft:Boolean(page.archived)!==(action==='restore')))fail('NOT_FOUND');
    if(['move','duplicate'].includes(action))assertPageDestination(manifest,destination);
    if(!plan){plan=await planPage(store,manifest,page,action,signal);openReviews.set(store.workspace.vault,{key,plan});}
   }else if((await store.versionStatus(siteId,{expectedRevision,signal})).revision!==expectedRevision)fail('CONFLICT');
-  const recovery=['move','archive'].includes(action)&&await hasWebsitePageRecovery(store,siteId,path,signal);
+  const recovery=['move','archive','delete'].includes(action)&&await hasWebsitePageRecovery(store,siteId,path,signal);
   const inclusion=action==='archive'&&!plan.private?await pageInclusion(store,siteId,{expectedRevision,path,inclusion:'private',signal}):null;
   const pin=digest(JSON.stringify([key,recovery,inclusion?.reviewId]));
   if(!apply)return {revision:expectedRevision,reviewId:pin,action,path,destination,total:plan.rows.length,items:plan.rows.slice(offset,offset+pageSize),next:offset+pageSize<plan.rows.length?offset+pageSize:null,blocked:recovery?'recovery':null,...(inclusion?{inclusion:inclusion.counts}:{})};
   if(pin!==reviewId||recovery)fail('CONFLICT');
+  if(action==='delete')return deleteWebsitePage(store,manifest,page,{signal});
   if(action==='duplicate')return duplicateWebsitePage(store,manifest,page,{destination,title:title.trim(),includeEntries,signal});
   if(action==='archive'&&inclusion)return pageInclusion(store,siteId,{expectedRevision,path,inclusion:'private',reviewId:inclusion.reviewId,signal},true,true);
   if(action==='archive'||action==='restore'){

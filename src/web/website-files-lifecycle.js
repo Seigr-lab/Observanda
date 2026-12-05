@@ -15,7 +15,7 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
  // that needs nothing more (archiving) goes straight to its review.
  function open(area,{page=null,choice='rename'}={}){
   reset();scope=area;site=active()?.site;path=page??active()?.path??'';configure(choice);
-  if(choice==='archive'||choice==='restore')void showReview(0).catch(()=>render());else render();
+  if(['archive','restore','delete'].includes(choice))void showReview(0).catch(()=>render());else render();
   requestAnimationFrame(()=>document.querySelector('[data-lifecycle-field="title"],[data-lifecycle-field="destination"]')?.focus());
  }
  function pin(){return {siteId:site.id,expectedRevision:site.revision};}
@@ -32,7 +32,9 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
   const subject=scope==='site'?'lifeManageSite':'lifeManagePage';
   const heading='<h2>'+esc(tr(subject))+'</h2>';
   if(archive){
-   const rows=archive.items.map((row,i)=>'<li><button type="button" class="button" data-action="website-files-life-restore" data-index="'+i+'">'+esc(row.name??row.title)+' <code>'+esc(row.path??'')+'</code></button></li>').join('');
+   // An archived page is restored or deleted for good; an archived website is restored.
+   const rows=archive.items.map((row,i)=>scope==='site'?'<li><button type="button" class="button" data-action="website-files-life-restore" data-index="'+i+'">'+esc(row.name)+'</button></li>':
+    '<li class="website-archived-page"><span>'+esc(row.title)+' <code>'+esc(row.path)+'</code></span><span class="website-page-actions">'+['restore','delete'].map(choice=>'<button type="button" class="button" data-action="website-files-life-'+choice+'" data-index="'+i+'" aria-label="'+esc(tr('pageAction_'+choice,{page:row.title||row.path}))+'">'+esc(tr('pageActionShort_'+choice))+'</button>').join('')+'</span></li>').join('');
    return '<section class="panel website-page-form"><h2>'+esc(tr(scope==='site'?'lifeArchivedSites':'lifeArchivedPages'))+'</h2>'+(rows?'<ul>'+rows+'</ul>':'<p>'+esc(tr('lifeNoArchive'))+'</p>')+
     '<div class="inline-actions">'+button('pageBack','back',prior.length?'':'disabled')+button('pageForward','next',archive.next!==null?'':'disabled')+button('closePages','close')+'</div></section>';
   }
@@ -40,7 +42,7 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
   if(review){
    const items=review.items.map(row=>'<li><strong>'+esc(tr(kindKeys[row.kind]))+'</strong> <code>'+esc(row.name)+'</code>'+(row.count>1?' × '+row.count:'')+'</li>').join('');
    const counts=review.counts?'<p>'+Object.entries({components:'pageImpact_component',sources:'lifeEntry',feeds:'pageImpact_feed',designs:'designName',themes:'designThemes'}).map(([key,label])=>esc(tr(label))+' '+review.counts[key]).join(' · ')+'</p>':'';
-   const pageStatus=operation==='duplicate'&&scope==='page'||operation==='restore'&&scope==='page'?'<p>'+esc(tr('lifePrivateResult'))+'</p>':'';
+   const pageStatus=operation==='duplicate'&&scope==='page'||operation==='restore'&&scope==='page'?'<p>'+esc(tr('lifePrivateResult'))+'</p>':operation==='delete'?'<p>'+esc(tr('lifeDeleteNote'))+'</p>':'';
    const external=scope==='site'&&operation==='archive'?'<p>'+esc(tr('lifeExternal'))+'</p>':scope==='page'&&['archive','move'].includes(operation)?'<p>'+esc(tr('lifePageExternal'))+'</p>':'';
    return '<section class="panel website-page-form">'+heading+node+'<h3>'+esc(tr('life_'+operation))+'</h3>'+
     (title&&['duplicate','rename'].includes(operation)?'<p>'+esc(title)+'</p>':'')+(destination?'<p><code>'+esc(destination)+'</code></p>':'')+
@@ -50,7 +52,8 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
     (offset||review.next!==null?'<div class="inline-actions">'+button('pageBack','back',offset?'':'disabled')+button('pageForward','next',review.next!==null?'':'disabled')+'</div>':'')+
     (review.blocked?'<p role="alert">'+esc(tr('lifeBlockedRecovery'))+'</p>':'')+'<div class="inline-actions">'+button('life_'+operation,'apply',review.blocked?'disabled':'')+button('cancel','close')+'</div></section>';
   }
-  const choices=scope==='site'?['rename','duplicate','archive']:['rename',...(path==='index.html'?[]:['move']),'duplicate',...(path==='index.html'?[]:['archive'])];
+  const draft=site.pages?.find(p=>p.path===path)?.draft;
+  const choices=scope==='site'?['rename','duplicate','archive']:['rename',...(path==='index.html'?[]:['move']),'duplicate',...(path==='index.html'?[]:['archive']),...(draft&&path!=='index.html'?['delete']:[])];
   return '<section class="panel website-page-form">'+heading+node+'<div class="website-page-form-fields"><label>'+esc(tr('lifeAction'))+'<select data-lifecycle-field="operation">'+choices.map(c=>'<option value="'+c+'"'+(c===operation?' selected':'')+'>'+esc(tr('life_'+c))+'</option>').join('')+'</select></label>'+
    (['duplicate','rename'].includes(operation)?field(scope==='site'?'name':'pageTitle','title',title):'')+
    (scope==='page'&&['move','duplicate'].includes(operation)?field('pagePath','destination',destination):'')+'</div>'+
@@ -91,10 +94,10 @@ export function websiteFilesLifecycle({active,esc,tr,request,render,close,update
  async function action(op,el){
   if(op==='close'){reset();close();return;}
   if(op==='archive-list'){prior=[];await loadArchive(null);return;}
-  if(op==='restore'&&archive){
+  if((op==='restore'||op==='delete')&&archive){
    const item=archive.items[Number(el.dataset.index)];if(!item)return;
    if(scope==='site')site=item;else path=item.path;
-   archive=null;configure('restore');await showReview(0);return;
+   archive=null;configure(op);await showReview(0);return;
   }
   if(op==='back'||op==='next'){
    if(archive){if(op==='next'){prior.push(after);await loadArchive(archive.next);}else if(prior.length)await loadArchive(prior.pop());}

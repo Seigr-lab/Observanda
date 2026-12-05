@@ -616,6 +616,8 @@
 .website-file-pages li>.button { display:block; justify-self:stretch; text-align:start }
 .website-page-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }
 .website-page-actions .button { min-height:2rem; padding-block:var(--ui-space-1); font-size:.875rem }
+/* An archived page with its own Restore and Delete buttons. */
+.website-archived-page { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ui-space-2); padding-block:var(--ui-space-1) }
 
 /* Pictures of the website chosen by seeing them, with where each is used. */
 .website-picture-chooser { inline-size:min(56rem,92vw) }

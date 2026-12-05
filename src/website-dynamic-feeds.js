@@ -331,6 +331,12 @@ export function removeWebsiteFeed(store,siteId,{expectedRevision,path,feedId,sig
   return store.present(await store.commit(next,{signal}),path,{signal});
  },{write:true,signal});
 }
+// A page that is deleted takes its lists with it: their item pages, index and shared files go too.
+// Callers hold the store writer and commit the result.
+export async function withoutPageFeeds(store,manifest,path,signal){
+ for(const old of (manifest.feeds??[]).filter(feed=>feed.path===path))manifest=await materialize(store,manifest,old,null,[],undefined,signal);
+ return manifest;
+}
 // Called under the file writer and the publication/owner fence. Apply all
 // tombstones for an owner in one site revision before that fence is released.
 export async function refreshFeedBatch(store,sources,{signal}={}){

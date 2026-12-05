@@ -66,6 +66,18 @@ test('every command in the published agent guide works as documented, in order, 
   'website-saved-search-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.newId,'Experiments']]);assert.equal(reply.next,null);},
   'website-pictures-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.total,0);assert.equal(reply.next,null);assert.equal(reply.revision,values.siteRevision);},
   'website-addresses':reply=>{assert.deepEqual(reply.forwards,[]);assert.equal(reply.notFound,null);assert.equal(typeof reply.publicAddress,'boolean');assert.equal(reply.revision,values.siteRevision);},
+  // The reviewed change is applied with the same body and the review's id: the page is archived, then deleted for good.
+  'website-page-lifecycle':async reply=>{
+   assert.equal(reply.action,'archive');assert.equal(reply.path,'results.html');assert.ok(reply.items.some(row=>row.kind==='page'));
+   const body={siteId:values.siteId,path:'results.html'},change=async action=>{
+    const review=await result(await app('website-files/page/review-lifecycle',{key,data:{...body,expectedRevision:values.siteRevision,action}}));
+    site(await result(await app('website-files/page/apply-lifecycle',{key,data:{...body,expectedRevision:values.siteRevision,action,reviewId:review.reviewId}})));
+   };
+   await change('archive');
+   assert.deepEqual((await result(await app('website-files/page/archive-list',{key,data:{siteId:values.siteId,expectedRevision:values.siteRevision}}))).items.map(row=>row.path),['results.html']);
+   await change('delete');
+   assert.equal((await result(await app('website-files/page/archive-list',{key,data:{siteId:values.siteId,expectedRevision:values.siteRevision}}))).total,0);
+  },
   'website-publish-target':reply=>{assert.equal(reply.kind,'choose');},
   'website-destination':reply=>{assert.equal(reply.configured,false);},
   // No GitHub account is connected here, so the check reports that instead of failing.
