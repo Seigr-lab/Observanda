@@ -84,8 +84,9 @@ export function nestRecordHeadings(article){
 export function recordProjection(metadata,record,linked=[],{recordLinks=true}={}){
  const notebook=metadata.notebooks.find(item=>item.id===record.notebookId),project=metadata.projects.find(item=>item.id===notebook.projectId);
  if(!project)throw new AppError('CATALOGUE_DAMAGED');
- // The copy's own page settings: the standard layout without navigation or contents.
- const book={...createNotebook(record.title),id:metadata.id,website:{design:{...siteLayoutDefaults(),navigation:'none',contents:false},palette:{},typography:{}}};
+ // The copy's own page settings: the standard layout without navigation or contents. It carries
+ // the workspace's name, which a link to the whole workspace shows (a record title may be longer).
+ const book={...createNotebook(metadata.title),id:metadata.id,website:{design:{...siteLayoutDefaults(),navigation:'none',contents:false},palette:{},typography:{}}};
  book.projects=[{id:project.id,title:project.title,description:'',share:true,logoId:null}];
  book.notebooks=[{id:notebook.id,projectId:project.id,title:notebook.title,share:true}];book.entries=[record];
  const selection={projects:book.projects,notebooks:book.notebooks,entries:[record],pages:[],homeEnabled:false};

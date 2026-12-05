@@ -33,6 +33,9 @@ test('template values are published by type and read in the page language',()=>{
  assert.match(localized,new RegExp('data-observanda-term="date">'+readableDay('2026-05-02','nb')+'<'));
  // A choice the author wrote stays as written.
  assert.match(localized,/data-observanda-term="profile">Calm</);
+ // A record may have a title longer than a lab book's name; its page is still made.
+ const long='Audio collages '.repeat(12).trim();assert.ok(long.length>160&&long.length<=180);
+ assert.match(recordPage(book,{...record,title:long}).html,/<article class="record-page">/);
  record.template.values.queen=false;
  assert.match(recordPage(book,record).html,/websiteRecordText:no">No</);
 });
