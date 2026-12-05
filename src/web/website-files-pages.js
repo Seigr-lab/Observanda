@@ -90,8 +90,15 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
  async function loadAddresses(){
   const current=site();if(!current)return;
   if(addresses?.siteId===current.site.id&&addresses.revision===current.site.revision)return;
-  const result=await request('addresses/read',{siteId:current.site.id,expectedRevision:current.site.revision});
-  if(site()?.site.id!==current.site.id)return;
+  let result;
+  try{result=await request('addresses/read',{siteId:current.site.id,expectedRevision:current.site.revision});}
+  catch(error){
+   // The site changed while they were read (a page was just moved, archived or deleted): they are
+   // read again for the site as it is now, never reported as a conflict the author caused.
+   if(error.code==='CONFLICT'&&site()?.site.id===current.site.id&&site().site.revision!==current.site.revision)return loadAddresses();
+   throw error;
+  }
+  if(site()?.site.id!==current.site.id||site().site.revision!==current.site.revision)return;
   addresses={...result,siteId:current.site.id};repaintAddresses();
  }
  function repaintAddresses(){const host=document.querySelector('[data-pages-addresses]');if(host)host.innerHTML=addressesView();}
