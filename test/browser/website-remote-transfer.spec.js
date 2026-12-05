@@ -45,7 +45,8 @@ test('the saved editor resumes a GitHub transfer, displays its receipt after reo
   await expect(transfer).toContainText(remote.head);
   expect(requests.filter(route=>route.endsWith('/plan'))).toHaveLength(1);
   await transfer.getByRole('button',{name:'Verify live website'}).click();
-  await expect(transfer).toContainText('last live check failed');
+  // A failed check names the first file that did not match and why.
+  await expect(transfer.getByRole('alert')).toHaveText(/^The last live check failed at publication\.json: Visitors receive a different file than the one uploaded\./);
   const manifest=[...remote.blobs.values()].find(bytes=>bytes.toString().includes('"generator": "Observanda"')||bytes.toString().includes('"generator":"Observanda"'));
   expect(manifest).toBeTruthy();remote.setManifest(manifest.toString());
   await transfer.getByRole('button',{name:'Verify live website'}).click();

@@ -240,7 +240,7 @@
   "PUBLISH_PAGES": "GitHub Pages-kilden er endret. Gjennomgå målet på nytt før du konfigurerer det for dette nettstedet.",
   "PUBLISH_POLICY": "Denne utgaven overskrider fil- eller nettstedsstørrelsen som er konfigurert for dette publiseringsmålet.",
   "PUBLISH_SIZE": "Denne utgaven overskrider GitHubs vertsgrenser (100 MiB per fil eller 1 GB per nettsted). Velg en annen vert eller reduser det publiserte utvalget.",
-  "PUBLISH_NOT_LIVE": "Den opplastede utgaven er ikke verifisert på den offentlige URL-en ennå. Kontroller utrullingsstatusen og den konfigurerte URL-en, og prøv på nytt.",
+  "PUBLISH_NOT_LIVE": "Det publiserte nettstedet samsvarer ikke med den opplastede utgaven. Kontrollen viser den første filen som avviker, og hva du kan gjøre.",
   "LAB_INVALID": "Kontroller prøve- eller analysefeltene. Kodene må være unike, datoene gyldige, og numeriske resultater må ha enheter.",
   "LAB_STALE": "Laboratorieoppføringer er endret i en annen visning. Last Laboratorium på nytt før du fortsetter.",
   "LAB_TRANSITION": "Denne handlingen er ikke tilgjengelig for gjeldende resultatstatus. Gjennomgåtte resultater krever en endring før redigering.",

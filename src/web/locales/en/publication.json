@@ -86,7 +86,7 @@
   "liveIssues": "Live website check",
   "liveRemoved": "A removed URL is still accessible or its absence could not be established. Check the host and caches, then retry.",
   "liveMissing": "The server did not return this file successfully.",
-  "liveMismatch": "The served bytes do not match the reviewed edition.",
+  "liveMismatch": "Visitors receive a different file than the one uploaded. A service between the server and visitors, such as a content delivery network that optimizes or protects pages, may be changing it: turn that change off for this website, then verify again.",
   "liveUnavailable": "The request failed or timed out.",
   "liveManifestInvalid": "The served manifest or file inventory does not match this deployment.",
   "liveVerificationMetadata": "Publish a reviewed edition again to restore the information needed for live verification.",

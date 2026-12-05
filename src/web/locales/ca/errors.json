@@ -240,7 +240,7 @@
   "PUBLISH_PAGES": "La font de GitHub Pages ha canviat. Torna a revisar la destinació abans de configurar-la per a aquest lloc web.",
   "PUBLISH_POLICY": "Aquesta versió supera la mida de fitxer o de lloc configurada per a aquesta destinació de publicació.",
   "PUBLISH_SIZE": "Aquesta versió supera els límits d'allotjament de GitHub (100 MiB per fitxer o 1 GB per lloc). Tria un altre allotjament o redueix la selecció publicada.",
-  "PUBLISH_NOT_LIVE": "La versió carregada encara no està verificada a l'URL públic. Comprova l'estat del desplegament i l'URL configurat i torna-ho a provar.",
+  "PUBLISH_NOT_LIVE": "El lloc web publicat no coincideix amb la versió carregada. La verificació indica el primer fitxer que difereix i què cal fer.",
   "LAB_INVALID": "Comprova els camps de la mostra o de l'anàlisi. Els codis han de ser únics, les dates vàlides i els resultats numèrics han de tenir unitats.",
   "LAB_STALE": "Els registres de laboratori han canviat en una altra vista. Torna a carregar Laboratori abans de continuar.",
   "LAB_TRANSITION": "Aquesta acció no està disponible per a l'estat actual del resultat. Els resultats revisats requereixen una esmena abans d'editar-los.",

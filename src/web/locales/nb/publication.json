@@ -86,7 +86,7 @@
   "liveIssues": "Kontroll av aktivt nettsted",
   "liveRemoved": "En fjernet URL er fortsatt tilgjengelig, eller fraværet kunne ikke fastslås. Kontroller verten og mellomlagrene, og prøv på nytt.",
   "liveMissing": "Tjeneren returnerte ikke denne filen som forventet.",
-  "liveMismatch": "De leverte bytene samsvarer ikke med den gjennomgåtte utgaven.",
+  "liveMismatch": "Besøkende får en annen fil enn den som ble lastet opp. En tjeneste mellom tjeneren og de besøkende, for eksempel et innholdsleveringsnettverk som optimaliserer eller beskytter sider, kan endre den: slå av den endringen for dette nettstedet, og kontroller på nytt.",
   "liveUnavailable": "Forespørselen mislyktes eller fikk tidsavbrudd.",
   "liveManifestInvalid": "Det leverte manifestet eller filoversikten samsvarer ikke med denne utrullingen.",
   "liveVerificationMetadata": "Publiser en gjennomgått utgave på nytt for å gjenopprette informasjonen som trengs for å kontrollere det publiserte nettstedet.",

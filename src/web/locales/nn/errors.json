@@ -240,7 +240,7 @@
   "PUBLISH_PAGES": "GitHub Pages-kjelda er endra. Sjå gjennom målet på nytt før du set det opp for denne nettstaden.",
   "PUBLISH_POLICY": "Denne utgjevinga overskrid fil- eller nettstadstorleiken som er sett opp for dette publiseringsmålet.",
   "PUBLISH_SIZE": "Denne utgjevinga overskrid vertsgrensene til GitHub (100 MiB per fil eller 1 GB per nettstad). Vel ein annan vert eller reduser det publiserte utvalet.",
-  "PUBLISH_NOT_LIVE": "Den opplasta utgjevinga er ikkje stadfesta på den offentlege nettadressa enno. Kontroller utrullingsstatusen og den oppsette nettadressa, og prøv på nytt.",
+  "PUBLISH_NOT_LIVE": "Den publiserte nettstaden samsvarer ikkje med den opplasta utgjevinga. Kontrollen viser den første fila som avvik, og kva du kan gjere.",
   "LAB_INVALID": "Kontroller prøve- eller analysefelta. Kodar må vere unike, datoar gyldige, og numeriske resultat må ha einingar.",
   "LAB_STALE": "Laboratorieoppføringar er endra i ei anna vising. Last inn Laboratorium på nytt før du held fram.",
   "LAB_TRANSITION": "Denne handlinga er ikkje tilgjengeleg for den gjeldande resultatstatusen. Gjennomgåtte resultat krev ei endringserklæring før redigering.",

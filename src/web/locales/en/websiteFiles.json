@@ -351,6 +351,7 @@
   "remoteRecorded": "Recorded",
   "remoteVerify": "Verify live website",
   "remoteLiveFailed": "The last live check failed.",
+  "remoteLiveFailedAt": "The last live check failed at {path}: {reason}",
   "feedScan": "Finding eligible records",
   "feedRender": "Rendering records on website pages",
   "feedCommit": "Saving the record list revision",

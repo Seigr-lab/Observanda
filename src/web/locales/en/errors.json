@@ -240,7 +240,7 @@
   "PUBLISH_PAGES": "The GitHub Pages source changed. Review the destination again before configuring it for this website.",
   "PUBLISH_POLICY": "This release exceeds the file or site size configured for this publishing destination.",
   "PUBLISH_SIZE": "This release exceeds GitHub hosting limits (100 MiB per file or 1 GB per site). Choose another host or reduce the published selection.",
-  "PUBLISH_NOT_LIVE": "The uploaded release is not verified at the public URL yet. Check deployment status and the configured URL, then retry.",
+  "PUBLISH_NOT_LIVE": "The live website does not match the uploaded release. The live check names the first file that differs and what to do.",
   "LAB_INVALID": "Check the sample or analysis fields. Codes must be unique, dates valid, and numeric results must have units.",
   "LAB_STALE": "Laboratory records changed in another view. Reload Laboratory before continuing.",
   "LAB_TRANSITION": "This action is not available for the current result status. Reviewed results require an amendment before editing.",

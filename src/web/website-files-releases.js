@@ -1,4 +1,4 @@
-import {remoteAddress} from './website-remote-receipt.js';
+import {liveCheckText,remoteAddress} from './website-remote-receipt.js';
 
 const sampleKinds=['removed','changed','added'];
 const short=value=>typeof value==='string'?value.slice(0,12):'';
@@ -22,7 +22,7 @@ export function websiteFilesReleases({request,site,esc,tr,t,signal}){
   const {delivered,transfer,pending,destination}=value;
   if(!delivered)return '<p>'+esc(tr(destination.kind==='choose'?'releaseChooseDestination':'releaseNothingDelivered'))+'</p>';
   const verification=delivered.verification;
-  const live=destination.kind==='folder'?tr('releaseFolderVerified'):verification?verification.failed?tr('remoteLiveFailed'):t('publication','liveVerified',{count:verification.files,removed:verification.removed??0}):tr('releaseLiveUnchecked');
+  const live=destination.kind==='folder'?tr('releaseFolderVerified'):verification?liveCheckText(verification,{tr,t}):tr('releaseLiveUnchecked');
   return '<dl class="website-release-facts">'+row(tr('releaseDeliveredEdition'),editionLabel(delivered.edition)+' '+code(delivered.releaseId))+
    row(tr('releaseDeliveredAt'),esc(delivered.completedAt?date(delivered.completedAt):tr('releaseUnknownTime')))+
    (delivered.commit?row(tr('remoteCommit'),code(delivered.commit)):'')+row(tr('releaseLiveState'),esc(live))+'</dl>'+

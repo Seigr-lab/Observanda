@@ -351,6 +351,7 @@
   "remoteRecorded": "Registrat",
   "remoteVerify": "Verifica el lloc web publicat",
   "remoteLiveFailed": "Ha fallat la darrera verificació del lloc web publicat.",
+  "remoteLiveFailedAt": "La darrera verificació del lloc web publicat ha fallat a {path}: {reason}",
   "feedScan": "Cercant registres disponibles",
   "feedRender": "Maquetant els registres a les pàgines del lloc web",
   "feedCommit": "Desant la revisió de la llista de registres",

@@ -86,7 +86,7 @@
   "liveIssues": "Comprovació del lloc web en línia",
   "liveRemoved": "Un URL eliminat encara és accessible o no se n'ha pogut establir l'absència. Comprova l'amfitrió i les memòries cau i torna-ho a provar.",
   "liveMissing": "El servidor no ha retornat aquest fitxer correctament.",
-  "liveMismatch": "Els bytes servits no coincideixen amb l'edició revisada.",
+  "liveMismatch": "Els visitants reben un fitxer diferent del que s'ha carregat. Un servei entre el servidor i els visitants, com una xarxa de distribució de continguts que optimitza o protegeix les pàgines, el pot estar modificant: desactiva aquest canvi per a aquest lloc web i torna a verificar.",
   "liveUnavailable": "La petició ha fallat o ha esgotat el temps d'espera.",
   "liveManifestInvalid": "El manifest o l'inventari de fitxers servit no coincideix amb aquest desplegament.",
   "liveVerificationMetadata": "Torna a publicar una edició revisada per recuperar la informació necessària per verificar el lloc web publicat.",

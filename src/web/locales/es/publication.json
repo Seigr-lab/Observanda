@@ -86,7 +86,7 @@
   "liveIssues": "Comprobación del sitio web publicado",
   "liveRemoved": "Una URL eliminada sigue siendo accesible o no se ha podido confirmar su ausencia. Comprueba el alojamiento y las cachés y reintenta.",
   "liveMissing": "El servidor no ha devuelto correctamente este archivo.",
-  "liveMismatch": "Los bytes servidos no coinciden con la edición revisada.",
+  "liveMismatch": "Los visitantes reciben un archivo distinto del que se subió. Un servicio entre el servidor y los visitantes, como una red de distribución de contenidos que optimiza o protege las páginas, puede estar modificándolo: desactiva ese cambio para este sitio web y vuelve a verificar.",
   "liveUnavailable": "La solicitud ha fallado o ha agotado el tiempo de espera.",
   "liveManifestInvalid": "El manifiesto o inventario de archivos servido no coincide con este despliegue.",
   "liveVerificationMetadata": "Vuelve a publicar una edición revisada para recuperar la información necesaria para verificar el sitio web publicado.",

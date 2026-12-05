@@ -240,7 +240,7 @@
   "PUBLISH_PAGES": "El origen de GitHub Pages ha cambiado. Revisa de nuevo el destino antes de configurarlo para este sitio web.",
   "PUBLISH_POLICY": "Esta versión supera el tamaño de archivo o sitio configurado para este destino de publicación.",
   "PUBLISH_SIZE": "Esta versión supera los límites de alojamiento de GitHub (100 MiB por archivo o 1 GB por sitio). Elige otro alojamiento o reduce la selección publicada.",
-  "PUBLISH_NOT_LIVE": "La versión subida aún no está verificada en la URL pública. Comprueba el estado del despliegue y la URL configurada y reintenta.",
+  "PUBLISH_NOT_LIVE": "El sitio web publicado no coincide con la versión subida. La verificación indica el primer archivo que difiere y qué hacer.",
   "LAB_INVALID": "Comprueba los campos de muestra o análisis. Los códigos deben ser únicos, las fechas válidas y los resultados numéricos deben tener unidades.",
   "LAB_STALE": "Los registros de laboratorio han cambiado en otra vista. Recarga Laboratorio antes de continuar.",
   "LAB_TRANSITION": "Esta acción no está disponible para el estado actual del resultado. Los resultados revisados requieren una enmienda antes de editarlos.",

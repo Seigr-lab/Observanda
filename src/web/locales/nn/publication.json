@@ -86,7 +86,7 @@
   "liveIssues": "Kontroll av aktiv nettstad",
   "liveRemoved": "Ein fjerna URL er framleis tilgjengeleg, eller fråværet kunne ikkje fastslåast. Kontroller verten og mellomlagera, og prøv på nytt.",
   "liveMissing": "Tenaren returnerte ikkje denne fila som venta.",
-  "liveMismatch": "Det leverte byteinnhaldet samsvarer ikkje med den gjennomgåtte utgåva.",
+  "liveMismatch": "Besøkjande får ei anna fil enn den som vart lasta opp. Ei teneste mellom tenaren og dei besøkjande, til dømes eit innhaldsleveringsnettverk som optimaliserer eller vernar sider, kan endre henne: slå av den endringa for denne nettstaden, og kontroller på nytt.",
   "liveUnavailable": "Førespurnaden mislukkast eller fekk tidsavbrot.",
   "liveManifestInvalid": "Det leverte manifestet eller filoversikta samsvarer ikkje med denne utrullinga.",
   "liveVerificationMetadata": "Publiser ei gjennomgått utgåve på nytt for å gjenopprette informasjonen som trengst for å kontrollere den publiserte nettstaden.",

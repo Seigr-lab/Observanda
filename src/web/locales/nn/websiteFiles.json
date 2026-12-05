@@ -351,6 +351,7 @@
   "remoteRecorded": "Registrert",
   "remoteVerify": "Kontroller den publiserte nettstaden",
   "remoteLiveFailed": "Den siste kontrollen av den publiserte nettstaden mislukkast.",
+  "remoteLiveFailedAt": "Den siste kontrollen av den publiserte nettstaden mislukkast ved {path}: {reason}",
   "feedScan": "Finn tilgjengelege oppføringar",
   "feedRender": "Plasserer oppføringar på nettsidene",
   "feedCommit": "Lagrar straumrevisjonen",
