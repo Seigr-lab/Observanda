@@ -10,8 +10,9 @@ test('template values are published by type and read in the page language',()=>{
  const book=upgradeNotebook(sampleNotebook()),record=book.entries.find(e=>e.share);
  const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
  record.template={id:randomUUID(),profileId:null,label:'Hive inspection',description:'',
-  fields:[field('queen','Queen seen','boolean'),field('inspected','Inspected on','date'),field('frames','Brood frames','number',{unit:'frames'}),field('temper','Temper','select',{choices:['Calm','Defensive']}),field('notes','Notes','text')],
-  values:{queen:true,inspected:'2026-05-02',frames:'7',temper:'Calm',notes:'Smoked lightly.'}};
+  fields:[field('queen','Queen seen','boolean'),field('inspected','Inspected on','date'),field('frames','Brood frames','number',{unit:'frames'}),field('temper','Temper','select',{choices:['Calm','Defensive']}),field('notes','Notes','text'),
+  field('report','Report','text',{format:'uri'}),field('archive','Archive','text',{format:'uri'})],
+  values:{queen:true,inspected:'2026-05-02',frames:'7',temper:'Calm',notes:'Smoked lightly.',report:'https://example.org/hives/4?view=full&lang=en',archive:'urn:isbn:9780000000000'}};
  validateDetachedRecords([record]);
  const html=recordPage(book,record).html;
  assert.match(html,/<p class="record-field-value"><span data-observanda-label="websiteRecordText:yes">Yes<\/span><\/p>/);
@@ -20,6 +21,9 @@ test('template values are published by type and read in the page language',()=>{
  assert.match(html,/<p class="record-field-value"><span data-observanda-term="profile">Calm<\/span><\/p>/);
  assert.match(html,/<div class="prose rich-document"><p>Smoked lightly\.<\/p><\/div>/);
  assert.match(html,/Brood frames \(frames\)/);
+ // A link field's web address is a link; an address a browser cannot open stays as text.
+ assert.match(html,/<p class="record-field-value record-field-link"><a href="https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en">https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en<\/a><\/p>/);
+ assert.match(html,/<div class="prose rich-document"><p>urn:isbn:9780000000000<\/p><\/div>/);
  const article=html.slice(html.indexOf('<article'),html.indexOf('</article>')+10);
  const page='<!doctype html><html lang="nb"><body><main><section data-observanda-source="'+'a'.repeat(64)+'" data-observanda-source-revision="'+'b'.repeat(64)+'">'+article+'</section></main></body></html>';
  const localized=localizedRecordPage(page);
