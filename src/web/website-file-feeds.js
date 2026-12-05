@@ -63,7 +63,9 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const summary=el('dl',filters);summary.className='website-feed-criteria';
   const nav=el('div',presets);nav.className='inline-actions';
   const previous=btn(nav,'prevPage',()=>loadSearches(cursors.at(-2))),next=btn(nav,'nextPage',()=>loadSearches(after));
-  const template=radios(editing,'feedTemplate',[['full','placementFull'],['card','placementCard'],['custom','feedCustom']]);
+  const template=radios(editing,'feedTemplate',[['full','placementFull'],['card','placementCard'],['gallery','feedGallery'],['custom','feedCustom']]);
+  // A gallery says what visitors see and do; it is always a grid of pictures.
+  const galleryHelp=el('p',template.group,t('feedGalleryHelp'));galleryHelp.className='muted';galleryHelp.dataset.feedGalleryHelp='';
   // What a card shows besides its title.
   const cardBox=el('fieldset',editing);cardBox.dataset.feedCard='';el('legend',cardBox,t('feedCardShows'));
   const cardChecks=new Map(['date','type','excerpt'].map(key=>{const label=el('label',cardBox),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedCardField=key;el('span',label,t('feedCard_'+key));box.onchange=()=>{dirty=true;};return [key,box];}));
@@ -133,7 +135,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   }
   direct.oninput=changeRule;
   function paint(){
-   custom.hidden=template.value()!=='custom';cardBox.hidden=template.value()!=='card';filters.hidden=scope.value()!=='filtered';
+   custom.hidden=template.value()!=='custom';cardBox.hidden=template.value()!=='card';galleryHelp.hidden=template.value()!=='gallery';layout.group.hidden=template.value()==='gallery';filters.hidden=scope.value()!=='filtered';
    remove.hidden=!selected;remove.disabled=loading||saving;cancelButton.disabled=saving;apply.disabled=loading||saving||(!filters.hidden&&!selectedCriteria);
    nav.hidden=cursors.length<2&&after===null;previous.disabled=cursors.length<2;next.disabled=after===null;
    status.hidden=!status.textContent;
@@ -170,7 +172,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const payload={...pin,feedId:selected||null};
    if(!deleting){
     if(scope.value()==='filtered'&&!selectedCriteria){message(t('feedChooseSearch'));return;}
-    Object.assign(payload,{heading:heading.value.trim(),criteria:scope.value()==='filtered'?selectedCriteria:{},template:template.value(),layout:layout.value(),pageSize:size.valueAsNumber});
+    Object.assign(payload,{heading:heading.value.trim(),criteria:scope.value()==='filtered'?selectedCriteria:{},template:template.value(),layout:template.value()==='gallery'?'grid':layout.value(),pageSize:size.valueAsNumber});
     if(payload.template==='custom')payload.itemHTML=item.forSave();
     if(payload.template==='card')payload.cardFields=cardFields();
     payload.visitorControls=visitorControls();

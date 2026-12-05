@@ -1144,6 +1144,8 @@
   "feedVisitor_order": "Canviar l’ordre",
   "feedVisitorsHelp": "Aquests controls cerquen i ordenen tota la llista al lloc web publicat. Els visitants sense scripts veuen les pàgines de la llista tal com són.",
   "feedCustom": "Disseny personalitzat",
+  "feedGallery": "Galeria d'imatges",
+  "feedGalleryHelp": "Cada registre mostra la primera imatge compartida amb el seu títol. Un clic obre una finestra amb els camps del registre, i els camps d'enllaç com a enllaços.",
   "feedLayout": "Disposició de la llista",
   "feedList": "Llista",
   "feedGrid": "Graella",

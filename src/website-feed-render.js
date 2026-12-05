@@ -5,6 +5,8 @@ import {AppError} from './errors.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {attr,descendants} from './website-migration-views.js';
 import {compileWebsiteFeedTemplate,feedContentAtPage,feedTitleLink} from './website-feed-template.js';
+import {galleryItem} from './website-feed-gallery.js';
+import {popupCSS} from './web/website-popups.js';
 import {readFeedSource,feedTemplateMetadata} from './website-feed-source.js';
 import {websiteHTMLByteLimit} from './website-file-policy.js';
 import {retainedArticleCSS} from './website-entry-styles.js';
@@ -54,7 +56,33 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed-nav button){font:inherit;padding:.35rem .6rem;border:1px solid var(--page-border,currentColor);border-radius:var(--corner-radius,.4rem);background:transparent;color:inherit;cursor:pointer}
 :where(.website-feed-nav button:disabled){opacity:.5;cursor:default}
 :where(.website-feed) [hidden]{display:none}
-`;
+:where(.website-feed[data-template="gallery"]>.website-feed-items){grid-template-columns:repeat(auto-fill,minmax(min(clamp(8.5rem,28vw,11rem),100%),1fr))}
+:where(.website-feed-cover){display:grid;gap:.5rem;inline-size:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+:where(.website-feed-cover img,.website-feed-cover-blank){display:block;inline-size:100%;block-size:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--corner-radius,.4rem);background:var(--page-surface,transparent);box-shadow:0 1px 3px rgb(0 0 0 / .18);transition:transform .2s ease,box-shadow .2s ease}
+:where(.website-feed-cover-blank){border:1px solid var(--page-border,currentColor)}
+:where(.website-feed-cover:hover) :where(img,.website-feed-cover-blank){transform:translateY(-3px);box-shadow:0 6px 16px rgb(0 0 0 / .25)}
+:where(.website-feed-cover:focus-visible){outline:none}
+:where(.website-feed-cover:focus-visible) :where(img,.website-feed-cover-blank){outline:3px solid var(--accent,currentColor);outline-offset:3px}
+:where(.website-feed-cover-title){font-weight:600;line-height:1.3}
+:where(.website-feed-details){inline-size:min(100% - 2rem,52rem)}
+:where(.website-feed-details-bar){display:flex;justify-content:flex-end;margin-block:-.75rem .25rem;margin-inline-end:-.75rem}
+:where(.website-feed-details-close){min-inline-size:2.75rem;min-block-size:2.75rem;padding:0;border-color:transparent;font-size:1.5rem;line-height:1}
+:where(.website-feed-details-close:focus-visible,.website-feed-links a:focus-visible,.website-feed-details h3 a:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
+:where(.website-feed-details-body){display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr);align-items:start}
+:where(.website-feed-details-picture){max-inline-size:14rem}
+@media (min-width:40rem){:where(.website-feed-details-body:has(>.website-feed-details-picture)){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}:where(.website-feed-details-picture){max-inline-size:none}}
+:where(.website-feed-details-picture img){display:block;inline-size:100%;block-size:auto;border-radius:var(--corner-radius,.4rem)}
+:where(.website-feed-details-text>h3){margin-block:0 1rem}
+:where(.website-feed-facts){display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.35rem 1rem;margin-block:0 1rem}
+:where(.website-feed-facts>div){display:contents}
+:where(.website-feed-facts dt){color:var(--page-muted,color-mix(in srgb,currentColor 70%,transparent))}
+:where(.website-feed-facts dd){margin:0}
+:where(.website-feed-facts dd :is(p,div)){margin-block:0}
+:where(.website-feed-links){display:flex;flex-wrap:wrap;gap:.5rem;margin-block:0 1rem;padding:0;list-style:none}
+:where(.website-feed-links a){display:inline-flex;align-items:center;min-block-size:2.5rem;padding:.35rem .9rem;border:1px solid var(--accent,currentColor);border-radius:999px;color:inherit;text-decoration:none}
+:where(.website-feed-links a:hover){background:color-mix(in srgb,var(--accent,currentColor) 15%,transparent)}
+@media (prefers-reduced-motion:reduce){:where(.website-feed-cover) :where(img,.website-feed-cover-blank){transition:none}:where(.website-feed-cover:hover) :where(img,.website-feed-cover-blank){transform:none}}
+`+popupCSS.replace(/\.site-popup(-close)?/g,match=>':where(.website-feed '+match+')')+'\n';
 export const feedStyle='feed-assets/layout-'+digest(feedCSS).slice(0,20)+'.css';
 export const pageName=(feed,key)=>key==='host'?feed.path:'feeds/'+feed.id+'/'+key+'.html';
 const relative=(page,name)=>path.posix.relative(path.posix.dirname(page),name);
@@ -85,7 +113,7 @@ function cardDetails(feed,row){
 }
 export function makeFeedRenderer(feed,pending,siteId,draft,shared){
  const custom=feed.template==='custom'?compileWebsiteFeedTemplate(feed.itemHTML):null;
- const withContent=feed.template==='full'||custom?.needsContent,admittedRows=new WeakMap(),styles=new Map();
+ const withContent=feed.template==='full'||feed.template==='gallery'||custom?.needsContent,admittedRows=new WeakMap(),styles=new Map();
  async function render(store,member,page,signal){
   let admission=admittedRows.get(member);
   if(admission&&admission.writer!==store.writerToken())admission=null;
@@ -104,7 +132,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
   const instance=feed.id+'-'+member.id;
   const html=withContent?shared?.html??await store.readText(source.html,{signal}):'';
   if(withContent&&shared)shared.html=html;
-  let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
+  let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
   if(Buffer.byteLength(markup)>maxPageBytes)throw new AppError('WEBSITE_FEED_CAPACITY');
   let used=new Map(),style=null,styleKey='';
   if(withContent){

@@ -36,7 +36,7 @@ function feedDefinition(options,id){
  if(!Array.isArray(visitorControls)||visitorControls.some(value=>!feedVisitorControls.includes(value))||new Set(visitorControls).size!==visitorControls.length)throw new AppError('INVALID');
  // A card shows its title and, chosen visually, the date, type and a short excerpt.
  if(!Array.isArray(cardFields)||cardFields.some(field=>!feedCardFields.includes(field))||new Set(cardFields).size!==cardFields.length||cardFields.length&&template!=='card')throw new AppError('INVALID');
- if(typeof heading!=='string'||!heading.trim()||heading.length>200||!['full','card','custom'].includes(template)||!['list','grid'].includes(layout)||!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw new AppError('INVALID');
+ if(typeof heading!=='string'||!heading.trim()||heading.length>200||!['full','card','custom','gallery'].includes(template)||!['list','grid'].includes(layout)||template==='gallery'&&layout!=='grid'||!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw new AppError('INVALID');
  if(template!=='custom'&&itemHTML!==undefined&&itemHTML!==null&&itemHTML!=='')throw new AppError('INVALID');
  return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),pageSize};
 }

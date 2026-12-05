@@ -1144,6 +1144,8 @@
   "feedVisitor_order": "Change the order",
   "feedVisitorsHelp": "These controls search and sort the whole list on the published website. Visitors without scripts see the list's pages as they are.",
   "feedCustom": "Custom design",
+  "feedGallery": "Picture gallery",
+  "feedGalleryHelp": "Each record shows its first shared picture with its title. A click opens a window with the record's fields, and its link fields as links.",
   "feedLayout": "Record list layout",
   "feedList": "List",
   "feedGrid": "Grid",

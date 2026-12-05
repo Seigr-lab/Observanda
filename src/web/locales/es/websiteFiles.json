@@ -1144,6 +1144,8 @@
   "feedVisitor_order": "Cambiar el orden",
   "feedVisitorsHelp": "Estos controles buscan y ordenan toda la lista en el sitio web publicado. Los visitantes sin scripts ven las páginas de la lista tal como están.",
   "feedCustom": "Diseño personalizado",
+  "feedGallery": "Galería de imágenes",
+  "feedGalleryHelp": "Cada registro muestra su primera imagen compartida con su título. Un clic abre una ventana con los campos del registro, y los campos de enlace como enlaces.",
   "feedLayout": "Disposición de la lista",
   "feedList": "Lista",
   "feedGrid": "Cuadrícula",

@@ -1144,6 +1144,8 @@
   "feedVisitor_order": "Endre rekkjefølgja",
   "feedVisitorsHelp": "Desse kontrollane søkjer i og sorterer heile lista på den publiserte nettstaden. Besøkande utan skript ser sidene i lista slik dei er.",
   "feedCustom": "Eiga utforming",
+  "feedGallery": "Biletgalleri",
+  "feedGalleryHelp": "Kvar oppføring viser det første delte biletet sitt med tittelen. Eit klikk opnar eit vindauge med felta i oppføringa, og lenkjefelta som lenkjer.",
   "feedLayout": "Listeoppsett",
   "feedList": "Liste",
   "feedGrid": "Rutenett",

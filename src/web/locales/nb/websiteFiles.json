@@ -1144,6 +1144,8 @@
   "feedVisitor_order": "Endre rekkefølgen",
   "feedVisitorsHelp": "Disse kontrollene søker i og sorterer hele listen på det publiserte nettstedet. Besøkende uten skript ser sidene i listen slik de er.",
   "feedCustom": "Egen utforming",
+  "feedGallery": "Bildegalleri",
+  "feedGalleryHelp": "Hver oppføring viser sitt første delte bilde med tittelen. Et klikk åpner et vindu med feltene i oppføringen, og lenkefeltene som lenker.",
   "feedLayout": "Listeoppsett",
   "feedList": "Liste",
   "feedGrid": "Rutenett",

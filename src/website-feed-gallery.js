@@ -1,0 +1,71 @@
+// A list shown as a gallery: each item is its first shared picture with its title, and a click on
+// it opens a pop-up window with the item's details: the picture, the title leading to the item's own
+// page, and the item's fields in the order its type gives them. Fields that hold a link become
+// links named by the field, so a run of link fields reads as a row of links and the facts between
+// them stay in their place. The window is the browser's own pop-up (the popover attribute), so it
+// works without scripts, and its words are given the page's language by the page localizer.
+import {parseFragment,serializeOuter} from 'parse5';
+import {attr,descendants,words} from './website-migration-views.js';
+import {escapeWebsiteText as esc} from './website-file-html.js';
+import {feedContentAtPage,feedTitleLink} from './website-feed-template.js';
+import {publicationText} from './web/publication-messages.js';
+
+const hidden=node=>node.tagName==='template'||Boolean(node.attrs?.some(a=>a.name==='hidden'||a.name==='aria-hidden'&&a.value==='true'));
+const heading=/^h[1-6]$/;
+const classes=node=>(attr(node,'class')??'').split(/\s+/);
+const webAddress=/^(https?:\/\/|mailto:)\S+$/i;
+
+// One field of the record's copy: its label, and either the address it links to or its value as shown.
+function field(section){
+ const elements=(section.childNodes??[]).filter(node=>node.tagName&&!hidden(node));
+ const title=elements.find(node=>heading.test(node.tagName)),value=elements.find(node=>node!==title);
+ const label=words(title??{}).replace(/\s+/gu,' ').trim();
+ if(!label||!value)return null;
+ if(classes(value).includes('record-field-link')){
+  const link=[...descendants(value)].find(node=>node.tagName==='a');
+  const href=attr(link??{},'href')??'';
+  if(webAddress.test(href))return {kind:'link',label,href};
+ }
+ return {kind:'fact',label,value};
+}
+// The parts of a record's website copy the gallery shows: its first picture and its fields.
+export function galleryParts(html){
+ let picture=null;const fields=[];
+ (function visit(node){
+  if(hidden(node))return;
+  const key=attr(node,'data-observanda-part')??'';
+  if(key.startsWith('media:')){picture??=[...descendants(node)].find(child=>child.tagName==='img'&&!hidden(child))??null;return;}
+  if(key.startsWith('section:field-')){const item=field(node);if(item)fields.push(item);return;}
+  for(const child of node.childNodes??[])visit(child);
+ })(parseFragment(html));
+ return {picture,fields};
+}
+// The picture again, with only what it needs to show: its files, its size and the text given here.
+function image(picture,{alt,sizes,page,instance}){
+ const kept=['src','srcset','width','height'].map(name=>[name,attr(picture,name)]).filter(([,value])=>value);
+ const responsive=kept.some(([name])=>name==='srcset')&&/\d+w(\s*,|\s*$)/.test(attr(picture,'srcset'));
+ const markup='<img'+kept.map(([name,value])=>' '+name+'="'+esc(value)+'"').join('')+(responsive?' sizes="'+sizes+'"':'')+' alt="'+esc(alt)+'" loading="lazy" decoding="async">';
+ return feedContentAtPage(markup,page,instance);
+}
+function details(fields,page,instance){
+ let markup='',group=null,items=[];
+ const close=()=>{if(items.length)markup+=group==='link'?'<ul class="website-feed-links">'+items.join('')+'</ul>':'<dl class="website-feed-facts">'+items.join('')+'</dl>';items=[];};
+ fields.forEach((item,index)=>{
+  if(item.kind!==group){close();group=item.kind;}
+  items.push(item.kind==='link'?'<li><a href="'+esc(item.href)+'" data-observanda-term="profile">'+esc(item.label)+'</a></li>':
+   '<div><dt data-observanda-term="profile">'+esc(item.label)+'</dt><dd>'+feedContentAtPage(serializeOuter(item.value),page,instance+'-'+(index+1))+'</dd></div>');
+ });
+ close();
+ return markup;
+}
+// One item of the gallery. instance names the item on the page; ids inside it start with it.
+export function galleryItem({row,html,page,instance}){
+ const {picture,fields}=galleryParts(html),id='feed-'+instance+'-details',title=esc(row.title??'');
+ const cover=picture?image(picture,{alt:'',sizes:'(max-width: 40rem) 50vw, 16rem',page,instance}):'<span class="website-feed-cover-blank" aria-hidden="true"></span>';
+ const large=picture?'<div class="website-feed-details-picture">'+image(picture,{alt:attr(picture,'alt')??'',sizes:'(max-width: 40rem) 90vw, 22rem',page,instance})+'</div>':'';
+ const label=publicationText('popupClose');
+ return '<button type="button" class="website-feed-cover" popovertarget="'+id+'" aria-haspopup="dialog">'+cover+'<span class="website-feed-cover-title">'+title+'</span></button>'+
+  '<div class="site-popup website-feed-details" id="'+id+'" popover role="dialog" aria-labelledby="'+id+'-title">'+
+  '<div class="website-feed-details-bar"><button type="button" class="site-popup-close website-feed-details-close" popovertarget="'+id+'" popovertargetaction="hide" aria-label="'+esc(label)+'" data-observanda-aria="publication:popupClose"><span aria-hidden="true">×</span></button></div>'+
+  '<div class="website-feed-details-body">'+large+'<div class="website-feed-details-text"><h3 id="'+id+'-title">'+feedTitleLink(row,title)+'</h3>'+details(fields,page,instance)+'</div></div></div>';
+}
