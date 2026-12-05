@@ -17,3 +17,10 @@ test('published images carry their PNG size so browsers reserve their space befo
  }
  assert.match(readFileSync('src/web/site.css','utf8'),/:where\(img\[width\]\[height\]\)\{height:auto\}/);
 });
+test('a picture in its own proportions keeps them on the page, at up to its own size',()=>{
+ const b=sampleNotebook(),e=b.entries[0],a=image();e.attachments=[a];
+ const {styles}=recordPage(b,e,{mediaFiles:new Map([[a.id,{kind:'image',extension:'png',bytes:readFileSync('src/preview-assets/image.png')}]])});
+ const picture=`[data-media-scope="entry:${e.id}"][data-media-id="${a.id}"] img`,rules=styles.blocks.filter(rule=>rule.includes(picture));
+ // A responsive picture (sizes="auto") is laid out without its file's size: only this ratio gives it its shape.
+ assert.deepEqual(rules,[picture+'{aspect-ratio:auto 480/280;width:min(100%,480px,1371px);object-fit:contain}']);
+});

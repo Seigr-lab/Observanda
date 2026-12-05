@@ -77,7 +77,15 @@ export function renderRecordPage(context,{mediaFiles=new Map(),fontFiles=new Map
       if(href&&attachment.kind==='image')player=`<a href="${esc(href)}" target="${display.target}" rel="noopener noreferrer">${player}</a>`;
       if(viewer&&!href&&attachment.kind==='image')player='<a href="'+esc(src)+'" data-gallery-image aria-haspopup="dialog">'+player+'</a>';
       const selector=`[data-media-scope="${scope}"][data-media-id="${attachment.id}"]`;
-      if(scope){blockRules.push(`${selector}{width:${display.width}%;margin-inline:auto}`);if(display.ratio!=='original')blockRules.push(`${selector} img,${selector} video{aspect-ratio:${{square:'1',landscape:'4/3',portrait:'3/4',wide:'16/9'}[display.ratio]};object-fit:${display.fit};width:100%}`);else blockRules.push(`${selector} img,${selector} video{aspect-ratio:auto;object-fit:${display.fit}}`);}
+      if(scope){
+       blockRules.push(`${selector}{width:${display.width}%;margin-inline:auto}`);if(display.ratio!=='original')blockRules.push(`${selector} img,${selector} video{aspect-ratio:${{square:'1',landscape:'4/3',portrait:'3/4',wide:'16/9'}[display.ratio]};object-fit:${display.fit};width:100%}`);else{
+       // A picture in its own proportions keeps them as an explicit ratio: a responsive picture (sizes="auto")
+       // is laid out without its file's size, and a bare "auto" ratio would leave it a 300 by 150 box. It is
+       // shown up to its own width and within the 800px height site.css allows, so the frame fits the picture
+       // and starts where the text does.
+       if(size)blockRules.push(`${selector} img{aspect-ratio:auto ${size.width}/${size.height};width:min(100%,${size.width}px,${Math.round(800*size.width/size.height)}px);object-fit:${display.fit}}`);
+       blockRules.push(`${selector} video${size?'':`,${selector} img`}{aspect-ratio:auto;object-fit:${display.fit}}`);
+      }}
       return `<figure class="media-figure${cover?' card-cover':''}" data-media-id="${attachment.id}" data-media-scope="${scope}">${player}${!cover&&(attachment.caption||attachment.attribution)?`<figcaption>${esc(attachment.caption??'')}${attachment.caption&&attachment.attribution?'<br>':''}${attachment.attribution?mediaCredit(attachment.attribution):''}</figcaption>`:''}${!cover&&attachment.transcript?`<details><summary data-observanda-label="websiteRecordText:transcript">Transcript and description</summary><div class="prose">${esc(attachment.transcript)}</div></details>`:''}</figure>`;
 
   }
