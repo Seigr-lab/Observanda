@@ -80,6 +80,7 @@
   "deploymentPending": "pendent",
   "deploymentsTitle": "Desplegaments",
   "liveVerified": "El lloc web en línia està verificat: tots els {count} fitxers coincideixen amb la versió revisada; {removed} URL eliminats retornen que no s'han trobat.",
+  "liveVerifiedHostAdded": "El lloc web en línia està verificat: tots els {count} fitxers coincideixen amb la versió revisada; {removed} URL eliminats retornen que no s'han trobat. L'allotjament afegeix el seu propi script a {pages} pàgines; no es canvia res del lloc web.",
   "livePending": "Publicació remota confirmada; la verificació del lloc web en línia és independent.",
   "referenceBack": "Torna al registre que hi fa referència",
   "closeIssues": "Tanca",

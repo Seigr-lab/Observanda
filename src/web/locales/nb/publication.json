@@ -80,6 +80,7 @@
   "deploymentPending": "venter",
   "deploymentsTitle": "Utrullinger",
   "liveVerified": "Det aktive nettstedet er verifisert: alle {count} filer samsvarer med den gjennomgåtte utgaven; {removed} fjernede URL-er svarer ikke funnet.",
+  "liveVerifiedHostAdded": "Det aktive nettstedet er verifisert: alle {count} filer samsvarer med den gjennomgåtte utgaven; {removed} fjernede URL-er svarer ikke funnet. Verten legger til sitt eget skript på {pages} sider; ingenting av nettstedet er endret.",
   "livePending": "Ekstern publisering bekreftet; verifisering av det aktive nettstedet er separat.",
   "referenceBack": "Tilbake til oppføringen som henviser hit",
   "closeIssues": "Lukk",

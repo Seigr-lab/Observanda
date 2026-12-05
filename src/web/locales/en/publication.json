@@ -80,6 +80,7 @@
   "deploymentPending": "pending",
   "deploymentsTitle": "Deployments",
   "liveVerified": "The live website is verified: all {count} files match the reviewed release; {removed} removed URLs return not found.",
+  "liveVerifiedHostAdded": "The live website is verified: all {count} files match the reviewed release; {removed} removed URLs return not found. The host adds its own script to {pages} pages; nothing of the website is changed.",
   "livePending": "Remote publication confirmed; live website verification is separate.",
   "referenceBack": "Back to the referring record",
   "closeIssues": "Close",

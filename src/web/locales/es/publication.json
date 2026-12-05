@@ -80,6 +80,7 @@
   "deploymentPending": "pendiente",
   "deploymentsTitle": "Despliegues",
   "liveVerified": "El sitio web publicado está verificado: los {count} archivos coinciden con la versión revisada; las {removed} URL eliminadas devuelven no encontrado.",
+  "liveVerifiedHostAdded": "El sitio web publicado está verificado: los {count} archivos coinciden con la versión revisada; las {removed} URL eliminadas devuelven no encontrado. El alojamiento añade su propio script a {pages} páginas; no se cambia nada del sitio web.",
   "livePending": "Publicación remota confirmada; la verificación del sitio web publicado es independiente.",
   "referenceBack": "Volver al registro que hace referencia",
   "closeIssues": "Cerrar",

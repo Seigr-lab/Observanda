@@ -80,6 +80,7 @@
   "deploymentPending": "ventar",
   "deploymentsTitle": "Utrullingar",
   "liveVerified": "Den aktive nettstaden er stadfesta: alle {count} filer samsvarer med den gjennomgåtte utgåva; {removed} fjerna URL-ar svarer ikkje funne.",
+  "liveVerifiedHostAdded": "Den aktive nettstaden er stadfesta: alle {count} filer samsvarer med den gjennomgåtte utgåva; {removed} fjerna URL-ar svarer ikkje funne. Verten legg til sitt eige skript på {pages} sider; ingenting av nettstaden er endra.",
   "livePending": "Ekstern publisering stadfesta; stadfesting av den aktive nettstaden er separat.",
   "referenceBack": "Tilbake til oppføringa som viser hit",
   "closeIssues": "Lukk",

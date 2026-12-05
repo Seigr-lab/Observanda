@@ -4,7 +4,7 @@ import {progressUnit} from './progress-units.js';
 import {liveIssueText} from './publication-error-view.js';
 
 // The last live check's result; a failed check names the first file that did not match and why.
-export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remoteLiveFailedAt',{path:live.issue.path,reason:liveIssueText(live.issue)}):tr('remoteLiveFailed'):t('publication','liveVerified',{count:live.files,removed:live.removed??0});
+export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remoteLiveFailedAt',{path:live.issue.path,reason:liveIssueText(live.issue)}):tr('remoteLiveFailed'):t('publication',live.hostAdded?'liveVerifiedHostAdded':'liveVerified',{count:live.files,removed:live.removed??0,pages:live.hostAdded});
 
 export async function remoteProgressRequest(request,operation,data,{signal,t,tr}){
  const title=()=>tr(operation==='plan'?'remoteReview':operation==='publish/verify'?'remoteLiveCheck':operation==='publish/settle'?'remoteSettleProgress':'remotePublish');

@@ -245,7 +245,7 @@ export class Publisher {
       const expected=fileOnly?receipt:await liveManifestReceipt(this.workspace,key,receipt);if(!expected)throw new LiveVerificationError('publication.json','metadata');
       const verification=await verifyLiveFiles(this.liveRequest,base,expected,{removed:deploymentInventoryPaths(this.workspace,inventory,'removed'),signal,progress,
         ...(fileOnly?{fileManifest:new LocalExportManifest(this.workspace),removedCount:inventory.removed.root?.count??0}:{})});
-      await store(verification);return {verification,message:publicationText('liveVerified',{count:verification.files,removed:verification.removed})};
+      await store(verification);return {verification,message:publicationText(verification.hostAdded?'liveVerifiedHostAdded':'liveVerified',{count:verification.files,removed:verification.removed,pages:verification.hostAdded})};
     }catch(error){
       if(!(error instanceof LiveVerificationError))throw error;
       await store({at:new Date().toISOString(),failed:true,issue:error.issue});

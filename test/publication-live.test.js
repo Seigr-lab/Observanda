@@ -118,3 +118,22 @@ test('missing or invalid trusted manifest bounds fail before requesting the webs
  }
  assert.equal(requests,0);
 });
+
+test('a page the host serves with its own script added counts as the uploaded page, and is reported',async()=>{
+ const page='<!doctype html><html><head><script defer src="site.js"></script></head><body><p>Field notes</p><script>window.ownScript=1</script></body></html>';
+ const s=site(new Map([['index.html',page],['styles.css','p{color:teal}']]));
+ // A bot check a content delivery network adds before </body>, as it serves every page.
+ const added='<script src="/cdn-cgi/challenge.js" defer></script><script>(function(){var a=1;})();</script>';
+ const served=url=>new URL(url).pathname==='/index.html'?new Response(page.replace('</body>',added+'</body>')):s.request(url);
+ const result=await verifyLiveFiles(served,'https://example.test/',s.receipt);
+ assert.equal(result.files,3);assert.equal(result.hostAdded,1);
+ assert.equal((await verifyLiveFiles(s.request,'https://example.test/',s.receipt)).hostAdded,0);
+ // Anything else still fails: a changed page, a page missing the website's own script, scripts the
+ // host rewrote, and any change to a file that is not a page.
+ const fails=async(path,body)=>assert.rejects(verifyLiveFiles(url=>new URL(url).pathname==='/'+path?new Response(body):s.request(url),'https://example.test/',s.receipt),e=>e.issue?.path===path);
+ await fails('index.html',page.replace('Field notes','Field notez')+added);
+ await fails('index.html',page.replace('<script>window.ownScript=1</script>',''));
+ await fails('index.html',page.replace('<script defer src="site.js">','<script defer type="text/rocketscript" src="site.js">'));
+ await fails('index.html',page.replace('</body>',added+'<p>Advert</p></body>'));
+ await fails('styles.css','p{color:teal}<script></script>');
+});
