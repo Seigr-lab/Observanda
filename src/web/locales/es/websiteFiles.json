@@ -1802,7 +1802,6 @@
   "recordUpdatesUnavailable": "No se han podido comprobar los registros colocados del cuaderno de laboratorio. La publicación usa las copias que este sitio web ya tiene.",
   "recordUpdatesCurrent": "Los registros del cuaderno de laboratorio colocados en este sitio web no han cambiado desde que se colocaron.",
   "recordUpdatesChanged": "Registros colocados que cambiaron en el cuaderno de laboratorio desde que este sitio web hizo su copia: {count}",
-  "recordUpdatesMore": "Registros cambiados que no aparecen aquí: {count}",
   "recordUpdatesGuidance": "Al actualizar se sustituye la copia de un registro en todas las páginas de este sitio web que lo muestran. Tus propios cambios en esas páginas se conservan. Los registros que no actualices se publican tal como se colocaron.",
   "recordUpdatesApply": "Actualizar los seleccionados desde el cuaderno de laboratorio",
   "recordUpdatesAgain": "Volver a comprobar",

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import {mkdtemp,rm} from 'node:fs/promises';
+import {randomBytes} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {testServer} from './device-fixture.js';
 import {sampleNotebook} from '../src/sample.js';
@@ -48,4 +49,9 @@ test('a record edited after it was placed updates its website copy by itself and
  assert.equal((await post('/api/website-record-updates/apply',{siteId,expectedRevision:styled.site.revision,sourceIds:[sourceId]})).status,409);
  const applied=await post('/api/website-record-updates/apply',{siteId,expectedRevision:revision,sourceIds:[sourceId]}),result=await applied.json();
  assert.equal(applied.status,200,JSON.stringify(result));assert.equal(result.updated,0);
+ // One update takes every record the author selected, however many: an author never runs it again to
+ // reach records past a first batch. Records the website does not place are left alone.
+ const many=[sourceId,...Array.from({length:240},()=>randomBytes(32).toString('hex'))];
+ const all=await post('/api/website-record-updates/apply',{siteId,expectedRevision:result.revision,sourceIds:many}),value=await all.json();
+ assert.equal(all.status,200,JSON.stringify(value));assert.equal(value.updated,0);
 });

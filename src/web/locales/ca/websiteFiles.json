@@ -1802,7 +1802,6 @@
   "recordUpdatesUnavailable": "No s'han pogut comprovar els registres col·locats del quadern de laboratori. La publicació fa servir les còpies que aquest lloc web ja té.",
   "recordUpdatesCurrent": "Els registres del quadern de laboratori col·locats en aquest lloc web no han canviat des que es van col·locar.",
   "recordUpdatesChanged": "Registres col·locats que han canviat al quadern de laboratori des que aquest lloc web en va fer la còpia: {count}",
-  "recordUpdatesMore": "Registres canviats que no apareixen aquí: {count}",
   "recordUpdatesGuidance": "En actualitzar, se substitueix la còpia d'un registre a totes les pàgines d'aquest lloc web que el mostren. Els vostres canvis en aquestes pàgines es conserven. Els registres que no actualitzeu es publiquen tal com es van col·locar.",
   "recordUpdatesApply": "Actualitza els seleccionats des del quadern de laboratori",
   "recordUpdatesAgain": "Torna a comprovar",

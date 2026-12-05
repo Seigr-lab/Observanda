@@ -10,7 +10,9 @@ import {operationAdvance} from './operation-progress.js';
 // it places. When the author saves the record again, the website keeps showing
 // the earlier copy until the author chooses to update it. Both steps read only
 // the records the site's placed sources came from, with the person's access.
-const ITEM_LIMIT=200,REFRESH_LIMIT=200;
+// Every changed record is listed and can be updated in one run: an author never repeats an update
+// to reach records past a first batch. The bound only refuses requests no website could make.
+const MAX_RECORDS=100000;
 
 async function placedSources(store,siteId,expectedRevision,selected=null){
  return store.scope(async()=>{
@@ -46,18 +48,18 @@ async function changedRecords(reader,groups,signal,visit){
 }
 export async function websiteRecordUpdates(store,siteId,{expectedRevision,sourceReader,signal}={}){
  if(!researchId(siteId)||!revisionId(expectedRevision)||typeof sourceReader!=='function')throw new AppError('INVALID');
- const groups=await placedSources(store,siteId,expectedRevision),items=[];let total=0;
+ const groups=await placedSources(store,siteId,expectedRevision),items=[];
  if(groups.size){
   const reader=await sourceReader({signal});
   try{
-   await changedRecords(reader,groups,signal,async row=>{total++;if(items.length<ITEM_LIMIT)items.push({sourceId:row.sourceId,recordId:row.origin.recordId,title:row.title});});
+   await changedRecords(reader,groups,signal,async row=>{items.push({sourceId:row.sourceId,recordId:row.origin.recordId,title:row.title});});
    await reader.verify();
   }finally{await reader.close();}
  }
- return {siteId,revision:expectedRevision,total,items,truncated:total>items.length};
+ return {siteId,revision:expectedRevision,total:items.length,items};
 }
 export async function refreshWebsiteRecords(store,conversion,siteId,{expectedRevision,sourceIds,sourceReader,signal}={}){
- if(!researchId(siteId)||!revisionId(expectedRevision)||typeof sourceReader!=='function'||!Array.isArray(sourceIds)||!sourceIds.length||sourceIds.length>REFRESH_LIMIT||sourceIds.some(id=>!revisionId(id))||new Set(sourceIds).size!==sourceIds.length)throw new AppError('INVALID');
+ if(!researchId(siteId)||!revisionId(expectedRevision)||typeof sourceReader!=='function'||!Array.isArray(sourceIds)||!sourceIds.length||sourceIds.length>MAX_RECORDS||sourceIds.some(id=>!revisionId(id))||new Set(sourceIds).size!==sourceIds.length)throw new AppError('INVALID');
  const groups=await placedSources(store,siteId,expectedRevision,new Set(sourceIds));let updated=0;
  if(groups.size){
   const reader=await sourceReader({signal});

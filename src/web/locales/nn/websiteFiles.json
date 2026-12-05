@@ -1802,7 +1802,6 @@
   "recordUpdatesUnavailable": "Kunne ikkje kontrollere dei plasserte labbokoppføringane. Publiseringa brukar kopiane denne nettstaden alt har.",
   "recordUpdatesCurrent": "Labbokoppføringane som er plasserte på denne nettstaden, er ikkje endra sidan dei vart plasserte.",
   "recordUpdatesChanged": "Plasserte oppføringar som er endra i labboka sidan denne nettstaden tok kopien sin: {count}",
-  "recordUpdatesMore": "Endra oppføringar som ikkje er viste her: {count}",
   "recordUpdatesGuidance": "Oppdatering byter ut kopien av ei oppføring på alle sider på denne nettstaden som viser henne. Dine eigne endringar på desse sidene blir verande. Oppføringar du ikkje oppdaterer, blir publiserte slik dei vart plasserte.",
   "recordUpdatesApply": "Oppdater valde frå labboka",
   "recordUpdatesAgain": "Sjekk på nytt",

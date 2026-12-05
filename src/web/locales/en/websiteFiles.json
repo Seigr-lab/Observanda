@@ -1802,7 +1802,6 @@
   "recordUpdatesUnavailable": "The placed lab book records could not be checked. Publishing uses the copies this website already holds.",
   "recordUpdatesCurrent": "The lab book records placed on this website have not changed since they were placed.",
   "recordUpdatesChanged": "Placed records changed in the lab book since this website took its copy: {count}",
-  "recordUpdatesMore": "Changed records not listed here: {count}",
   "recordUpdatesGuidance": "Updating replaces a record's copy on every page of this website that shows it. Your own changes to those pages are kept. Records you do not update are published as they were placed.",
   "recordUpdatesApply": "Update selected from the lab book",
   "recordUpdatesAgain": "Check again",

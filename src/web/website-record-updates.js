@@ -51,7 +51,6 @@ export function websiteRecordUpdates({api,esc,site,render,reopen}){
   else if(state.status==='failed')body='<p role="note">'+text('recordUpdatesUnavailable')+'</p>'+(state.message?'<p class="muted">'+esc(state.message)+'</p>':'')+again;
   else if(!state.result.items.length)body=done+'<p role="status">'+text('recordUpdatesCurrent')+'</p>';
   else body=done+'<p role="alert">'+text('recordUpdatesChanged',{count:state.result.total})+'</p><ul class="website-record-updates-items">'+state.result.items.map(item).join('')+'</ul>'+
-   (state.result.truncated?'<p class="muted">'+text('recordUpdatesMore',{count:state.result.total-state.result.items.length})+'</p>':'')+
    '<p class="muted">'+text('recordUpdatesGuidance')+'</p><div class="inline-actions"><button type="button" class="button" data-action="website-files-record-updates-apply" data-website-file-requires-clean'+(state.selected.size?'':' disabled')+'>'+text('recordUpdatesApply')+'</button>'+again+'</div>';
   return '<section class="website-record-updates" data-website-record-updates><h4>'+text('recordUpdatesTitle')+'</h4>'+body+'</section>';
  }
