@@ -7,6 +7,8 @@ import {labBookProfileLabel} from './project-type-presentation.js';
 import {enabledLabBookTypes} from './feature-modules.js';
 import {profileById,profileUpgrade,profileUpgradeReview} from './laboratory/catalog.js';
 import {profileUpgradeSummary} from './laboratory/profile-text.js';
+import {configurationTypeRecords} from './configuration-type-records.js';
+import {researchOwner} from './project-context.js';
 import {t} from './i18n/index.js';
 
 const text=(key,args)=>t('configurationEditor',key,args);
@@ -18,13 +20,15 @@ const removedInterpretation=value=>{const remove=['numeric','format','uncertaint
 export function configurationEditor({state,api,esc,field,option,draw,onChange=()=>{},root=()=>document.querySelector('[data-configuration-editor]'),actionName='configuration-edit'}){
  let section=null,definition=null,choice=null,choiceText='',choiceBase='',profileId,sections=empty(),fields=empty(),choices=empty(),profiles=empty(),busy=false,error=null,epoch=0,controller=null,retry=null,upgradeReview=null;
  const client=configurationDocumentClient({state,api,onChange:()=>{status();onChange();}});
+ // Records saved with an earlier version of the selected type, reached through the same store as the editor.
+ const typeRecords=configurationTypeRecords({api,esc,draw:()=>draw?.()});let route=null;
  const dirty=()=>client.isDirty()||choiceText!==choiceBase;
  function status(){
   const node=root()?.querySelector('[data-configuration-status]');if(!node)return;
   node.textContent=error?.message??client.error()?.message??text(busy?'loading':client.busy()?'saving':dirty()?'unsaved':'saved');
   node.classList.toggle('module-error',Boolean(error||client.error()));
  }
- function stop(){epoch++;controller?.abort();controller=null;client.stop();section=definition=choice=null;choiceText=choiceBase='';sections=fields=choices=profiles=empty();error=null;busy=false;retry=null;}
+ function stop(){typeRecords.stop();epoch++;controller?.abort();controller=null;client.stop();section=definition=choice=null;choiceText=choiceBase='';sections=fields=choices=profiles=empty();error=null;busy=false;retry=null;}
  // Redrawing replaces the editor's controls. Keep keyboard focus on the
  // equivalent control, such as the record type just chosen from its list.
  const focusAttributes=['data-command','data-key','data-direction','data-collection','data-configuration-section-prop','data-configuration-field-prop','data-configuration-choice','data-configuration-add-profile','data-configuration-profile'];
@@ -70,7 +74,7 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   await loadSection(types.rows[0]?.key,{signal});
  }
  async function open(owner,options={}){
-  stop();profileId=options.profileId;
+  stop();profileId=options.profileId;route=options.owner!==undefined?options.owner:researchOwner(state);
   await run(async signal=>{await client.open(owner,{...options,signal});await reload({signal,retain:false});});
  }
  const button=(key,command,attributes='',label)=>'<button type="button" class="button subtle" data-action="'+actionName+'" data-command="'+command+'" '+attributes+'>'+esc(label??text(key))+'</button>';
@@ -117,7 +121,7 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
    (value?'<div class="inline-actions">'+button('moveUp','section-move','data-direction="-1" '+(!value.enabled?'disabled':''))+button('moveDown','section-move','data-direction="1" '+(!value.enabled?'disabled':''))+button(value.enabled?'removeType':'restoreType','section-toggle')+'</div>'+
     field(customFieldText('typeName'),'<textarea data-configuration-section-prop="label" required maxlength="160" rows="1">'+esc(templateText(value.label))+'</textarea>')+
     field(customFieldText('guidance'),'<textarea data-configuration-section-prop="description" maxlength="2000" rows="2">'+esc(templateText(value.description))+'</textarea>')+
-    '<h4>'+esc(text('fields'))+'</h4><div class="lab-type-list">'+fields.rows.map(row=>button('fields','field-select','data-key="'+esc(row.key)+'" aria-current="'+(definition?.key===row.key)+'"',templateText(row.value.label))).join('')+'</div>'+pages('fields',fields)+button('addField','field-add')+definitionView():'<p>'+esc(text('selectType'))+'</p>')+
+    '<h4>'+esc(text('fields'))+'</h4><div class="lab-type-list">'+fields.rows.map(row=>button('fields','field-select','data-key="'+esc(row.key)+'" aria-current="'+(definition?.key===row.key)+'"',templateText(row.value.label))).join('')+'</div>'+pages('fields',fields)+button('addField','field-add')+definitionView()+typeRecords.view({owner:client.owner(),route,section,saved:!dirty()&&!client.descriptor()?.draft}):'<p>'+esc(text('selectType'))+'</p>')+
    '</section></div></fieldset><p role="status" data-configuration-status>'+esc(error?.message??client.error()?.message??text(busy?'loading':dirty()?'unsaved':'saved'))+'</p>'+((error||client.error())?button('retry','retry'):'')+'</div>';
  }
  function input(element){
@@ -135,6 +139,7 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   return element.hasAttribute('data-configuration-add-profile');
  }
  async function action(control){
+  if(root()?.contains(control)&&await typeRecords.action(control))return true;
   if(control.dataset.action!==actionName||!root()?.contains(control))return false;if(busy)return true;
   const {command:kind,key,collection,offset,direction}=control.dataset;
   // Read the chosen type now: running the command redraws the editor and its list.

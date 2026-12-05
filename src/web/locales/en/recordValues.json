@@ -223,5 +223,20 @@
   "mediaCaptionRemove": "Remove {label}",
   "mediaCaptionAdded": "Captions added: {label}",
   "mediaCaptionInvalid": "Choose a language code, a label and a valid WebVTT file. Each language can be added once, up to four tracks.",
-  "mediaCaptionTooLarge": "The caption file is larger than 512 KB."
+  "mediaCaptionTooLarge": "The caption file is larger than 512 KB.",
+ "typeUpdateTitle": "Newer version of this type",
+ "typeUpdateNotice": "This record was saved with an earlier version of its type, “{type}”. Updating moves it onto the type as the lab book defines it now.",
+ "typeUpdateRenamed": "The type is now called “{type}”.",
+ "typeUpdateAdds": "Adds {fields}.",
+ "typeUpdateChanges": "Updates {fields}.",
+ "typeUpdateRemoves": "Removes {fields}, which the type no longer has and which hold no value here.",
+ "typeUpdateKeepsRemoved": "Keeps {fields} with their values, although the type no longer has them.",
+ "typeUpdateKeepsValue": "Keeps {fields} as they were, because their values do not fit the changed fields.",
+ "typeUpdateNeedsValue": "The current type asks for a value in these fields:",
+ "typeUpdateApply": "Update to the current type",
+ "typeUpdateSaving": "Updating the record…",
+ "typeUpdateDone": "The record now uses the current version of its type.",
+ "typeUpdateCurrent": "The record already uses the current version of its type.",
+ "typeUpdateFailed": "The type of this record could not be checked.",
+ "typeUpdateRetry": "Check again"
 }

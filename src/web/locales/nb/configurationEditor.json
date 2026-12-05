@@ -83,5 +83,18 @@
  "discardRecord":"Forkast oppføringen",
  "confirmDiscardRecord":"Vil du forkaste denne nye oppføringen?",
  "savingRecord":"Lagrer oppføringen …",
- "recordSavingWait":"Oppføringen lagres. Vent til den er lagret før du endrer den."
+ "recordSavingWait":"Oppføringen lagres. Vent til den er lagret før du endrer den.",
+  "typeRecords": "Poster av denne typen",
+  "typeRecordsHelp": "Poster beholder versjonen av denne typen de ble lagret med. Finn postene som ble lagret før de siste endringene, og oppdater dem til denne versjonen.",
+  "typeRecordsSaveFirst": "Lagre disse endringene først: postene oppdateres til den lagrede typen.",
+  "typeRecordsFind": "Finn poster som skal oppdateres",
+  "typeRecordsFinding": "Går gjennom postene … Funnet så langt: {count}.",
+  "typeRecordsFound": "Poster lagret med en tidligere versjon av denne typen: {count}.",
+  "typeRecordsNone": "Alle poster av denne typen bruker allerede denne versjonen.",
+  "typeRecordsNeedValue": "Denne versjonen krever en verdi som disse postene ikke har ennå. Åpne hver av dem og oppdater den fra sin egen side:",
+  "typeRecordsUpdate": "Oppdater poster ({count})",
+  "typeRecordsUpdating": "Oppdaterer poster: {updated} av {total}.",
+  "typeRecordsUpdated": "Poster oppdatert til denne versjonen: {count}.",
+  "typeRecordsNotUpdated": "Disse postene kunne ikke oppdateres:",
+  "typeRecordsFailed": "Kunne ikke kontrollere postene av denne typen."
 }

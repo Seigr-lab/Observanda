@@ -43,6 +43,9 @@ test('every command in the published agent guide works as documented, in order, 
    const read=AGENT_APP_GUIDE.find(step=>step.id==='record-share-read');
    assert.equal((await result(await app(fill(read.command,values),{key,data:fill(read.body,values)}))).value.value,true);
   },
+  // The guide's record has a built-in type, so it has no type version to move onto.
+  'record-type-review':reply=>{assert.equal(reply.recordId,values.recordId);assert.equal(reply.state,'none');values.storageRevision=reply.storageRevision;},
+  'record-type-update':reply=>{assert.equal(reply.updated,false);assert.equal(reply.state,'none');assert.equal(reply.storageRevision,values.storageRevision);},
   'workspace-start':reply=>{assert.equal(reply.metadata.id,workspaceId);values.rootWorkspaceId=reply.metadata.id;},
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},

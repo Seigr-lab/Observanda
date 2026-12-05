@@ -83,5 +83,18 @@
  "discardRecord":"Descarta el registre",
  "confirmDiscardRecord":"Vols descartar aquest registre nou?",
  "savingRecord":"S'està desant el registre…",
- "recordSavingWait":"S'està desant el registre. Espera que es desi abans de canviar-lo."
+ "recordSavingWait":"S'està desant el registre. Espera que es desi abans de canviar-lo.",
+  "typeRecords": "Registres d’aquest tipus",
+  "typeRecordsHelp": "Els registres conserven la versió d’aquest tipus amb què es van desar. Cerca els registres desats abans dels darrers canvis i actualitza’ls a aquesta versió.",
+  "typeRecordsSaveFirst": "Desa primer aquests canvis: els registres s’actualitzen al tipus desat.",
+  "typeRecordsFind": "Cerca registres per actualitzar",
+  "typeRecordsFinding": "S’estan revisant els registres… Trobats fins ara: {count}.",
+  "typeRecordsFound": "Registres desats amb una versió anterior d’aquest tipus: {count}.",
+  "typeRecordsNone": "Tots els registres d’aquest tipus ja fan servir aquesta versió.",
+  "typeRecordsNeedValue": "Aquesta versió demana un valor que aquests registres encara no tenen. Obre’ls un per un i actualitza’ls des de la seva pàgina:",
+  "typeRecordsUpdate": "Actualitza els registres ({count})",
+  "typeRecordsUpdating": "S’estan actualitzant els registres: {updated} de {total}.",
+  "typeRecordsUpdated": "Registres actualitzats a aquesta versió: {count}.",
+  "typeRecordsNotUpdated": "Aquests registres no s’han pogut actualitzar:",
+  "typeRecordsFailed": "No s’han pogut comprovar els registres d’aquest tipus."
 }

@@ -223,5 +223,20 @@
   "mediaCaptionRemove": "Fjern {label}",
   "mediaCaptionAdded": "Teksting lagt til: {label}",
   "mediaCaptionInvalid": "Velg en språkkode, en etikett og en gyldig WebVTT-fil. Hvert språk kan legges til én gang, opptil fire spor.",
-  "mediaCaptionTooLarge": "Tekstfilen er større enn 512 kB."
+  "mediaCaptionTooLarge": "Tekstfilen er større enn 512 kB.",
+ "typeUpdateTitle": "Nyere versjon av denne typen",
+ "typeUpdateNotice": "Denne posten ble lagret med en tidligere versjon av typen sin, «{type}». Oppdatering flytter den over på typen slik labboken definerer den nå.",
+ "typeUpdateRenamed": "Typen heter nå «{type}».",
+ "typeUpdateAdds": "Legger til {fields}.",
+ "typeUpdateChanges": "Oppdaterer {fields}.",
+ "typeUpdateRemoves": "Fjerner {fields}, som typen ikke lenger har og som ikke har noen verdi her.",
+ "typeUpdateKeepsRemoved": "Beholder {fields} med verdiene sine, selv om typen ikke lenger har dem.",
+ "typeUpdateKeepsValue": "Beholder {fields} slik de var, fordi verdiene ikke passer til de endrede feltene.",
+ "typeUpdateNeedsValue": "Den gjeldende typen krever en verdi i disse feltene:",
+ "typeUpdateApply": "Oppdater til gjeldende type",
+ "typeUpdateSaving": "Oppdaterer posten …",
+ "typeUpdateDone": "Posten bruker nå gjeldende versjon av typen sin.",
+ "typeUpdateCurrent": "Posten bruker allerede gjeldende versjon av typen sin.",
+ "typeUpdateFailed": "Kunne ikke kontrollere typen til denne posten.",
+ "typeUpdateRetry": "Kontroller igjen"
 }

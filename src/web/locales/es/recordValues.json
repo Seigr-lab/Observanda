@@ -223,5 +223,20 @@
   "mediaCaptionRemove": "Eliminar {label}",
   "mediaCaptionAdded": "Subtítulos añadidos: {label}",
   "mediaCaptionInvalid": "Elige un código de idioma, una etiqueta y un archivo WebVTT válido. Cada idioma puede añadirse una vez, hasta cuatro pistas.",
-  "mediaCaptionTooLarge": "El archivo de subtítulos supera los 512 KB."
+  "mediaCaptionTooLarge": "El archivo de subtítulos supera los 512 KB.",
+ "typeUpdateTitle": "Versión más nueva de este tipo",
+ "typeUpdateNotice": "Este registro se guardó con una versión anterior de su tipo, «{type}». Al actualizarlo pasa al tipo tal como lo define ahora el cuaderno de laboratorio.",
+ "typeUpdateRenamed": "Ahora el tipo se llama «{type}».",
+ "typeUpdateAdds": "Añade {fields}.",
+ "typeUpdateChanges": "Actualiza {fields}.",
+ "typeUpdateRemoves": "Elimina {fields}, que el tipo ya no tiene y que aquí no tienen ningún valor.",
+ "typeUpdateKeepsRemoved": "Conserva {fields} con sus valores, aunque el tipo ya no los tiene.",
+ "typeUpdateKeepsValue": "Conserva {fields} tal como estaban, porque sus valores no encajan con los campos cambiados.",
+ "typeUpdateNeedsValue": "El tipo actual pide un valor en estos campos:",
+ "typeUpdateApply": "Actualizar al tipo actual",
+ "typeUpdateSaving": "Actualizando el registro…",
+ "typeUpdateDone": "Ahora el registro usa la versión actual de su tipo.",
+ "typeUpdateCurrent": "El registro ya usa la versión actual de su tipo.",
+ "typeUpdateFailed": "No se ha podido comprobar el tipo de este registro.",
+ "typeUpdateRetry": "Volver a comprobar"
 }

@@ -223,5 +223,20 @@
   "mediaCaptionRemove": "Elimina {label}",
   "mediaCaptionAdded": "Subtítols afegits: {label}",
   "mediaCaptionInvalid": "Tria un codi de llengua, una etiqueta i un fitxer WebVTT vàlid. Cada llengua es pot afegir una vegada, fins a quatre pistes.",
-  "mediaCaptionTooLarge": "El fitxer de subtítols supera els 512 kB."
+  "mediaCaptionTooLarge": "El fitxer de subtítols supera els 512 kB.",
+ "typeUpdateTitle": "Versió més nova d’aquest tipus",
+ "typeUpdateNotice": "Aquest registre es va desar amb una versió anterior del seu tipus, «{type}». En actualitzar-lo passa al tipus tal com el defineix ara el quadern de laboratori.",
+ "typeUpdateRenamed": "Ara el tipus es diu «{type}».",
+ "typeUpdateAdds": "Afegeix {fields}.",
+ "typeUpdateChanges": "Actualitza {fields}.",
+ "typeUpdateRemoves": "Elimina {fields}, que el tipus ja no té i que aquí no tenen cap valor.",
+ "typeUpdateKeepsRemoved": "Conserva {fields} amb els seus valors, encara que el tipus ja no els té.",
+ "typeUpdateKeepsValue": "Conserva {fields} tal com eren, perquè els seus valors no encaixen amb els camps canviats.",
+ "typeUpdateNeedsValue": "El tipus actual demana un valor en aquests camps:",
+ "typeUpdateApply": "Actualitza al tipus actual",
+ "typeUpdateSaving": "S’està actualitzant el registre…",
+ "typeUpdateDone": "Ara el registre fa servir la versió actual del seu tipus.",
+ "typeUpdateCurrent": "El registre ja fa servir la versió actual del seu tipus.",
+ "typeUpdateFailed": "No s’ha pogut comprovar el tipus d’aquest registre.",
+ "typeUpdateRetry": "Torna a comprovar"
 }

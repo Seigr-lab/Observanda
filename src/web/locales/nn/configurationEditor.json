@@ -83,5 +83,18 @@
  "discardRecord":"Forkast oppføringa",
  "confirmDiscardRecord":"Vil du forkaste denne nye oppføringa?",
  "savingRecord":"Lagrar oppføringa …",
- "recordSavingWait":"Oppføringa vert lagra. Vent til ho er lagra før du endrar ho."
+ "recordSavingWait":"Oppføringa vert lagra. Vent til ho er lagra før du endrar ho.",
+  "typeRecords": "Postar av denne typen",
+  "typeRecordsHelp": "Postar held på versjonen av denne typen dei vart lagra med. Finn postane som vart lagra før dei siste endringane, og oppdater dei til denne versjonen.",
+  "typeRecordsSaveFirst": "Lagra desse endringane først: postane vert oppdaterte til den lagra typen.",
+  "typeRecordsFind": "Finn postar som skal oppdaterast",
+  "typeRecordsFinding": "Går gjennom postane … Funne så langt: {count}.",
+  "typeRecordsFound": "Postar lagra med ein tidlegare versjon av denne typen: {count}.",
+  "typeRecordsNone": "Alle postar av denne typen brukar allereie denne versjonen.",
+  "typeRecordsNeedValue": "Denne versjonen krev ein verdi som desse postane ikkje har enno. Opna kvar av dei og oppdater han frå si eiga side:",
+  "typeRecordsUpdate": "Oppdater postar ({count})",
+  "typeRecordsUpdating": "Oppdaterer postar: {updated} av {total}.",
+  "typeRecordsUpdated": "Postar oppdaterte til denne versjonen: {count}.",
+  "typeRecordsNotUpdated": "Desse postane kunne ikkje oppdaterast:",
+  "typeRecordsFailed": "Kunne ikkje kontrollere postane av denne typen."
 }

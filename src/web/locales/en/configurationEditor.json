@@ -83,5 +83,18 @@
  "discardRecord":"Discard record",
  "confirmDiscardRecord":"Discard this new record?",
  "savingRecord":"Saving the record…",
- "recordSavingWait":"The record is being saved. Wait until it is saved before changing it."
+ "recordSavingWait":"The record is being saved. Wait until it is saved before changing it.",
+ "typeRecords": "Records of this type",
+ "typeRecordsHelp": "Records keep the version of this type they were saved with. Find the records saved before its latest changes and update them to this version.",
+ "typeRecordsSaveFirst": "Save these changes first: records are updated to the saved type.",
+ "typeRecordsFind": "Find records to update",
+ "typeRecordsFinding": "Looking through the records… Found so far: {count}.",
+ "typeRecordsFound": "Records saved with an earlier version of this type: {count}.",
+ "typeRecordsNone": "Every record of this type already uses this version.",
+ "typeRecordsNeedValue": "This version asks for a value these records do not have yet. Open each one and update it from its own page:",
+ "typeRecordsUpdate": "Update records ({count})",
+ "typeRecordsUpdating": "Updating records: {updated} of {total}.",
+ "typeRecordsUpdated": "Records updated to this version: {count}.",
+ "typeRecordsNotUpdated": "These records could not be updated:",
+ "typeRecordsFailed": "The records of this type could not be checked."
 }

@@ -83,5 +83,18 @@
  "discardRecord":"Descartar registro",
  "confirmDiscardRecord":"¿Descartar este registro nuevo?",
  "savingRecord":"Guardando el registro…",
- "recordSavingWait":"Se está guardando el registro. Espera a que se guarde antes de cambiarlo."
+ "recordSavingWait":"Se está guardando el registro. Espera a que se guarde antes de cambiarlo.",
+  "typeRecords": "Registros de este tipo",
+  "typeRecordsHelp": "Los registros conservan la versión de este tipo con la que se guardaron. Busca los registros guardados antes de los últimos cambios y actualízalos a esta versión.",
+  "typeRecordsSaveFirst": "Guarda primero estos cambios: los registros se actualizan al tipo guardado.",
+  "typeRecordsFind": "Buscar registros para actualizar",
+  "typeRecordsFinding": "Revisando los registros… Encontrados hasta ahora: {count}.",
+  "typeRecordsFound": "Registros guardados con una versión anterior de este tipo: {count}.",
+  "typeRecordsNone": "Todos los registros de este tipo ya usan esta versión.",
+  "typeRecordsNeedValue": "Esta versión pide un valor que estos registros aún no tienen. Ábrelos uno a uno y actualízalos desde su propia página:",
+  "typeRecordsUpdate": "Actualizar registros ({count})",
+  "typeRecordsUpdating": "Actualizando registros: {updated} de {total}.",
+  "typeRecordsUpdated": "Registros actualizados a esta versión: {count}.",
+  "typeRecordsNotUpdated": "Estos registros no se han podido actualizar:",
+  "typeRecordsFailed": "No se han podido comprobar los registros de este tipo."
 }

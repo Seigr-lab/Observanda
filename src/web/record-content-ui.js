@@ -15,6 +15,7 @@ import {recordMediaControls} from './record-media-values-ui.js';
 import {recordMediaActions} from './record-media-actions.js';
 import {recordFigureActions} from './record-figure-actions.js';
 import {recordTagActions} from './record-tag-actions.js';
+import {recordTypeUpdateActions} from './record-type-update-actions.js';
 import {attemptInputChecks} from './attempt-input-check.js';
 import {recordEditingView} from './record-editing-view.js';
 import {publicationAvailability,publicationChoices} from './record-publication-controls.js';
@@ -38,8 +39,9 @@ export function recordContentUI({state,api,esc,field,render,report,refresh,editW
  const mediaActions=recordMediaActions({state,api,esc,current:()=>owner===identity()?reading:null,refresh,reveal:async position=>{windows={...windows,attachments:windowStart('attachments',position)};await load();},render,report});
  const figureCommands=recordFigureActions({state,api,esc,current:()=>owner===identity()?reading:null,refresh,reveal:async position=>{windows={...windows,figures:windowStart('figures',position)};await load();},render,report});
  const inputChecks=attemptInputChecks({api,esc,render});
+ const typeUpdate=recordTypeUpdateActions({state,api,esc,current:()=>owner===identity()&&!newRecord()?reading:null,refresh,render,report});
  const tags=recordTagActions({state,api,esc,current:()=>owner===identity()?reading:null,refresh,reveal:async position=>{windows={...windows,tags:windowStart('tags',position)};await load();},render,report});
- function clear(){inputChecks.clear();sectionActions.checkContext();figureCommands.checkContext();tags.checkContext();controller?.abort();controller=null;owner=null;reading=null;busy=false;error=null;offset=0;search='';lastSearch=null;focus=null;lastAnchor=null;pending=null;progress=null;windows={};resultFigure=null;collectionFocus=null;pendingCollection=null;}
+ function clear(){inputChecks.clear();typeUpdate.checkContext();sectionActions.checkContext();figureCommands.checkContext();tags.checkContext();controller?.abort();controller=null;owner=null;reading=null;busy=false;error=null;offset=0;search='';lastSearch=null;focus=null;lastAnchor=null;pending=null;progress=null;windows={};resultFigure=null;collectionFocus=null;pendingCollection=null;}
  async function load(extra={},retry=false){
   const key=identity();if(!key)return;
   controller?.abort();const request=new AbortController();controller=request;busy=true;error=null;
@@ -92,6 +94,7 @@ export function recordContentUI({state,api,esc,field,render,report,refresh,editW
   fieldsHtml.attempt=recordAttemptControls(record,esc,attemptReference,{window:reading.attemptWindow,navigation:name=>recordHeaderControls(name,reading.collections?.[name],esc,busy)});
   fieldsHtml.results=(resultFigure?'<div class="inline-actions"><p>'+esc(text('resultsForFigure'))+'</p>'+button('allResults','results-all',busy)+'</div>':'')+recordHeaderControls('results',reading.collections?.results,esc,busy)+recordResultControls(record,esc,resultReference);
   fieldsHtml.tags=recordHeaderControls('tags',reading.collections?.tags,esc,busy)+tags.view();
+  fieldsHtml.template=typeUpdate.view()+(fieldsHtml.template??'');
   fieldsHtml.attachments=mediaActions.add()+recordHeaderControls('attachments',reading.collections?.attachments,esc,busy)+recordMediaControls(record,esc,busy,mediaActions.controls,{assetUrl});
   }else{
    fieldsHtml.attempt=attemptView(record.attempt,esc,{message:(key,args)=>t('attempts',key,args),reference:attemptReference,window:reading.attemptWindow,navigation:name=>recordHeaderControls(name,reading.collections?.[name],esc,busy),inputCheck:inputChecks.view});
@@ -134,6 +137,7 @@ export function recordContentUI({state,api,esc,field,render,report,refresh,editW
    if(area){state.recordSection=null;focusElement(area);area.scrollIntoView({block:'start'});}return true;
   }
   if(await tags.action(control))return true;
+  if(await typeUpdate.action(control))return true;
   if(await inputChecks.action(control))return true;
   if(await figureCommands.action(control))return true;
   if(await mediaActions.action(control))return true;
