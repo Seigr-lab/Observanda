@@ -547,6 +547,8 @@ export class PublicationConversion{
    if(removed&&prior.source?.visible&&state.provenance.target==='website')return {next,run:'remove'};
    if(removed&&state.provenance.target==='pdf'&&!prior.pending)return {next,run:'cancel'};
    if(targets.refresh&&!error&&!prior.pending&&prior.source?.visible&&next.visible&&next.provenance.target===targets.refresh)return {next,run:'capture'};
+   // A copy withdrawn because it could not be made is made again by the record's next change.
+   if(!error&&next.visible&&prior.source&&!prior.source.visible&&prior.source.provenance?.copyFailed===true)return {next,run:'capture'};
    if(!prior.pending&&samePermissions&&!tagsChanged&&!liveChanged&&(error||prior.source||!next.visible))return {next,run:'cancel'};
    if(prior.source?.visible&&next.visible&&samePermissions&&(!prior.pending||recover||targets.tagsOnly&&prior.pending.tagsOnly)){
     // The record's readable content changed: every page and list that shows it takes the new
@@ -569,17 +571,28 @@ export class PublicationConversion{
   // Copies are converted a group at a time outside the website writer, then the group
   // is saved under one writer. Its fences are released together after its record
   // lists are refreshed, so no list shows a withdrawn copy once its fence is gone.
-  const settling=[...pending];
+  const settling=[...pending];let copyFailed=null;
   for(let start=0;start<settling.length;start+=SEED_GROUP){
    const group=[];
    for(const [id,item] of settling.slice(start,start+SEED_GROUP)){
-    const step=plan(id,item),website=step.next.provenance.target==='website';
-    if(step.run==='live'||step.run==='capture'&&step.next.visible||step.run==='tags'&&step.refreshLive&&website)step.output=await this.composition(storage,step.next);
+    let step=plan(id,item);const website=step.next.provenance.target==='website';
+    if(step.run==='live'||step.run==='capture'&&step.next.visible||step.run==='tags'&&step.refreshLive&&website){
+     try{step.output=await this.composition(storage,step.next);}
+     catch(failure){
+      // A record that changed again, or work that was stopped, keeps its fence: the next
+      // attempt resumes it. Any other failure means this copy cannot be made from the saved
+      // record, so it is withdrawn from websites and PDFs rather than left fenced, which would
+      // stop every list of its lab book; the record's next save makes it again.
+      if(failure?.code==='RECORD_CHANGED'||failure?.name==='AbortError')throw failure;
+      step={next:{...step.next,visible:false,provenance:{...step.next.provenance,copyFailed:true}},run:'capture'};copyFailed??=failure;
+     }
+    }
     group.push([id,item,step]);
    }
    await this.files.scope(()=>this.files.batchFences(()=>withDeferredFeedRefresh(this.files,async()=>{for(const [id,item,step] of group)await apply(id,item,step);})),{write:true});
   }
   if(error)throw error;
+  if(copyFailed)throw Object.assign(new AppError('WEBSITE_COPY_FAILED'),{cause:copyFailed});
   if(!targets.refresh){
    const parents=new Set([...parentsBefore,...await runParents(storage,targets.records)]);
    for(const id of targets.records.keys())parents.delete(id);

@@ -6,6 +6,7 @@
   "PDF_PLACEMENT_REVIEW": "Ha canviat el text en una posició de la composició, d’una imatge o d’una nota. Revisa les posicions a la secció afectada abans d’exportar.",
   "WEBSITE_FEED_CAPACITY": "Una llista de registres supera el límit d’una pàgina HTML. Obriu les llistes de registres del llibre de laboratori a la pàgina afectada i trieu un disseny més petit abans de publicar.",
   "WEBSITE_CHANGED": "El contingut del lloc web o els seus permisos han canviat. Torna a carregar la vista actual abans de continuar.",
+  "WEBSITE_COPY_FAILED": "El canvi s'ha desat, però no s'ha pogut fer la còpia per a llocs web i PDF, de manera que el registre en queda fora de moment. Torna a desar el registre per tornar-ho a provar.",
   "INSTALL_FILE_MISSING": "Falta un fitxer de la instal·lació de l’Observanda. Repareu o torneu a instal·lar l’Observanda.",
   "DATABASE_GUARD_STORAGE": "L'emmagatzematge de la base de dades no pot garantir l'accés privat verificat i la protecció dels directoris. Les dades existents s'han conservat. Selecciona un emmagatzematge amb controls d'accés compatibles o demana a l'administrador que traslladi la base de dades a un directori privat verificat.",
   "DATABASE_GUARD_UNAVAILABLE": "Aquest sistema no ha pogut protegir els processos de la base de dades gestionada. Les dades existents s'han conservat. Utilitza un sistema compatible o un servei PostgreSQL gestionat externament.",
