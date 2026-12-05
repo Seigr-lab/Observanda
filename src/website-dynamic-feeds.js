@@ -278,6 +278,17 @@ export async function reflowFeedShell(store,manifest,feed,key,signal){
  const groups=feed.groups.map(g=>({key:g.key,ids:[...g.ids]}));
  return materializeUpdate(store,manifest,old,next,groups,signal,{});
 }
+// A page that becomes private or published renders its lists again, so their pages and styles are
+// stored with the page's new privacy instead of keeping files stored for the old one.
+export async function renderPageFeedsAgain(store,manifest,path,signal){
+ for(const feed of (manifest.feeds??[]).filter(row=>row.path===path)){
+  // No earlier rendering is reused: each item is rendered again with the page's new privacy.
+  const old={...feed,layoutAsset:null,groups:feed.groups.map(group=>({...group,stamp:null}))};
+  const groups=feed.groups.map(group=>({key:group.key,ids:[...group.ids]}));
+  manifest=await materializeUpdate(store,manifest,old,feed,groups,signal,{});
+ }
+ return manifest;
+}
 // The owning page already contains the new, empty slot. Build its first
 // materialization from the saved membership through the usual grant checks.
 export function duplicateWebsiteFeed(store,manifest,original,id,path,keys,signal){

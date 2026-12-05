@@ -219,3 +219,29 @@ test('an included component and feed remain protected through private edits, rev
  open=await update('private');assert.ok(!(await store.export(id)).files.has(open.path));
  await assert.rejects(pageInclusion(store,id,{expectedRevision:open.site.revision,path:'index.html',inclusion:'private'}),{code:'WEBSITE_HOME_REQUIRED'});
 });
+// A list's items carry their record's styles in files stored with the page. When the page becomes
+// private or published, the list is rendered again so those files are stored with its new privacy;
+// before, the page's site could no longer be opened.
+test('a page with a record list becomes private and published again, and its site still opens',async t=>{
+ const {store,id}=await fixture(t);
+ const provenance={workspaceId:store.workspace.vault.id,notebookId:randomUUID(),recordId:randomUUID()},sourceId=websiteSourceId(provenance);
+ await store.putSource({sourceId,title:'Coil test',visible:true,provenance,html:'<p data-observanda-part="title">Coil test</p>',css:'p{color:#224466}'},{token:await store.beginSourceUpdate({sourceId})});
+ const first=await store.create({id,name:'Lab results'});
+ let saved=await store.createPage(id,{expectedRevision:first.site.revision,path:'results.html',title:'Results',inclusion:'included'});
+ saved=await saveWebsiteFeed(store,id,{expectedRevision:saved.site.revision,path:'results.html',heading:'Experiments',template:'full',layout:'list',pageSize:12});
+ const change=async inclusion=>{
+  const input={expectedRevision:saved.site.revision,path:'results.html',inclusion},review=await pageInclusion(store,id,input);
+  saved=await pageInclusion(store,id,{...input,reviewId:review.reviewId},true);
+ };
+ const styles=async()=>(await store.scope(()=>store.raw(id))).files.filter(file=>file.feedAsset&&file.name.endsWith('.css'));
+ const published=async()=>[...(await WebsiteFilesCandidate.open(store,id,saved.site.revision)).files.keys()];
+ assert.ok((await published()).some(name=>/feed-assets\/styles-[a-f0-9]{64}\.css$/.test(name)));
+ await change('private');
+ assert.ok((await styles()).length&&(await styles()).every(file=>file.draft===true&&/styles-draft-/.test(file.name)));
+ assert.match((await store.open(id,{path:'results.html'})).html,/Coil test/);
+ assert.equal((await published()).some(name=>name.includes('feed-assets')||name==='results.html'),false);
+ await change('included');
+ assert.ok((await styles()).every(file=>file.draft===undefined&&!/styles-draft-/.test(file.name)));
+ assert.match((await store.open(id,{path:'results.html'})).html,/Coil test/);
+ assert.ok((await published()).some(name=>/feed-assets\/styles-[a-f0-9]{64}\.css$/.test(name)));
+});

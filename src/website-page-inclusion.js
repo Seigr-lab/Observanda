@@ -4,6 +4,7 @@ import {websiteFileName} from './website-file-policy.js';
 import {fileReferences,publicText,websiteFileReferences} from './website-page-dependencies.js';
 import {addPageStyle,newPageStylesheet,pageStylesheet,sharedDraftStyle,switchBaseStyle} from './website-page-style.js';
 import {componentUseCounts} from './website-component-schema.js';
+import {renderPageFeedsAgain} from './website-dynamic-feeds.js';
 
 const pageSize=40;
 // One open review per unlocked workspace. Retain only its impact rows and
@@ -148,7 +149,9 @@ export function pageInclusion(store,siteId,{expectedRevision,path,inclusion,revi
    }
    keep({...await store.siteFile(siteId,path,html,{draft,signal})});
    for(const name of plan.ownPages)if(name!==path)keep(await store.ownFile(siteId,files.get(name),draft,signal));
-   const pages=manifest.pages.map(p=>p===page?nextPage:p),candidate={...manifest,pages,files:await store.siteAssets([...files.values()],manifest.sources,pages)};
+   const pages=manifest.pages.map(p=>p===page?nextPage:p);
+   let candidate={...manifest,pages,files:await store.siteAssets([...files.values()],manifest.sources,pages)};
+   candidate=await renderPageFeedsAgain(store,candidate,path,signal);
    if(components.length)candidate.components=components;
    if(pictureStyles)candidate.pictureStyles=pictureStyles;
    await store.assertSources(candidate);

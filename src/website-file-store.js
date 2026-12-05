@@ -494,6 +494,9 @@ export class WebsiteFileStore{
   const retained=await prepareVersionRetention(this,value,base,{...options.versioning,signal,index:oldIndex});
   value.versionIndex=retained.ref;
   delete value.revision;value.revision=hash(plain(value));const directory=ROOT+'/sites/'+siteName(value.id);
+  // The revision is checked as it will be read before it becomes the site's head: a site is never
+  // left with a head its own reader refuses.
+  this.validateManifest(value,value.id);
   const bytes=Buffer.from(plain(value));if(bytes.length>CONTROL_LIMIT)throw new AppError('LIMIT');
   await writeFeedSubscription(this,value,previous,signal);
   // Direct copies retain their own per-source registrations. Feed-only
