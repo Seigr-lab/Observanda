@@ -128,6 +128,9 @@ test('a page the host serves with its own script added counts as the uploaded pa
  const result=await verifyLiveFiles(served,'https://example.test/',s.receipt);
  assert.equal(result.files,3);assert.equal(result.hostAdded,1);
  assert.equal((await verifyLiveFiles(s.request,'https://example.test/',s.receipt)).hostAdded,0);
+ // Some hosts put a line break of their own after the scripts they add.
+ const spaced=url=>new URL(url).pathname==='/index.html'?new Response(page.replace('</body>',added+'\n</body>')):s.request(url);
+ assert.equal((await verifyLiveFiles(spaced,'https://example.test/',s.receipt)).hostAdded,1);
  // Anything else still fails: a changed page, a page missing the website's own script, scripts the
  // host rewrote, and any change to a file that is not a page.
  const fails=async(path,body)=>assert.rejects(verifyLiveFiles(url=>new URL(url).pathname==='/'+path?new Response(body):s.request(url),'https://example.test/',s.receipt),e=>e.issue?.path===path);
@@ -135,5 +138,6 @@ test('a page the host serves with its own script added counts as the uploaded pa
  await fails('index.html',page.replace('<script>window.ownScript=1</script>',''));
  await fails('index.html',page.replace('<script defer src="site.js">','<script defer type="text/rocketscript" src="site.js">'));
  await fails('index.html',page.replace('</body>',added+'<p>Advert</p></body>'));
+ await fails('index.html',page.replace('<p>Field notes</p>','<p>Field\nnotes</p>').replace('</body>',added+'</body>'));
  await fails('styles.css','p{color:teal}<script></script>');
 });

@@ -10,18 +10,26 @@ export {deploymentInventory,recordDeploymentInventory,prepareDeploymentInventory
 const safePath=safeLivePath;
 const minimumTransferRate=64*1024;
 // A web host or a content delivery network may add its own scripts to every page it serves, for
-// example a bot check that cannot be switched off. A page still counts as the uploaded page when
-// taking away one run of whole script elements gives back exactly the uploaded bytes: nothing of
-// the website is removed or changed. Every other file must match exactly.
-const HOST_ADDITION_BYTES=256*1024,HOST_SCRIPTS=64,hostPage=name=>/\.html?$/i.test(name);
+// example a bot check that cannot be switched off, sometimes with a line break of its own around
+// them. A page still counts as the uploaded page when taking away one run of whole script elements,
+// and at most a few spaces or line breaks next to it, gives back exactly the uploaded bytes: nothing
+// of the website is removed or changed. Every other file must match exactly.
+const HOST_ADDITION_BYTES=256*1024,HOST_SCRIPTS=64,HOST_SPACE=8,hostPage=name=>/\.html?$/i.test(name);
 const scriptElement=/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
-export function withoutHostScripts(bytes,sha256){
+const spaceBefore=(text,at)=>{let n=0;while(n<HOST_SPACE&&at-n>0&&/\s/.test(text[at-n-1]))n++;return n;};
+const spaceAfter=(text,at)=>{let n=0;while(n<HOST_SPACE&&at+n<text.length&&/\s/.test(text[at+n]))n++;return n;};
+export function withoutHostScripts(bytes,size,sha256){
  const text=bytes.toString('latin1'),scripts=[...text.matchAll(scriptElement)].slice(0,HOST_SCRIPTS).map(m=>[m.index,m.index+m[0].length]);
  for(let i=0;i<scripts.length;i++){
   for(let j=i;j<scripts.length;j++){
    if(j>i&&text.slice(scripts[j-1][1],scripts[j][0]).trim())break;
-   const kept=Buffer.from(text.slice(0,scripts[i][0])+text.slice(scripts[j][1]),'latin1');
-   if(createHash('sha256').update(kept).digest('hex')===sha256)return true;
+   const start=scripts[i][0],end=scripts[j][1],before=spaceBefore(text,start),after=spaceAfter(text,end);
+   for(let a=0;a<=before;a++)for(let b=0;b<=after;b++){
+    // Only a candidate of exactly the uploaded length is hashed.
+    if(text.length-(end-start)-a-b!==size)continue;
+    const kept=Buffer.from(text.slice(0,start-a)+text.slice(end+b),'latin1');
+    if(createHash('sha256').update(kept).digest('hex')===sha256)return true;
+   }
   }
  }
  return false;
@@ -60,7 +68,7 @@ export async function verifyLiveFiles(request,base,receipt,{removed=[],fileManif
    try{if(consume)await consume(chunks(),scope.signal);else for await(const chunk of chunks())void chunk;}catch(error){throw transferError??error;}checkDeadline();
    if(!finished)throw new LiveVerificationError(name,'manifest');
    const matches=(bytes===undefined||received===bytes)&&(!sha||hash.digest('hex')===sha);
-   if(!matches&&page&&withoutHostScripts(Buffer.concat(kept),sha))return {bytes:received,hostAdded:true};
+   if(!matches&&page&&withoutHostScripts(Buffer.concat(kept),bytes,sha))return {bytes:received,hostAdded:true};
    if(bytes!==undefined&&received!==bytes)throw new LiveVerificationError(name,'size');
    if(!matches)throw new LiveVerificationError(name,'hash');
    return {bytes:received};
