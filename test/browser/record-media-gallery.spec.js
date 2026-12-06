@@ -26,6 +26,22 @@ test('a large record gallery shows reduced copies, pages by 24 and opens a displ
   await first.locator('summary').focus();await page.keyboard.press('Enter');
   await expect(first.locator('.record-media-full')).toBeVisible();
   await expect.poll(()=>media.some(route=>route.endsWith('/media/'+large.id))).toBe(true);
+  // Only the display copy shows, never the reduced copy stretched above it, and its own control
+  // covers it: a click on the picture, or Enter, closes it again.
+  for(const size of [{width:1904,height:960},{width:1366,height:720}]){
+   await page.setViewportSize(size);
+   await expect(first.locator('summary img')).toBeHidden();
+   const full=await first.locator('.record-media-full').boundingBox(),control=await first.locator('summary').boundingBox();
+   expect(full.width).toBeGreaterThan(400);
+   for(const key of ['x','y','width','height'])expect(Math.abs(control[key]-full[key])).toBeLessThanOrEqual(1);
+  }
+  // The picture can be taller than the window: click inside its visible top.
+  await first.locator('summary').scrollIntoViewIfNeeded();
+  const picture=await first.locator('.record-media-full').boundingBox();await page.mouse.click(picture.x+picture.width/2,picture.y+40);
+  await expect(first.locator('.record-media-full')).toBeHidden();await expect(first.locator('summary img')).toBeVisible();
+  await first.locator('summary').focus();await page.keyboard.press('Enter');await expect(first.locator('.record-media-full')).toBeVisible();
+  await page.keyboard.press('Enter');await expect(first.locator('.record-media-full')).toBeHidden();
+  await first.locator('summary').click();await expect(first.locator('.record-media-full')).toBeVisible();
   await page.locator('[data-action="content-collection-next"][data-collection="attachments"]').click();
   await expect(gallery.locator('> li')).toHaveCount(7);
   await page.setViewportSize({width:800,height:600});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
