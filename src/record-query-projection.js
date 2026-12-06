@@ -15,7 +15,7 @@ import {proseText,proseReferences} from './web/prose-model.js';
 import {attemptDocumentHeader,attemptDocumentReferences,attemptDocumentSearchParts} from './record-attempt-document.js';
 import {withScratch} from './scratch-work.js';
 import {resultDocumentHeader,resultDocumentStatements} from './record-result-document.js';
-import {recordTemplateHeader} from './record-template-document.js';
+import {recordTemplateHeader,recordTemplateLists} from './record-template-document.js';
 import {recordProjectionReuse} from './record-projection-reuse.js';
 import {mapRecordProjection} from './record-projection-map.js';
 import {filterRecordProjection} from './record-projection-filter.js';
@@ -71,7 +71,7 @@ async function buildProjection(document,revision,{signal,previous,searchText:ret
   yield header.title;yield proseText(header.body);yield header.outcome??'';yield* items('tags');
   for await(const item of items('sections',['title','body'])){yield item.title;yield proseText(item.body);}
   for await(const item of items('contributors',['name','role'])){yield item.name;yield item.role;}
-  yield header.template?.label??'';if(header.template)for await(const child of document.properties(['template','values'],{signal}))yield await tree.read(child.value);
+  yield header.template?.label??'';if(header.template)for await(const child of document.properties(['template','values'],{signal})){const value=await tree.read(child.value);if(!Array.isArray(value))yield value;}
   if(header.attempt)yield* attemptDocumentSearchParts(document,{signal});
   for await(const item of resultDocumentStatements(document,{signal,fields:['title','text','limitations']})){yield item.title;yield item.text;yield item.limitations;}
  }
@@ -84,8 +84,9 @@ async function buildProjection(document,revision,{signal,previous,searchText:ret
   for await(const item of items('relations',['type','target']))yield* recordReferenceTargets({...empty,relations:[item]});
   for await(const target of proseMentions())if(target.kind==='record')yield {workspaceId:target.workspaceId,id:target.id,type:'Mentioned in text',...(target.revision?{revision:target.revision}:{})};
   for await(const ref of attemptDocumentReferences(document,{signal}))if(ref.kind==='record')yield {workspaceId:ref.workspaceId,id:ref.id,type:ref.label,revision:ref.revision};
+  for(const list of await recordTemplateLists(document,{signal}))for(const ref of list.items)yield {workspaceId:ref.workspaceId,id:ref.id,type:list.label};
  }
- const referenceTargets=retainedReferences??await reuse(['referenceTargets'],[depends('relations','type','target'),['body'],depends('sections','body'),['attempt']],()=>withScratch(async seen=>{
+ const referenceTargets=retainedReferences??await reuse(['referenceTargets'],[depends('relations','type','target'),['body'],depends('sections','body'),['attempt'],['template']],()=>withScratch(async seen=>{
   const builder=new RecordContainerBuilder(blocks,'array');
   for await(const value of references()){signal?.throwIfAborted();if(await seen.add(JSON.stringify(value)))await builder.add({value:await tree.retain(value)});}return builder.finish();
  },{signal}));

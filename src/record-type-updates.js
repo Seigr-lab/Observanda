@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {AppError} from './errors.js';
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
-import {fieldValueErrors,fieldChoiceValid} from './web/custom-fields.js';
+import {fieldValueErrors,fieldChoiceValid,emptyFieldValue} from './web/custom-fields.js';
 import {recordTemplateHeader} from './record-template-document.js';
 import {currentRecordType} from './record-template-configuration.js';
 import {withRecordDocument,RecordDocument} from './record-document.js';
@@ -16,7 +16,7 @@ import {commitRecordDocument} from './record-document-commit.js';
 
 const invalid=()=>{throw new AppError('INVALID');};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join()===[...keys].sort().join();
-const empty=value=>value===undefined||value===null||value==='';
+const empty=emptyFieldValue;
 // A field that asks for a value lists its choices for the update form, within this bound.
 const CHOICE_LIMIT=500;
 

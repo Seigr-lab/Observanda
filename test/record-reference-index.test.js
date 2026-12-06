@@ -30,6 +30,20 @@ test('reference contributions retain first-occurrence order and keep backlinks u
  const raw=await document.tree.node(before.raw),entry=await table(blocks).entryAt({root:raw.root},0),saved=blocks.nodes.get('value:'+entry.revision);blocks.nodes.delete('value:'+entry.revision);await assert.rejects(verifyReferenceIndex(blocks,before,blocks,before));blocks.nodes.set('value:'+entry.revision,saved);
 });
 
+// A list of records in the record's type (a release's tracks) links every listed record under the
+// list's label, so each track shows the releases it is on; reordering keeps the links, removing one
+// removes its link.
+test('a list of records in the record type links each listed record under the list label',async()=>{
+ const blocks=memory(),workspaceId=randomUUID(),[a,b,c]=Array.from({length:3},()=>({workspaceId,kind:'record',id:randomUUID()}));
+ const field=(key,label,type)=>({key,label,type,unit:'',required:false,choices:[]});
+ const template={id:randomUUID(),profileId:null,label:'Label release',description:'',fields:[field('artist','Artist','text'),{...field('tracks','Tracks','records'),recordType:'recording'}],values:{artist:'Tombwave',tracks:[a,b,c]}};
+ let document=new RecordDocument(blocks,await blocks.tree().retain({body:'',relations:[{type:'Related to',target:a}],sections:[],template}),{mutable:true}),before=await retainReferenceIndex(document);await check(document,before);
+ assert.deepEqual((await document.tree.read(before.root)).filter(value=>value.type==='Tracks').map(value=>value.id),[a.id,b.id,c.id]);
+ for(const [path,value] of [[['template','values','tracks'],[c,a,b]],[['template','values','tracks'],[c,b]],[['template','values','tracks'],[]],[['template','values','tracks'],[b]],[['template'],null]]){
+  const next=await document.replace(path,value),after=await retainReferenceIndex(next,{previous:{document,referenceIndex:before}});await check(next,after);document=next;before=after;
+ }
+});
+
 test('one early mention change does not inspect unrelated source text or renumber later reference values',async t=>{
  const measured=[];
  for(const count of [257,2003]){

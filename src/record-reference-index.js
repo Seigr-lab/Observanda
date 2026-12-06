@@ -4,6 +4,7 @@
 import {groupRecordProjection} from './record-projection-groups.js';
 import {RetainedTableIndex,validTableRef} from './retained-table-index.js';
 import {recordReferenceTargets} from './web/record-query.js';
+import {recordTemplateLists} from './record-template-document.js';
 import {proseReferences} from './web/prose-model.js';
 import {attemptReferenceGroups} from './record-attempt-query.js';
 import {researchId} from './web/research-reference.js';
@@ -31,7 +32,9 @@ export async function retainReferenceIndex(document,{previous,signal}={}){
   {collection:['relations'],fields:['type','target'],project:value=>recordReferenceTargets({relations:[value]})},
   {field:['body'],project:mentions},
   {collection:['sections'],fields:['body'],project:value=>mentions(value.body)},
-  ...attemptReferenceGroups(value=>value.kind==='record'?[target(value,value.label)]:[])
+  ...attemptReferenceGroups(value=>value.kind==='record'?[target(value,value.label)]:[]),
+  // Last, so adding it never renumbers the entries of the groups above.
+  {field:['template'],read:document=>recordTemplateLists(document,{signal}),project:lists=>lists.flatMap(list=>list.items.map(value=>target(value,list.label)))}
  ]},{signal});
  const rawBefore=old?await arrayRoot(tree,old.raw):null,rawAfter=await arrayRoot(tree,raw),positions=index(blocks),output=index(blocks),terms=index(blocks);
  let occurrences=old?.occurrences??null,root=old?await arrayRoot(tree,old.root):null,termRoot=old?.terms??null,pending=0;

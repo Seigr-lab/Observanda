@@ -11,6 +11,7 @@ import {attemptValueField,validAttemptValue} from './record-attempt-value.js';
 import {resultValueId} from './record-result-value.js';
 import {validResultStatement} from './result-statements.js';
 import {validFigureCopies} from './record-figure-copy-model.js';
+import {validRecordList} from './custom-fields.js';
 export const recordValueFields=['title','type','status','outcome','occurredOn','share','sharePdf','publication'];
 export const contributorValueId=field=>typeof field==='string'&&field.startsWith('contributor:')&&researchId(field.slice(12))?field.slice(12):null;
 export const relationValueId=field=>typeof field==='string'&&field.startsWith('relation:')&&researchId(field.slice(9))?field.slice(9):null;
@@ -43,5 +44,6 @@ export function validRecordValue(value,field){
  if(field==='occurredOn')return validRecordDate(item,{draft:true});
  if(field==='share'||field==='sharePdf')return typeof item==='boolean';
  if(field==='publication')return item===null||validPublicationPrivacy(item);
- return validRecordValueField(field)&&(item===null||typeof item==='boolean'||typeof item==='string');
+ // A type field holds text, a choice or yes/no, or a list of records (checked against its field when saved).
+ return validRecordValueField(field)&&(item===null||typeof item==='boolean'||typeof item==='string'||field.startsWith('template:')&&validRecordList(item));
 }

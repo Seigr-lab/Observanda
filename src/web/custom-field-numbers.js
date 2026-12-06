@@ -26,11 +26,13 @@ export function setCustomFieldProperty(field,key,value){
   if(field.type!=='number'||!fieldNumberUsesRadix(fieldNumberContext(field).representation))return false;
   field.numeric={...fieldNumberContext(field),radix:Number(value)};
  }else if(key==='type'){
-  if(!['text','number','boolean','date','select'].includes(value))return false;
+  if(!['text','number','boolean','date','select','records'].includes(value))return false;
   field.type=value;
   if(value==='number')field.numeric={...fieldNumberContext(field)};else delete field.numeric;
   if(value!=='text')delete field.format;
   if(value!=='number')delete field.uncertainty;
+  // A list of records has no unit or choices; only it names the record type it holds.
+  if(value==='records'){field.unit='';field.choices=[];}else delete field.recordType;
  }else if(key==='private'){
   // Only true is stored: a field is publishable unless marked never to publish.
   if(typeof value!=='boolean')return false;
@@ -43,6 +45,10 @@ export function setCustomFieldProperty(field,key,value){
   // An empty choice means free text; only text fields carry an exact format.
   if(field.type!=='text'||value!==''&&!validTextFieldFormat(value))return false;
   if(value)field.format=value;else delete field.format;
+ }else if(key==='recordType'){
+  // An empty choice lets the list hold records of any type.
+  if(field.type!=='records'||value!==''&&!(typeof value==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(value)))return false;
+  if(value)field.recordType=value;else delete field.recordType;
  }else if(['label','unit','required','choices'].includes(key))field[key]=value;
  else return false;
  return true;

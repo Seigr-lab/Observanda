@@ -18,13 +18,13 @@ async function boundedValue(document,revision,{signal}={}){
 async function definitionAt(document,path,schemaRevision,{signal}={}){
  const header={};let choices=false;
  for await(const child of document.properties(path,{signal})){
-  if(!['key','label','type','unit','required','choices','numeric','format','uncertainty','private'].includes(child.name)||Object.hasOwn(header,child.name))invalid();
+  if(!['key','label','type','unit','required','choices','numeric','format','uncertainty','private','recordType'].includes(child.name)||Object.hasOwn(header,child.name))invalid();
   if(child.name==='choices'){if(choices)invalid();choices=true;continue;}
   Object.defineProperty(header,child.name,{value:await boundedValue(document,child.value,{signal}),enumerable:true});
  }
  if(!choices||!validFields([{...header,choices:header.type==='select'?['choice']:[]}]))invalid();
  const choiceCount=await document.tree.arrayLength(document.root,[...path,'choices']);
- if(header.type==='select'&&!choiceCount)invalid();
+ if(header.type==='select'&&!choiceCount||header.type==='records'&&choiceCount)invalid();
  return {header,path,schemaRevision,choiceCount};
 }
 async function selectedDefinition(document,field,{signal}={}){
@@ -55,7 +55,8 @@ export async function recordTemplateSearchText(document,{signal}={}){
   const template=await document.tree.select(document.root,['template']);
   if(!template||(template.inline?template.value===null:(await document.tree.node(template.revision)).value===null)){yield '';return;}
   yield (await document.field(['template','label'],{signal})).value??'';
-  for await(const child of document.properties(['template','values'],{signal}))yield await boundedValue(document,child.value,{signal});
+  // A list of records is found through its records' own titles, not through its references.
+  for await(const child of document.properties(['template','values'],{signal})){const value=await boundedValue(document,child.value,{signal});if(!Array.isArray(value))yield value;}
  }
  const items=parts()[Symbol.asyncIterator]();let prefix='',first=true;
  try{
@@ -72,6 +73,23 @@ export async function recordTemplateSearchText(document,{signal}={}){
    })();
   }
  }catch(error){await items.return?.();throw error;}
+}
+// The lists of records a record's type holds, in field order: each list's label (the kind of link
+// shown on the linked records, such as "Tracks") and its references in the author's order.
+export async function recordTemplateLists(document,{signal}={}){
+ const template=await document.tree.select(document.root,['template']),lists=[];
+ if(!template||(template.inline?template.value===null:(await document.tree.node(template.revision)).value===null))return lists;
+ // Derived indexes read stored records as they are; each field's three small properties suffice.
+ for await(const item of document.items(['template','fields'],{signal})){
+  const path=['template','fields',String(item.index)],type=await document.field([...path,'type'],{signal});
+  if(type.value!=='records')continue;
+  const key=(await document.field([...path,'key'],{signal})).value,label=(await document.field([...path,'label'],{signal})).value;
+  if(typeof key!=='string'||typeof label!=='string')continue;
+  const reference=await document.reference(['template','values',key],{signal});if(!reference)continue;
+  const value=await boundedValue(document,reference,{signal});
+  if(Array.isArray(value)&&value.length)lists.push({label,items:value.filter(entry=>entry?.kind==='record')});
+ }
+ return lists;
 }
 export async function recordTemplateChoices(document,field,{schemaRevision,offset=0,query='',signal}={}){
  if(!revisionId(schemaRevision)||!Number.isSafeInteger(offset)||offset<0||typeof query!=='string'||query.length>160)invalid();

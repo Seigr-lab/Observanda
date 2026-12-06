@@ -21,7 +21,7 @@ export function browseIssue(value) {
  return value.from&&value.to&&value.from>value.to?'reversedDateRange':'';
 }
 // Shared semantics for local previews and encrypted catalogue queries.
-export const recordSearchText=e=>[e.title,proseText(e.body),e.outcome??'',...e.tags,...e.sections.flatMap(s=>[s.title,proseText(s.body)]),...e.contributors.flatMap(c=>[c.name,c.role]),e.template?.label??'',...Object.values(e.template?.values??{}),...(e.attempt?[attemptSearchText(e.attempt)]:[]),...(e.results?.statements??[]).flatMap(s=>[s.title,s.text,s.limitations])].join(' ').toLocaleLowerCase();
+export const recordSearchText=e=>[e.title,proseText(e.body),e.outcome??'',...e.tags,...e.sections.flatMap(s=>[s.title,proseText(s.body)]),...e.contributors.flatMap(c=>[c.name,c.role]),e.template?.label??'',...Object.values(e.template?.values??{}).filter(value=>!Array.isArray(value)),...(e.attempt?[attemptSearchText(e.attempt)]:[]),...(e.results?.statements??[]).flatMap(s=>[s.title,s.text,s.limitations])].join(' ').toLocaleLowerCase();
 export function recordQueryMatcher({notebook='all',filter='all',search='',browse={},relatedTo=null,referenceNamespaces=null}={}) {
  const b=recordBrowse(browse),tags=browseTags(b),needle=search.trim().toLocaleLowerCase(),outcome=b.outcome.trim().toLocaleLowerCase();
  return e=>{
@@ -43,7 +43,9 @@ export function recordQueryOrder(browse={}){
 }
 export function recordReferenceTargets(record){
  const mentions=[record.body,...(record.sections??[]).map(s=>s.body)].flatMap(proseReferences).map(target=>({type:'Mentioned in text',target}));
- const references=[...(record.relations??[]),...mentions,...attemptReferences(record.attempt).map(target=>({type:target.label,target}))].filter(l=>l.target.kind==='record').map(l=>({workspaceId:l.target.workspaceId,id:l.target.id,type:l.type,...(l.target.revision?{revision:l.target.revision}:{})}));
+ // A list of records in the record's type links each listed record under the list's label.
+ const lists=(record.template?.fields??[]).filter(field=>field.type==='records').flatMap(field=>(Array.isArray(record.template.values?.[field.key])?record.template.values[field.key]:[]).map(target=>({type:field.label,target})));
+ const references=[...(record.relations??[]),...mentions,...attemptReferences(record.attempt).map(target=>({type:target.label,target})),...lists].filter(l=>l.target.kind==='record').map(l=>({workspaceId:l.target.workspaceId,id:l.target.id,type:l.type,...(l.target.revision?{revision:l.target.revision}:{})}));
  return [...new Map(references.map(value=>[JSON.stringify(value),value])).values()];
 }
 // A derived search document, never an editable record or publication input.
