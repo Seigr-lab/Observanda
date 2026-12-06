@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {validFields,fieldValueErrors} from '../src/web/custom-fields.js';
 import {setCustomFieldProperty} from '../src/web/custom-field-numbers.js';
-import {TEXT_FIELD_FORMATS,textFieldValueValid} from '../src/web/custom-field-formats.js';
+import {TEXT_FIELD_FORMATS,textFieldValueValid,durationSeconds,durationText} from '../src/web/custom-field-formats.js';
 import {customFieldLabel,customFieldText} from '../src/web/custom-field-presentation.js';
 import {templateFieldInput} from '../src/web/custom-field-input.js';
 import {fieldTextFormatControls} from '../src/web/custom-field-format-controls.js';
@@ -40,6 +40,21 @@ test('exact text formats validate identifiers, addresses and digests without rew
  assert.deepEqual(fieldValueErrors(fields,{origin:'https://example.org/a b'}),['origin']);
  assert.ok(textFieldValueValid('md5','d41d8cd98f00b204e9800998ecf8427e'));assert.ok(textFieldValueValid('sha-1','da39a3ee5e6b4b0d3255bfef95601890afd80709'));
  assert.equal(textFieldValueValid('sha-256','g'.repeat(64)),false);
+});
+
+// A track's length reads as written (m:ss or h:mm:ss) and can be totalled; recording and work codes
+// are checked as their standards write them, the work code by its check digit.
+test('durations, recording codes and musical work codes are checked and kept as written',()=>{
+ const fields=[field('length','duration'),field('isrc','isrc'),field('iswc','iswc')],errors=values=>fieldValueErrors(fields,values);
+ for(const length of ['5:12','0:07','75:20','1:02:38','12:00:00'])assert.deepEqual(errors({length}),[],length);
+ for(const length of ['5:60','5:2','12','5:12 ','1:2:38','1:02:60','-5:12','5.12'])assert.deepEqual(errors({length}),['length'],length);
+ assert.equal(durationSeconds('1:02:38'),3758);assert.equal(durationSeconds('75:20'),4520);assert.equal(durationSeconds('nope'),null);
+ assert.equal(durationText(3758),'1:02:38');assert.equal(durationText(312),'5:12');assert.equal(durationText(59),'0:59');
+ for(const isrc of ['USRC17607839','US-RC1-76-07839','usrc17607839'])assert.deepEqual(errors({isrc}),[],isrc);
+ for(const isrc of ['US-RC17607839','USRC1760783','USRC176078390','U1RC17607839'])assert.deepEqual(errors({isrc}),['isrc'],isrc);
+ for(const iswc of ['T-034.524.680-1','T0345246801','T-034524680-1'])assert.deepEqual(errors({iswc}),[],iswc);
+ for(const iswc of ['T-034.524.680-2','T-034524.680-1','t-034.524.680-1','T-034.524.680'])assert.deepEqual(errors({iswc}),['iswc'],iswc);
+ for(const format of ['duration','isrc','iswc'])assert.notEqual(customFieldText('formats.'+format),'formats.'+format);
 });
 
 test('schema controls set and clear a text format, and the value input stays one verbatim line',()=>{
