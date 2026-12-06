@@ -593,6 +593,9 @@ export class PublicationConversion{
    await this.files.scope(()=>this.files.batchFences(()=>withDeferredFeedRefresh(this.files,async()=>{for(const [id,item,step] of group)await apply(id,item,step);})),{write:true});
   }
   if(error)throw error;
+  // Text that looks private blocks the copy on every save until it is changed, so the author is
+  // told which record and part to change rather than to save again.
+  if(copyFailed?.code==='PRIVACY')throw Object.assign(new AppError('WEBSITE_COPY_PRIVATE',copyFailed.details),{cause:copyFailed});
   if(copyFailed)throw Object.assign(new AppError('WEBSITE_COPY_FAILED'),{cause:copyFailed});
   if(!targets.refresh){
    const parents=new Set([...parentsBefore,...await runParents(storage,targets.records)]);

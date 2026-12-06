@@ -68,3 +68,27 @@ test('a copy that cannot be made is withdrawn, never left blocking its lab book'
   assert.equal(made.visible,true,target);assert.equal(made.provenance.copyFailed,undefined,target);
  }
 });
+
+// Text that looks like a local path blocks the copy on every save until it is changed, so the
+// author is told that, and which record, instead of being told to save again.
+test('a copy blocked by private-looking text names the record to change, never the text',{timeout:300000},async t=>{
+ const {book,parent}=runFixture(2,0),notebook=book.notebooks.find(item=>item.id===parent.notebookId);
+ notebook.share=false;notebook.sharePdf=false;
+ for(const record of book.entries){record.share=true;record.sharePdf=true;}
+ const [blocked,other]=book.entries.filter(record=>record.notebookId===notebook.id),privatePath=String.raw`E:\private\capture-notes.bin`;
+ blocked.outcome=privatePath;
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-copy-private-'));
+ const f=await encryptedFixture(directory,book),store=new WebsiteFileStore(f.workspace),conversion=new PublicationConversion(f.workspace,{store});
+ t.after(async()=>{await closeIdleMutationFiles();await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ const copy=(record,target)=>store.sourceForRecord({workspaceId:book.id,recordId:record.id,target});
+ await assert.rejects(conversion.mutateNotebook(f.workspace,notebook.id,()=>f.workspace.update(current=>{
+  const item=current.notebooks.find(entry=>entry.id===notebook.id);item.share=true;item.sharePdf=true;return current;
+ })),error=>{
+  assert.equal(error.code,'WEBSITE_COPY_PRIVATE');assert.match(error.message,/private information/);
+  assert.equal(error.details[0].recordId,blocked.id);assert.ok(!JSON.stringify(error).includes(privatePath));
+  return true;
+ });
+ for(const target of ['website','pdf']){
+  assert.equal((await copy(blocked,target)).visible,false,target);assert.equal((await copy(other,target)).visible,true,target);
+ }
+});
