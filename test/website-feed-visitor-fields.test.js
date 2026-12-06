@@ -32,6 +32,9 @@ test('a list filtered by a record field indexes each record\'s values of it, nam
  await release('Joint',{artist:'ZZONEMAN + AWSER DERF',format:'Album'});
  await release('Split',{artist:'IJIN & AWSER DERF, Tombwave'});
  await release('Untitled',{});
+ // A compilation by many artists keeps every one of them.
+ const contributors=Array.from({length:30},(_,i)=>'Artist '+(i+1));
+ await release('Tribute',{artist:contributors.join(', '),format:'Compilation'});
  const start=await store.create({name:'Antsy'}),site=start.site.id;
  const options={path:'index.html',heading:'Releases',template:'card',criteria:{sort:'title-asc'},pageSize:2};
  // At most four fields, each named once, with a field and a name of their own.
@@ -52,13 +55,14 @@ test('a list filtered by a record field indexes each record\'s values of it, nam
   ['Girth',[['Tombwave'],['EP']]],
   ['Joint',[['ZZONEMAN','AWSER DERF'],['Album']]],
   ['Split',[['IJIN','AWSER DERF','Tombwave'],[]]],
+  ['Tribute',[contributors,['Compilation']]],
   ['Untitled',[[],[]]],
  ]);
  // Changing the filters writes the index again; turning them off removes it with the script.
  const again=await saveWebsiteFeed(store,site,{...options,expectedRevision:manifest.revision,feedId:feed.id,visitorFields:[{field:'Artist',label:'Artists'}]});
  const changed=await store.scope(()=>store.raw(site));
  const rewritten=JSON.parse(await store.readText(changed.files.find(file=>file.name==='feeds/'+feed.id+'/items.json')));
- assert.deepEqual(rewritten.items.map(item=>item.facets),[[['Tombwave']],[['ZZONEMAN + AWSER DERF']],[['IJIN & AWSER DERF, Tombwave']],[[]]]);
+ assert.deepEqual(rewritten.items.map(item=>item.facets),[[['Tombwave']],[['ZZONEMAN + AWSER DERF']],[['IJIN & AWSER DERF, Tombwave']],[[contributors.join(', ')]],[[]]]);
  assert.match(again.html,/data-feed-visitor=/);
  const plain=await saveWebsiteFeed(store,site,{...options,expectedRevision:changed.revision,feedId:feed.id,visitorFields:[]});
  const after=await store.scope(()=>store.raw(site));

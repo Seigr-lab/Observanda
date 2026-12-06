@@ -44,11 +44,13 @@ export function validVisitorFields(value){
 }
 // A list visitors can search or filter keeps a public index of its items.
 export const searchableFeed=feed=>Boolean(feed?.visitorControls?.length||feed?.visitorFields?.length);
-// The values a record holds for each of the list's filter fields, read from its website copy.
+// The values a record holds for each of the list's filter fields, read from its website copy. A
+// compilation names every one of its artists, so the bound only stops a runaway field.
+const visitorValuesPerRecord=100;
 function visitorFieldValues(feed,html){
  if(!feed.visitorFields?.length)return null;
  const texts=recordFieldTexts(html,feed.visitorFields.map(item=>item.field));
- return feed.visitorFields.map(({split},i)=>[...new Set((split?texts[i].split(/\s*(?:,|\+|&)\s*/u):[texts[i]]).map(value=>value.trim()).filter(Boolean))].slice(0,20));
+ return feed.visitorFields.map(({split},i)=>[...new Set((split?texts[i].split(/\s*(?:,|\+|&)\s*/u):[texts[i]]).map(value=>value.trim()).filter(Boolean))].slice(0,visitorValuesPerRecord));
 }
 // A list visitors can search keeps a small public index of its items and the script that reads it.
 export const LIST_SCRIPT='public-lists.js';
