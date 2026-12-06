@@ -99,10 +99,11 @@ export function renderRecordPage(context,{mediaFiles=new Map(),fontFiles=new Map
     if(type==='select')return '<span data-observanda-term="profile">'+esc(value)+'</span>';
     return esc(value);
   }
-  // A link field's value is a link to the address it holds, shown as the address itself.
+  // A link field's value is a link to the address it holds, shown as the address itself. A web
+  // address opens in a new tab, which a hidden note tells people using a screen reader.
   function fieldLinkHTML(field){
     const value=typeof field?.value==='string'?field.value.trim():'';
-    return field?.type==='text'&&field.format==='uri'&&/^(https?:\/\/|mailto:)\S+$/i.test(value)?'<p class="record-field-value record-field-link"><a href="'+esc(value)+'">'+esc(value)+'</a></p>':'';
+    return field?.type==='text'&&field.format==='uri'&&/^(https?:\/\/|mailto:)\S+$/i.test(value)?'<p class="record-field-value record-field-link"><a href="'+esc(value)+'"'+(/^https?:/i.test(value)?' target="_blank" rel="noopener noreferrer">'+esc(value)+'<span class="website-new-tab" data-observanda-label="publication:newTab"> (opens in a new tab)</span>':'>'+esc(value))+'</a></p>':'';
   }
   // Creator, credit and licence travel with a photograph or recording; the
   // page localizer gives the two labels the page language.

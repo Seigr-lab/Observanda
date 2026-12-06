@@ -102,6 +102,7 @@
   "galleryZoom": "Actual image size",
   "popupOpen": "Open popup",
   "popupClose": "Close popup",
+  "newTab": " (opens in a new tab)",
   "copyValue": "Text to copy",
   "copyAction": "Copy",
   "copySuccess": "Copied to clipboard.",

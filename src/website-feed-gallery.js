@@ -14,6 +14,7 @@ const hidden=node=>node.tagName==='template'||Boolean(node.attrs?.some(a=>a.name
 const heading=/^h[1-6]$/;
 const classes=node=>(attr(node,'class')??'').split(/\s+/);
 const webAddress=/^(https?:\/\/|mailto:)\S+$/i;
+const newTab='<span class="website-new-tab" data-observanda-label="publication:newTab"> (opens in a new tab)</span>';
 
 // One field of the record's copy: its label, and either the address it links to or its value as shown.
 function field(section){
@@ -52,7 +53,8 @@ function details(fields,page,instance){
  const close=()=>{if(items.length)markup+=group==='link'?'<ul class="website-feed-links">'+items.join('')+'</ul>':'<dl class="website-feed-facts">'+items.join('')+'</dl>';items=[];};
  fields.forEach((item,index)=>{
   if(item.kind!==group){close();group=item.kind;}
-  items.push(item.kind==='link'?'<li><a href="'+esc(item.href)+'" data-observanda-term="profile">'+esc(item.label)+'</a></li>':
+  // A link to another website opens in a new tab, and says so to people using a screen reader.
+  items.push(item.kind==='link'?'<li><a href="'+esc(item.href)+'"'+(/^https?:/i.test(item.href)?' target="_blank" rel="noopener noreferrer"><span data-observanda-term="profile">'+esc(item.label)+'</span>'+newTab:'><span data-observanda-term="profile">'+esc(item.label)+'</span>')+'</a></li>':
    '<div><dt data-observanda-term="profile">'+esc(item.label)+'</dt><dd>'+feedContentAtPage(serializeOuter(item.value),page,instance+'-'+(index+1))+'</dd></div>');
  });
  close();

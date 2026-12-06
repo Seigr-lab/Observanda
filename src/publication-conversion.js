@@ -152,8 +152,8 @@ export const storedLinkedRuns=provenance=>typeof provenance?.linkedRuns==='strin
 // excerpt from the record's own text; version 3: the records that refer to it
 // follow its own content; version 4: a picture shown in its own proportions
 // keeps them, at up to its own size; version 5: a link field's value is a link, and fields are named
-// without the editor's notes on their format).
-export const WEBSITE_COPY_VERSION=5;
+// without the editor's notes on their format; version 6: a link field's web address opens in a new tab).
+export const WEBSITE_COPY_VERSION=6;
 export const currentWebsiteCopy=provenance=>(provenance?.copyVersion??1)===WEBSITE_COPY_VERSION;
 async function linkedRecords(store,snapshot,record,target){
  if(target!=='website')return {linked:[]};

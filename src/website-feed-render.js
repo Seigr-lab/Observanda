@@ -80,6 +80,7 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed-facts dd :is(p,div)){margin-block:0}
 :where(.website-feed-links){display:flex;flex-wrap:wrap;gap:.5rem;margin-block:0 1rem;padding:0;list-style:none}
 :where(.website-feed-links a){display:inline-flex;align-items:center;min-block-size:2.5rem;padding:.35rem .9rem;border:1px solid var(--accent,currentColor);border-radius:999px;color:inherit;text-decoration:none}
+:where(.website-feed-links .website-new-tab){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :where(.website-feed-links a:hover){background:color-mix(in srgb,var(--accent,currentColor) 15%,transparent)}
 @media (prefers-reduced-motion:reduce){:where(.website-feed-cover) :where(img,.website-feed-cover-blank){transition:none}:where(.website-feed-cover:hover) :where(img,.website-feed-cover-blank){transform:none}}
 `+popupCSS.replace(/\.site-popup(-close)?/g,match=>':where(.website-feed '+match+')')+'\n';
@@ -167,7 +168,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
 // The markup an item renders to. A list rendered with an earlier version renders
 // its items again instead of reusing them (version 2: titles lead to record pages;
 // version 3: card excerpts read the record's summary).
-export const FEED_MARKUP_VERSION=3;
+export const FEED_MARKUP_VERSION=4;
 export function priorFeedRows(store,manifest,old,feed,hostHTML,signal){
  if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[]))return async()=>null;
  const revisions=new Map(old.members.map(row=>[row.id,row.revision])),locations=new Map(),cache=new Map();

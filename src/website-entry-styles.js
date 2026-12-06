@@ -25,6 +25,7 @@ export const entryCSS=`:where(.website-entry-card,.website-entry-section){box-si
 :where(.website-entry-card>.website-entry-cover){display:block;inline-size:100%;block-size:auto;aspect-ratio:3/2;object-fit:cover;border-radius:calc(var(--corner-radius,.45rem) * .75);margin-block:0 .85rem}
 :where(.website-entry-card>.website-entry-date){margin-block:-.25em .5em;color:var(--page-muted,inherit);font-size:.9em;font-variant-numeric:tabular-nums}
 :where(.website-entry-section){padding-block:.35rem}
+:where(.record-field-link .website-new-tab){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :where(.website-entry-section>h2){margin-block:0 .55em}
 :where(.website-entry-section img,.website-entry-section video){max-inline-size:100%;height:auto}
 @media print{:where(.website-entry-card){break-inside:avoid}}

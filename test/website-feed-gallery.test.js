@@ -59,8 +59,10 @@ test('a gallery list shows each record as its picture and opens a window with it
  const order=['>Artist<','Tombwave','>Format<','Album','>Bandcamp<','>Spotify<','>Physical formats<','Cassette','>elasticStage<'].map(word=>text.indexOf(word));
  assert.ok(order.every((at,i)=>at>0&&(i===0||at>order[i-1])),JSON.stringify(order));
  // Link fields are links named by their field, in runs between the facts; empty fields are left out.
- assert.match(text,/<ul class="website-feed-links"><li><a href="https:\/\/antsy\.example\/album\/girth" data-observanda-term="profile">Bandcamp<\/a><\/li><li><a href="https:\/\/open\.spotify\.example\/album\/1\?si=a&amp;b=c" data-observanda-term="profile">Spotify<\/a><\/li><\/ul><dl class="website-feed-facts">/);
- assert.match(text,/<ul class="website-feed-links"><li><a href="https:\/\/elasticstage\.example\/girth" data-observanda-term="profile">elasticStage<\/a><\/li><\/ul>/);
+ // Each opens the other website in a new tab, which a hidden note in the page language tells people
+ // using a screen reader.
+ assert.match(text,/<ul class="website-feed-links"><li><a href="https:\/\/antsy\.example\/album\/girth" target="_blank" rel="noopener noreferrer"><span data-observanda-term="profile">Bandcamp<\/span><span class="website-new-tab" data-observanda-label="publication:newTab"> \(s’obre en una pestanya nova\)<\/span><\/a><\/li><li><a href="https:\/\/open\.spotify\.example\/album\/1\?si=a&amp;b=c" target="_blank" rel="noopener noreferrer"><span data-observanda-term="profile">Spotify<\/span><span class="website-new-tab" data-observanda-label="publication:newTab"> \(s’obre en una pestanya nova\)<\/span><\/a><\/li><\/ul><dl class="website-feed-facts">/);
+ assert.match(text,/<ul class="website-feed-links"><li><a href="https:\/\/elasticstage\.example\/girth" target="_blank" rel="noopener noreferrer"><span data-observanda-term="profile">elasticStage<\/span><span class="website-new-tab" data-observanda-label="publication:newTab"> \(s’obre en una pestanya nova\)<\/span><\/a><\/li><\/ul>/);
  assert.doesNotMatch(text,/>Notes<|>TIDAL<|https:\/\/elasticstage\.example\/girth<\/a>/);
  // A record without a picture keeps its place in the grid with its title.
  const two=item(huldren);

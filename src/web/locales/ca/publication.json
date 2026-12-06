@@ -102,6 +102,7 @@
   "galleryZoom": "Mida real de la imatge",
   "popupOpen": "Obre la finestra emergent",
   "popupClose": "Tanca la finestra emergent",
+  "newTab": " (s’obre en una pestanya nova)",
   "copyValue": "Text per copiar",
   "copyAction": "Copia",
   "copySuccess": "Copiat al porta-retalls.",

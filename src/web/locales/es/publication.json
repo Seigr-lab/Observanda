@@ -102,6 +102,7 @@
   "galleryZoom": "Tamaño real de la imagen",
   "popupOpen": "Abrir ventana emergente",
   "popupClose": "Cerrar ventana emergente",
+  "newTab": " (se abre en una pestaña nueva)",
   "copyValue": "Texto que copiar",
   "copyAction": "Copiar",
   "copySuccess": "Copiado al portapapeles.",

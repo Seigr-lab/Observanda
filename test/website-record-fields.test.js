@@ -21,8 +21,9 @@ test('template values are published by type and read in the page language',()=>{
  assert.match(html,/<p class="record-field-value"><span data-observanda-term="profile">Calm<\/span><\/p>/);
  assert.match(html,/<div class="prose rich-document"><p>Smoked lightly\.<\/p><\/div>/);
  assert.match(html,/Brood frames \(frames\)/);
- // A link field's web address is a link; an address a browser cannot open stays as text.
- assert.match(html,/<p class="record-field-value record-field-link"><a href="https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en">https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en<\/a><\/p>/);
+ // A link field's web address is a link that opens in a new tab, which a hidden note says; an
+ // address a browser cannot open stays as text.
+ assert.match(html,/<p class="record-field-value record-field-link"><a href="https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en" target="_blank" rel="noopener noreferrer">https:\/\/example\.org\/hives\/4\?view=full&amp;lang=en<span class="website-new-tab" data-observanda-label="publication:newTab"> \(opens in a new tab\)<\/span><\/a><\/p>/);
  assert.match(html,/<div class="prose rich-document"><p>urn:isbn:9780000000000<\/p><\/div>/);
  // Readers see a link field's name alone; the format named in the editor is not repeated.
  assert.match(html,/<h2 data-observanda-term="profile">Report<\/h2>/);
@@ -30,6 +31,7 @@ test('template values are published by type and read in the page language',()=>{
  const page='<!doctype html><html lang="nb"><body><main><section data-observanda-source="'+'a'.repeat(64)+'" data-observanda-source-revision="'+'b'.repeat(64)+'">'+article+'</section></main></body></html>';
  const localized=localizedRecordPage(page);
  assert.match(localized,/data-observanda-label="websiteRecordText:yes">Ja</);
+ assert.match(localized,/data-observanda-label="publication:newTab"> \(åpnes i en ny fane\)</);
  assert.match(localized,new RegExp('data-observanda-term="date">'+readableDay('2026-05-02','nb')+'<'));
  // A choice the author wrote stays as written.
  assert.match(localized,/data-observanda-term="profile">Calm</);
