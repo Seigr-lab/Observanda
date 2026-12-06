@@ -11,6 +11,11 @@ import {RecordQuery} from '../src/record-query.js';
 import {recordBrowse} from '../src/web/record-query.js';
 import {validFields,fieldValueErrors,RECORD_LIST_LIMIT} from '../src/web/custom-fields.js';
 import {setCustomFieldProperty} from '../src/web/custom-field-numbers.js';
+import {recordDraftParts} from '../src/record-draft-parts.js';
+import {inspectRecordDraft} from '../src/record-draft-inspection.js';
+import {DraftTemplateBuilder} from '../src/record-draft-template.js';
+import {RecordValueTree} from '../src/record-value-tree.js';
+import {digest,serialize} from '../src/storage-format.js';
 
 const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
 
@@ -58,4 +63,21 @@ test('a saved list of records keeps its order and links each listed record back 
  // A list is not search text: the release is not found by its tracks' identifiers.
  const found=await new RecordQuery(lab).list({workspaceId,query:{projectId:null,notebookId:null,filter:'all',search:closing.id.slice(0,8),browse:recordBrowse()}});
  assert.deepEqual(found.records.map(row=>row.id),[]);
+});
+
+// An unsaved record keeps its list: the draft stream carries the list and its record type exactly,
+// and refuses a reference with other properties or a record listed twice.
+test('a record draft streams a list of records and its record type exactly',async()=>{
+ const workspaceId=randomUUID(),ref=()=>({workspaceId,kind:'record',id:randomUUID()}),one=ref();
+ const template={id:randomUUID(),profileId:null,label:'Label release',description:'',fields:[field('artist','Artist','text'),field('tracks','Tracks','records',{recordType:'recording'})],values:{artist:'Tombwave',tracks:[one,ref(),ref()]}};
+ const bytes=value=>Buffer.from(JSON.stringify([{record:{...sampleRecords(workspaceId)[0],template:value},baseRevision:null,expectedRevision:null}]));
+ async function* pieces(value,size=61){const all=bytes(value);for(let at=0;at<all.length;at+=size)yield all.subarray(at,at+size);}
+ const nodes=new Map(),storage={async put(kind,value){const raw=serialize(value),revision=digest(raw);nodes.set(kind+':'+revision,raw);return revision;},async read(kind,revision){return JSON.parse(nodes.get(kind+':'+revision));},tree(){return new RecordValueTree(this);}};
+ const builder=new DraftTemplateBuilder(storage);let root=null;
+ for await(const part of recordDraftParts(pieces(template)))if(part.kind==='template')root=await builder.accept(part)??root;
+ assert.deepEqual(await storage.tree().read(root),template);
+ await inspectRecordDraft(pieces(template));
+ for(const change of [t=>t.values.tracks[0].revision='a'.repeat(64),t=>t.values.tracks.push(one),t=>t.values.tracks=[[one]],t=>t.fields[1].recordType='Not a key',t=>t.fields[0].recordType='recording']){
+  const value=structuredClone(template);change(value);await assert.rejects(inspectRecordDraft(pieces(value)),{code:'INVALID'});
+ }
 });
