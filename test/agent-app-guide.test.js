@@ -32,7 +32,17 @@ test('every command in the published agent guide works as documented, in order, 
  for(const step of AGENT_APP_GUIDE)assert.ok(Object.values(operations).some(operation=>(operation['x-observanda-guide']??[]).some(item=>item.id===step.id&&item.command===step.command)),step.id);
  const project=await f.createProject('Field trials'),book=await f.createBook(project.projectId,'Coil measurements');
  const record=await result(await f.agent('/api/v1/agent/records/create',{key,data:{projectId:project.projectId,labBookId:book.labBookId,record:{type:'experiment',title:'Coil test'}}}));
- const values={projectId:project.projectId,labBookId:book.labBookId,recordId:record.id,newId:randomUUID()};
+ // The lab book has its own record types: a release whose Tracks field lists recordings.
+ const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
+ const recording={id:randomUUID(),profileId:null,key:'recording',label:'Recording',description:'',enabled:true,fields:[field('length','Length','text',{format:'duration'})]};
+ const release={id:randomUUID(),profileId:null,key:'release',label:'Release',description:'',enabled:true,fields:[field('tracks','Tracks','records',{recordType:'recording'})]};
+ const labBook=(route,data)=>f.owner('/api/projects/'+project.projectId+'/lab-books/'+book.labBookId+'/'+route,data);
+ const owner={workspaceId:(await result(await labBook('workspace/read/start',{}))).metadata.id,projectId:project.projectId,notebookId:book.labBookId,slot:'configuration'};
+ const opened=await result(await labBook('research/configurations/open',owner));
+ const drafted=await result(await labBook('research/configurations/change',{...owner,configurationPin:opened.configurationPin,draftId:null,expectedRevision:null,commandId:randomUUID(),operations:[{type:'append',collection:'sections',value:recording},{type:'append',collection:'sections',value:release}]}));
+ await result(await labBook('research/configurations/save',{...owner,configurationPin:opened.configurationPin,draftId:drafted.draft.id,expectedRevision:drafted.draft.revision,commandId:randomUUID()}));
+ const album=await result(await labBook('research/records/lists/create',{workspaceId:owner.workspaceId,notebookId:book.labBookId,profileId:null,recordType:'release',title:'Girth',occurredOn:'2026-12-06',values:{}}));
+ const values={projectId:project.projectId,labBookId:book.labBookId,recordId:record.id,newId:randomUUID(),recordTypeKey:'recording',listOwnerId:album.record.id,listFieldKey:'tracks'};
  const site=reply=>{values.siteRevision=reply.site.revision;};
  // One check per guide step: a step added to the guide without a check fails here.
  const checks={
@@ -46,6 +56,18 @@ test('every command in the published agent guide works as documented, in order, 
   // The guide's record has a built-in type, so it has no type version to move onto.
   'record-type-review':reply=>{assert.equal(reply.recordId,values.recordId);assert.equal(reply.state,'none');values.storageRevision=reply.storageRevision;},
   'record-type-update':reply=>{assert.equal(reply.updated,false);assert.equal(reply.state,'none');assert.equal(reply.storageRevision,values.storageRevision);},
+  'record-of-type-create':reply=>{assert.deepEqual(reply.record,{workspaceId:values.workspaceId,kind:'record',id:reply.record.id});assert.equal(reply.title,'Opening');values.listedRecord=reply.record;},
+  // The release's Tracks list starts empty.
+  'record-list-read':reply=>{assert.equal(reply.value.value,null);values.listRevision=reply.revision;},
+  // The whole list is sent each time; null empties it again.
+  'record-list-save':async()=>{
+   const read=AGENT_APP_GUIDE.find(step=>step.id==='record-list-read'),save=AGENT_APP_GUIDE.find(step=>step.id==='record-list-save');
+   const current=await result(await app(fill(read.command,values),{key,data:fill(read.body,values)}));assert.deepEqual(current.value.value,[values.listedRecord]);
+   await result(await app(fill(save.command,values),{key,data:{...fill(save.body,values),expectedRevision:current.revision,value:{value:null}}}));
+   const emptied=await result(await app(fill(read.command,values),{key,data:fill(read.body,values)}));assert.equal(emptied.value.value,null);
+   await result(await app(fill(save.command,values),{key,data:{...fill(save.body,values),expectedRevision:emptied.revision}}));
+  },
+  'record-list-entries':reply=>{assert.deepEqual(reply.entries.map(({id,state,title,typeLabel,duration,website,pdf})=>({id,state,title,typeLabel,duration,website,pdf})),[{id:values.listedRecord.id,state:'present',title:'Opening',typeLabel:'Recording',duration:'4:12',website:false,pdf:false}]);},
   'workspace-start':reply=>{assert.equal(reply.metadata.id,workspaceId);values.rootWorkspaceId=reply.metadata.id;},
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},
