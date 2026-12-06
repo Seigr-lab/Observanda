@@ -4,6 +4,7 @@
   "failed": "No se han podido cargar estos tipos de registro. Tus cambios siguen aquí.",
   "retry": "Reintentar",
   "sections": "Tipos de registro",
+  "recordTypes": "Tipos de registro para la lista",
   "fields": "Campos",
   "choices": "Opciones",
   "profiles": "Tipos de cuadernos de laboratorio",

@@ -4,6 +4,7 @@
   "failed": "No s'han pogut carregar aquests tipus de registre. Els canvis continuen aquí.",
   "retry": "Torna-ho a provar",
   "sections": "Tipus de registre",
+  "recordTypes": "Tipus de registre per a la llista",
   "fields": "Camps",
   "choices": "Opcions",
   "profiles": "Tipus de llibre de laboratori",

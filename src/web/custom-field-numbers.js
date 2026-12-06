@@ -31,8 +31,9 @@ export function setCustomFieldProperty(field,key,value){
   if(value==='number')field.numeric={...fieldNumberContext(field)};else delete field.numeric;
   if(value!=='text')delete field.format;
   if(value!=='number')delete field.uncertainty;
-  // A list of records has no unit or choices; only it names the record type it holds.
-  if(value==='records'){field.unit='';field.choices=[];}else delete field.recordType;
+  // A list of records has no unit or choices; only it names the record type it holds. Choices are
+  // cleared where this copy holds them (lab book settings keep them apart, and drop them on save).
+  if(value==='records'){field.unit='';if(Object.hasOwn(field,'choices'))field.choices=[];}else delete field.recordType;
  }else if(key==='private'){
   // Only true is stored: a field is publishable unless marked never to publish.
   if(typeof value!=='boolean')return false;

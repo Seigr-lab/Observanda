@@ -4,6 +4,7 @@
   "failed": "Disse oppføringstypene kunne ikke lastes inn. Endringene er fortsatt her.",
   "retry": "Prøv igjen",
   "sections": "Oppføringstyper",
+  "recordTypes": "Oppføringstyper for listen",
   "fields": "Felt",
   "choices": "Valg",
   "profiles": "Labboktyper",

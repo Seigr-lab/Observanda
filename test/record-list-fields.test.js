@@ -16,6 +16,7 @@ import {inspectRecordDraft} from '../src/record-draft-inspection.js';
 import {DraftTemplateBuilder} from '../src/record-draft-template.js';
 import {RecordValueTree} from '../src/record-value-tree.js';
 import {digest,serialize} from '../src/storage-format.js';
+import {ConfigurationCommands} from '../src/configuration-commands.js';
 
 const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
 
@@ -80,4 +81,28 @@ test('a record draft streams a list of records and its record type exactly',asyn
  for(const change of [t=>t.values.tracks[0].revision='a'.repeat(64),t=>t.values.tracks.push(one),t=>t.values.tracks=[[one]],t=>t.fields[1].recordType='Not a key',t=>t.fields[0].recordType='recording']){
   const value=structuredClone(template);change(value);await assert.rejects(inspectRecordDraft(pieces(value)),{code:'INVALID'});
  }
+});
+
+// A lab book's settings define a list field and the record type it holds; changing the field to
+// another type removes the record type, and a record type that is not a key is refused. A choice
+// field made a list drops its choices.
+test('lab book settings keep a list field and the record type it holds',async t=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-list-settings-')),sectionId=randomUUID();
+ const sections=[{id:sectionId,profileId:null,key:'release',label:'Release',description:'',enabled:true,fields:[field('artist','Artist','text'),field('medium','Medium','select',{choices:['Vinyl','Tape']})]},{id:randomUUID(),profileId:null,key:'recording',label:'Recording',description:'',enabled:true,fields:[]}];
+ const f=await labBookWorkspace(directory,{configuration:{profiles:[],sections}});
+ t.after(async()=>{await closeIdleMutationFiles();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});});
+ const lab=f.book.storage,book=(await lab.read()).book,notebook=book.notebooks[0],commands=new ConfigurationCommands(lab);
+ const owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'},base={...owner,configurationPin:(await commands.open(owner)).configurationPin};
+ const first=await commands.change({...base,draftId:null,expectedRevision:null,commandId:randomUUID(),operations:[{type:'append',collection:'fields',sectionId,value:field('tracks','Tracks','records',{recordType:'recording'})}]});
+ // Choices are read separately from a field's window row.
+ const rows=async draft=>(await commands.window({...base,draftId:draft.id,draftRevision:draft.revision,collection:'fields',sectionId,offset:0,limit:10})).rows.map(row=>({...row.value,choices:[]}));
+ assert.deepEqual((await rows(first.draft)).at(-1),field('tracks','Tracks','records',{recordType:'recording'}));
+ const change=(draft,operation)=>commands.change({...base,draftId:draft.id,expectedRevision:draft.revision,commandId:randomUUID(),operations:[operation]});
+ await assert.rejects(change(first.draft,{type:'replace',collection:'fields',sectionId,key:'tracks',value:{recordType:'Not a key'}}),{code:'INVALID'});
+ await assert.rejects(change(first.draft,{type:'replace',collection:'fields',sectionId,key:'artist',value:{recordType:'recording'}}),{code:'INVALID'});
+ const second=await change(first.draft,{type:'replace',collection:'fields',sectionId,key:'tracks',value:{type:'text'},remove:['recordType']});
+ assert.deepEqual((await rows(second.draft)).at(-1),field('tracks','Tracks','text'));
+ const third=await change(second.draft,{type:'replace',collection:'fields',sectionId,key:'medium',value:{type:'records'}});
+ assert.deepEqual((await rows(third.draft))[1],field('medium','Medium','records'));
+ assert.equal((await commands.window({...base,draftId:third.draft.id,draftRevision:third.draft.revision,collection:'choices',sectionId,fieldKey:'medium',offset:0,limit:10})).total,0);
 });

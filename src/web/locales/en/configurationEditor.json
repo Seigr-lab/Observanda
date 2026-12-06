@@ -4,6 +4,7 @@
  "failed":"Could not load these record types. Your changes are still here.",
  "retry":"Retry",
  "sections":"Record types",
+ "recordTypes":"Record types for the list",
  "fields":"Fields",
  "choices":"Choices",
  "profiles":"Lab-book types",

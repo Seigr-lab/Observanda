@@ -2,6 +2,7 @@ import {configurationDocumentClient} from './configuration-document-client.js';
 import {fieldNumberControls} from './custom-field-number-controls.js';
 import {fieldTextFormatControls} from './custom-field-format-controls.js';
 import {setCustomFieldProperty} from './custom-field-numbers.js';
+import {FIELD_OPTIONS} from './custom-fields.js';
 import {customFieldText,templateText} from './custom-field-presentation.js';
 import {labBookProfileLabel} from './project-type-presentation.js';
 import {enabledLabBookTypes} from './feature-modules.js';
@@ -16,9 +17,9 @@ const copy=value=>structuredClone(value);
 const empty=()=>({rows:[],total:0,offset:0,next:null});
 const pageSize=20;
 // Interpretation properties a field no longer carries are removed from the stored field.
-const removedInterpretation=value=>{const remove=['numeric','format','uncertainty','private'].filter(name=>!Object.hasOwn(value,name));return remove.length?{remove}:{};};
+const removedInterpretation=value=>{const remove=FIELD_OPTIONS.filter(name=>!Object.hasOwn(value,name));return remove.length?{remove}:{};};
 export function configurationEditor({state,api,esc,field,option,draw,onChange=()=>{},root=()=>document.querySelector('[data-configuration-editor]'),actionName='configuration-edit'}){
- let section=null,definition=null,choice=null,choiceText='',choiceBase='',profileId,sections=empty(),fields=empty(),choices=empty(),profiles=empty(),busy=false,error=null,epoch=0,controller=null,retry=null,upgradeReview=null;
+ let section=null,definition=null,choice=null,choiceText='',choiceBase='',profileId,sections=empty(),fields=empty(),choices=empty(),profiles=empty(),recordTypes=empty(),busy=false,error=null,epoch=0,controller=null,retry=null,upgradeReview=null;
  const client=configurationDocumentClient({state,api,onChange:()=>{status();onChange();}});
  // Records saved with an earlier version of the selected type, reached through the same store as the editor.
  const typeRecords=configurationTypeRecords({api,esc,draw:()=>draw?.()});let route=null;
@@ -28,7 +29,7 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   node.textContent=error?.message??client.error()?.message??text(busy?'loading':client.busy()?'saving':dirty()?'unsaved':'saved');
   node.classList.toggle('module-error',Boolean(error||client.error()));
  }
- function stop(){typeRecords.stop();epoch++;controller?.abort();controller=null;client.stop();section=definition=choice=null;choiceText=choiceBase='';sections=fields=choices=profiles=empty();error=null;busy=false;retry=null;}
+ function stop(){typeRecords.stop();epoch++;controller?.abort();controller=null;client.stop();section=definition=choice=null;choiceText=choiceBase='';sections=fields=choices=profiles=recordTypes=empty();error=null;busy=false;retry=null;}
  // Redrawing replaces the editor's controls. Keep keyboard focus on the
  // equivalent control, such as the record type just chosen from its list.
  const focusAttributes=['data-command','data-key','data-direction','data-collection','data-configuration-section-prop','data-configuration-field-prop','data-configuration-choice','data-configuration-add-profile','data-configuration-profile'];
@@ -51,17 +52,32 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   const row=choices.rows.findIndex(value=>value.key===previous.key);if(row>=0)choices.rows[row]=copy(choice);
  }
  async function flush(){await flushChoice();return client.flush();}
+ // A list field names the record type it holds; its picker opens on the page of types that holds
+ // the chosen one, across every record type of the lab book.
+ async function recordTypeWindow(value,{signal}={}){
+  if(value?.type!=='records')return empty();
+  const first=await client.window('sections',{offset:0,limit:pageSize,signal});let window=first;
+  while(value.recordType&&!window.rows.some(row=>row.value.key===value.recordType)&&window.next!==null)window=await client.window('sections',{offset:window.next,limit:pageSize,signal});
+  return window.rows.some(row=>row.value.key===value.recordType)?window:first;
+ }
+ function recordTypeControls(value,attr){
+  if(value.type!=='records')return '';
+  const chosen=value.recordType??'',rows=recordTypes.rows.filter(row=>row.value.enabled||row.value.key===chosen);
+  return '<div class="form-grid">'+field(customFieldText('recordType'),'<select '+attr('recordType')+'>'+option('',customFieldText('anyRecordType'),chosen)+rows.map(row=>option(row.value.key,templateText(row.value.label)+(row.value.enabled?'':' ('+text('removed')+')'),chosen)).join('')+'</select>')+'</div>'+(recordTypes.total>pageSize?pages('recordTypes',recordTypes):'');
+ }
  async function loadField(key,{signal,offset=0}={}){
   const next=key?await client.item('fields',key,{sectionId:section.key,signal}):null;
   const window=next?.value.type==='select'?await client.window('choices',{sectionId:section.key,fieldKey:key,offset,limit:pageSize,signal}):empty();
-  signal?.throwIfAborted();definition=next;choices=window;choice=null;choiceText=choiceBase='';
+  const types=await recordTypeWindow(next?.value,{signal});
+  signal?.throwIfAborted();definition=next;choices=window;recordTypes=types;choice=null;choiceText=choiceBase='';
  }
  async function loadSection(key,{signal,offset=0,fieldKey=null}={}){
   const next=key?await client.item('sections',key,{signal}):null;
   const window=next?await client.window('fields',{sectionId:key,offset,limit:pageSize,signal}):empty();
   const selectedKey=fieldKey??window.rows[0]?.key,selected=selectedKey?await client.item('fields',selectedKey,{sectionId:key,signal}):null;
   const values=selected?.value.type==='select'?await client.window('choices',{sectionId:key,fieldKey:selectedKey,offset:0,limit:pageSize,signal}):empty();
-  signal?.throwIfAborted();section=next;fields=window;definition=selected;choices=values;choice=null;choiceText=choiceBase='';
+  const types=await recordTypeWindow(selected?.value,{signal});
+  signal?.throwIfAborted();section=next;fields=window;definition=selected;choices=values;recordTypes=types;choice=null;choiceText=choiceBase='';
  }
  async function reload({signal,retain=true}={}){
   const [types,installed]=await Promise.all([
@@ -110,10 +126,10 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   const value=definition.value,attr=key=>'data-configuration-field-prop="'+key+'"';
   return '<div class="lab-field-config" data-field-key="'+esc(definition.key)+'"><div class="lab-field-primary">'+
    field(customFieldText('label'),'<textarea '+attr('label')+' required maxlength="160" rows="1">'+esc(templateText(value.label))+'</textarea>')+
-   field(customFieldText('type'),'<select '+attr('type')+'>'+['text','number','date','boolean','select'].map(type=>option(type,customFieldText('types.'+type),value.type)).join('')+'</select>')+
+   field(customFieldText('type'),'<select '+attr('type')+'>'+['text','number','date','boolean','select','records'].map(type=>option(type,customFieldText('types.'+type),value.type)).join('')+'</select>')+
    (value.type==='number'?field(customFieldText('unit'),'<input '+attr('unit')+' maxlength="80" value="'+esc(templateText(value.unit))+'">'):'')+
    '<label class="checkbox"><input type="checkbox" '+attr('required')+' '+(value.required?'checked':'')+'>'+esc(customFieldText('required'))+'</label><label class="checkbox"><input type="checkbox" '+attr('private')+' '+(value.private?'checked':'')+'>'+esc(customFieldText('private'))+'</label>'+button('removeField','field-remove')+'</div>'+
-   fieldNumberControls(value,{field,option,esc},attr)+fieldTextFormatControls(value,{field,option},attr)+(value.type==='select'?'<section><h4>'+esc(text('choices'))+'</h4><div class="lab-type-list">'+choices.rows.map(row=>button('choiceValue','choice-select','data-key="'+esc(row.key)+'" aria-current="'+(choice?.key===row.key)+'"',templateText(row.value))).join('')+'</div>'+pages('choices',choices)+button('addChoice','choice-add')+(choice?field(esc(text('choiceValue')),'<input data-configuration-choice maxlength="160" required value="'+esc(choiceText)+'">')+button('save','choice-apply')+button('removeChoice','choice-remove'):'')+'</section>':'')+'</div>';
+   fieldNumberControls(value,{field,option,esc},attr)+fieldTextFormatControls(value,{field,option},attr)+recordTypeControls(value,attr)+(value.type==='select'?'<section><h4>'+esc(text('choices'))+'</h4><div class="lab-type-list">'+choices.rows.map(row=>button('choiceValue','choice-select','data-key="'+esc(row.key)+'" aria-current="'+(choice?.key===row.key)+'"',templateText(row.value))).join('')+'</div>'+pages('choices',choices)+button('addChoice','choice-add')+(choice?field(esc(text('choiceValue')),'<input data-configuration-choice maxlength="160" required value="'+esc(choiceText)+'">')+button('save','choice-apply')+button('removeChoice','choice-remove'):'')+'</section>':'')+'</div>';
  }
  function view(){
   const value=section?.value;
@@ -128,9 +144,12 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   if(!root()?.contains(element))return false;if(busy)return true;
   if(element.hasAttribute('data-configuration-choice')){choiceText=element.value;status();onChange();return true;}
   const sectionProperty=element.dataset.configurationSectionProp,fieldProperty=element.dataset.configurationFieldProp;
-  if(sectionProperty&&section){section.value[sectionProperty]=element.value;client.changed({type:'replace',collection:'sections',key:section.key,value:copy(section.value)});return true;}
+  // The lists beside the editor show the name being typed the next time they are drawn.
+  const listed=(window,key)=>window.rows.find(row=>row.key===key);
+  if(sectionProperty&&section){section.value[sectionProperty]=element.value;if(sectionProperty==='label'&&listed(sections,section.key))listed(sections,section.key).value.label=element.value;client.changed({type:'replace',collection:'sections',key:section.key,value:copy(section.value)});return true;}
   if(fieldProperty&&definition){
    if(!setCustomFieldProperty(definition.value,fieldProperty,['required','private'].includes(fieldProperty)?element.checked:element.value))return true;
+   if(fieldProperty==='label'&&listed(fields,definition.key))listed(fields,definition.key).value.label=definition.value.label;
    client.changed({type:'replace',collection:'fields',sectionId:section.key,key:definition.key,value:copy(definition.value),...removedInterpretation(definition.value)});
    if(['type','numericRepresentation'].includes(fieldProperty))void run(async signal=>{await flush();if(fieldProperty==='type')await loadField(definition.key,{signal});});
    return true;
@@ -151,6 +170,7 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
    if(kind==='field-select'){await loadField(key,{signal});return;}
    if(kind==='choice-apply'){choices=await client.window('choices',{sectionId:section.key,fieldKey:definition.key,offset:choices.offset,limit:pageSize,signal});return;}
    if(kind==='choice-select'){choice=copy(choices.rows.find(row=>row.key===key));choiceText=choiceBase=templateText(choice.value);return;}
+   if(kind==='page'&&collection==='recordTypes'){recordTypes=await client.window('sections',{offset:Number(offset),limit:pageSize,signal});return;}
    if(kind==='page'){
     const selectors=collection==='fields'?{sectionId:section.key}:collection==='choices'?{sectionId:section.key,fieldKey:definition.key}:collection==='sections'&&profileId?{profileId}:{};
     const result=await client.window(collection,{...selectors,offset:Number(offset),limit:pageSize,signal});

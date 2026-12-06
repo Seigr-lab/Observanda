@@ -9,6 +9,7 @@ import {retainRecordContainer} from './record-tree-values.js';
 import {RetainedTableIndex} from './retained-table-index.js';
 import {digest,serialize} from './storage-format.js';
 import {AppError} from './errors.js';
+import {FIELD_OPTIONS} from './web/custom-fields.js';
 import {retainRecordOwnerResource} from './record-owner-resources.js';
 import {configurationBlockResource} from './configuration-block-store.js';
 import {validConfigurationOwner,isConfigurationReference,validConfigurationReference} from './web/configuration-reference.js';
@@ -161,12 +162,14 @@ export class ConfigurationDocuments{
      if(!operation.value||typeof operation.value!=='object'||Array.isArray(operation.value)||Object.keys(operation.value).some(name=>['fields','choices'].includes(name)))invalid();
      const value={...row.value,...operation.value};
      // A field's interpretation properties are optional and removed when its type changes.
-     if(operation.remove!==undefined){if(collection!=='fields'||!Array.isArray(operation.remove)||!operation.remove.length||new Set(operation.remove).size!==operation.remove.length||operation.remove.some(name=>!['numeric','format','uncertainty','private'].includes(name)||Object.hasOwn(operation.value,name)))invalid();for(const name of operation.remove)delete value[name];}
+     if(operation.remove!==undefined){if(collection!=='fields'||!Array.isArray(operation.remove)||!operation.remove.length||new Set(operation.remove).size!==operation.remove.length||operation.remove.some(name=>!FIELD_OPTIONS.includes(name)||Object.hasOwn(operation.value,name)))invalid();for(const name of operation.remove)delete value[name];}
      if(collection!=='fields'&&value.id!==row.value.id)invalid();
      if(!(collection==='profiles'?validConfigurationProfile(value):collection==='sections'?validConfigurationSection(value,{draft}):validConfigurationField(value,{draft})))invalid();
      if(collection==='sections'&&value.profileId!==null&&!await current.index.get({collection:'profiles',key:value.profileId},{signal}))invalid();
      for(const [name,item] of Object.entries(operation.value))document=await document.property(row.path,name,item,{signal});
      for(const name of operation.remove??[])document=await document.property(row.path,name,null,{remove:true,signal});
+     // A list of records holds no choices: a choice field made a list drops the choices it had.
+     if(collection==='fields'&&value.type==='records'&&await document.tree.arrayLength(document.root,[...row.path,'choices']))document=await document.replace([...row.path,'choices'],[],{signal});
     }
    }else if(operation.type==='remove'){
     if(collection==='profiles'&&(await current.index.range('p:'+row.key+':',{signal})).total)invalid();document=await document.splice(path,row.position,1,[],{signal});
