@@ -1476,5 +1476,14 @@
   "audio-software.release.fields.release-sha256": "SHA-256 for utgjeven binærfil",
   "audio-software.tracking.subject": "Plugin",
   "audio-software.tracking.primary": "Ny vertstest",
-  "audio-software.tracking.history.plugin": "Historikk for pluginen"
+  "audio-software.tracking.history.plugin": "Historikk for pluginen",
+  "music.release.fields.tracks": "Spor",
+  "music.recording.label": "Innspeling (spor)",
+  "music.recording.description": "Éi innspeling slik ho blir gjeven ut: eit spor. Tittelen er tittelen på oppføringa. Lag ho éin gong og før ho opp under Spor i kvar utgjeving som har ho.",
+  "music.recording.fields.duration": "Varigheit",
+  "music.recording.fields.isrc": "ISRC",
+  "music.recording.fields.iswc": "ISWC for verket",
+  "music.recording.fields.writers": "Opphavspersonar slik dei er oppgjevne",
+  "music.recording.fields.performers": "Utøvarar slik dei er oppgjevne",
+  "music.recording.fields.notes": "Merknader om innspelinga"
 }

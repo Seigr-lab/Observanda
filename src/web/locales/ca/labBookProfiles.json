@@ -1476,5 +1476,14 @@
   "audio-software.release.fields.release-sha256": "SHA-256 del binari publicat",
   "audio-software.tracking.subject": "Connector",
   "audio-software.tracking.primary": "Prova en amfitrió nova",
-  "audio-software.tracking.history.plugin": "Historial del connector"
+  "audio-software.tracking.history.plugin": "Historial del connector",
+  "music.release.fields.tracks": "Pistes",
+  "music.recording.label": "Enregistrament (pista)",
+  "music.recording.description": "Un enregistrament tal com es publica: una pista. El seu títol és el títol del registre. Feu-lo una vegada i afegiu-lo a les Pistes de cada edició que el porti.",
+  "music.recording.fields.duration": "Durada",
+  "music.recording.fields.isrc": "ISRC",
+  "music.recording.fields.iswc": "ISWC de l'obra",
+  "music.recording.fields.writers": "Autors segons consta",
+  "music.recording.fields.performers": "Intèrprets segons consta",
+  "music.recording.fields.notes": "Notes de l'enregistrament"
 }

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {laboratoryProfiles,profileById,enableProfile} from '../src/web/laboratory/catalog.js';
+import {laboratoryProfiles,profileById,enableProfile,upgradeProfile} from '../src/web/laboratory/catalog.js';
 import {laboratoryModules} from '../src/web/laboratory/modules.js';
 import {validConfiguration,templateFrom,validTemplate} from '../src/web/notebook-schema.js';
 import {fieldValueErrors} from '../src/web/custom-fields.js';
@@ -15,7 +15,8 @@ function sample(field){
  if(field.type==='select')return field.choices[0];
  if(field.type==='number')return '42';
  if(field.type==='date')return '2026-11-11';
- return {'sha-256':digest(64),'sha-512':digest(128),identifier:'ID-0001/rev.A',uri:'https://example.org/item'}[field.format]??'Recorded text';
+ if(field.type==='records')return [{workspaceId:randomUUID(),kind:'record',id:randomUUID()}];
+ return {'sha-256':digest(64),'sha-512':digest(128),identifier:'ID-0001/rev.A',uri:'https://example.org/item',duration:'4:12',isrc:'USRC17607839',iswc:'T-034.524.680-1'}[field.format]??'Recorded text';
 }
 // A lab book of one profile, with one record of every section linked to a subject record.
 function book(id){
@@ -53,8 +54,21 @@ test('software development tracks repositories, builds, images and releases with
 });
 
 test('music tracks works, sessions, takes and release editions following the shared music model',()=>{
- tracks('music',{subjects:['work','session','take','release'],primary:'session',events:['session','take','derivative','listening','performance','credits','release','reflection'],
-  formats:{'work/iswc':'identifier','take/file':'identifier','take/sha256':'sha-256','derivative/sha256':'sha-256','credits/isrc':'identifier','release/barcode':'identifier','release/master-sha256':'sha-256'}});
+ const profile=tracks('music',{subjects:['work','session','take','release'],primary:'session',events:['session','take','derivative','listening','performance','credits','release','reflection'],
+  formats:{'work/iswc':'identifier','take/file':'identifier','take/sha256':'sha-256','derivative/sha256':'sha-256','credits/isrc':'identifier','release/barcode':'identifier','release/master-sha256':'sha-256','recording/duration':'duration','recording/isrc':'isrc','recording/iswc':'iswc'}});
+ // Version 2: a release lists its tracks, each a recording made once and listed on every release that carries it.
+ assert.equal(profile.version,2);assert.equal(profile.introduced.sections.recording,2);assert.equal(profile.introduced.fields['release/tracks'],2);
+ const release=profile.sections.find(s=>s.key==='release');
+ assert.deepEqual(release.fields.find(f=>f.key==='tracks'),{key:'tracks',label:'Tracks',type:'records',unit:'',required:false,choices:[],recordType:'recording'});
+ assert.deepEqual(release.fields.slice(2,5).map(f=>f.key),['released','tracks','contents']);
+ // A lab book on version 1 gains the recording type and, after its own release fields, the Tracks list.
+ const configuration={profiles:[],sections:[]};enableProfile(configuration,'music',true);
+ const releaseSection=configuration.sections.find(s=>s.profileId==='music'&&s.key==='release');
+ configuration.sections=configuration.sections.filter(s=>s.key!=='recording');releaseSection.fields=releaseSection.fields.filter(f=>f.key!=='tracks');configuration.profiles.find(p=>p.id==='music').version=1;
+ const before=releaseSection.fields.map(f=>f.key);
+ assert.equal(upgradeProfile(configuration,'music'),true);assert.ok(validConfiguration(configuration));
+ assert.deepEqual(releaseSection.fields.map(f=>f.key),[...before,'tracks']);
+ assert.deepEqual(configuration.sections.find(s=>s.profileId==='music'&&s.key==='recording').fields.map(f=>f.key),['duration','isrc','iswc','writers','performers','notes']);
  const work=profileById('music').sections.find(s=>s.key==='work');
  assert.deepEqual(work.fields.find(f=>f.key==='state').choices,['Idea','Work in progress','Session captured','Source retained','Edition selected']);
  assert.deepEqual(profileById('music').sections.find(s=>s.key==='take').fields.find(f=>f.key==='status').choices,['Kept','Alternate','Abandoned','Failed'],'failed and abandoned takes remain evidence');

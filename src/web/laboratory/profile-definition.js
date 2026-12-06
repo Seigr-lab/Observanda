@@ -29,6 +29,8 @@ export const date=(key,options)=>field(key,'date',options);
 export const number=(key,measure='',options={})=>field(key,'number',{...options,unit:measure});
 // Choices are ids, or {id,since} for a choice added by a later version.
 export const select=(key,choices,options={})=>field(key,'select',{...options,choices});
+// A list of records of one of the profile's own sections (a release's tracks lists recordings).
+export const records=(key,recordType,options={})=>({...field(key,'records',options),recordType});
 export const section=(key,fields,{since:version=1}={})=>({key,fields,since:since(version)});
 
 // `introduced` records the profile version that added each section, field and
@@ -43,6 +45,7 @@ export function defineProfile({id,version,icon,tracking=null,sections}){
  const introduced={sections:{},fields:{},choices:{},private:{}},history={};
  const unitText=measure=>typeof measure==='object'?say('units.'+measure.unit):measure;
  const within=value=>{if(value>version)throw new TypeError('Profile item is newer than its profile: '+id);return value;};
+ for(const s of sections)for(const f of s.fields)if(f.type==='records'&&!sections.some(other=>other.key===f.recordType))throw new TypeError('A list names a record type the profile does not have: '+id);
  const built=sections.map(s=>{
   introduced.sections[s.key]=within(s.since);
   return {key:s.key,label:say(`${id}.${s.key}.label`),description:say(`${id}.${s.key}.description`),fields:s.fields.map(f=>{
@@ -57,7 +60,7 @@ export function defineProfile({id,version,icon,tracking=null,sections}){
     introduced.choices[s.key+'/'+f.key+'/'+value]=within(Math.max(since(item.since),f.since,s.since));
     return value;
    });
-   return {key:f.key,label:say(`${id}.${s.key}.fields.${f.key}`),type:f.type,unit:unitText(f.unit),required:false,choices,...(f.format?{format:f.format}:{}),...(f.uncertainty?{uncertainty:f.uncertainty}:{}),...(f.hidden!==null?{private:true}:{})};
+   return {key:f.key,label:say(`${id}.${s.key}.fields.${f.key}`),type:f.type,unit:unitText(f.unit),required:false,choices,...(f.format?{format:f.format}:{}),...(f.uncertainty?{uncertainty:f.uncertainty}:{}),...(f.hidden!==null?{private:true}:{}),...(f.recordType?{recordType:f.recordType}:{})};
   })};
  });
  const keys=new Set(built.map(s=>s.key));

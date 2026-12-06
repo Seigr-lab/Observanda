@@ -1476,5 +1476,14 @@
   "audio-software.release.fields.release-sha256": "SHA-256 del binario publicado",
   "audio-software.tracking.subject": "Complemento",
   "audio-software.tracking.primary": "Nueva prueba en anfitrión",
-  "audio-software.tracking.history.plugin": "Historial del complemento"
+  "audio-software.tracking.history.plugin": "Historial del complemento",
+  "music.release.fields.tracks": "Pistas",
+  "music.recording.label": "Grabación (pista)",
+  "music.recording.description": "Una grabación tal como se publica: una pista. Su título es el título del registro. Créela una vez y añádala a las Pistas de cada edición que la incluya.",
+  "music.recording.fields.duration": "Duración",
+  "music.recording.fields.isrc": "ISRC",
+  "music.recording.fields.iswc": "ISWC de la obra",
+  "music.recording.fields.writers": "Autores según consta",
+  "music.recording.fields.performers": "Intérpretes según consta",
+  "music.recording.fields.notes": "Notas de la grabación"
 }

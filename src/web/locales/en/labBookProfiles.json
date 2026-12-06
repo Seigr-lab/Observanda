@@ -1476,5 +1476,14 @@
   "audio-software.release.fields.release-sha256": "Released binary SHA-256",
   "audio-software.tracking.subject": "Plug-in",
   "audio-software.tracking.primary": "New host test",
-  "audio-software.tracking.history.plugin": "Plug-in history"
+  "audio-software.tracking.history.plugin": "Plug-in history",
+  "music.release.fields.tracks": "Tracks",
+  "music.recording.label": "Recording (track)",
+  "music.recording.description": "One recording as it is released: a track. Its title is the record title. Make it once and list it in the Tracks of every release that carries it.",
+  "music.recording.fields.duration": "Length",
+  "music.recording.fields.isrc": "ISRC",
+  "music.recording.fields.iswc": "ISWC of the work",
+  "music.recording.fields.writers": "Writers as stated",
+  "music.recording.fields.performers": "Performers as stated",
+  "music.recording.fields.notes": "Recording notes"
 }
