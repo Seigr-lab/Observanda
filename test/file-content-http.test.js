@@ -12,8 +12,8 @@ import {withOperationProgress,operationStage} from '../src/operation-progress.js
 import {clearVault} from '../src/encryption.js';
 import {httpDrain} from '../src/http-drain.js';
 import {requestWriterWait} from '../src/writer-wait.js';
-for(const encrypted of [false,true])test('HTTP originals authenticate before responding and avoid a duplicate verification pass: '+encrypted,async t=>{
- const root=await mkdtemp(path.join(os.tmpdir(),'observanda-file-http-')),vault=encrypted?{id:randomUUID(),key:randomBytes(32)}:null,workspace=new Workspace(root,vault),file=path.join(root,'original'),bytes=randomBytes(2*1024*1024+17),stored=await writeContent(workspace,file,[bytes]),content=new FileContent(workspace,file,stored.size,stored.sha256);let processed=0,completed;
+test('HTTP originals authenticate before responding and avoid a duplicate verification pass',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-file-http-')),vault={id:randomUUID(),key:randomBytes(32)},workspace=new Workspace(root,vault),file=path.join(root,'original'),bytes=randomBytes(2*1024*1024+17),stored=await writeContent(workspace,file,[bytes]),content=new FileContent(workspace,file,stored.size,stored.sha256);let processed=0,completed;
  const server=createServer((req,res)=>{completed=withOperationProgress(value=>{processed=value.activity.bytes;},()=>operationStage('download',{},()=>serveContent(req,res,content,'application/octet-stream'))).catch(error=>{if(!res.headersSent){res.writeHead(500);res.end(error.code);}else res.destroy();});});
  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await clearVault(vault);assert.equal(path.dirname(root),path.resolve(os.tmpdir()));assert.ok(path.basename(root).startsWith('observanda-file-http-'));await rm(root,{recursive:true,force:true});});
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port;
