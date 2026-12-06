@@ -1,18 +1,15 @@
 import {hasPrivateText} from './privacy-text.js';
 export {hasPrivateText} from './privacy-text.js';
 import {isDownloadPath} from './web/website-file.js';
-import {PUBLIC_POPUPS_SCRIPT} from './publication-popups.js';
 import {knownPublicGalleryScript} from './publication-gallery.js';
-import {PUBLIC_REGIONS_SCRIPT} from './public-regions.js';
 import {FileContent} from './file-content.js';
 import {relativePagePath} from './web/publication-links-model.js';
 import {knownPublicBookScript} from './publication-scripts.js';
-import {PUBLIC_FEEDS_SCRIPT,feedFilePath} from './publication-feeds.js';
-import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
+import {feedFilePath} from './publication-feeds.js';
 import { isBundledFont } from './fonts.js';
 import { AppError } from './errors.js';
 import {inspectFont} from './font-inspector.js';
-import {knownPublicEmbedScript} from './publication-embed.js';
+import {knownPublicScript} from './public-script-versions.js';
 import {createHash} from 'node:crypto';
 const uuid = '[0-9a-f-]{36}';
 const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.csv|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
@@ -54,18 +51,11 @@ export function assertPublicFiles(files, blockedValues = []) {
       if (!isBundledFont(name, content)) assertCustomFont(name,content,blockedValues);
     } else if(name==='public-book.js'){
       if(!knownPublicBookScript(content))throw new AppError('UNSAFE');
-    } else if(name==='public-popups.js'){
-      if(content!==PUBLIC_POPUPS_SCRIPT)throw new AppError('UNSAFE');
-    } else if(name==='public-embed.js'){
-      if(!knownPublicEmbedScript(content))throw new AppError('UNSAFE');
+    } else if(['public-popups.js','public-embed.js','public-regions.js','public-feeds.js','public-lists.js'].includes(name)){
+      // The app's own scripts, in their current or a reviewed earlier version (public-script-versions.js).
+      if(!knownPublicScript(name,content))throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){
       if(!knownPublicGalleryScript(content))throw new AppError('UNSAFE');
-    } else if(name==='public-regions.js'){
-      if(content!==PUBLIC_REGIONS_SCRIPT)throw new AppError('UNSAFE');
-    } else if(name==='public-feeds.js'){
-      if(content!==PUBLIC_FEEDS_SCRIPT)throw new AppError('UNSAFE');
-    } else if(name==='public-lists.js'){
-      if(content!==PUBLIC_LISTS_SCRIPT)throw new AppError('UNSAFE');
     } else if (publicTextFile(name)) {
       if (typeof content !== 'string') throw new AppError('UNSAFE');
       if (hasPrivateText(content, blockedValues)) throw new AppError('PRIVACY', [{ field: 'generated output' }]);
