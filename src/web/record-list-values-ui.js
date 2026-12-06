@@ -4,29 +4,13 @@
 import {researchTargetPicker} from './research-target-picker.js';
 import {templateFieldInput,templateInputValue,templateFieldLabel} from './custom-field-input.js';
 import {templateText} from './custom-field-presentation.js';
-import {durationSeconds,durationText} from './custom-field-formats.js';
 import {RECORD_LIST_LIMIT,emptyFieldValue} from './custom-fields.js';
+import {recordListSummaryText,recordListEntryLabel} from './record-list-reading.js';
 import {t} from './i18n/index.js';
 const text=(key,args)=>t('recordValues',key,args);
 const ENTRY_PAGE=50;
 export const recordListField=definition=>definition?.type==='records';
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
-
-// The count of a list and, when its records have lengths, their total.
-export function recordListSummary(entries){
- const seconds=entries.map(entry=>entry?.duration?durationSeconds(entry.duration):null),total=seconds.every(value=>value!==null)&&seconds.length?seconds.reduce((sum,value)=>sum+value,0):null;
- return {count:entries.length,total:total===null?null:durationText(total)};
-}
-export function recordListSummaryText(entries){
- const {count,total}=recordListSummary(entries);
- return [count===1?text('listCountOne'):text('listCount',{count}),...(total?[text('listTotal',{total})]:[])].join(' · ');
-}
-export function recordListEntryLabel(entry){
- if(!entry)return text('listLoading');
- if(entry.state==='missing')return text('listMissing');
- if(entry.state==='elsewhere')return text('listElsewhere');
- return entry.title;
-}
 
 export function recordListView({state,api,esc,field,listOwner=()=>null},lifecycle){
  let current=null;

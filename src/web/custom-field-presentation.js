@@ -12,5 +12,7 @@ export const customFieldLabel=field=>profileText(field.label)+(field.unit?' ('+p
 // A field's name for readers of a published page: a link or an identifier reads for itself, so its
 // format is not named; a hash keeps its algorithm and a number how it is written.
 export const publishedFieldLabel=field=>customFieldLabel({...field,private:false,...(['uri','identifier'].includes(field.format)?{format:undefined}:{})});
-export const customFieldValueText=(field,value)=>field?.type==='select'?profileText(value):value;
+// A list of records reads as its count where its records' titles are not shown.
+const listText=value=>value.length===1?t('recordValues','listCountOne'):t('recordValues','listCount',{count:value.length});
+export const customFieldValueText=(field,value)=>field?.type==='select'?profileText(value):field?.type==='records'?(Array.isArray(value)&&value.length?listText(value):undefined):value;
 export {profileText as templateText};

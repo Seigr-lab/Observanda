@@ -11,6 +11,7 @@ import {researchReference} from './research-reference.js';
 import {t} from './i18n/index.js';
 import {applyRichTextStyles} from './rich-text-stylesheet.js';
 import {proseDocument} from './prose-model.js';
+import {recordListEntries} from './record-list-reading.js';
 
 export const READING_PAGE_SIZE=5;
 const text=(key,args)=>t('recordReading',key,args);
@@ -56,7 +57,7 @@ export function bookReadingEntry(value,esc,options={}){
  if(value.readingProjection){
   const inlineRecord={...record,figures:[...record.figures,...value.inline?.figures??[]],attachments:[...record.attachments,...value.inline?.attachments??[]]},figureResults=figure=>figureResultLinks(figure,value.resultFigures,esc,{action:'record-list-content-results-figure'});
   for(const name of Object.keys(value.collections))if(!name.startsWith('preparation:')&&!['relations','preparations','events','assessments','results'].includes(name)){
-   const key=name==='fields'?'template':name;fieldsHtml[key]=value.collections[name].total?controls(name)+recordRevisionField(key,record,esc,{assetUrl,figureResults,figureReference}):'';
+   const key=name==='fields'?'template':name;fieldsHtml[key]=value.collections[name].total?controls(name)+recordRevisionField(key,record,esc,{assetUrl,figureResults,figureReference,listEntry:options.listEntry}):'';
   }
   fieldsHtml.attempt=attemptView(record.attempt,esc,{message:(key,args)=>t('attempts',key,args),reference,window:value.attemptWindow,navigation:controls});
   fieldsHtml.results=(value.resultWindow?.figureId?'<p>'+esc(contentText('resultsForFigure'))+'</p>'+windowButton('allResults','results-all',esc,busy):'')+controls('results')+resultStatementsView(record.results,esc,{reference,workspaceId:value.workspaceId??options.workspaceId});
@@ -72,10 +73,12 @@ export function bookReadingView(records,esc,options={}){return '<div class="lab-
 export function bookReadingWindows({api,esc,records,active,decorate,assetUrl,workspaceId}){
  const requests=new Map(),node=id=>document.querySelector('[data-reading-record="'+id+'"]');
  const valid=item=>active()&&records().includes(item);
- const stop=()=>{for(const [item,request] of requests){request.abort();item.loading=false;item.error=contentText('cancelled');}requests.clear();};
+ // Lists of records in the cards show their records' titles, read once per page of cards.
+ const lists=recordListEntries({api,workspaceId:()=>records().find(item=>item.workspaceId)?.workspaceId??workspaceId,onLoaded:()=>{for(const item of records())if(item.readingProjection)paint(item);}}),listEntry=item=>lists.get(item);
+ const stop=()=>{lists.clear();for(const [item,request] of requests){request.abort();item.loading=false;item.error=contentText('cancelled');}requests.clear();};
  function paint(item){
   if(!valid(item))return;const root=node(item.recordId);if(!root)return;
-  root.outerHTML=bookReadingEntry(item,esc,{assetUrl,workspaceId});const next=node(item.recordId);scopeReadingAnchors(next);decorate(next.parentElement);styleReadingRecords([item],document);
+  root.outerHTML=bookReadingEntry(item,esc,{assetUrl,workspaceId,listEntry});const next=node(item.recordId);scopeReadingAnchors(next);decorate(next.parentElement);styleReadingRecords([item],document);
  }
  async function load(item,command,{focus=null,anchor=null}={}){
   requests.get(item)?.abort();const request=new AbortController();requests.set(item,request);item.loading=true;item.error=null;paint(item);
@@ -118,7 +121,7 @@ export function bookReadingWindows({api,esc,records,active,decorate,assetUrl,wor
   const next=command(item,{anchor});if(resultStatementAnchor(anchor))delete next.resultFigure;
   void load(item,next,{anchor:resultStatementAnchor(anchor)??anchor});
  }
- return {stop,action,bind(root){root?.addEventListener('click',anchors);}};
+ return {stop,action,listEntry,bind(root){root?.addEventListener('click',anchors);}};
 }
 
 // Copied rich text can contain matching block IDs in independent records.

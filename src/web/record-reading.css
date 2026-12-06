@@ -88,3 +88,8 @@
 .record-reader:not(.record-editing) .record-revision>section{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--ui-border)}
 .record-reader:not(.record-editing) .record-revision>section>h3{margin:0 0 .75rem;font:650 .78rem/1.3 var(--ui-font);letter-spacing:.05em;text-transform:uppercase;color:var(--ui-muted)}
 @media print{.record-reader:not(.record-editing){max-width:none;padding:0;border:0;box-shadow:none}.record-reader-contents{display:none}}
+/* A list of records read: numbered, each title linked to its record, its type and length beside it. */
+.record-list-reading{margin:0;padding-inline-start:2.5ch}
+.record-list-reading>li{padding-block:.15rem;overflow-wrap:anywhere}
+.record-list-reading>li::marker{color:var(--ui-muted)}
+.record-list-total{margin:.35rem 0 0}

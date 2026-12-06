@@ -17,6 +17,10 @@ import {DraftTemplateBuilder} from '../src/record-draft-template.js';
 import {RecordValueTree} from '../src/record-value-tree.js';
 import {digest,serialize} from '../src/storage-format.js';
 import {ConfigurationCommands} from '../src/configuration-commands.js';
+import {readFile} from 'node:fs/promises';
+import {prepareLanguage,activateLanguage} from '../src/web/i18n/index.js';
+import {customFieldValueText} from '../src/web/custom-field-presentation.js';
+import {recordRevisionField} from '../src/web/record-revision-view.js';
 
 const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
 
@@ -139,4 +143,22 @@ test('a list makes new records of its type and shows what each listed record is'
  assert.equal((await search({})).length,5,'the two new recordings and the three sample records');
  await assert.rejects(search({templateId:'recording'}),{code:'INVALID'});
  await assert.rejects(call('entries',{workspaceId,items:Array.from({length:51},()=>({workspaceId,kind:'record',id:randomUUID()}))}),{code:'INVALID'});
+});
+
+// A list reads as its records' linked titles where a page can read them, and as its count anywhere else.
+test('a list of records reads as linked titles, or as its count where titles are not read',async()=>{
+ await prepareLanguage('en',{fetcher:async url=>({ok:true,json:async()=>JSON.parse(await readFile(url,'utf8'))})});activateLanguage('en');
+ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const workspaceId=randomUUID(),items=[randomUUID(),randomUUID(),randomUUID(),randomUUID()].map(id=>({workspaceId,kind:'record',id})),definition={key:'tracks',label:'Tracks',type:'records',unit:'',required:false,recordType:'recording'};
+ assert.equal(customFieldValueText(definition,items.slice(0,1)),'1 record');assert.equal(customFieldValueText(definition,items),'4 records');assert.equal(customFieldValueText(definition,undefined),undefined);
+ const record={template:{label:'Label release',fields:[definition],values:{tracks:items}}};
+ assert.match(recordRevisionField('template',record,esc),/<dd>4 records<\/dd>/);
+ const known={[items[0].id]:{id:items[0].id,state:'present',title:'Closing <b>',typeLabel:'Recording',duration:'5:12'},[items[1].id]:{id:items[1].id,state:'missing'},[items[2].id]:{id:items[2].id,state:'elsewhere'}};
+ const html=recordRevisionField('template',record,esc,{listEntry:item=>known[item.id]});
+ const rows=[...html.matchAll(/<li><a href="([^"]+)">([^<]*)<\/a>(?:<small class="muted"> — ([^<]*)<\/small>)?<\/li>/g)].map(match=>match.slice(1));
+ assert.deepEqual(rows,[['observanda://'+workspaceId+'/record/'+items[0].id,'Closing &lt;b&gt;','Recording · 5:12'],['observanda://'+workspaceId+'/record/'+items[1].id,'A removed record',undefined],['observanda://'+workspaceId+'/record/'+items[2].id,'A record in another workspace',undefined],['observanda://'+workspaceId+'/record/'+items[3].id,'…',undefined]]);
+ // The total needs every record's length; the count stands alone until then.
+ assert.match(html,/<p class="muted record-list-total">4 records<\/p>/);
+ const complete=recordRevisionField('template',{template:{...record.template,values:{tracks:items.slice(0,1)}}},esc,{listEntry:item=>known[item.id]});
+ assert.match(complete,/<p class="muted record-list-total">1 record · Total length 5:12<\/p>/);
 });

@@ -22,6 +22,7 @@ import {publicationAvailability,publicationChoices} from './record-publication-c
 import {focusElement} from './focus-management.js';
 import {headerWindowSize,RECORD_SECTION_WINDOW} from './record-header-windows.js';
 import {figureResultLinks,resultStatementAnchor} from './figure-result-links.js';
+import {recordListEntries} from './record-list-reading.js';
 
 // Reading windows live outside editable workspace snapshots. Selected editing
 // owners persist their own values, so a window can never overwrite omissions.
@@ -40,8 +41,10 @@ export function recordContentUI({state,api,esc,field,render,report,refresh,editW
  const figureCommands=recordFigureActions({state,api,esc,current:()=>owner===identity()?reading:null,refresh,reveal:async position=>{windows={...windows,figures:windowStart('figures',position)};await load();},render,report});
  const inputChecks=attemptInputChecks({api,esc,render});
  const typeUpdate=recordTypeUpdateActions({state,api,esc,current:()=>owner===identity()&&!newRecord()?reading:null,refresh,render,report});
+ // A list of records shows its records' titles, read once per page shown.
+ const lists=recordListEntries({api,workspaceId:()=>state.book.id,onLoaded:()=>{if(owner===identity())render();}});
  const tags=recordTagActions({state,api,esc,current:()=>owner===identity()?reading:null,refresh,reveal:async position=>{windows={...windows,tags:windowStart('tags',position)};await load();},render,report});
- function clear(){inputChecks.clear();typeUpdate.checkContext();sectionActions.checkContext();figureCommands.checkContext();tags.checkContext();controller?.abort();controller=null;owner=null;reading=null;busy=false;error=null;offset=0;search='';lastSearch=null;focus=null;lastAnchor=null;pending=null;progress=null;windows={};resultFigure=null;collectionFocus=null;pendingCollection=null;}
+ function clear(){lists.clear();inputChecks.clear();typeUpdate.checkContext();sectionActions.checkContext();figureCommands.checkContext();tags.checkContext();controller?.abort();controller=null;owner=null;reading=null;busy=false;error=null;offset=0;search='';lastSearch=null;focus=null;lastAnchor=null;pending=null;progress=null;windows={};resultFigure=null;collectionFocus=null;pendingCollection=null;}
  async function load(extra={},retry=false){
   const key=identity();if(!key)return;
   controller?.abort();const request=new AbortController();controller=request;busy=true;error=null;
@@ -86,7 +89,7 @@ export function recordContentUI({state,api,esc,field,render,report,refresh,editW
   const record={...reading.header,sections:reading.sections.values},inlineRecord={...record,figures:[...record.figures,...reading.inline?.figures??[]],attachments:[...record.attachments,...reading.inline?.attachments??[]]},figureActions=editing?f=>'<div class="inline-actions">'+recordFigureAction(f,esc,busy)+figureCommands.controls(f)+'</div>':undefined,figure=recordFigureRenderer(inlineRecord,esc,{translate:t,assetUrl,figureActions,figureResults,figureReference});
   const templateFieldEdit=f=>'<button class="button subtle" type="button" data-action="record-value-edit" data-value-field="'+esc('template:'+f.key)+'" aria-label="'+esc(recordValueEditLabel('template:'+f.key,f))+'"'+(busy?' disabled':'')+'>'+esc(t('recordValues','edit_editButton'))+'</button>';
   const fieldsHtml={};for(const [name,page] of Object.entries(reading.collections??{}))if(!name.startsWith('preparation:')&&!['relations','preparations','events','assessments','results'].includes(name)){
-   const key=name==='fields'?'template':name;fieldsHtml[key]=page.total?recordHeaderControls(name,page,esc,busy)+recordRevisionField(key,record,esc,{assetUrl,figureActions,figureResults,figureReference,templateFieldAction:editing?templateFieldEdit:null}):'';
+   const key=name==='fields'?'template':name;fieldsHtml[key]=page.total?recordHeaderControls(name,page,esc,busy)+recordRevisionField(key,record,esc,{assetUrl,figureActions,figureResults,figureReference,templateFieldAction:editing?templateFieldEdit:null,listEntry:item=>lists.get(item)}):'';
   }
   if(editing){
   fieldsHtml.contributors=recordHeaderControls('contributors',reading.collections?.contributors,esc,busy)+recordContributorControls(record,esc,busy);
