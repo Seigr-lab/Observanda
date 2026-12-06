@@ -46,3 +46,12 @@ test('privacy scanning memory remains bounded as ordinary output grows sixteenfo
  for(const value of measured){assert.equal(value.privateText,false);assert.ok(value.stats.maximumNormalizationUnits<=PRIVACY_NORMALIZATION_SEGMENT);assert.ok(value.stats.maximumPatternTransitions<=8192);}
  assert.ok(measured[1].rss-measured[0].rss<48*1024,JSON.stringify(measured));t.diagnostic(JSON.stringify({sizesMiB:[4,64],results:measured}));
 });
+// The word "file" followed by a colon is ordinary writing, such as a track named "The Karma
+// File" written as "The Karma File:" or "Data file: results.csv". Only a file address, which
+// names a path, a share or a drive after its scheme, is private, however it is spaced or encoded.
+test('a file address is private but writing that says "file:" is not',async()=>{
+ const ordinary=['9. **The Karma File:** [Bandcamp](https://example.test/track/the-karma-file)','**Data file:** results.csv','Profile: researcher','FILE : notes','file'+ ' '.repeat(700)+' : notes'];
+ const addresses=['file:///data/private.txt','FILE : //fictional-host/share/notes.txt','file:'+String.raw`\\fictional-host\share`,'file:D:/data/notes.txt','file'+ ' '.repeat(700)+':'+ ' '.repeat(700)+'/notes','file%3A%2F%2F%2Fdata%2Fnotes','prefix '+Buffer.from('file:///home/person/notes').toString('base64')];
+ for(const value of ordinary){assert.equal(hasPrivateText(value),false,value.slice(0,80));await same(value);}
+ for(const value of addresses){assert.equal(hasPrivateText(value),true,value.slice(0,80));await same(value);}
+});

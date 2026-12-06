@@ -2,7 +2,8 @@
 export const privateTextPatterns = [
   /\b[a-z]:[\\/]/i,
   /\\\\[^\s\\/]+[\\/]/,
-  /\bfile\s*:/i,
+  // A file address names a path or a drive after its scheme; words such as "Data file:" do not.
+  /\bfile\s*:\s*(?:[\\/]|[a-z]:)/i,
   /(?:^|[\s"'(<>=])~[\\/]/,
   /(?:^|[\s"'(<>=])\/(?:users|home|root|private|tmp|var|mnt|media|volumes|workspace|workspaces|srv|opt|etc|usr)(?:\/|\b)/i,
   /\b(?:gh[pousr]_[a-z0-9]{16,}|github_pat_[a-z0-9_]{20,}|sk-(?:proj-)?[a-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b/i,
