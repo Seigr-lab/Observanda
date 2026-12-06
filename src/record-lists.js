@@ -126,7 +126,8 @@ export class RecordLists{
   });
   if(fieldValueErrors(template.fields,template.values,{draft:true}).length)throw new AppError('INVALID',[{field:'record fields'}]);
   const now=new Date().toISOString(),record={id:randomUUID(),notebookId:command.notebookId,type:'note',title:command.title.trim(),body:'',contributors:[],relations:[],tags:[],occurredOn:command.occurredOn,createdAt:now,updatedAt:now,share:false,figures:[],status:'draft',sections:[],attachments:[],template};
-  await new ResearchRecords(this.workspace,new MediaStore(this.workspace)).save({workspaceId:command.workspaceId,changes:[{id:record.id,expectedRevision:null,record}]});
+  // A receipt, not the whole workspace: a large workspace cannot be read back in one reply.
+  await new ResearchRecords(this.workspace,new MediaStore(this.workspace)).save({workspaceId:command.workspaceId,changes:[{id:record.id,expectedRevision:null,record}]},{receipt:true});
   return {workspaceId:command.workspaceId,record:{workspaceId:command.workspaceId,kind:'record',id:record.id},title:record.title};
  }
 }

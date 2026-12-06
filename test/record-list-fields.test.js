@@ -17,6 +17,7 @@ import {DraftTemplateBuilder} from '../src/record-draft-template.js';
 import {RecordValueTree} from '../src/record-value-tree.js';
 import {digest,serialize} from '../src/storage-format.js';
 import {ConfigurationCommands} from '../src/configuration-commands.js';
+import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {readFile} from 'node:fs/promises';
 import {prepareLanguage,activateLanguage} from '../src/web/i18n/index.js';
 import {customFieldValueText} from '../src/web/custom-field-presentation.js';
@@ -128,7 +129,9 @@ test('a list makes new records of its type and shows what each listed record is'
  assert.equal((await call('type',{...owner,recordType:'old-recording'})).type,null);
  assert.equal((await call('type',{...owner,recordType:'missing'})).type,null);
  const create=(title,values)=>call('create',{...owner,title,occurredOn:'2026-12-06',values});
- const first=await create('Opening',{length:'5:12',isrc:'US-S1Z-99-00001',medium:'Live'}),second=await create('  Closing  ',{});
+ // A new record never reads the whole workspace back: a large workspace cannot be read in one reply.
+ const whole=ResearchCatalogue.prototype.read;ResearchCatalogue.prototype.read=()=>{throw Object.assign(new Error('whole workspace read'),{code:'WORKSPACE_READ_LIMIT'});};
+ let first,second;try{first=await create('Opening',{length:'5:12',isrc:'US-S1Z-99-00001',medium:'Live'});second=await create('  Closing  ',{});}finally{ResearchCatalogue.prototype.read=whole;}
  assert.equal(second.title,'Closing');
  for(const values of [{length:'5 minutes'},{medium:'Radio'},{unknown:'x'}])await assert.rejects(create('Wrong',values),{code:'INVALID'});
  await assert.rejects(call('create',{...owner,recordType:'old-recording',title:'Gone',occurredOn:'2026-12-06',values:{}}),{code:'NOT_FOUND'});
