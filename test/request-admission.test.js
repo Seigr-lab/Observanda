@@ -23,6 +23,20 @@ test('admission expiry, disconnect and shutdown remove waiting requests without 
  const stopped=pool.acquire('work'),stopping=assert.rejects(stopped,{code:'SERVER_CLOSING'});pool.close();await stopping;assert.equal(pool.stats().work.active,1);a.retain(12);a.release();assert.equal(pool.stats().work.active,0);
  assert.throws(()=>pool.acquire('work'),{code:'SERVER_CLOSING'});
 });
+// The first opening can take a minute while the database starts; a repeated request for the same
+// launch waits for it instead of being refused, so the window opens. The queue stays bounded.
+test('a session opening waits for a slow earlier opening instead of expiring',async()=>{
+ const pool=new RequestAdmission({waitMs:20}),first=await pool.acquire('bootstrap');
+ let admitted=false;const repeat=pool.acquire('bootstrap').then(ticket=>{admitted=true;return ticket;});
+ const second=pool.acquire('bootstrap');assert.throws(()=>pool.acquire('bootstrap'),{code:'WORKLOAD_BUSY'});
+ await new Promise(resolve=>setTimeout(resolve,80));assert.equal(admitted,false);assert.equal(pool.stats().bootstrap.queued,2);
+ first.release();(await repeat).release();(await second).release();assert.equal(pool.stats().bootstrap.active,0);
+ // A client that disconnects leaves the queue, and work requests still expire as before.
+ const held=await pool.acquire('bootstrap'),abort=new AbortController(),left=pool.acquire('bootstrap',{signal:abort.signal});
+ const check=assert.rejects(left,{name:'AbortError'});abort.abort();await check;assert.equal(pool.stats().bootstrap.queued,0);held.release();
+ const busyWork=new RequestAdmission({active:1,waitMs:20}),running=await busyWork.acquire('work');
+ await assert.rejects(busyWork.acquire('work'),{code:'WORKLOAD_BUSY'});running.release();
+});
 test('JSON intake accounts for declared and chunked input before parsing and bounds stalled reception',async()=>{
  const pool=new RequestAdmission({bytes:32}),ticket=await pool.acquire('work');
  const request=(headers={})=>Object.assign(new PassThrough(),{headers:{'content-type':'application/json',...headers}});

@@ -24,6 +24,9 @@ export function requestLane(method,pathname){
 const busy=()=>new AppError('WORKLOAD_BUSY');
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 
+// Opening a session waits its turn without expiring: the first opening can take a minute while the
+// database starts, and a repeated request for the same launch then receives that opening's answer.
+// Its queue stays bounded, and a request leaves it when its client disconnects or the service closes.
 // Limits are service-wide, not multiplied by the number of open owners. The
 // control lane has its own slots and input budget; work cannot borrow them.
 // Byte accounting covers retained encoded JSON until its handler finishes.
@@ -32,7 +35,7 @@ export class RequestAdmission{
  constructor({active=8,queued=16,controlActive=2,controlQueued=4,bytes=128*1024*1024,controlBytes=256*1024,waitMs=5000}={}){
   if(![active,controlActive,bytes,controlBytes,waitMs].every(positive)||![queued,controlQueued].every(value=>Number.isSafeInteger(value)&&value>=0))throw new AppError('INVALID');
   this.waitMs=waitMs;this.closed=false;
-  this.lanes={work:{limit:active,maxQueued:queued,maxBytes:bytes,active:0,bytes:0,queue:[]},control:{limit:controlActive,maxQueued:controlQueued,maxBytes:controlBytes,active:0,bytes:0,queue:[]},bootstrap:{limit:1,maxQueued:2,maxBytes:16384,active:0,bytes:0,queue:[]}};
+  this.lanes={work:{limit:active,maxQueued:queued,maxBytes:bytes,active:0,bytes:0,queue:[]},control:{limit:controlActive,maxQueued:controlQueued,maxBytes:controlBytes,active:0,bytes:0,queue:[]},bootstrap:{limit:1,maxQueued:2,maxBytes:16384,active:0,bytes:0,queue:[],waits:true}};
  }
  acquire(name,{signal}={}){
   if(this.closed)throw new AppError('SERVER_CLOSING');signal?.throwIfAborted();
@@ -42,7 +45,7 @@ export class RequestAdmission{
   return new Promise((resolve,reject)=>{
    const entry={resolve,reject,signal};
    const remove=error=>{const index=lane.queue.indexOf(entry);if(index<0)return;lane.queue.splice(index,1);this.clear(entry);reject(error);};
-   entry.abort=()=>remove(signal.reason);entry.timer=setTimeout(()=>remove(busy()),this.waitMs);
+   entry.abort=()=>remove(signal.reason);if(!lane.waits)entry.timer=setTimeout(()=>remove(busy()),this.waitMs);
    lane.queue.push(entry);signal?.addEventListener('abort',entry.abort,{once:true});if(signal?.aborted)entry.abort();
   });
  }
