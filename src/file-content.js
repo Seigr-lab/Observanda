@@ -218,9 +218,12 @@ export async function serveContent(req,res,content,type,{signal}={}){
     // Authenticate before the first response byte. A segmented seek checks the
     // header and requested chunks; complete reads retain whole-file checking.
     const first=await iterator.next();signal.throwIfAborted();
-    res.writeHead(status,{'Content-Length':Math.max(0,end-start+1)});
-    async function* chunks(){if(!first.done)yield first.value;yield* iterator;}
-    await pipeline(Readable.from(chunks()),res);
+    const length=Math.max(0,end-start+1);let sent=0;res.writeHead(status,{'Content-Length':length});
+    async function* chunks(){if(!first.done){sent+=first.value.length;yield first.value;}for await(const chunk of iterator){sent+=chunk.length;yield chunk;}}
+    // A client may close the connection as soon as it has the declared length, while the reader
+    // still closes its file: once every byte is handed to the connection the reply is complete.
+    try{await pipeline(Readable.from(chunks()),res);}
+    catch(error){if(!(sent===length&&error?.code==='ERR_STREAM_PREMATURE_CLOSE'))throw error;}
   }finally{if(controller)res.off('close',closed);await iterator.return();}
 }
 

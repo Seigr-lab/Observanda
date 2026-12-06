@@ -40,6 +40,21 @@ test('HTTP original download observes an owner-supplied cancellation before rele
 });
 
 
+// A client may hang up as soon as it holds the declared length, while the reader is still closing
+// its file. That reply is complete; only a transfer cut short is a failure.
+test('HTTP content is complete when the client closes right after the last byte',async t=>{
+ const bytes=randomBytes(64*1024);let outcome;
+ class ClosingContent extends FileContent{
+  async *read(){try{yield bytes;}finally{await new Promise(resolve=>setTimeout(resolve,100));}}
+ }
+ const content=new ClosingContent(null,'unused',bytes.length,'unused'),{request}=await import('node:http');
+ const server=createServer((req,res)=>{outcome=serveContent(req,res,content,'application/octet-stream').then(()=>null,error=>error);});
+ t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const received=await new Promise((resolve,reject)=>{request('http://127.0.0.1:'+server.address().port,{headers:{Connection:'close'}},res=>{const parts=[];res.on('data',part=>parts.push(part));res.on('end',()=>{res.socket.destroy();resolve(Buffer.concat(parts));});}).on('error',reject).end();});
+ assert.deepEqual(received,bytes);assert.equal(await outcome,null);
+});
+
 for(const disconnected of [false,true])test('HTTP content shares its owner cancellation and releases the response lifecycle: '+(disconnected?'disconnect':'complete'),async t=>{
  const bytes=Buffer.alloc(256*1024,0x53);let peak=0,completed,closed=false,ownerSignal,readSignal,aborts=0,response,ownerAbort;
  class RetainedContent extends FileContent{
