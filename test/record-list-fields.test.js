@@ -106,3 +106,31 @@ test('lab book settings keep a list field and the record type it holds',async t=
  assert.deepEqual((await rows(third.draft))[1],field('medium','Medium','records'));
  assert.equal((await commands.window({...base,draftId:third.draft.id,draftRevision:third.draft.revision,collection:'choices',sectionId,fieldKey:'medium',offset:0,limit:10})).total,0);
 });
+
+// From a list, a new record of the list's type is made in the list owner's lab book, and the list
+// shows each listed record's title, type and duration; a removed record or one in another
+// workspace says so. The list's type is found beside the list's own type first.
+test('a list makes new records of its type and shows what each listed record is',async t=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-list-entries-'));
+ const recording={id:randomUUID(),profileId:null,key:'recording',label:'Recording',description:'One recorded work',enabled:true,fields:[field('length','Length','text',{format:'duration'}),field('isrc','ISRC','text',{format:'isrc'}),field('medium','Medium','select',{choices:['Studio','Live']})]};
+ const release={id:randomUUID(),profileId:null,key:'release',label:'Label release',description:'',enabled:true,fields:[field('tracks','Tracks','records',{recordType:'recording'})]};
+ const f=await labBookWorkspace(directory,{configuration:{profiles:[],sections:[release,recording,{...recording,id:randomUUID(),key:'old-recording',enabled:false}]}});
+ t.after(async()=>{await closeIdleMutationFiles();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:100});});
+ const lab=f.book.storage,book=(await lab.read()).book,notebookId=book.notebooks[0].id,workspaceId=book.id,call=(route,data)=>executeResearchRequest(lab,'/api/research/records/lists/'+route,data);
+ const owner={workspaceId,notebookId,profileId:null,recordType:'recording'};
+ const type=(await call('type',owner)).type;
+ assert.deepEqual([type.id,type.label,type.fields.map(value=>value.key)],[recording.id,'Recording',['length','isrc','medium']]);
+ assert.equal((await call('type',{...owner,recordType:'old-recording'})).type,null);
+ assert.equal((await call('type',{...owner,recordType:'missing'})).type,null);
+ const create=(title,values)=>call('create',{...owner,title,occurredOn:'2026-12-06',values});
+ const first=await create('Opening',{length:'5:12',isrc:'US-S1Z-99-00001',medium:'Live'}),second=await create('  Closing  ',{});
+ assert.equal(second.title,'Closing');
+ for(const values of [{length:'5 minutes'},{medium:'Radio'},{unknown:'x'}])await assert.rejects(create('Wrong',values),{code:'INVALID'});
+ await assert.rejects(call('create',{...owner,recordType:'old-recording',title:'Gone',occurredOn:'2026-12-06',values:{}}),{code:'NOT_FOUND'});
+ const saved=(await lab.read()).book.entries.find(entry=>entry.id===first.record.id);
+ assert.deepEqual([saved.notebookId,saved.template.id,saved.template.values],[notebookId,recording.id,{length:'5:12',isrc:'US-S1Z-99-00001',medium:'Live'}]);
+ const missing={workspaceId,kind:'record',id:randomUUID()},elsewhere={workspaceId:randomUUID(),kind:'record',id:randomUUID()};
+ const {entries}=await call('entries',{workspaceId,items:[second.record,first.record,missing,elsewhere]});
+ assert.deepEqual(entries.map(({id,state,title,typeLabel,duration})=>[id,state,title??null,typeLabel??null,duration??null]),[[second.record.id,'present','Closing','Recording',null],[first.record.id,'present','Opening','Recording','5:12'],[missing.id,'missing',null,null,null],[elsewhere.id,'elsewhere',null,null,null]]);
+ await assert.rejects(call('entries',{workspaceId,items:Array.from({length:51},()=>({workspaceId,kind:'record',id:randomUUID()}))}),{code:'INVALID'});
+});

@@ -32,6 +32,7 @@ import {MAX_RECORD_COMMAND_BYTES} from './web/research-capacity.js';
 import {figureCopyChoices,figureCopySource} from './record-figure-copy-values.js';
 import {RetainedRecordDocuments} from './retained-record-documents.js';
 import {RecordTypeUpdates} from './record-type-updates.js';
+import {RecordLists} from './record-lists.js';
 import {AppError} from './errors.js';
 
 const commands=new Map();
@@ -45,6 +46,8 @@ for(const [name,Owner,method] of [
 ])define('research/records/'+name,Owner,method,{media:Owner===RecordHistory});
 for(const method of ['open','window','change','save'])define('research/records/preparation/'+method,RecordPreparationDrafts,method,{write:['change','save'].includes(method)});
 define('research/records/values/choices',RecordValues,'choices');
+// A list of records: its entries and the record type it adds are read; a new record of that type is written.
+for(const method of ['entries','type','create'])define('research/records/lists/'+method,RecordLists,method,{write:method==='create'});
 for(const method of ['review','pending','apply'])define('research/records/type-update/'+method,RecordTypeUpdates,method,{write:method==='apply'});
 define('research/materials/record',RetainedRecordDocuments,'read');
 define('workspace/read/record-content',RecordContent,'read');define('workspace/read/record-selectors',RecordSelectors,'read');
