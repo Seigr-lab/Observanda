@@ -18,7 +18,7 @@ import './web/i18n/catalogues/labBookProfiles.js';
 // Internal projection boundary: the caller has validated metadata and originals.
 // It projects the one record its page shows. Destination summaries resolve
 // links and backlinks; they are never rendered as records.
-export function projectPublication(book,selection,{entryDestinations,publicationTarget,privateRecordLink=null,listedRecords=[]}={}) {
+export function projectPublication(book,selection,{entryDestinations,publicationTarget,privateRecordLink=null,listedRecords=[],recordLinks=true}={}) {
   if(!publicationTarget?.startsWith('entry:')||!Array.isArray(entryDestinations))throw new AppError('INVALID');
   selection={...selection,notebooks:selection.notebooks.filter(n=>n.share!==false),entries:selection.entries.filter(e=>e.share===true&&selection.notebooks.some(n=>n.id===e.notebookId&&n.share!==false)).map(record=>sourcePublicationRecord(record))};
   const destinations=entryDestinations,links={...selection,entries:destinations};
@@ -29,12 +29,13 @@ export function projectPublication(book,selection,{entryDestinations,publication
   const proseLink=privateRecordLink?href=>projectLink(href)??privateRecordLink(href):projectLink;
   const recordText=(value,record)=>publicationRecordText(value,record,proseLink);
   // A list of records shows the listed records the conversion found shared, in the list's order,
-  // each with its title and, when it publishes them, its type and length. "complete" says that
+  // each with its title (a link only where the output links records) and, when it publishes them,
+  // its type and length. "complete" says that
   // none was left out, so a total length is the whole list's.
   const listed=new Map(listedRecords.map(item=>[item.id,item]));
   const listSection=(e,f)=>{
     const all=Array.isArray(e.template.values[f.key])?e.template.values[f.key]:[];
-    const items=all.filter(item=>item?.kind==='record'&&item.workspaceId===book.id&&listed.has(item.id)).map(item=>{const value=listed.get(item.id);return {id:item.id,title:value.title,typeLabel:value.typeLabel??null,duration:value.duration??null};});
+    const items=all.filter(item=>item?.kind==='record'&&item.workspaceId===book.id&&listed.has(item.id)).map(item=>{const value=listed.get(item.id);return {id:item.id,title:value.title,typeLabel:value.typeLabel??null,duration:value.duration??null,link:recordLinks};});
     return {id:'field-'+f.key,title:publishedFieldLabel(f),body:items.map(item=>item.title).join(' · '),field:{type:'records',value:items,complete:items.length===all.length}};
   };
   const projects=selection.projects.map(p=>({id:p.id,title:p.title}));

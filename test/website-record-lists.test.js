@@ -27,7 +27,7 @@ test('a list of records on a website shows only its shared records and follows t
  const book=upgradeNotebook(labBookContent('Field journal')),notebookId=book.notebooks[0].id,[source]=sampleRecords(notebookId);
  const release={id:randomUUID(),profileId:null,key:'release',label:'Label release',description:'',enabled:true,fields:[field('artist','Artist','text'),field('tracks','Tracks','records',{recordType:'recording'})]};
  const recording={id:randomUUID(),profileId:null,key:'recording',label:'Recording',description:'',enabled:true,fields:[field('length','Length','text',{format:'duration'})]};
- book.notebooks[0].configuration={profiles:[],sections:[release,recording]};
+ book.notebooks[0].configuration={profiles:[],sections:[release,recording]};book.notebooks[0].sharePdf=true;
  const record=(title,template,values,extra={})=>({...structuredClone(source),id:randomUUID(),type:'note',title,body:'',sections:[],relations:[],figures:[],attachments:[],share:true,template:{...templateFrom(template),values},...extra});
  const opening=record('Opening',recording,{length:'4:00'}),closing=record('Closing',recording,{length:'5:12'},{share:false}),interlude=record('Interlude',recording,{length:'1:30'},{publication:(privacy=>({...privacy,website:{...privacy.website,template:false}}))(defaultPublicationPrivacy())});
  const reference=item=>({workspaceId:book.id,kind:'record',id:item.id});
@@ -65,5 +65,9 @@ test('a list of records on a website shows only its shared records and follows t
  assert.match(shown.html,/<p class="record-field-list-total"><span[^>]*>Total length<\/span>: 9:12<\/p>/);
  // A card window shows the list and its total together among the release's details.
  const copy=await store.scope(async()=>store.readText((await store.source(sourceId)).html)),tracks=galleryParts(copy).fields.find(item=>item.label==='Tracks');
- assert.equal(tracks.kind,'fact');assert.match(serializeOuter(tracks.value),/^<div class="record-field-records"><ol class="record-field-list">[\s\S]*record-field-list-total[\s\S]*<\/div>$/);
+ assert.match(copy,new RegExp('<li><a href="#observanda-record-'+book.id+'_'+opening.id+'">Opening theme</a>'));assert.equal(tracks.kind,'fact');assert.match(serializeOuter(tracks.value),/^<div class="record-field-records"><ol class="record-field-list">[\s\S]*record-field-list-total[\s\S]*<\/div>$/);
+ // A PDF copy lists only the records shared to PDFs, as words: PDFs link to no other record.
+ await save(opening.id,'sharePdf',true);await save(girth.id,'sharePdf',true);
+ const pdf=await store.getSource((await store.sourceForRecord({workspaceId:book.id,recordId:girth.id,target:'pdf'})).id,{target:'pdf'});
+ assert.match(pdf.html,/<ol class="record-field-list"><li>Opening theme <span class="record-field-list-details">/);assert.doesNotMatch(pdf.html,/Closing|observanda-record-/);
 });

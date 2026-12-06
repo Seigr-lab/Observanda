@@ -104,7 +104,7 @@ export function recordProjection(metadata,record,linked=[],{recordLinks=true,lis
   // destination until it places that record.
   return target.workspaceId===metadata.id?{private:true,href:link}:link;
  };
- return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink:recordLinks?privateRecordLink:null,listedRecords:listed});
+ return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink:recordLinks?privateRecordLink:null,listedRecords:listed,recordLinks});
 }
 
 // Called only by an explicit publication-visibility operation while its exact
