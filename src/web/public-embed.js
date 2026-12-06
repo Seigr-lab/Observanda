@@ -8,7 +8,8 @@ export function enhancePublicEmbeds(doc){
  // Written without backslash escapes, so the script's own text never resembles a local path.
  const number='-?[0-9]{1,3}(?:[.][0-9]{1,10})?';
  const allowed=[new RegExp('^https://www[.]youtube-nocookie[.]com/embed/[A-Za-z0-9_-]{11}(?:[?]start=[0-9]{1,6})?$'),new RegExp('^https://player[.]vimeo[.]com/video/[0-9]{1,12}[?]dnt=1$'),
-  new RegExp('^https://www[.]openstreetmap[.]org/export/embed[.]html[?]bbox='+number+'%2C'+number+'%2C'+number+'%2C'+number+'&layer=mapnik(?:&marker='+number+'%2C'+number+')?$')];
+  new RegExp('^https://www[.]openstreetmap[.]org/export/embed[.]html[?]bbox='+number+'%2C'+number+'%2C'+number+'%2C'+number+'&layer=mapnik(?:&marker='+number+'%2C'+number+')?$'),
+  new RegExp('^https://bandcamp[.]com/EmbeddedPlayer/(?:album=[0-9]{1,12}/track=[0-9]{1,12}|album=[0-9]{1,12}|track=[0-9]{1,12})/size=large/bgcol=[0-9a-f]{6}/linkcol=[0-9a-f]{6}/artwork=none/tracklist=false/transparent=true/$')];
  for(const embed of doc.querySelectorAll('figure.site-embed[data-embed-src]')){
   const source=embed.getAttribute('data-embed-src');if(!allowed.some(pattern=>pattern.test(source)))continue;
   const card=doc.createElement('div'),note=doc.createElement('p'),button=doc.createElement('button');
@@ -18,10 +19,10 @@ export function enhancePublicEmbeds(doc){
   button.addEventListener('click',()=>{
    const frame=doc.createElement('iframe');
    frame.src=source;frame.title=embed.getAttribute('data-embed-title')||'';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
-   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups');frame.setAttribute('allow','fullscreen; picture-in-picture');frame.allowFullscreen=true;
+   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('allow','fullscreen; picture-in-picture');frame.allowFullscreen=true;
    frame.className='site-embed-frame';card.replaceWith(frame);frame.focus?.();
   });
  }
 }
 // The look of the card and the frame, for the site's stylesheet.
-export const embedCSS='.site-embed{margin:1.5rem 0}.site-embed-card,.site-embed-frame{display:block;inline-size:100%;aspect-ratio:var(--embed-ratio,16 / 9);border:0;border-radius:var(--corner-radius,.5rem)}.site-embed-card{display:grid;place-content:center;justify-items:center;gap:.75rem;padding:1.5rem;box-sizing:border-box;text-align:center;background:var(--page-surface,#f3f3f3);border:1px solid var(--page-border,#c8c8c8)}.site-embed-note{margin:0;max-inline-size:36rem}.site-embed-load{font:inherit;padding:.6rem 1.2rem;border:1px solid currentColor;border-radius:var(--corner-radius,.5rem);background:var(--accent,#2a6f97);color:#fff;cursor:pointer}.site-embed[data-embed="openstreetmap"]{--embed-ratio:4 / 3}.site-embed-link{display:inline-block;margin-block-start:.5rem}';
+export const embedCSS='.site-embed{margin:1.5rem 0}.site-embed-card,.site-embed-frame{display:block;inline-size:100%;aspect-ratio:var(--embed-ratio,16 / 9);border:0;border-radius:var(--corner-radius,.5rem)}.site-embed-card{display:grid;place-content:center;justify-items:center;gap:.75rem;padding:1.5rem;box-sizing:border-box;text-align:center;background:var(--page-surface,#f3f3f3);border:1px solid var(--page-border,#c8c8c8)}.site-embed-note{margin:0;max-inline-size:36rem}.site-embed-load{font:inherit;padding:.6rem 1.2rem;border:1px solid currentColor;border-radius:var(--corner-radius,.5rem);background:var(--accent,#2a6f97);color:#fff;cursor:pointer}.site-embed[data-embed="openstreetmap"]{--embed-ratio:4 / 3}.site-embed[data-embed="bandcamp"] .site-embed-card{aspect-ratio:auto;min-block-size:120px;padding-block:1rem}.site-embed[data-embed="bandcamp"] .site-embed-frame{aspect-ratio:auto;block-size:120px}.site-embed-link{display:inline-block;margin-block-start:.5rem}';

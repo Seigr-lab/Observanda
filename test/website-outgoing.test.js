@@ -21,6 +21,15 @@ test('addresses copied from a provider become its privacy-friendly player or map
  assert.deepEqual(embedFromAddress('https://vimeo.com/76979871'),{provider:'vimeo',source:'https://player.vimeo.com/video/76979871?dnt=1',page:'https://vimeo.com/76979871'});
  const map=embedFromAddress('https://www.openstreetmap.org/?mlat=59.9139&mlon=10.7522#map=15/59.9139/10.7522');
  assert.equal(map.provider,'openstreetmap');assert.equal(embedProvider(map.source),'openstreetmap');assert.match(map.source,/&marker=59\.9139%2C10\.7522$/);
+ // Bandcamp's player address or embed code becomes its compact player for that album or track,
+ // keeping the album, the track and the link colour, with every other option fixed.
+ const compact='https://bandcamp.com/EmbeddedPlayer/album=1878862785/track=2084675705/size=large/bgcol=ffffff/linkcol=b5452e/artwork=none/tracklist=false/transparent=true/';
+ assert.deepEqual(embedFromAddress('https://bandcamp.com/EmbeddedPlayer/album=1878862785/size=large/bgcol=ffffff/linkcol=B5452E/tracklist=true/track=2084675705/transparent=true/'),{provider:'bandcamp',source:compact,page:'https://bandcamp.com/EmbeddedPlayer/album=1878862785/track=2084675705/size=large/tracklist=true/'});
+ assert.equal(embedFromAddress('<iframe style="border: 0; width: 100%; height: 120px;" src="https://bandcamp.com/EmbeddedPlayer/album=1878862785/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/" seamless></iframe>')?.source,'https://bandcamp.com/EmbeddedPlayer/album=1878862785/size=large/bgcol=ffffff/linkcol=0687f5/artwork=none/tracklist=false/transparent=true/');
+ assert.equal(embedFromAddress('https://bandcamp.com/EmbeddedPlayer/track=2084675705/')?.source,'https://bandcamp.com/EmbeddedPlayer/track=2084675705/size=large/bgcol=ffffff/linkcol=0687f5/artwork=none/tracklist=false/transparent=true/');
+ assert.equal(embedProvider(compact),'bandcamp');
+ for(const address of ['https://bandcamp.com/EmbeddedPlayer/size=large/','https://bandcamp.com/EmbeddedPlayer/album=abc/','https://bandcamp.com/EmbeddedPlayer/album=1/album=2/','http://bandcamp.com/EmbeddedPlayer/album=1/','https://evil.example/bandcamp.com/EmbeddedPlayer/album=1/','https://antsyrecords.bandcamp.com/album/the-cadence-strip'])assert.equal(embedFromAddress(address),null,address);
+ assert.equal(embedProvider(compact.replace('tracklist=false','tracklist=false/autoplay=true')),null,'only the fixed player options');
  for(const address of ['https://example.org/video','javascript:alert(1)','https://www.youtube.com/watch?v=short','ftp://vimeo.com/1','not an address'])assert.equal(embedFromAddress(address),null,address);
  assert.equal(embedProvider('https://www.youtube.com/embed/dQw4w9WgXcQ'),null,'only the privacy-enhanced player');
  assert.equal(formTarget('https://forms.example.org/answers'),'https://forms.example.org');

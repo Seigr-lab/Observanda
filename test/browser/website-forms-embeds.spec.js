@@ -43,11 +43,17 @@ test('a form sends answers to a chosen address and a video loads when asked, bot
   await page.screenshot({path:test.info().outputPath('form-tools.png')});
   // A video is added from the address copied from its page.
   await add('embed');const dialog=page.locator('dialog[open]');
-  await dialog.getByLabel('Address of the video or map',{exact:true}).fill('https://example.org/watch');await expect(dialog.getByRole('status')).toHaveText('Paste the address of a YouTube or Vimeo video, or of a place on OpenStreetMap.');
-  await dialog.getByLabel('Address of the video or map',{exact:true}).fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');await expect(dialog.getByRole('status')).toHaveText('From YouTube');
-  await dialog.getByLabel('Title, for people who cannot see it',{exact:true}).fill('Station tour');await dialog.getByRole('button',{name:'Add video or map',exact:true}).click();
+  await dialog.getByLabel('Address of the video, music or map',{exact:true}).fill('https://example.org/watch');await expect(dialog.getByRole('status')).toHaveText('Paste the address of a YouTube or Vimeo video, a Bandcamp player, or a place on OpenStreetMap.');
+  await dialog.getByLabel('Address of the video, music or map',{exact:true}).fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');await expect(dialog.getByRole('status')).toHaveText('From YouTube');
+  await dialog.getByLabel('Title, for people who cannot see it',{exact:true}).fill('Station tour');await dialog.getByRole('button',{name:'Add video, music or map',exact:true}).click();
   const embed=canvas.locator('figure.site-embed');await expect(embed).toHaveAttribute('data-embed-src','https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
   await expect(embed.getByRole('link',{name:'Open “Station tour” on YouTube',exact:true})).toBeVisible();
+  // An album on Bandcamp is added from the embed code Bandcamp gives, as its compact player.
+  await canvas.getByText('Visit us.',{exact:true}).click();await add('embed');
+  await dialog.getByLabel('Address of the video, music or map',{exact:true}).fill('<iframe style="border: 0; width: 100%; height: 120px;" src="https://bandcamp.com/EmbeddedPlayer/album=1878862785/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/" seamless></iframe>');
+  await expect(dialog.getByRole('status')).toHaveText('From Bandcamp');
+  await dialog.getByLabel('Title, for people who cannot see it',{exact:true}).fill('Station recordings');await dialog.getByRole('button',{name:'Add video, music or map',exact:true}).click();
+  const album=canvas.locator('figure.site-embed[data-embed="bandcamp"]');await expect(album).toHaveAttribute('data-embed-src','https://bandcamp.com/EmbeddedPlayer/album=1878862785/size=large/bgcol=ffffff/linkcol=0687f5/artwork=none/tracklist=false/transparent=true/');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const saved=await store.open(id);expect(saved.html).toContain('action="https://forms.example.org/station"');expect(saved.html).toContain('public-embed.js');
   // Publishing lists both, and waits until they are checked.
@@ -65,11 +71,16 @@ test('a form sends answers to a chosen address and a video loads when asked, bot
   reader=await browser.newPage();const remote=[];
   await reader.route('https://www.youtube-nocookie.com/**',route=>{remote.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Player</title>'});});
   await reader.goto(pathToFileURL(path.join(out,'index.html')).href);
-  const card=reader.locator('figure.site-embed');await expect(card.getByRole('button',{name:'Load from YouTube',exact:true})).toBeVisible();
+  const card=reader.locator('figure.site-embed[data-embed="youtube"]');await expect(card.getByRole('button',{name:'Load from YouTube',exact:true})).toBeVisible();
   await expect(card).toContainText('Loading it sends your visit to YouTube');expect(remote).toEqual([]);
   await card.getByRole('button',{name:'Load from YouTube',exact:true}).click();
-  const frame=card.locator('iframe');await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');await expect(frame).toHaveAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups');
+  const frame=card.locator('iframe');await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');await expect(frame).toHaveAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
   await expect(frame).toHaveAttribute('title','Station tour');
+  // The Bandcamp player loads only when asked too, at its compact fixed height.
+  await reader.route('https://bandcamp.com/**',route=>{remote.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Player</title>'});});
+  const music=reader.locator('figure.site-embed[data-embed="bandcamp"]');await music.getByRole('button',{name:'Load from Bandcamp',exact:true}).click();
+  const player=music.locator('iframe');await expect(player).toHaveAttribute('title','Station recordings');
+  expect(await player.evaluate(node=>Math.round(node.getBoundingClientRect().height))).toBe(120);
   expect(await reader.locator('form.site-form').getAttribute('action')).toBe('https://forms.example.org/station');
   expect(errors).toEqual([]);
  }finally{await reader?.close();await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

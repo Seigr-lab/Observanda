@@ -6,8 +6,25 @@ const number='-?\\d{1,3}(?:\\.\\d{1,10})?';
 export const embedProviders={
  youtube:{name:'YouTube',origin:'https://www.youtube-nocookie.com',ratio:'16 / 9',source:/^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}(?:\?start=\d{1,6})?$/},
  vimeo:{name:'Vimeo',origin:'https://player.vimeo.com',ratio:'16 / 9',source:/^https:\/\/player\.vimeo\.com\/video\/\d{1,12}\?dnt=1$/},
- openstreetmap:{name:'OpenStreetMap',origin:'https://www.openstreetmap.org',ratio:'4 / 3',source:new RegExp('^https://www\\.openstreetmap\\.org/export/embed\\.html\\?bbox='+number+'%2C'+number+'%2C'+number+'%2C'+number+'&layer=mapnik(?:&marker='+number+'%2C'+number+')?$')}
+ openstreetmap:{name:'OpenStreetMap',origin:'https://www.openstreetmap.org',ratio:'4 / 3',source:new RegExp('^https://www\\.openstreetmap\\.org/export/embed\\.html\\?bbox='+number+'%2C'+number+'%2C'+number+'%2C'+number+'&layer=mapnik(?:&marker='+number+'%2C'+number+')?$')},
+ // Bandcamp's compact player for an album or a track: play, previous and next, a fixed height.
+ bandcamp:{name:'Bandcamp',origin:'https://bandcamp.com',ratio:null,source:/^https:\/\/bandcamp\.com\/EmbeddedPlayer\/(?:album=\d{1,12}\/track=\d{1,12}|album=\d{1,12}|track=\d{1,12})\/size=large\/bgcol=[0-9a-f]{6}\/linkcol=[0-9a-f]{6}\/artwork=none\/tracklist=false\/transparent=true\/$/}
 };
+// Bandcamp's own player address, or the embed code it gives, as the compact player: the album or
+// track it plays and the link colour chosen there are kept, every other option is fixed.
+function bandcampPlayer(text){
+ const code=/<iframe\b[^>]*\bsrc=["']([^"']+)["']/i.exec(text)?.[1]??text;
+ let url;try{url=new URL(code.trim());}catch{return null;}
+ if(url.protocol!=='https:'||url.hostname!=='bandcamp.com'||!url.pathname.startsWith('/EmbeddedPlayer/'))return null;
+ const options=new Map();
+ for(const part of url.pathname.slice('/EmbeddedPlayer/'.length).split('/').filter(Boolean)){const [key,value]=part.split('=');if(!key||value===undefined||options.has(key))return null;options.set(key,value);}
+ const id=key=>options.has(key)?(/^\d{1,12}$/.test(options.get(key))?options.get(key):false):null;
+ const album=id('album'),track=id('track');if(album===false||track===false||!album&&!track)return null;
+ const colour=key=>/^[0-9a-f]{6}$/i.test(options.get(key)??'')?options.get(key).toLowerCase():null;
+ const plays=(album?'album='+album+(track?'/track='+track:''):'track='+track);
+ const source='https://bandcamp.com/EmbeddedPlayer/'+plays+'/size=large/bgcol='+(colour('bgcol')??'ffffff')+'/linkcol='+(colour('linkcol')??'0687f5')+'/artwork=none/tracklist=false/transparent=true/';
+ return {provider:'bandcamp',source,page:'https://bandcamp.com/EmbeddedPlayer/'+plays+'/size=large/tracklist=true/'};
+}
 export function embedProvider(source){
  if(typeof source!=='string')return null;
  return Object.entries(embedProviders).find(([,provider])=>provider.source.test(source))?.[0]??null;
@@ -16,6 +33,7 @@ const clamp=(value,low,high)=>Math.min(high,Math.max(low,value));
 const fixed=value=>String(Math.round(value*1e6)/1e6);
 // An address copied from the provider's own page becomes the address of its player or map.
 export function embedFromAddress(text){
+ if(/bandcamp\.com\/EmbeddedPlayer\//i.test(String(text)))return bandcampPlayer(String(text));
  let url;try{url=new URL(String(text).trim());}catch{return null;}
  if(url.protocol!=='https:'&&url.protocol!=='http:')return null;
  const host=url.hostname.replace(/^(?:www\.|m\.)/,'');

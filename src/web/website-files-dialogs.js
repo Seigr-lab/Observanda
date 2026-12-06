@@ -62,12 +62,13 @@ export function editActionLink({doc,at,t,path,directory,pages,apply,place=null})
  });
 }
 
-// A video or map from another website: its address is pasted as copied from the provider's page.
+// A video, music or a map from another website: its address, or the embed code the provider gives,
+// is pasted as copied from the provider's page. The field is plain text so embed code is accepted.
 export function editEmbed({doc,at,t,path,apply,place=null}){
  dialog(t('embedHeading'),modal=>{
   const form=document.createElement('form');modal.append(form);
   const help=document.createElement('p');help.textContent=t('embedHelp');form.append(help);
-  const address=control(form,t('embedAddress'),document.createElement('input'));address.type='url';address.required=true;address.placeholder='https://';
+  const address=control(form,t('embedAddress'),document.createElement('input'));address.type='text';address.inputMode='url';address.spellcheck=false;address.autocomplete='off';address.required=true;address.placeholder='https://';
   const found=document.createElement('p');found.setAttribute('role','status');form.append(found);
   const title=control(form,t('embedTitle'),document.createElement('input'));
   const recognise=()=>{const value=embedFromAddress(address.value);found.textContent=address.value.trim()?(value?t('embedFrom',{provider:embedProviders[value.provider].name}):t('embedAddressInvalid')):'';return value;};
