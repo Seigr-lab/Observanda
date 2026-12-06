@@ -18,6 +18,7 @@ import {recordRelationView} from './record-relations-ui.js';
 import {recordDateFields,updateRecordDate} from './record-date-ui.js';
 import {recordDateIssue,recordDateLabel} from './record-date.js';
 import {templateFieldInput,templateInputValue} from './custom-field-input.js';
+import {recordListView,recordListField} from './record-list-values-ui.js';
 import {STATUSES,RECORD_TYPES} from './record-types.js';
 import {recordTypeLabel} from './record-type-presentation.js';
 import messages from './locales/en/recordEditors.json' with {type:'json'};
@@ -33,12 +34,12 @@ export function recordValuesView(options,lifecycle){
  const {esc,field}=options,option=(value,name,current)=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(name)+'</option>',helpers={esc,field,option};
  let retainedContributor=null;const media=recordMediaView(options),choices=customFieldChoices({api:options.api,esc,lifecycle});
  const display=base=>base.field==='type'?recordTypeLabel(base.value.value):base.field==='occurredOn'?recordDateLabel(base.value.value):base.field==='status'?text('status_'+base.value.value):base.value.value===null?text('empty'):typeof base.value.value==='boolean'?text(base.value.value?'yes':'no'):base.value.value;
- const relations=recordRelationView(options,lifecycle),figures=recordFigureView(options,lifecycle),attempts=recordAttemptView(options,lifecycle),results=recordResultView(options,lifecycle);return {
+ const lists=recordListView(options,lifecycle),relations=recordRelationView(options,lifecycle),figures=recordFigureView(options,lifecycle),attempts=recordAttemptView(options,lifecycle),results=recordResultView(options,lifecycle);return {
   prepare:(base,value,input)=>attemptValueField(base.field)?attempts.prepare(base,value,input):figureValueId(base.field)?figures.prepare(base,value,input):mediaValueId(base.field)?media.prepare(base):undefined,
   initialize(base,value,input,changed){if(resultValueId(base.field))results.initialize(base,value,input,changed);else if(attemptValueField(base.field))attempts.initialize(base,value,input,changed);else if(figureValueId(base.field))figures.initialize(base,value,input,changed);else if(relationValueId(base.field))relations.initialize(base,value,input);},
   checkpoint:options=>figures.checkpoint(options),
   rebase(base,value){if(attemptValueField(base.field))attempts.rebase(base,value);},
-  bind:dialog=>{choices.bind(dialog);relations.bind(dialog);figures.bind(dialog);attempts.bind(dialog);results.bind(dialog);},release:()=>{choices.release();relations.release();figures.release();attempts.release();results.release();},busy:()=>relations.busy()||figures.busy()||attempts.busy()||results.busy(),
+  bind:dialog=>{choices.bind(dialog);lists.bind(dialog);relations.bind(dialog);figures.bind(dialog);attempts.bind(dialog);results.bind(dialog);},release:()=>{choices.release();lists.release();relations.release();figures.release();attempts.release();results.release();},busy:()=>lists.busy()||relations.busy()||figures.busy()||attempts.busy()||results.busy(),
   heading:base=>base?(base.value?.value==null&&newItemHeading(base.field)||editLabel(base.field,base.definition)):text('edit'),focus:'[data-writing-fields] input,[data-writing-fields] select,[data-writing-fields] textarea',
   fields(base,value,changed){
    const name=base.field,item=value.value;
@@ -55,6 +56,7 @@ export function recordValuesView(options,lifecycle){
    }
    if(name==='occurredOn')return recordDateFields(item,helpers);
    if(name==='publication')return '<p>'+esc(text('publicationHelp'))+'</p>'+publicationPartsFields(item,esc);
+   if(recordListField(base.definition))return lists.fields(base,value,changed);
    let control;
    if(choices.supported(base.definition))control=choices.fields(base,value,changed);
    else if(base.definition)control=templateFieldInput(base.definition,item,{esc,attrs:'data-record-value'});
@@ -65,7 +67,7 @@ export function recordValuesView(options,lifecycle){
    else control='<input data-record-value required maxlength="180" value="'+esc(item??'')+'">';
    return field(esc(label(name,base.definition)),control);
   },
-  preview:base=>figureSharingId(base.field)?publicationChoices(base.value.value.website,base.value.value.pdf,esc):base.field==='publication'?'<ul>'+['website','pdf'].map(target=>'<li>'+esc(text('publication_'+target))+': '+PUBLICATION_PARTS.filter(key=>base.value.value?.[target]?.[key]!==false).map(key=>esc(text('publication_'+key))).join(', ')+'</li>').join('')+'</ul>':resultValueId(base.field)?results.preview(base):attemptValueField(base.field)?attempts.preview(base):figureValueId(base.field)?figures.preview(base):mediaValueId(base.field)?media.preview(base):relationValueId(base.field)?relations.preview(base):contributorValueId(base.field)?'<p>'+esc(base.value.value?base.value.value.name+(base.value.value.role?' · '+base.value.value.role:''):text('contributorAbsent'))+'</p>':'<p>'+esc(display(base))+'</p>',
+  preview:base=>recordListField(base.definition)?lists.preview(base):figureSharingId(base.field)?publicationChoices(base.value.value.website,base.value.value.pdf,esc):base.field==='publication'?'<ul>'+['website','pdf'].map(target=>'<li>'+esc(text('publication_'+target))+': '+PUBLICATION_PARTS.filter(key=>base.value.value?.[target]?.[key]!==false).map(key=>esc(text('publication_'+key))).join(', ')+'</li>').join('')+'</ul>':resultValueId(base.field)?results.preview(base):attemptValueField(base.field)?attempts.preview(base):figureValueId(base.field)?figures.preview(base):mediaValueId(base.field)?media.preview(base):relationValueId(base.field)?relations.preview(base):contributorValueId(base.field)?'<p>'+esc(base.value.value?base.value.value.name+(base.value.value.role?' · '+base.value.value.role:''):text('contributorAbsent'))+'</p>':'<p>'+esc(display(base))+'</p>',
   input(element,base,value){
    if(figureSharingId(base?.field)&&['website','pdf'].includes(element.dataset.figureSharing)){value.value[element.dataset.figureSharing]=element.checked;return true;}
    if(base?.field==='publication'&&element.hasAttribute('data-publication-part')){value.value=updatePublicationPart(value.value,element);return true;}
@@ -74,6 +76,7 @@ export function recordValuesView(options,lifecycle){
    if(figureValueId(base?.field))return figures.input(element);
    if(mediaValueId(base?.field))return media.input(element,base,value);
    if(relationValueId(base?.field)){element.setCustomValidity?.('');return relations.input(element,base,value);}
+   if(recordListField(base?.definition))return lists.input(element);
    if(contributorValueId(base?.field)){
     if(element.hasAttribute('data-contributor-remove')){
      if(element.checked){retainedContributor=value.value;value.value=null;}else value.value=structuredClone(retainedContributor);
@@ -87,6 +90,6 @@ export function recordValuesView(options,lifecycle){
    if(!element.hasAttribute('data-record-value'))return false;
    value.value=base.definition?templateInputValue(base.definition,element.value):(base.field==='share'||base.field==='sharePdf')?element.value==='true':base.field==='outcome'&&!element.value?null:element.value;return true;
   },
-  validate(dialog,base,value){if(mediaValueId(base.field))return media.validate(dialog,value);if(resultValueId(base.field))return results.validate();if(attemptValueField(base.field))return attempts.validate();if(figureValueId(base.field))return figures.validate();if(relationValueId(base.field))return relations.validate(dialog,base,value);if(base.field!=='occurredOn')return true;const issue=recordDateIssue(value.value);if(issue){dialog.querySelector('[data-record-date-error]').textContent=dateIssueLabel(issue);return false;}return true;}
+  validate(dialog,base,value){if(recordListField(base.definition))return lists.validate();if(mediaValueId(base.field))return media.validate(dialog,value);if(resultValueId(base.field))return results.validate();if(attemptValueField(base.field))return attempts.validate();if(figureValueId(base.field))return figures.validate();if(relationValueId(base.field))return relations.validate(dialog,base,value);if(base.field!=='occurredOn')return true;const issue=recordDateIssue(value.value);if(issue){dialog.querySelector('[data-record-date-error]').textContent=dateIssueLabel(issue);return false;}return true;}
  };
 }

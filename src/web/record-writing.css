@@ -44,3 +44,14 @@
 .record-draft-edit [data-checkpoint-fields] { display:block; }
 .record-draft-edit select { max-width:100%;min-width:0; }
 @media(max-width:700px){dialog.record-draft-edit{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:12px}}
+/* A list of records: one line per listed record, its controls at the end of the line. */
+.record-list-entries{margin:0 0 var(--ui-space-3);padding:0;list-style:none;counter-reset:record-list}
+.record-list-entries>li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2);padding-block:var(--ui-space-1);border-bottom:1px solid var(--ui-border);counter-increment:record-list}
+.record-list-entries>li::before{content:counter(record-list) ".";min-width:3ch;text-align:end;color:var(--ui-muted)}
+.record-list-entries>li .record-list-entry{flex:1}
+.record-list-entry>span,.record-list-entry small{display:inline}
+.record-list-editor{border:0;padding:0;margin:0;min-width:0}
+.record-list-editor>legend{font-weight:600;padding:0;margin-bottom:var(--ui-space-2)}
+.record-list-entries>li .inline-actions{margin:0;flex-wrap:nowrap}
+.record-list-entry{min-width:0;overflow-wrap:anywhere}
+.record-list-new{border:1px solid var(--ui-border);border-radius:var(--ui-radius);padding:var(--ui-space-3);margin-block:var(--ui-space-3)}
