@@ -13,6 +13,7 @@ import {convertPublicationRecord} from '../src/publication-conversion-render.js'
 import {markdownRichText} from '../src/agent-markdown.js';
 import {pagePolicy} from '../src/web/website-outgoing.js';
 import {PUBLIC_EMBED_SCRIPT} from '../src/publication-embed.js';
+import {websiteOutgoing} from '../src/website-outgoing-review.js';
 
 // A gallery's pop-up window may also show chosen sections of each record, such as a release's
 // track list, named by their titles: in the order the list names them, after the fields.
@@ -73,18 +74,18 @@ test('a gallery turns links to Bandcamp\'s player into Play links with one playe
   const converted=await convertPublicationRecord({},book,record);
   await store.putSource({sourceId,provenance,title,html:converted.html,css:converted.css,assets:converted.assets},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance})});
  }
- await release('Girth',tracks);await release('Quiet','1. **Hum** — 1:00');
+ await release('Girth',tracks);await release('Quiet','1. **Hum** — 1:00');await release('Zen','1. [Calm](https://bandcamp.com/EmbeddedPlayer/album=321/track=654/) — 4:00');
  // The page carries the strict policy tag; the app keeps it fitted to what each page holds.
  const strict='<meta http-equiv="Content-Security-Policy" content="'+pagePolicy()+'">';
  const start=await store.create({name:'Antsy',html:'<!doctype html><html lang="en"><head><title>Antsy</title>'+strict+'</head><body><main><h1>Antsy</h1></main></body></html>'});
  const {html}=await saveWebsiteFeed(store,start.site.id,{expectedRevision:start.site.revision,path:'index.html',heading:'Releases',pageSize:1,template:'gallery',layout:'grid',cardSections:['Tracklist'],criteria:{sort:'title-asc'}});
  const site=await store.scope(()=>store.raw(start.site.id)),file=name=>site.files.find(item=>item.name===name);
- const second=site.files.find(item=>item.feedPage),continuation=await store.readText(second);
+ const later=await Promise.all(site.files.filter(item=>item.feedPage).map(item=>store.readText(item))),continuation=later.find(text=>text.includes('Hum'));
  // The page with Play links loads the embed script and may frame Bandcamp's player; the next
  // page, with nothing to play, keeps the strict policy and no script.
  assert.match(html,/<script defer src="public-embed\.js"><\/script>/);
  assert.ok(html.includes('content="'+pagePolicy([],['https://bandcamp.com'])+'"'));
- assert.match(continuation,/Hum/);assert.doesNotMatch(continuation,/public-embed\.js|frame-src/);
+ assert.equal(later.length,2);assert.doesNotMatch(continuation,/public-embed\.js|frame-src/);
  assert.ok(continuation.includes('content="'+pagePolicy()+'"'));
  assert.equal((await store.readText(file('public-embed.js'))).replaceAll('\r\n','\n'),PUBLIC_EMBED_SCRIPT);
  const plays=[...html.matchAll(/<a\b[^>]*class="website-feed-play"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
@@ -101,4 +102,8 @@ test('a gallery turns links to Bandcamp\'s player into Play links with one playe
  assert.equal(html.match(/data-feed-player/g).length,1);
  assert.equal(html.match(/data-observanda-label="publication:playNote"/g).length,1);
  assert.ok(html.indexOf('publication:playNote')<html.indexOf('<h4>Tracklist</h4>'));
+ // Before publishing, the author sees the players of the list's pages counted together with the
+ // page the list is on, once per provider, rather than one line per track.
+ const review=await websiteOutgoing(store,start.site.id,{expectedRevision:site.revision});
+ assert.deepEqual(review.items,[{kind:'embed',path:'index.html',title:'Antsy',provider:'Bandcamp',count:3}]);
 });

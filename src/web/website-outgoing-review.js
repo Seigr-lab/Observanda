@@ -1,7 +1,7 @@
 import {t} from './i18n/index.js';
 
-// Before publishing, the website's forms and the videos and maps it loads from other websites are
-// listed, so the author sees where visitors' answers go and what visitors may load. When there
+// Before publishing, the website's forms and the videos, music players and maps it loads from other
+// websites are listed, those of each page counted per provider, so the author sees where visitors' answers go and what visitors may load. When there
 // are any, publishing waits until the author says they have checked them.
 export function websiteOutgoingReview({api,esc,site,render,onChange=()=>{}}){
  const text=(key,args)=>esc(t('websiteFiles',key,args));
@@ -22,7 +22,7 @@ export function websiteOutgoingReview({api,esc,site,render,onChange=()=>{}}){
  function ready(){return current()&&state.status==='done'&&(!state.items.length||state.acknowledged);}
  function item(row){
   const where=esc(row.title||row.path)+' · <code>'+esc(row.path)+'</code>';
-  if(row.kind==='embed')return '<li>'+(row.name?'<strong>'+esc(row.name)+'</strong>: ':'')+text('outgoingEmbed',{provider:row.provider})+'<br>'+where+'</li>';
+  if(row.kind==='embed')return '<li>'+(row.name?'<strong>'+esc(row.name)+'</strong>: ':'')+(row.count>1?text('outgoingEmbeds',{provider:row.provider,count:row.count}):text('outgoingEmbed',{provider:row.provider}))+'<br>'+where+'</li>';
   return '<li>'+(row.target?text('outgoingForm',{target:row.target,count:row.fields}):'<strong>'+text('outgoingFormNowhere',{count:row.fields})+'</strong>')+'<br>'+where+'</li>';
  }
  function view(){

@@ -61,7 +61,9 @@ test('a form sends answers to a chosen address and a video loads when asked, bot
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();await page.getByLabel('Destination folder',{exact:true}).fill(out);
   await page.getByRole('button',{name:'Review file changes'}).click();
   const review=page.locator('[data-website-outgoing-review]');
-  await expect(review).toContainText('A form whose 4 answers are sent to https://forms.example.org');await expect(review).toContainText('Station tour: A video or map from YouTube, loaded only when a visitor asks');
+  await expect(review).toContainText('A form whose 4 answers are sent to https://forms.example.org');await expect(review).toContainText('Station tour: A video, music player or map from YouTube, loaded only when a visitor asks');
+  // Each provider of a page has its own line.
+  await expect(review).toContainText('Station recordings: A video, music player or map from Bandcamp, loaded only when a visitor asks');
   await page.locator('[data-website-file-folder-confirm]').check();await expect(page.getByRole('button',{name:'Write reviewed files'})).toBeDisabled();
   await page.screenshot({path:test.info().outputPath('review.png')});
   await review.getByRole('checkbox').check();await page.getByRole('button',{name:'Write reviewed files'}).click();
