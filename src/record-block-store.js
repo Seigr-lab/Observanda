@@ -5,6 +5,7 @@ import {AppError} from './errors.js';
 import {seal,unseal} from './encryption.js';
 import {digest,serialize} from './storage-format.js';
 import {writeCatalogueRows} from './catalogue-writes.js';
+import {insideCatalogueRead} from './catalogue-format-read.js';
 import {RecordValueTree} from './record-value-tree.js';
 import {operationStage,operationAdvance} from './operation-progress.js';
 import {validAttemptIndex} from './record-attempt-index.js';
@@ -66,6 +67,10 @@ export class RecordBlockStore{
   if(this.pending.has(slot))return version;
   if(this.cache.has(slot)){if(this.store.db)await retainRecordOwnerResource(this.store,{kind:'block',scopeId:this.scopeId,generation:this.generation,nodeKind:kind,revision:version},{present:true,dependencies:recordBlockDependencies(this.scopeId,this.generation,kind,node)});return version;}
   this.pending.set(slot,{node:structuredClone(node),version,bytes});this.pendingBytes+=bytes;
+  // A read sometimes stores a small value as a block to address it, such as a new record's field
+  // definitions read in a window. Inside a read transaction nothing can be written, so those blocks
+  // stay in memory for the read; read() serves them from there.
+  if(this.store.db&&insideCatalogueRead(this.store.db))return version;
   if(this.pending.size>=32||this.pendingBytes>=256*1024)await this.flush();return version;
  }
  async flush(){

@@ -9,6 +9,8 @@ export async function withCatalogueFormatRead(db,operation){
  const run=operation=>{if(!scope.active||db.schema!==scope.schema||typeof operation!=='function')throw new AppError('INVALID');return reads.run(scope,operation);};
  try{return await run(()=>operation({run}));}finally{scope.active=false;scope.value=null;scope.token=null;}
 }
+// Whether the caller runs inside this database's immutable read transaction, where nothing can be written.
+export function insideCatalogueRead(db){const scope=reads.getStore();return Boolean(scope?.active&&scope.db===db);}
 // An opaque lifetime identity for other bounded immutable-read proofs. A new
 // transaction, schema, commit boundary or escaped callback cannot reuse it.
 export function catalogueReadToken(db){

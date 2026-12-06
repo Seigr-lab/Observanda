@@ -6,6 +6,7 @@ import {validFields,fieldChoiceValid,fieldValueErrors} from './web/custom-fields
 import {validRecordValueField} from './web/record-value-model.js';
 import {revisionId} from './web/revision-model.js';
 import {jsonFitsBytes} from './web/json-chunks.js';
+import {RECORD_FIELD_WINDOW} from './web/record-header-windows.js';
 import {withScratch} from './scratch-work.js';
 
 const invalid=()=>{throw new AppError('INVALID',[{field:'record fields'}]);};
@@ -43,7 +44,7 @@ export async function recordTemplateDefinition(document,field,{signal}={}){
 export async function recordTemplateFieldWindow(document,{offset=0,signal}={}){
  if(!Number.isSafeInteger(offset)||offset<0)invalid();
  const total=await document.tree.arrayLength(document.root,['template','fields']);offset=Math.min(offset,Math.max(0,total-1));const values=[];
- for await(const item of document.items(['template','fields'],{offset,limit:4,signal})){
+ for await(const item of document.items(['template','fields'],{offset,limit:RECORD_FIELD_WINDOW,signal})){
   const {header,schemaRevision,choiceCount}=await definitionAt(document,['template','fields',String(item.index)],item.value,{signal});values.push({...header,schemaRevision,choiceCount});
  }
  return {offset,total,values};

@@ -28,7 +28,7 @@ export async function setNewRecordTitle(page,title){
 export async function saveNewRecord(page){await page.getByRole('button',{name:'Save record',exact:true}).click();await expect(page.getByRole('button',{name:'Save record',exact:true})).toHaveCount(0,{timeout:30000});await expect(page.locator('.record-editing h1')).toBeVisible();}
 export async function discardNewRecord(page){await page.getByRole('button',{name:'Discard record',exact:true}).click();await page.getByRole('button',{name:'Discard this new record?',exact:true}).click();await expect(page.getByRole('button',{name:'Save record',exact:true})).toHaveCount(0);}
 
-// A record type's own fields are listed a few at a time in Record details; Go to item brings a later one into view.
+// A record type's own fields are listed 32 at a time in Record details; Go to item brings a later one into view.
 export async function openTemplateValue(page,key,position){
  const control=page.locator('main [data-action=record-value-edit][data-value-field="template:'+key+'"]').first(),fields=page.locator('main [data-record-collection=fields]');
  await revealInEditor(page,control.or(fields).first(),'Record details');

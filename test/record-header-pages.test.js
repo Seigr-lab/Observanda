@@ -25,7 +25,9 @@ test('record header collections page independently and visible prose resolves la
  const read=RecordValueTree.prototype.read,forbidden=new Set();
  await f.workspace.catalogue(async store=>{const row=await store.member(await store.snapshot(),record.id);await withRecordDocument(store,row.id,row.revision,async document=>{for(const path of [['template'],['template','fields'],['template','values']])forbidden.add(await document.reference(path));});});
  t.mock.method(RecordValueTree.prototype,'read',async function(revision){const node=await this.node(revision);assert.ok(!forbidden.has(revision),'Assembled all custom fields');assert.ok(node.type!=='array'||node.root.count<=4,'Reader assembled a whole header collection');return read.call(this,revision);});
- const first=await reader.read(target);assert.equal(first.header.contributors.length,4);assert.equal(first.header.figures.length,4);assert.equal(first.header.relations.length,4);assert.equal(first.header.template.fields.length,4);assert.equal(Object.keys(first.header.template.values).length,4);
+ const first=await reader.read(target);assert.equal(first.header.contributors.length,4);assert.equal(first.header.figures.length,4);assert.equal(first.header.relations.length,4);
+ // A record type's fields read 32 at a time, so most records show all their fields at once.
+ assert.equal(first.header.template.fields.length,32);assert.equal(Object.keys(first.header.template.values).length,32);assert.equal(first.collections.fields.total,257);
  assert.deepEqual(first.inline.figures,[record.figures[256]]);assert.equal(first.collections.figures.total,257);
  const late=await reader.read({...target,windows:{contributors:253,figures:253,relations:253,fields:253}});
  assert.deepEqual(late.header.contributors,record.contributors.slice(253));assert.deepEqual(late.header.figures,record.figures.slice(253));assert.deepEqual(late.inline.figures,[]);

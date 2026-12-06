@@ -78,7 +78,8 @@ test('enable beekeeping, record distinct inspections, reopen hive history and re
   await open(hive.id);await expect(history().getByRole('link',{name:created.title,exact:true})).toBeVisible();
   await page.reload();await expect(history().getByRole('link',{name:created.title,exact:true})).toBeVisible();
   await history().getByRole('link',{name:created.title,exact:true}).click();await expect(page.locator('.record-reader h1')).toHaveText(created.title);
-  const fields=page.getByRole('navigation',{name:'Browse record fields',exact:true});await fields.getByRole('spinbutton',{name:'Go to item',exact:true}).fill(String(created.template.fields.findIndex(field=>field.key==='health')+1));await fields.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('.record-reader')).toContainText('Stopped before examining the lower box.');
+  // All twenty inspection fields read at once, with no paging.
+  await expect(page.getByRole('navigation',{name:'Browse record fields',exact:true})).toHaveCount(0);await expect(page.locator('.record-reader')).toContainText('Stopped before examining the lower box.');
   await open(colony.id);await expect(page.getByRole('region',{name:'Colony history',exact:true}).getByRole('link',{name:created.title,exact:true})).toBeVisible();await open(hive.id);
   await expect(history().getByRole('link',{name:created.title,exact:true})).toBeVisible();await page.evaluate(()=>document.documentElement.style.setProperty('--app-font-size','24px'));
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await history().scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('hive-history-narrow.png')});
