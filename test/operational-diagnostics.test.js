@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir,stat,writeFile,symlink,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase} from '../src/operational-diagnostics.js';
+import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure} from '../src/operational-diagnostics.js';
 import {CatalogueReadCache} from '../src/catalogue-read-cache.js';
 import {EvaluationPageCache} from '../src/evaluation-page-cache.js';
 import {operationWork} from '../src/operation-progress.js';
@@ -120,6 +120,16 @@ test('operational diagnostics accept only categorized fields and correlated timi
  const report=await sink.snapshot();assert.equal(report.entries.length,2);assert.equal(report.entries[0].code,'ENOSPC');assert.equal(report.entries[0].durationMs,13);assert.equal(report.entries[0].correlation,report.entries[1].correlation);
  assert.doesNotMatch(JSON.stringify(report),new RegExp(secret+'|Infinity|stack|message'));
  assert.equal(diagnosticEvent(secret),null);assert.equal(diagnosticEvent('request',{error:{code:secret},phase:secret,route:secret,method:secret}).code,'IO');
+});
+// A failed stop names its step, the guard operation that refused and the application lines that
+// raised it, never the message, which can hold a path.
+test('a failed service stop records its step, refused operation and origin without private text',()=>{
+ const secret='private-runtime-path',error=Object.assign(new Error(secret),{code:'UNSAFE',nativeOperation:'file-stat'});
+ error.stack=['Error: '+secret,'    at request (file:///'+process.cwd().split(path.sep).join('/')+'/src/windows-postgres-runtime-guard.js:31:12)','    at '+secret+' (C:/'+secret+'/x.js:1:1)'].join(String.fromCharCode(10));
+ const row=diagnosticEvent('service-failed',serviceFailure(error,'database-stop'));
+ assert.equal(row.phase,'database-stop');assert.equal(row.code,'UNSAFE');assert.equal(row.nativeOperation,'file-stat');assert.equal(row.errorType,'Error');
+ assert.deepEqual(row.origin,['src/windows-postgres-runtime-guard.js:31:12']);assert.doesNotMatch(JSON.stringify(row),new RegExp(secret));
+ assert.equal(diagnosticEvent('service-failed',serviceFailure(Object.assign(new Error(secret),{nativeOperation:secret}),'http-drain')).nativeOperation,undefined);
 });
 test('diagnostic floods have bounded pending memory and rotate within a fixed disk budget',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-diagnostics-'));t.after(()=>rm(directory,{recursive:true,force:true}));

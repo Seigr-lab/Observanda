@@ -7,7 +7,7 @@ import {desktopProgressMessage} from './desktop-localization.js';
 // There is no renderer-to-Node bridge or separate desktop workspace model.
 import path from 'node:path';
 import {AppError,safeError,installationFileError} from './errors.js';
-import {OperationalDiagnostics,withDiagnostics,diagnosticPhase} from './operational-diagnostics.js';
+import {OperationalDiagnostics,withDiagnostics,diagnosticPhase,serviceFailure} from './operational-diagnostics.js';
 let runtime,server,diagnostics,starting=false,stopping=false,closed,phase='startup';const startup=new AbortController(),pending=new Map();let sequence=0;
 const pdfBridge=pdfRenderBridge(process),removePdfRenderer=installPdfRenderer((input,options)=>pdfBridge.render(input,options),{capabilities:()=>pdfBridge.capabilities()});
 // Pictures of pages for agents are taken by the desktop app, in a hidden window.
@@ -18,14 +18,14 @@ function transform(operation,value){return new Promise((resolve,reject)=>{const 
 async function stop(){
  stopping=true;startup.abort();removePdfRenderer();pdfBridge.close();removeViewCapture();viewBridge.close();if(starting)return;
  return closed??=(async()=>{
-  let failure;
+  let failure,failedPhase;
   phase='http-drain';send({type:'lifecycle',phase});
-  try{await server?.close();}catch(error){failure=error;}
+  try{await server?.close();}catch(error){failure=error;failedPhase=phase;}
   // A failed HTTP shutdown must not strand any workspace, project or book
   // database. The manager drains every owner before the service disconnects.
-  phase='database-stop';send({type:'lifecycle',phase});try{await runtime?.close();}catch(error){failure??=error;}
+  phase='database-stop';send({type:'lifecycle',phase});try{await runtime?.close();}catch(error){if(!failure){failure=error;failedPhase=phase;}}
   finally{
-   if(failure){process.exitCode=1;diagnostics?.record('service-failed',{phase:'shutdown',error:failure});console.error(safeError(failure).message);}
+   if(failure){process.exitCode=1;diagnostics?.record('service-failed',serviceFailure(failure,failedPhase));console.error(safeError(failure).message);}
    for(const item of pending.values()){clearTimeout(item.timer);item.reject(new AppError('DEVICE_UNAVAILABLE'));}
    pending.clear();phase='stopped';send({type:'lifecycle',phase});diagnostics?.record('service-stop');await diagnostics?.close();if(process.connected)process.disconnect();
   }
@@ -54,7 +54,7 @@ process.on('message',async message=>{
     startup.signal.throwIfAborted();send({type:'ready',url:server.url});
   }catch(error){
     const cancelled=stopping&&startup.signal.aborted&&(error===startup.signal.reason||error.name==='AbortError'||error.code==='DATABASE_CANCELLED');
-    if(!cancelled){diagnostics.record('service-failed',{phase:'startup',error});if(!stopping){const {code,message}=safeError(error);send({type:'failed',code,message});}process.exitCode=1;}
+    if(!cancelled){diagnostics.record('service-failed',serviceFailure(error,'startup'));if(!stopping){const {code,message}=safeError(error);send({type:'failed',code,message});}process.exitCode=1;}
     stopping=true;
   }
   finally{starting=false;if(stopping)await stop();}

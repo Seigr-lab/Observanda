@@ -8,12 +8,14 @@ import errors from './web/locales/en/errors.json' with {type:'json'};
 
 const current=new AsyncLocalStorage();
 const events=new Set(['service-start','service-ready','service-stop','service-failed','service-exit','service-output','request','worker-claim','worker-release','worker-idle','resource','phase','dropped','unexpected-error','native-storage-error','state-refusal']);
-const phases=new Set(['startup','shutdown','request','waiting-writer','database-inventory','activate','claim','release','idle','probe-media','convert-media','validate-pdf','prepare-job','complete-job','session-access','session-device','session-workers','workspace-identity','session-location']);
+const phases=new Set(['startup','shutdown','http-drain','database-stop','request','waiting-writer','database-inventory','activate','claim','release','idle','probe-media','convert-media','validate-pdf','prepare-job','complete-job','session-access','session-device','session-workers','workspace-identity','session-location']);
 for(const stage of ['startup-modules','runtime-permissions','runtime-version','runtime-status','runtime-start','runtime-connect','website-source-selections','website-source-owners','website-source-counts'])phases.add(stage);
 for(const stage of ['runtime-upgrade-copy','runtime-upgrade-verify'])phases.add(stage);
 for(const stage of ['website-source-entry','website-source-find','website-source-describe','website-source-neighbours','website-source-body','website-source-references'])phases.add(stage);
 for(const stage of ['read-record-bases','prepare-record-edits','validate-records','write-records','write-record-blocks','index-records','read-saved-records'])phases.add(stage);
 for(const stage of ['website-open','website-checkpoint','website-save','website-history','website-read','website-preview','website-preview-source','website-preview-render','website-validation','website-persist','website-library-discovery'])phases.add(stage);
+// The database guard's own operations (src/windows-postgres-runtime-guard.js), named when one refuses.
+const guardOperations=new Set(['admit','cancel','close','inspect','inspect-source','local-stop-witness','probe-create','run','source-fence',...['apply','describe','inspect','read','remove','remove-tree','rename','stat','unlink','write'].map(action=>'file-'+action)]);
 const routes=new Set(['session','access','health','intake','media','projects','publication-jobs','records','research','storage','notebook','websites','website-editor','website-files']);
 const websiteRoutes=new Set(['website-version','website-open','website-canvas','website-asset','website-save']);
 export function diagnosticRoute(url){
@@ -57,6 +59,11 @@ function applicationFrames(error){
 // longer matches (a *_STATE code) records where it refused: only the code and
 // the application's own source positions, never the message.
 export function stateRefusal(error){diagnostic('state-refusal',{error,origin:applicationFrames(error)});}
+// A failed service start or stop records the step, the error's type and where it was raised.
+export function serviceFailure(error,phase){
+ let type,operation;try{type=error?.name;operation=error?.nativeOperation;}catch{}
+ return {phase,error,errorType:type,nativeOperation:operation,origin:applicationFrames(error)};
+}
 export function unexpectedError(error){
  let type;try{type=error?.name;}catch{}
  diagnostic('unexpected-error',{error,errorType:type,origin:applicationFrames(error)});
@@ -84,7 +91,8 @@ export function diagnosticEvent(event,data={}){
  if(['GET','POST'].includes(data.method))value.method=data.method;
  if(data.error)value.code=codeOf(data.error);
  if(event==='native-storage-error'&&typeof data.nativeOperation==='string'&&/^[a-z][a-z-]{0,31}$/.test(data.nativeOperation))value.nativeOperation=data.nativeOperation;
- if(['unexpected-error','native-storage-error','state-refusal'].includes(event)){
+ if(event==='service-failed'&&guardOperations.has(data.nativeOperation))value.nativeOperation=data.nativeOperation;
+ if(['unexpected-error','native-storage-error','state-refusal','service-failed'].includes(event)){
   if(errorTypes.has(data.errorType))value.errorType=data.errorType;
   if(Array.isArray(data.origin)){const origin=data.origin.filter(frame=>typeof frame==='string'&&applicationFrame.test(frame)).slice(0,maxFrames);if(origin.length)value.origin=origin;}
  }
