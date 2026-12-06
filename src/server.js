@@ -121,6 +121,7 @@ import {validDashboard,defaultDashboard} from './web/dashboard-model.js';
 import {validLabBookTypeSelection} from './web/feature-modules.js';
 import {MediaPolicy} from './media-policy.js';
 import {serveContent,diskSpace} from './file-content.js';
+import {idleSocketTimeout} from './http-idle-timeout.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {createFolderPicker} from './native-folder-picker.js';
@@ -1562,7 +1563,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   }))));
   const connections=httpDrain(server);
   server.maxConnections=128;server.maxRequestsPerSocket=256;
-  server.requestTimeout = 0; server.headersTimeout = 10000; server.setTimeout(60000,socket=>socket.destroy());
+  server.requestTimeout = 0; server.headersTimeout = 10000; idleSocketTimeout(server,60000);
   collaborationSession=await identitySession(deviceStore);
   try{await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });}
   catch(error){await collaborationSession.close();throw error;}
