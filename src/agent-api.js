@@ -296,9 +296,10 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
  }
  const sections=(values,existing=[])=>values.map(section=>{
   if(section.id&&!existing.some(item=>item.id===section.id))throw new AppError('INVALID',[{field:'sections'}]);
-  // A section sent back as it was read keeps its stored text, figures and tables included.
-  const stored=section.id?existing.find(item=>item.id===section.id).body:undefined;
-  return {id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored)};
+  // A section sent back as it was read keeps its stored text, figures and tables included, and
+  // everything else stored with it, such as whether it is private: agents change only its title and text.
+  const stored=section.id?existing.find(item=>item.id===section.id):undefined;
+  return {...stored,id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored?.body)};
  });
  const apply=(record,fields)=>{
   const next={...record};

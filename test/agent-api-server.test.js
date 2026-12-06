@@ -68,6 +68,14 @@ test('agents learn the API from the app and work only through their key, scope a
  const withOutcome=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));assert.equal(withOutcome.revision,passed.revision);assert.equal(withOutcome.outcome,'Passed');assert.equal(withOutcome.status,'in progress');
  const cleared=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:passed.revision,changes:{outcome:''}}}));
  assert.equal((await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:cleared.id}}))).outcome,'');
+ // A section the owner keeps private stays private when an agent rewrites it; a new section has no such choice of its own.
+ const bookPrefix='/api/projects/'+project.projectId+'/lab-books/'+book.labBookId;
+ const storedRecord=async()=>{const start=await result(await f.owner(bookPrefix+'/workspace/read/start',{}));return {start,entry:(await result(await f.owner(bookPrefix+'/workspace/read/selection',{workspaceId:start.metadata.id,ids:[created.id]}))).book.entries[0]};};
+ const before=await storedRecord();
+ await result(await f.owner(bookPrefix+'/research/records/save',{workspaceId:before.start.metadata.id,changes:[{id:created.id,expectedRevision:cleared.revision,record:{...before.entry,sections:before.entry.sections.map(section=>({...section,share:false,sharePdf:false}))}}]}));
+ const reread=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));
+ await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:reread.revision,changes:{sections:[{id:reread.sections[0].id,title:'Known issues',text:'Two: slow export, large files.'},{title:'Workarounds',text:'Export in parts.'}]}}}));
+ assert.deepEqual((await storedRecord()).entry.sections.map(section=>[section.title,section.share,section.sharePdf]),[['Known issues',false,false],['Workarounds',undefined,undefined]]);
  // An agent creates a lab book without any password; it opens like the rest of the workspace.
  const added=await result(await f.agent('/api/v1/agent/lab-books/create',{key,data:{projectId:project.projectId,title:'Manager notes'}}));
  assert.equal(added.title,'Manager notes');
