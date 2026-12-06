@@ -16,5 +16,6 @@
   "prevRecord": "Previous record",
   "nextRecord": "Next record",
   "recordPager": "Records in this lab book",
-  "poweredBy": "Powered by Observanda"
+  "poweredBy": "Powered by Observanda",
+  "listTotal": "Total length"
 }

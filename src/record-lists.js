@@ -11,6 +11,8 @@ import {emptyConfiguration} from './web/notebook-schema.js';
 import {validRecordList,fieldValueErrors} from './web/custom-fields.js';
 import {researchId} from './web/research-reference.js';
 import {AppError} from './errors.js';
+import {publicationPartAllowed} from './web/record-publication-privacy.js';
+import {sourceRecordAllowed} from './web/source-publication-permissions.js';
 
 export const RECORD_LIST_PAGE=50;
 // A listed record's summary reads at most this many of its type's fields.
@@ -23,17 +25,37 @@ const absent=error=>{if(error.code==='NOT_FOUND')return null;throw error;};
 const recordTypeKey=value=>typeof value==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(value);
 const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value).toISOString().slice(0,10)===value;
 
-// The first value of a duration field in a listed record, as written.
-async function listedDuration(document,{signal}){
+// The first value of a duration field in a listed record, as written. A published copy reads only
+// fields the record does not keep private.
+async function listedDuration(document,{signal,publicOnly=false}){
  for(let offset=0;offset<SUMMARY_FIELDS;){
   const page=await recordTemplateFieldWindow(document,{offset,signal});
-  for(const definition of page.values)if(definition.type==='text'&&definition.format==='duration'){
+  for(const definition of page.values)if(definition.type==='text'&&definition.format==='duration'&&!(publicOnly&&definition.private===true)){
    const reference=await document.reference(['template','values',definition.key],{signal});if(!reference)continue;
    const value=(await document.field(['template','values',definition.key],{signal})).value;if(typeof value==='string'&&value)return value;
   }
   offset=page.offset+page.values.length;if(!page.values.length||offset>=page.total)return null;
  }
  return null;
+}
+// What a list shows of one listed record: its title, its type's label and its length. With
+// publicOnly the type and length come only when the record publishes its type's fields.
+export async function listedRecordSummary(document,{signal,publicOnly=false}={}){
+ const title=(await document.field(['title'],{signal})).value,notebookId=(await document.field(['notebookId'],{signal})).value,template=await recordTemplateHeader(document,{signal});
+ const shown=template&&(!publicOnly||publicationPartAllowed({publication:(await document.field(['publication'],{signal})).value},'template',publicOnly));
+ return {title,notebookId,typeLabel:shown?template.label??null:null,typeId:template?.id??null,duration:shown?await listedDuration(document,{signal,publicOnly:Boolean(publicOnly)}):null};
+}
+// Whether a record's lists hold the given record, read field by field.
+export async function recordListsHold(document,id,{signal}={}){
+ if(!await recordTemplateHeader(document,{signal}))return false;
+ for(let offset=0;offset<SUMMARY_FIELDS;){
+  const page=await recordTemplateFieldWindow(document,{offset,signal});
+  for(const definition of page.values)if(definition.type==='records'){
+   const value=(await document.field(['template','values',definition.key],{signal})).value;if(Array.isArray(value)&&value.some(item=>item?.kind==='record'&&item.id===id))return true;
+  }
+  offset=page.offset+page.values.length;if(!page.values.length||offset>=page.total)return false;
+ }
+ return false;
 }
 // A lab book's own type with this key: the type beside the list's own (same profile) first,
 // then the lab book's own types. Only types the lab book offers now are found.
@@ -50,8 +72,8 @@ async function recordType(store,metadata,{notebookId,profileId,recordType:key},{
 }
 export class RecordLists{
  constructor(workspace){this.workspace=workspace;}
- // Each listed record's title, its type's label and its duration, in the list's order. A record
- // that was removed, or that sits in another workspace, says so instead.
+ // Each listed record's title, its type's label, its duration and whether websites and PDFs show
+ // it, in the list's order. A record that was removed, or that sits in another workspace, says so instead.
  async entries(command,{signal}={}){
   if(!exact(command,['workspaceId','items'])||!researchId(command.workspaceId)||!validRecordList(command.items)||command.items.length>RECORD_LIST_PAGE)invalid();
   return this.workspace.catalogue(async store=>{
@@ -61,10 +83,11 @@ export class RecordLists{
     signal?.throwIfAborted();
     if(item.workspaceId!==command.workspaceId){entries.push({id:item.id,state:'elsewhere'});continue;}
     const row=await store.member(snapshot,item.id);if(!row){entries.push({id:item.id,state:'missing'});continue;}
-    entries.push(await withRecordDocument(store,row.id,row.revision,async document=>{
-     const title=(await document.field(['title'],{signal})).value,template=await recordTemplateHeader(document,{signal});
-     return {id:item.id,state:'present',notebookId:(await document.field(['notebookId'],{signal})).value,title,typeLabel:template?.label??null,typeId:template?.id??null,duration:template?await listedDuration(document,{signal}):null};
-    }));
+    // Whether websites and PDFs can show it: only a record shared to that output appears there.
+    entries.push({id:item.id,state:'present',...await withRecordDocument(store,row.id,row.revision,async document=>{
+     const summary=await listedRecordSummary(document,{signal}),shared={id:row.id,notebookId:summary.notebookId,share:(await document.field(['share'],{signal})).value,sharePdf:(await document.field(['sharePdf'],{signal})).value};
+     return {...summary,website:sourceRecordAllowed(shared,snapshot.metadata,'website'),pdf:sourceRecordAllowed(shared,snapshot.metadata,'pdf')};
+    })});
    }
    return {workspaceId:command.workspaceId,entries};
   });

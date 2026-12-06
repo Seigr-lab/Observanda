@@ -62,7 +62,9 @@ export function annotatePublicationParts(article,record){
 // Wide result and data tables keep their natural column widths and scroll
 // inside their focusable region instead of squeezing every column.
 export const websiteRecordRules='.book-table-scroll>table{table-layout:auto;width:max-content;min-width:100%}.book-table-scroll :is(td,th){overflow-wrap:break-word}'+
- ':is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}';
+ ':is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}'+
+ // A list of records: numbered rows, each record's type and length in smaller type beside its title.
+ '.record-field-list{padding-inline-start:2.5ch}.record-field-list>li{margin-block:.25em}.record-field-list-details{font-size:.9em}.record-field-list-total{margin-top:.5em}';
 export function nestRecordHeadings(article){
  for(const node of nodes(article)){
   const level=/^h([1-5])$/.exec(node.tagName)?.[1];
@@ -81,7 +83,7 @@ export function nestRecordHeadings(article){
 // workspace is such a target too, keeping its words; a link to a section or
 // figure keeps its anchor. These record links are a website contract: other outputs (a PDF)
 // pass recordLinks:false and keep the words unlinked, unnamed.
-export function recordProjection(metadata,record,linked=[],{recordLinks=true}={}){
+export function recordProjection(metadata,record,linked=[],{recordLinks=true,listed=[]}={}){
  const notebook=metadata.notebooks.find(item=>item.id===record.notebookId),project=metadata.projects.find(item=>item.id===notebook.projectId);
  if(!project)throw new AppError('CATALOGUE_DAMAGED');
  // The copy's own page settings: the standard layout without navigation or contents. It carries
@@ -102,12 +104,12 @@ export function recordProjection(metadata,record,linked=[],{recordLinks=true}={}
   // destination until it places that record.
   return target.workspaceId===metadata.id?{private:true,href:link}:link;
  };
- return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink:recordLinks?privateRecordLink:null});
+ return projectPublication(book,selection,{publicationTarget:'entry:'+record.id,entryDestinations:[record,...linked.filter(item=>item.id!==record.id)],privateRecordLink:recordLinks?privateRecordLink:null,listedRecords:listed});
 }
 
 // Called only by an explicit publication-visibility operation while its exact
 // research owner is available. The returned HTML and assets have no source I/O.
-export async function convertPublicationRecord(storage,metadata,original,{signal,target:channel='website',linked=[]}={}){
+export async function convertPublicationRecord(storage,metadata,original,{signal,target:channel='website',linked=[],listed=[]}={}){
  if(!sourceRecordAllowed(original,metadata,channel))return {visible:false,html:'',css:'',assets:[]};
  signal?.throwIfAborted();
  const hidden=new Set(original.publication?.[channel]?.hiddenFigures),retainedTargets=new Set();
@@ -120,7 +122,7 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
   }
  }
  const selected=sourcePublicationRecord(original,channel,retainedTargets),record={...selected,share:true,sections:selected.sections.map(item=>({...item,share:true})),attachments:selected.attachments.map(item=>({...item,share:true}))};
- const context=recordProjection(metadata,record,channel==='website'?linked:[],{recordLinks:channel==='website'}),plan=publicationPage(context,'entry:'+record.id),mediaFiles=new Map(),media=plan.media.size?new MediaStore(storage):null;
+ const context=recordProjection(metadata,record,channel==='website'?linked:[],{recordLinks:channel==='website',listed}),plan=publicationPage(context,'entry:'+record.id),mediaFiles=new Map(),media=plan.media.size?new MediaStore(storage):null;
  for(const [id,kind] of plan.media){signal?.throwIfAborted();const asset=await media.get(id,{streamed:true,signal,headerBytes:kind==='image'&&channel==='website'?24:12});if(asset.kind!==kind)throw new AppError('MEDIA_INVALID');mediaFiles.set(id,asset);}
  const fontFiles=await new WorkspaceFonts(storage).files(plan.fonts,{signal}),fragments=new PublicationFragments(),retainedAssets=new Map(),tables=new Map(),figures=new Map();
  for(const figure of record.figures){

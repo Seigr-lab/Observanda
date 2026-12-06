@@ -16,5 +16,6 @@
   "prevRecord": "Registro anterior",
   "nextRecord": "Registro siguiente",
   "recordPager": "Registros de este cuaderno de laboratorio",
-  "poweredBy": "Funciona con Observanda"
+  "poweredBy": "Funciona con Observanda",
+  "listTotal": "Duración total"
 }

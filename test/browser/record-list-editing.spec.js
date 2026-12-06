@@ -39,6 +39,8 @@ test('a list of records is filled, ordered and saved from its record page',async
   await list.getByLabel('Only Recording records',{exact:true}).uncheck();await expect(choices).toHaveCount(2);
   await choices.filter({hasText:'Opening'}).click();
   await expect(rows).toHaveCount(1);await expect(rows.first()).toContainText('Opening — Recording · 4:00');
+  // A listed record that is not shared to websites is left out there, and the list says so.
+  const unshared=list.locator('[data-record-list-unshared]');await expect(unshared).toBeHidden();
   // Made in place: a new recording with its length joins the list.
   await list.getByRole('button',{name:'New record: Recording',exact:true}).click();
   await list.getByLabel('Title',{exact:true}).fill('Closing');
@@ -46,6 +48,8 @@ test('a list of records is filled, ordered and saved from its record page',async
   await list.getByRole('button',{name:'Add to the list',exact:true}).click();
   await expect(rows).toHaveCount(2);await expect(rows.nth(1)).toContainText('Closing — Recording · 5:12');
   await expect(list.locator('[data-record-list-summary]')).toHaveText('2 records · Total length 9:12');
+  // A record made here starts private, like any new record.
+  await expect(unshared).toHaveText('One of these records is not shared to websites, so websites leave it out of this list.');
   // Ordered: the new recording moves first; a record already listed is not listed twice.
   await list.getByRole('button',{name:'Move Closing up',exact:true}).click();
   await expect(rows.nth(0)).toContainText('Closing');await expect(list.getByRole('button',{name:'Move Closing up',exact:true})).toBeDisabled();

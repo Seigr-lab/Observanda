@@ -12,6 +12,9 @@ import {proseReferences} from './web/prose-model.js';
 import {revisionId} from './web/revision-model.js';
 import {convertPublicationRecord} from './publication-conversion-render.js';
 import {recordRunMembers} from './record-run-members.js';
+import {recordReferenceCandidates} from './record-reference-candidates.js';
+import {listedRecordSummary,recordListsHold} from './record-lists.js';
+import {RECORD_LIST_LIMIT} from './web/custom-fields.js';
 import {enrichWebsiteSources} from './website-file-library.js';
 import {changedFeedField,feedContentStamp} from './publication-feed-admission.js';
 import {feedOwnerDeletionHooks} from './website-feed-owner.js';
@@ -152,11 +155,12 @@ export const storedLinkedRuns=provenance=>typeof provenance?.linkedRuns==='strin
 // excerpt from the record's own text; version 3: the records that refer to it
 // follow its own content; version 4: a picture shown in its own proportions
 // keeps them, at up to its own size; version 5: a link field's value is a link, and fields are named
-// without the editor's notes on their format; version 6: a link field's web address opens in a new tab).
-export const WEBSITE_COPY_VERSION=6;
+// without the editor's notes on their format; version 6: a link field's web address opens in a new tab;
+// version 7: a list of records lists its shared records).
+export const WEBSITE_COPY_VERSION=7;
 export const currentWebsiteCopy=provenance=>(provenance?.copyVersion??1)===WEBSITE_COPY_VERSION;
 async function linkedRecords(store,snapshot,record,target){
- if(target!=='website')return {linked:[]};
+ if(target!=='website')return {linked:[],...await listedRecords(store,snapshot,record,target)};
  const ids=new Set(),add=value=>{if(value?.kind==='record'&&value.workspaceId===snapshot.metadata.id&&value.id!==record.id&&ids.size<LINKED_RECORDS)ids.add(value.id);};
  for(const value of [record.body,...(record.sections??[]).map(section=>section.body)])for(const reference of proseReferences(value))add(reference);
  for(const link of record.relations??[])add(link.target);
@@ -170,7 +174,47 @@ async function linkedRecords(store,snapshot,record,target){
  // same limit; a run it already links to is listed once.
  const present=new Set(linked.map(item=>item.id));
  const runs=await sharedRuns(store,snapshot,record.id,{read:async(doc,row)=>{if(linked.length<LINKED_RECORDS&&!present.has(row.id)){present.add(row.id);linked.push({...await permittedOriginal(doc,'website'),revision:row.revision});}return null;}});
- return {linked,linkedRuns:runsDigest(runs.map(run=>run.row))};
+ return {linked,linkedRuns:runsDigest(runs.map(run=>run.row)),...await listedRecords(store,snapshot,record,target)};
+}
+// The records a record's lists hold, as its copy may show them: each shared record's title and,
+// when that record publishes its type's fields, its type and length; never a field it keeps
+// private. A record not shared to the output is left out. The digest names the records shown at
+// their revisions, so a change to any of them is seen (provenance.listedRecords).
+const LIST_OWNERS=200;
+async function listedRecords(store,snapshot,record,target){
+ const ids=[],seen=new Set();
+ for(const field of record.template?.fields??[]){
+  if(field.type!=='records'||field.private===true)continue;
+  for(const item of Array.isArray(record.template.values?.[field.key])?record.template.values[field.key]:[])if(item?.kind==='record'&&item.workspaceId===snapshot.metadata.id&&item.id!==record.id&&!seen.has(item.id)&&ids.length<RECORD_LIST_LIMIT){seen.add(item.id);ids.push(item.id);}
+ }
+ const listed=[],rows=[];
+ for(const id of ids){
+  const row=await store.member(snapshot,id);if(!row)continue;
+  const value=await withRecordDocument(store,row.id,row.revision,async doc=>sourceRecordAllowed({id:row.id,notebookId:row.notebookId,share:(await doc.field(['share'])).value,sharePdf:(await doc.field(['sharePdf'])).value},snapshot.metadata,target)?listedRecordSummary(doc,{publicOnly:target}):null);
+  if(value){listed.push({id,...value});rows.push(row);}
+ }
+ return {listed,listedRecords:runsDigest(rows)};
+}
+// Only a record's type and its values, as its copy may publish them: what its lists hold.
+async function publishedTemplate(doc,id,target){
+ const publication=(await doc.field(['publication'])).value;
+ return {id,...(publicationPartAllowed({publication},'template',target)?{template:(await doc.field(['template'])).value}:{})};
+}
+export const storedListedRecords=provenance=>typeof provenance?.listedRecords==='string'?provenance.listedRecords:runsDigest([]);
+// The records whose lists hold any of the given records, found through the reference index.
+async function listOwners(storage,records){
+ if(!records?.size)return [];
+ return storage.catalogue(async store=>{
+  const snapshot=await store.snapshot(),owners=new Set(),notebooks=snapshot.metadata.notebooks.map(book=>book.id);
+  for(const id of records.keys()){
+   let read=0;
+   for await(const row of recordReferenceCandidates({store,snapshot,notebooks,workspaceId:snapshot.metadata.id},id)){
+    if(++read>LIST_OWNERS)break;if(row.id===id||owners.has(row.id)||records.has(row.id))continue;
+    if(await withRecordDocument(store,row.id,row.revision,doc=>recordListsHold(doc,id)))owners.add(row.id);
+   }
+  }
+  return [...owners];
+ });
 }
 async function permittedOriginal(doc,target){
  const record={},publication=(await doc.field(['publication'])).value;
@@ -228,13 +272,13 @@ export class PublicationConversion{
  }
  async composition(storage,state){
   const {sourceId,provenance}=state,target=provenance.target;
-  const {metadata,record,linked,linkedRuns}=await storage.catalogue(async store=>{
+  const {metadata,record,linked,linkedRuns,listed,listedRecords:listing}=await storage.catalogue(async store=>{
    const snapshot=await store.snapshot(),row=await store.member(snapshot,provenance.recordId);if(!row||row.revision!==state.revision)throw new AppError('RECORD_CHANGED');
    const record=await withRecordDocument(store,row.id,row.revision,doc=>permittedOriginal(doc,target));
    return {metadata:snapshot.metadata,record,...await linkedRecords(store,snapshot,record,target)};
   });
-  const output=await convertPublicationRecord(storage,metadata,record,{target,linked});if(!output.visible)throw new AppError('RECORD_CHANGED');
-  return {sourceId,target,provenance:{...provenance,revision:state.revision,recordRevision:state.revision,snapshotId:state.snapshotId??null,...(target==='website'?{feedCompositionVersion:1,linkedRuns,copyVersion:WEBSITE_COPY_VERSION}:{permissionSignature:state.signature})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined,title:record.title,...output};
+  const output=await convertPublicationRecord(storage,metadata,record,{target,linked,listed});if(!output.visible)throw new AppError('RECORD_CHANGED');
+  return {sourceId,target,provenance:{...provenance,revision:state.revision,recordRevision:state.revision,snapshotId:state.snapshotId??null,...(target==='website'?{feedCompositionVersion:1,linkedRuns,listedRecords:listing,copyVersion:WEBSITE_COPY_VERSION}:{permissionSignature:state.signature})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined,title:record.title,...output};
  }
  // A caller may pass the composition it already made for this state.
  async capture(storage,state,token,composed){
@@ -270,7 +314,7 @@ export class PublicationConversion{
   const liveOutput=refreshLive&&target==='website'?composed??await this.composition(storage,state):undefined;
   // Only the tags of the kept copy change, so it still lists the runs it listed.
   const previous=target==='website'?(await this.files.sourceStatus(sourceId)).pending?.previous?.provenance:undefined,kept=previous?.linkedRuns;
-  return this.files.updateSourceTags(sourceId,{token,tags,liveOutput,provenance:{...provenance,revision,recordRevision:revision,snapshotId:state.snapshotId,...(typeof kept==='string'?{linkedRuns:kept}:{}),...(previous?.copyVersion?{copyVersion:previous.copyVersion}:{})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined});
+  return this.files.updateSourceTags(sourceId,{token,tags,liveOutput,provenance:{...provenance,revision,recordRevision:revision,snapshotId:state.snapshotId,...(typeof kept==='string'?{linkedRuns:kept}:{}),...(typeof previous?.listedRecords==='string'?{listedRecords:previous.listedRecords}:{}),...(previous?.copyVersion?{copyVersion:previous.copyVersion}:{})},pickerContext:target==='website'?libraryContext(metadata,provenance):undefined});
  }
  async reconcileFeed(store,row,metadata,snapshotId,storage,source,context,signal,{repairPermissions=false}={}){
   const sourceId=source.id;
@@ -294,9 +338,9 @@ export class PublicationConversion{
    return this.files.beginSourceUpdate({sourceId,target:'website',provenance:source.provenance,liveOnly:!repairPermissions,feedBackfill:true,signal});
   },{write:true,signal});
   const record=await withRecordDocument(store,row.id,row.revision,doc=>permittedOriginal(doc,'website'));
-  const {linked,linkedRuns}=await linkedRecords(store,snapshot,record,'website');
-  const output=await convertPublicationRecord(storage,metadata,record,{signal,target:'website',linked});if(!output.visible)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
-  const composition={title:record.title,provenance:{...source.provenance,revision:row.revision,recordRevision:row.revision,snapshotId,feedCompositionVersion:1,linkedRuns,copyVersion:WEBSITE_COPY_VERSION},pickerContext:context,...output};
+  const {linked,linkedRuns,listed,listedRecords:listing}=await linkedRecords(store,snapshot,record,'website');
+  const output=await convertPublicationRecord(storage,metadata,record,{signal,target:'website',linked,listed});if(!output.visible)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
+  const composition={title:record.title,provenance:{...source.provenance,revision:row.revision,recordRevision:row.revision,snapshotId,feedCompositionVersion:1,linkedRuns,listedRecords:listing,copyVersion:WEBSITE_COPY_VERSION},pickerContext:context,...output};
   if(repairPermissions){
    await this.files.putSource({sourceId,target:'website',...composition,signal},{token});
    return this.files.scope(()=>this.files.source(sourceId),{signal});
@@ -421,15 +465,15 @@ export class PublicationConversion{
         !sourceRecordAllowed({id:row.id,notebookId:book,share:(await doc.field(['share'])).value},metadata,'website'))throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
        return permittedOriginal(doc,'website');
       });
-      const {linked,linkedRuns}=await linkedRecords(store,snapshot,record,'website');
-      const output=await convertPublicationRecord(storage,metadata,record,{target:'website',signal,linked});
+      const {linked,linkedRuns,listed,listedRecords:listing}=await linkedRecords(store,snapshot,record,'website');
+      const output=await convertPublicationRecord(storage,metadata,record,{target:'website',signal,linked,listed});
       if(!output.visible)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
-      group.push({sourceId,token,provenance,row,metadata,record,output,linkedRuns});
+      group.push({sourceId,token,provenance,row,metadata,record,output,linkedRuns,listing});
      }
      await this.files.scope(()=>this.files.batchFences(async()=>{
-      for(const {sourceId,token,provenance,row,metadata,record,output,linkedRuns} of group){
+      for(const {sourceId,token,provenance,row,metadata,record,output,linkedRuns,listing} of group){
        signal?.throwIfAborted();
-       const saved=await this.files.putSource({sourceId,target:'website',title:record.title,provenance:{...provenance,revision:row.revision,recordRevision:row.revision,snapshotId,feedCompositionVersion:1,linkedRuns,copyVersion:WEBSITE_COPY_VERSION},pickerContext:libraryContext(metadata,provenance),...output,signal},{token});
+       const saved=await this.files.putSource({sourceId,target:'website',title:record.title,provenance:{...provenance,revision:row.revision,recordRevision:row.revision,snapshotId,feedCompositionVersion:1,linkedRuns,listedRecords:listing,copyVersion:WEBSITE_COPY_VERSION},pickerContext:libraryContext(metadata,provenance),...output,signal},{token});
        pending.delete(sourceId);sources.set(provenance.recordId,{id:saved.id,revision:saved.revision,assets:output.assets.map(asset=>({path:asset.path,sha256:asset.path.slice(7,71)}))});
        await onSource?.();
       }
@@ -598,26 +642,27 @@ export class PublicationConversion{
   if(copyFailed?.code==='PRIVACY')throw Object.assign(new AppError('WEBSITE_COPY_PRIVATE',copyFailed.details),{cause:copyFailed});
   if(copyFailed)throw Object.assign(new AppError('WEBSITE_COPY_FAILED'),{cause:copyFailed});
   if(!targets.refresh){
-   const parents=new Set([...parentsBefore,...await runParents(storage,targets.records)]);
+   const parents=new Set([...parentsBefore,...await runParents(storage,targets.records),...await listOwners(storage,targets.records)]);
    for(const id of targets.records.keys())parents.delete(id);
-   if(parents.size)await this.refreshRunParents(storage,workspaceId,parents);
+   if(parents.size)await this.refreshDependentCopies(storage,workspaceId,parents);
   }
   return result;
  }
- // A record's website copy lists its shared runs. When a save changed which runs it would list,
- // or a listed run itself, the record's copy is taken again, on every page that shows it.
- async refreshRunParents(storage,workspaceId,ids){
+ // A record's website copy lists its shared runs and the shared records its lists hold. When a save
+ // changed which of them it would show, or one of them itself, the record's copy is taken again,
+ // on every page that shows it.
+ async refreshDependentCopies(storage,workspaceId,ids){
   const rows=await storage.catalogue(async store=>{
    const snapshot=await store.snapshot(),found=[];
    for(const id of ids){
     const row=await store.member(snapshot,id),provenance=row&&identity(snapshot.metadata,row.id,row.notebookId,'website');
-    if(provenance)found.push({row,sourceId:websiteSourceId(provenance),runs:await websiteLinkedRuns(store,snapshot,row.id)});
+    if(provenance)found.push({row,sourceId:websiteSourceId(provenance),runs:await websiteLinkedRuns(store,snapshot,row.id),listing:(await listedRecords(store,snapshot,await withRecordDocument(store,row.id,row.revision,doc=>publishedTemplate(doc,row.id,'website')),'website')).listedRecords});
    }
    return found;
   });
-  for(const {row,sourceId,runs} of rows){
+  for(const {row,sourceId,runs,listing} of rows){
    const {source,pending}=await this.files.sourceStatus(sourceId);
-   if(!source?.visible||pending||storedLinkedRuns(source.provenance)===runs)continue;
+   if(!source?.visible||pending||storedLinkedRuns(source.provenance)===runs&&storedListedRecords(source.provenance)===listing)continue;
    await this.change(storage,{records:new Map([[row.id,row.notebookId]]),books:new Set(),refresh:'website'},workspaceId,async()=>undefined);
   }
  }

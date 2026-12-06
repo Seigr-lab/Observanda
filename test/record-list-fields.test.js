@@ -137,6 +137,8 @@ test('a list makes new records of its type and shows what each listed record is'
  const missing={workspaceId,kind:'record',id:randomUUID()},elsewhere={workspaceId:randomUUID(),kind:'record',id:randomUUID()};
  const {entries}=await call('entries',{workspaceId,items:[second.record,first.record,missing,elsewhere]});
  assert.deepEqual(entries.map(({id,state,title,typeLabel,duration})=>[id,state,title??null,typeLabel??null,duration??null]),[[second.record.id,'present','Closing','Recording',null],[first.record.id,'present','Opening','Recording','5:12'],[missing.id,'missing',null,null,null],[elsewhere.id,'elsewhere',null,null,null]]);
+ // Records made from a list start private: neither websites nor PDFs show them until shared.
+ assert.deepEqual(entries.slice(0,2).map(({website,pdf})=>[website,pdf]),[[false,false],[false,false]]);
  // The list's type filters the record search to records of that type.
  const search=async selection=>(await new RecordQuery(lab).list({workspaceId,query:{projectId:null,notebookId:null,filter:'all',search:'',browse:recordBrowse()},selection:{excludeId:null,recordType:'all',...selection}})).records.map(row=>row.id).sort();
  assert.deepEqual(await search({templateId:recording.id}),[first.record.id,second.record.id].sort());

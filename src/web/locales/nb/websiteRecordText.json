@@ -16,5 +16,6 @@
   "prevRecord": "Forrige oppføring",
   "nextRecord": "Neste oppføring",
   "recordPager": "Oppføringer i denne labboka",
-  "poweredBy": "Drevet av Observanda"
+  "poweredBy": "Drevet av Observanda",
+  "listTotal": "Total lengde"
 }

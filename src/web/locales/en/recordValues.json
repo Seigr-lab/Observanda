@@ -262,5 +262,7 @@
  "listChoiceLater": "{label}: choose it on the new record’s page.",
  "listLimit": "A list holds at most {limit} records.",
  "listLoading": "Loading the list…",
- "listTypeMissing": "This lab book has no record type {type} now, so new records cannot be made here. Existing records can still be added."
+ "listTypeMissing": "This lab book has no record type {type} now, so new records cannot be made here. Existing records can still be added.",
+ "listUnsharedOne": "One of these records is not shared to websites, so websites leave it out of this list.",
+ "listUnshared": "{count} of these records are not shared to websites, so websites leave them out of this list."
 }

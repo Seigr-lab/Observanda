@@ -262,5 +262,7 @@
  "listChoiceLater": "{label}: tria-ho a la pàgina del registre nou.",
  "listLimit": "Una llista té com a màxim {limit} registres.",
  "listLoading": "S’està carregant la llista…",
- "listTypeMissing": "Aquest llibre de laboratori ja no té el tipus de registre {type}, així que aquí no es poden crear registres nous. Encara s’hi poden afegir registres existents."
+ "listTypeMissing": "Aquest llibre de laboratori ja no té el tipus de registre {type}, així que aquí no es poden crear registres nous. Encara s’hi poden afegir registres existents.",
+ "listUnsharedOne": "Un d'aquests registres no es comparteix als llocs web, així que els llocs web el deixen fora d'aquesta llista.",
+ "listUnshared": "{count} d'aquests registres no es comparteixen als llocs web, així que els llocs web els deixen fora d'aquesta llista."
 }

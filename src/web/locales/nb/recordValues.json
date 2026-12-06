@@ -262,5 +262,7 @@
  "listChoiceLater": "{label}: velg det på siden til den nye oppføringen.",
  "listLimit": "En liste har høyst {limit} oppføringer.",
  "listLoading": "Laster inn listen …",
- "listTypeMissing": "Denne labboken har ikke oppføringstypen {type} nå, så nye oppføringer kan ikke lages her. Eksisterende oppføringer kan fortsatt legges til."
+ "listTypeMissing": "Denne labboken har ikke oppføringstypen {type} nå, så nye oppføringer kan ikke lages her. Eksisterende oppføringer kan fortsatt legges til.",
+ "listUnsharedOne": "Én av disse oppføringene er ikke delt til nettsteder, så nettsteder utelater den fra denne listen.",
+ "listUnshared": "{count} av disse oppføringene er ikke delt til nettsteder, så nettsteder utelater dem fra denne listen."
 }

@@ -262,5 +262,7 @@
  "listChoiceLater": "{label}: vel det på sida til den nye oppføringa.",
  "listLimit": "Ei liste har høgst {limit} oppføringar.",
  "listLoading": "Lastar inn lista …",
- "listTypeMissing": "Denne labboka har ikkje oppføringstypen {type} no, så nye oppføringar kan ikkje lagast her. Eksisterande oppføringar kan framleis leggjast til."
+ "listTypeMissing": "Denne labboka har ikkje oppføringstypen {type} no, så nye oppføringar kan ikkje lagast her. Eksisterande oppføringar kan framleis leggjast til.",
+ "listUnsharedOne": "Éi av desse oppføringane er ikkje delt til nettstader, så nettstader utelèt henne frå denne lista.",
+ "listUnshared": "{count} av desse oppføringane er ikkje delte til nettstader, så nettstader utelèt dei frå denne lista."
 }

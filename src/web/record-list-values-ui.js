@@ -43,6 +43,9 @@ export function recordListView({state,api,esc,field,listOwner=()=>null},lifecycl
   root.querySelector('[data-record-list-rows]').innerHTML=list.length?list.map((item,index)=>row(item,index,list.length)).join(''):'';
   root.querySelector('[data-record-list-empty]').hidden=!!list.length;
   root.querySelector('[data-record-list-summary]').textContent=list.length?recordListSummaryText(list.map(item=>selected.entries.get(item.id))):'';
+  // Websites show only the listed records shared to them; the author is told how many are left out.
+  const unshared=list.filter(item=>selected.entries.get(item.id)?.state==='present'&&selected.entries.get(item.id).website===false).length,notice=root.querySelector('[data-record-list-unshared]');
+  notice.hidden=!unshared;notice.textContent=unshared===1?text('listUnsharedOne'):unshared?text('listUnshared',{count:unshared}):'';
   root.querySelector('[data-record-list-status]').textContent=selected.saving?text('listCreating'):selected.message;
   const add=root.querySelector('[data-record-list-command="add"]'),create=root.querySelector('[data-record-list-command="new"]');
   // The search opens once the list's record type is known, so it offers that type first.
@@ -53,8 +56,9 @@ export function recordListView({state,api,esc,field,listOwner=()=>null},lifecycl
   if(!focused||!selected.creating)form.innerHTML=createForm();
  }
  // Titles and lengths of the listed records, read in bounded pages and kept while the editor is open.
- async function loadEntries(selected){
-  const unknown=items().filter(item=>!selected.entries.has(item.id));
+ // A record just added is shown at once from what the author chose, then read like the others, so
+ // whether websites show it comes from the record itself.
+ async function loadEntries(selected,unknown=items().filter(item=>!selected.entries.has(item.id))){
   for(let start=0;start<unknown.length;start+=ENTRY_PAGE){
    const page=await api('/api/research/records/lists/entries',{workspaceId:selected.base.workspaceId,items:unknown.slice(start,start+ENTRY_PAGE)},{adopt:false});
    if(!live(selected))return;for(const entry of page.entries)selected.entries.set(entry.id,entry);paint();
@@ -75,7 +79,9 @@ export function recordListView({state,api,esc,field,listOwner=()=>null},lifecycl
   const list=items();
   if(list.some(item=>item.workspaceId===reference.workspaceId&&item.id===reference.id)){selected.message=text('listAlready',{title:entry.title});paint();return false;}
   if(list.length>=RECORD_LIST_LIMIT){selected.message=text('listLimit',{limit:RECORD_LIST_LIMIT});paint();return false;}
-  selected.entries.set(reference.id,entry);selected.value.value=[...list,reference];selected.message='';selected.changed();paint();return true;
+  selected.entries.set(reference.id,entry);selected.value.value=[...list,reference];selected.message='';selected.changed();paint();
+  void loadEntries(selected,[reference]).catch(error=>{if(live(selected)){selected.message=error.message;paint();}});
+  return true;
  }
  function openPicker(){
   const selected=current,root=selected.dialog.querySelector('[data-record-list-picker]'),type=selected.type||null;
@@ -112,7 +118,7 @@ export function recordListView({state,api,esc,field,listOwner=()=>null},lifecycl
    current={base,value,changed,context:lifecycle.context(),dialog:null,entries:current?.base.recordId===base.recordId?current.entries:new Map(),type:undefined,onlyType:true,creating:false,saving:false,form:{title:'',values:{}},message:'',unbind:null};
    // A group, not a label: a label around the list would press its first button when its text is clicked.
    return '<fieldset data-record-list class="record-list-editor"><legend>'+esc(templateFieldLabel(base.definition))+'</legend>'+
-    '<p data-record-list-summary class="muted"></p><p data-record-list-empty class="muted">'+esc(text('listEmpty'))+'</p><ol data-record-list-rows class="record-list-entries"></ol>'+
+    '<p data-record-list-summary class="muted"></p><p data-record-list-unshared class="muted" hidden></p><p data-record-list-empty class="muted">'+esc(text('listEmpty'))+'</p><ol data-record-list-rows class="record-list-entries"></ol>'+
     '<p data-record-list-type-missing class="muted" hidden>'+esc(text('listTypeMissing',{type:base.definition.recordType??''}))+'</p>'+
     '<div class="inline-actions">'+button('add',text('listAddExisting'))+button('new',text('listNew',{type:''}),'hidden')+'</div>'+
     '<div data-record-list-form></div><div data-record-list-picker></div><p data-record-list-status role="status"></p></fieldset>';

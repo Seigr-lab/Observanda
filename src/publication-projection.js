@@ -18,7 +18,7 @@ import './web/i18n/catalogues/labBookProfiles.js';
 // Internal projection boundary: the caller has validated metadata and originals.
 // It projects the one record its page shows. Destination summaries resolve
 // links and backlinks; they are never rendered as records.
-export function projectPublication(book,selection,{entryDestinations,publicationTarget,privateRecordLink=null}={}) {
+export function projectPublication(book,selection,{entryDestinations,publicationTarget,privateRecordLink=null,listedRecords=[]}={}) {
   if(!publicationTarget?.startsWith('entry:')||!Array.isArray(entryDestinations))throw new AppError('INVALID');
   selection={...selection,notebooks:selection.notebooks.filter(n=>n.share!==false),entries:selection.entries.filter(e=>e.share===true&&selection.notebooks.some(n=>n.id===e.notebookId&&n.share!==false)).map(record=>sourcePublicationRecord(record))};
   const destinations=entryDestinations,links={...selection,entries:destinations};
@@ -28,6 +28,15 @@ export function projectPublication(book,selection,{entryDestinations,publication
   const projectLink=publicationLinkResolver(book.id,links);
   const proseLink=privateRecordLink?href=>projectLink(href)??privateRecordLink(href):projectLink;
   const recordText=(value,record)=>publicationRecordText(value,record,proseLink);
+  // A list of records shows the listed records the conversion found shared, in the list's order,
+  // each with its title and, when it publishes them, its type and length. "complete" says that
+  // none was left out, so a total length is the whole list's.
+  const listed=new Map(listedRecords.map(item=>[item.id,item]));
+  const listSection=(e,f)=>{
+    const all=Array.isArray(e.template.values[f.key])?e.template.values[f.key]:[];
+    const items=all.filter(item=>item?.kind==='record'&&item.workspaceId===book.id&&listed.has(item.id)).map(item=>{const value=listed.get(item.id);return {id:item.id,title:value.title,typeLabel:value.typeLabel??null,duration:value.duration??null};});
+    return {id:'field-'+f.key,title:publishedFieldLabel(f),body:items.map(item=>item.title).join(' · '),field:{type:'records',value:items,complete:items.length===all.length}};
+  };
   const projects=selection.projects.map(p=>({id:p.id,title:p.title}));
   const entries=selection.entries.map(e=>({
     id: e.id, notebookId: e.notebookId, type: e.template?.label??e.type, journey:readingJourney(e), title: e.title, body: recordText(e.body,e), contributors:e.contributors.map(person=>({name:person.name,role:person.role})),
@@ -37,7 +46,7 @@ export function projectPublication(book,selection,{entryDestinations,publication
       return [{type:link.type,...(link.role?{role:link.role}:{}),kind:link.target.kind,id:target?.id??book.id,...(link.target.selector?{fragment:selectorAnchor(publicationTargetSelector(target,link.target.selector))}:{}),label:link.target.kind==='workspace'?book.title:target.title}];
     }),
     tags: [...e.tags], occurredOn: structuredClone(e.occurredOn), status: e.status, outcome:e.outcome??'',
-    sections: [...(e.template?.fields??[]).filter(f=>f.type!=='records').map(f=>({id:'field-'+f.key,title:publishedFieldLabel(f),body:String(e.template.values[f.key]??''),field:{type:f.type,...(f.format?{format:f.format}:{}),value:e.template.values[f.key]??null}})),...e.sections.map(s => ({ id:s.id,title: s.title, body: recordText(s.body,e) }))],
+    sections: [...(e.template?.fields??[]).map(f=>f.type==='records'?listSection(e,f):({id:'field-'+f.key,title:publishedFieldLabel(f),body:String(e.template.values[f.key]??''),field:{type:f.type,...(f.format?{format:f.format}:{}),value:e.template.values[f.key]??null}})),...e.sections.map(s => ({ id:s.id,title: s.title, body: recordText(s.body,e) }))],
     attachments: e.attachments.filter(a => a.share===true).map(a => ({ id: a.id, kind: a.kind, caption: a.caption, alt: a.alt, transcript: a.transcript, ...(a.attribution?{attribution:{...a.attribution}}:{}), ...(a.captions?{captions:a.captions.map(track=>({...track}))}:{}) })),
     figures: e.figures.map(withoutFigureSources),
     figureDownloads:[],

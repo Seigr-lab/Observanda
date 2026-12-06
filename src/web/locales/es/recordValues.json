@@ -262,5 +262,7 @@
  "listChoiceLater": "{label}: elígelo en la página del registro nuevo.",
  "listLimit": "Una lista tiene como máximo {limit} registros.",
  "listLoading": "Cargando la lista…",
- "listTypeMissing": "Este cuaderno de laboratorio ya no tiene el tipo de registro {type}, así que aquí no se pueden crear registros nuevos. Aún se pueden añadir registros existentes."
+ "listTypeMissing": "Este cuaderno de laboratorio ya no tiene el tipo de registro {type}, así que aquí no se pueden crear registros nuevos. Aún se pueden añadir registros existentes.",
+ "listUnsharedOne": "Uno de estos registros no se comparte en los sitios web, así que los sitios web lo dejan fuera de esta lista.",
+ "listUnshared": "{count} de estos registros no se comparten en los sitios web, así que los sitios web los dejan fuera de esta lista."
 }
