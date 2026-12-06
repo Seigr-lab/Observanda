@@ -89,7 +89,18 @@ test('authors design, filter, rearrange and publish automatic entry feeds while 
   await add();await dialog.locator('[data-feed-select]').selectOption({label:'All stations'});
   await expect(dialog.locator('[data-feed-heading]')).toHaveValue('All stations');await expect(page.locator('dialog.confirm-action[open]')).toHaveCount(0);
   await expect(dialog.getByLabel('Filter by tag',{exact:true})).toBeChecked();await expect(dialog.getByLabel('Filter by record type',{exact:true})).not.toBeChecked();
-  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toBeHidden();
+  // A gallery's window may also show chosen sections, named by their titles; other designs have no such setting.
+  await expect(dialog.locator('[data-feed-gallery-sections]')).toBeHidden();
+  await dialog.getByRole('radio',{name:'Picture gallery',exact:true}).check();
+  await dialog.locator('[data-feed-card-sections]').fill('Public method\nProtected notes');await save();
+  // Each of the two records on the page shows its shared section; the private one never appears.
+  await expect(all.locator('.website-feed-details-section')).toHaveCount(2);
+  await expect(all.locator('.website-feed-details-section h4').first()).toHaveText('Public method');
+  await expect(all.locator('.website-feed-details-section').first()).toContainText('Paired water samples.');
+  await expect(all).not.toContainText('private-landowner-canary');
+  await edit('All stations');await expect(dialog.locator('[data-feed-card-sections]')).toHaveValue('Public method\nProtected notes');
+  await dialog.getByRole('radio',{name:'Full record',exact:true}).check();await expect(dialog.locator('[data-feed-gallery-sections]')).toBeHidden();
+  await save();await expect(all).toContainText('Paired water samples.');await expect(all.locator('.website-feed-details-section')).toHaveCount(0);
   const customHTML='<article class="tide-plate">\n  <h3 data-feed-field="title"></h3>\n  <p data-feed-field="tags"></p>\n  <div data-feed-field="content"></div>\n</article>';
   await add();await dialog.locator('[data-feed-heading]').fill('Western stations');
   await dialog.getByRole('radio',{name:'Matching search',exact:true}).check();

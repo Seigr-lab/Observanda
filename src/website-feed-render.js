@@ -5,7 +5,7 @@ import {AppError} from './errors.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {attr,descendants} from './website-migration-views.js';
 import {compileWebsiteFeedTemplate,feedContentAtPage,feedTitleLink} from './website-feed-template.js';
-import {galleryItem} from './website-feed-gallery.js';
+import {galleryItem,sectionTitleKey} from './website-feed-gallery.js';
 import {popupCSS} from './web/website-popups.js';
 import {readFeedSource,feedTemplateMetadata} from './website-feed-source.js';
 import {websiteHTMLByteLimit} from './website-file-policy.js';
@@ -27,6 +27,11 @@ import nnErrors from './web/locales/nn/errors.json' with {type:'json'};
 
 export const feedMarker='data-website-feed';
 export const feedCardFields=Object.freeze(['date','type','excerpt']);
+// The sections of a record a gallery's pop-up window shows after its fields, named by their titles,
+// which records written with the same type share: at most eight, each a title of up to 160 characters.
+export function validCardSections(value){
+ return Array.isArray(value)&&value.length<=8&&value.every(title=>typeof title==='string'&&title.trim()&&title.length<=160)&&new Set(value.map(sectionTitleKey)).size===value.length;
+}
 // What visitors of the published list may do: search it, filter it by record type or tag, and reorder it.
 export const feedVisitorControls=Object.freeze(['search','type','tag','order']);
 // A list visitors can search keeps a small public index of its items and the script that reads it.
@@ -78,6 +83,9 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed-facts dt){color:var(--page-muted,color-mix(in srgb,currentColor 70%,transparent))}
 :where(.website-feed-facts dd){margin:0}
 :where(.website-feed-facts dd :is(p,div)){margin-block:0}
+:where(.website-feed-details-section){margin-block:0 1rem}
+:where(.website-feed-details-section>h4){margin-block:0 .5rem}
+:where(.website-feed-details-section :is(ol,ul)){margin-block:0;padding-inline-start:1.5rem}
 :where(.website-feed-links){display:flex;flex-wrap:wrap;gap:.5rem;margin-block:0 1rem;padding:0;list-style:none}
 :where(.website-feed-links a){display:inline-flex;align-items:center;min-block-size:2.5rem;padding:.35rem .9rem;border:1px solid var(--accent,currentColor);border-radius:999px;color:inherit;text-decoration:none}
 :where(.website-feed-links .website-new-tab){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -133,7 +141,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
   const instance=feed.id+'-'+member.id;
   const html=withContent?shared?.html??await store.readText(source.html,{signal}):'';
   if(withContent&&shared)shared.html=html;
-  let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
+  let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance,sections:feed.cardSections??[]}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
   if(Buffer.byteLength(markup)>maxPageBytes)throw new AppError('WEBSITE_FEED_CAPACITY');
   let used=new Map(),style=null,styleKey='';
   if(withContent){
@@ -170,7 +178,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
 // version 3: card excerpts read the record's summary).
 export const FEED_MARKUP_VERSION=4;
 export function priorFeedRows(store,manifest,old,feed,hostHTML,signal){
- if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[]))return async()=>null;
+ if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[])||JSON.stringify(feed.cardSections??[])!==JSON.stringify(old.cardSections??[]))return async()=>null;
  const revisions=new Map(old.members.map(row=>[row.id,row.revision])),locations=new Map(),cache=new Map();
  for(const group of old.groups)for(const id of group.ids)locations.set(id,group);
  const files=new Map(manifest.files.map(f=>[f.name,f]));

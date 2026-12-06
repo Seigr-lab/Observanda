@@ -29,17 +29,32 @@ function field(section){
  }
  return {kind:'fact',label,value};
 }
-// The parts of a record's website copy the gallery shows: its first picture and its fields.
-export function galleryParts(html){
- let picture=null;const fields=[];
+// Titles name sections the same way whatever their spacing, letter case or composed accents.
+export const sectionTitleKey=title=>title.normalize('NFC').replace(/\s+/gu,' ').trim().toLocaleLowerCase('en');
+// One section of the record's copy: its title and what follows it.
+function section(node){
+ const elements=(node.childNodes??[]).filter(child=>child.tagName&&!hidden(child));
+ const title=elements.find(child=>heading.test(child.tagName));
+ const label=words(title??{}).replace(/\s+/gu,' ').trim();
+ const content=elements.filter(child=>child!==title);
+ return label&&content.length?{label,content}:null;
+}
+// The parts of a record's website copy the gallery shows: its first picture, its fields and the
+// sections the list names, in the order the list names them.
+export function galleryParts(html,sections=[]){
+ let picture=null;const fields=[],wanted=new Map(sections.map((title,index)=>[sectionTitleKey(title),index])),chosen=[];
  (function visit(node){
   if(hidden(node))return;
   const key=attr(node,'data-observanda-part')??'';
   if(key.startsWith('media:')){picture??=[...descendants(node)].find(child=>child.tagName==='img'&&!hidden(child))??null;return;}
   if(key.startsWith('section:field-')){const item=field(node);if(item)fields.push(item);return;}
+  if(key.startsWith('section:')&&wanted.size){
+   const item=section(node),index=item?wanted.get(sectionTitleKey(item.label)):undefined;
+   if(index!==undefined&&!chosen.some(row=>row.index===index)){chosen.push({...item,index});return;}
+  }
   for(const child of node.childNodes??[])visit(child);
  })(parseFragment(html));
- return {picture,fields};
+ return {picture,fields,sections:chosen.sort((a,b)=>a.index-b.index)};
 }
 // The picture again, with only what it needs to show: its files, its size and the text given here.
 function image(picture,{alt,sizes,page,instance}){
@@ -60,14 +75,18 @@ function details(fields,page,instance){
  close();
  return markup;
 }
+// A chosen section under its own title, after the fields.
+function sectionMarkup(item,page,instance){
+ return '<section class="website-feed-details-section"><h4>'+esc(item.label)+'</h4>'+item.content.map((node,index)=>feedContentAtPage(serializeOuter(node),page,instance+'-s'+item.index+'-'+(index+1))).join('')+'</section>';
+}
 // One item of the gallery. instance names the item on the page; ids inside it start with it.
-export function galleryItem({row,html,page,instance}){
- const {picture,fields}=galleryParts(html),id='feed-'+instance+'-details',title=esc(row.title??'');
+export function galleryItem({row,html,page,instance,sections:titles=[]}){
+ const {picture,fields,sections}=galleryParts(html,titles),id='feed-'+instance+'-details',title=esc(row.title??'');
  const cover=picture?image(picture,{alt:'',sizes:'(max-width: 40rem) 50vw, 16rem',page,instance}):'<span class="website-feed-cover-blank" aria-hidden="true"></span>';
  const large=picture?'<div class="website-feed-details-picture">'+image(picture,{alt:attr(picture,'alt')??'',sizes:'(max-width: 40rem) 90vw, 22rem',page,instance})+'</div>':'';
  const label=publicationText('popupClose');
  return '<button type="button" class="website-feed-cover" popovertarget="'+id+'" aria-haspopup="dialog">'+cover+'<span class="website-feed-cover-title">'+title+'</span></button>'+
   '<div class="site-popup website-feed-details" id="'+id+'" popover role="dialog" aria-labelledby="'+id+'-title">'+
   '<div class="website-feed-details-bar"><button type="button" class="site-popup-close website-feed-details-close" popovertarget="'+id+'" popovertargetaction="hide" aria-label="'+esc(label)+'" data-observanda-aria="publication:popupClose"><span aria-hidden="true">×</span></button></div>'+
-  '<div class="website-feed-details-body">'+large+'<div class="website-feed-details-text"><h3 id="'+id+'-title">'+feedTitleLink(row,title)+'</h3>'+details(fields,page,instance)+'</div></div></div>';
+  '<div class="website-feed-details-body">'+large+'<div class="website-feed-details-text"><h3 id="'+id+'-title">'+feedTitleLink(row,title)+'</h3>'+details(fields,page,instance)+sections.map(item=>sectionMarkup(item,page,instance)).join('')+'</div></div></div>';
 }
