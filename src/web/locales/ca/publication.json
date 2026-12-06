@@ -103,6 +103,8 @@
   "popupOpen": "Obre la finestra emergent",
   "popupClose": "Tanca la finestra emergent",
   "newTab": " (s’obre en una pestanya nova)",
+  "playTrack": "Reprodueix ",
+  "playNote": "Tria una pista per carregar-la al reproductor de Bandcamp.",
   "copyValue": "Text per copiar",
   "copyAction": "Copia",
   "copySuccess": "Copiat al porta-retalls.",

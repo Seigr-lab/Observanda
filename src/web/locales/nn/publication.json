@@ -103,6 +103,8 @@
   "popupOpen": "Opne sprettoppvindauge",
   "popupClose": "Lukk sprettoppvindauge",
   "newTab": " (opnast i ei ny fane)",
+  "playTrack": "Spel av ",
+  "playNote": "Vel eit spor for å lasta det inn i spelaren til Bandcamp.",
   "copyValue": "Tekst som skal kopierast",
   "copyAction": "Kopier",
   "copySuccess": "Kopiert til utklippstavla.",

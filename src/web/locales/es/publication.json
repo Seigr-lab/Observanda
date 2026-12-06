@@ -103,6 +103,8 @@
   "popupOpen": "Abrir ventana emergente",
   "popupClose": "Cerrar ventana emergente",
   "newTab": " (se abre en una pestaña nueva)",
+  "playTrack": "Reproduce ",
+  "playNote": "Elige una pista para cargarla en el reproductor de Bandcamp.",
   "copyValue": "Texto que copiar",
   "copyAction": "Copiar",
   "copySuccess": "Copiado al portapapeles.",

@@ -103,6 +103,8 @@
   "popupOpen": "Open popup",
   "popupClose": "Close popup",
   "newTab": " (opens in a new tab)",
+  "playTrack": "Play ",
+  "playNote": "Choose a track to load it in Bandcamp’s player.",
   "copyValue": "Text to copy",
   "copyAction": "Copy",
   "copySuccess": "Copied to clipboard.",

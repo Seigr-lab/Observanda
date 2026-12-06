@@ -36,6 +36,8 @@ export function validCardSections(value){
 export const feedVisitorControls=Object.freeze(['search','type','tag','order']);
 // A list visitors can search keeps a small public index of its items and the script that reads it.
 export const LIST_SCRIPT='public-lists.js';
+// Items that play music from another website bring the script that loads its player when asked.
+export const EMBED_SCRIPT='public-embed.js';
 export const feedIndexName=feed=>'feeds/'+feed.id+'/items.json';
 export const maxPageBytes=websiteHTMLByteLimit;
 export const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -86,6 +88,14 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed-details-section){margin-block:0 1rem}
 :where(.website-feed-details-section>h4){margin-block:0 .5rem}
 :where(.website-feed-details-section :is(ol,ul)){margin-block:0;padding-inline-start:1.5rem}
+:where(.website-feed-play-note){margin-block:0 1rem;font-size:.9em;color:var(--page-muted,color-mix(in srgb,currentColor 70%,transparent))}
+:where(.website-feed-play){color:inherit;text-underline-offset:.2em}
+:where(.website-feed-play-icon){display:inline-block;inline-size:1.25em;color:var(--accent,currentColor);font-size:.85em;text-decoration:none}
+:where(.website-feed-play[aria-current]){font-weight:600}
+:where(.website-feed-play:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
+:where(.website-feed-play-label,.website-feed-details-section .website-new-tab){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:where(.website-feed-player){position:sticky;inset-block-end:0;margin:1rem -1.5rem -1.5rem;padding:.75rem 1.5rem;background:var(--page-surface,#fff);border-block-start:1px solid var(--page-border,#c8c8c8)}
+:where(.website-feed-player iframe){display:block;inline-size:100%;block-size:120px;border:0}
 :where(.website-feed-links){display:flex;flex-wrap:wrap;gap:.5rem;margin-block:0 1rem;padding:0;list-style:none}
 :where(.website-feed-links a){display:inline-flex;align-items:center;min-block-size:2.5rem;padding:.35rem .9rem;border:1px solid var(--accent,currentColor);border-radius:999px;color:inherit;text-decoration:none}
 :where(.website-feed-links .website-new-tab){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -175,8 +185,9 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
 // remain valid in the fenced intermediate revision until its writer finishes.
 // The markup an item renders to. A list rendered with an earlier version renders
 // its items again instead of reusing them (version 2: titles lead to record pages;
-// version 3: card excerpts read the record's summary).
-export const FEED_MARKUP_VERSION=4;
+// version 3: card excerpts read the record's summary; version 4: links to other websites open in a
+// new tab; version 5: a gallery plays links to Bandcamp's player in its own window).
+export const FEED_MARKUP_VERSION=5;
 export function priorFeedRows(store,manifest,old,feed,hostHTML,signal){
  if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[])||JSON.stringify(feed.cardSections??[])!==JSON.stringify(old.cardSections??[]))return async()=>null;
  const revisions=new Map(old.members.map(row=>[row.id,row.revision])),locations=new Map(),cache=new Map();
@@ -236,6 +247,7 @@ export function feedSection(feed,rows,page,previous,next,language){
   visitor=' data-feed-visitor="'+esc(JSON.stringify({index:relative(page,feedIndexName(feed)),controls:feed.visitorControls,pageSize:feed.pageSize,language,messages:words,types}))+'"';
   script='<script defer src="'+esc(relative(page,LIST_SCRIPT))+'"></script>';
  }
+ if(rows.some(row=>row.html.includes('data-embed-src=')))script+='<script defer src="'+esc(relative(page,EMBED_SCRIPT))+'"></script>';
  const markup='<section class="website-feed" id="website-feed-'+feed.id+'" '+feedMarker+'="'+feed.id+'" data-layout="'+feed.layout+'" data-template="'+feed.template+'"'+visitor+'>'+css+script+'<h2>'+esc(feed.heading)+'</h2>'+empty+'<div class="website-feed-items" role="list">'+rows.map(row=>row.html).join('')+'</div>'+(nav?'<nav class="website-feed-nav" aria-label="'+esc(messages.pages)+'">'+nav+'</nav>':'')+'</section>';
  return {markup,assets};
 }

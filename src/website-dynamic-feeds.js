@@ -7,10 +7,11 @@ import {pageStylesheet} from './website-page-style.js';
 import {researchId} from './web/research-reference.js';
 import {attr,descendants} from './website-migration-views.js';
 import {websiteInsertionOffset} from './website-file-html.js';
-import {validateWebsiteHTML,websiteFileName} from './website-file-policy.js';
+import {validateWebsiteHTML,websiteFileName,withPagePolicy} from './website-file-policy.js';
 import {normalizeFeedCriteria,enumerateFeedMembers,feedMemberForSource,compareFeedMembers} from './website-feed-query.js';
 import {changeGroups,initialGroups} from './website-feed-groups.js';
-import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,validCardSections,feedVisitorControls,feedIndexName,LIST_SCRIPT,FEED_MARKUP_VERSION} from './website-feed-render.js';
+import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,validCardSections,feedVisitorControls,feedIndexName,LIST_SCRIPT,EMBED_SCRIPT,FEED_MARKUP_VERSION} from './website-feed-render.js';
+import {PUBLIC_EMBED_SCRIPT} from './publication-embed.js';
 import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import {continuationShell} from './website-feed-shell.js';
 import {styledPageHTML} from './website-entry-styles.js';
@@ -181,6 +182,13 @@ async function listScript(store,manifest,files,feeds,signal){
  if(previous&&Boolean(previous.draft)===draft&&previous.sha256===digest(PUBLIC_LISTS_SCRIPT))return;
  files.set(LIST_SCRIPT,{...await store.siteFile(manifest.id,LIST_SCRIPT,PUBLIC_LISTS_SCRIPT,{draft,signal}),feedScript:true});
 }
+// The script that loads music players when a visitor asks, present while a list plays music. Other
+// pages may use it for their own embeds, so it is only ever added or brought up to date here.
+async function embedScript(store,manifest,files,signal){
+ const kept=files.get(EMBED_SCRIPT);
+ if(kept&&(await store.readText(kept,{signal})).replaceAll('\r\n','\n')===PUBLIC_EMBED_SCRIPT)return;
+ files.set(EMBED_SCRIPT,await store.siteFile(manifest.id,EMBED_SCRIPT,PUBLIC_EMBED_SCRIPT,{signal}));
+}
 // The public index of a list visitors can search: for each item, in the list's order, the page that
 // shows it and the card details the list already publishes (title, date, type, tags and excerpt).
 async function readFeedIndex(store,files,old,signal){
@@ -200,7 +208,7 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  const compatible=old?.layoutAsset===feedStyle&&(old.markup??1)===FEED_MARKUP_VERSION?old:null;
  const previous=new Map(compatible?.groups.map(g=>[g.key,g])??[]),rendered=[];
  const feedList=(manifest.feeds??[]).filter(f=>f.id!==id);
- let hostMarkup='';
+ let hostMarkup='',plays=false;
  if(feed){
   const {render}=renderer??makeFeedRenderer(feed,Boolean(shared),manifest.id,Boolean(page.draft),shared);
   const byId=new Map(feed.members.map(m=>[m.id,m])),priorRow=priorFeedRows(store,manifest,compatible,feed,original,signal);
@@ -208,6 +216,7 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
   // Items of pages left as they were keep the index entries written with them.
   const indexed=Boolean(feed.visitorControls?.length&&!feed.unavailable),earlier=indexed&&compatible?await readFeedIndex(store,files,compatible,signal):new Map(),entries=new Map();
   if(indexed){scripts.add(LIST_SCRIPT);}
+  scripts.add(EMBED_SCRIPT);
   let shell;
   for(let i=0;i<groups.length;i++){
    signal?.throwIfAborted();
@@ -234,7 +243,8 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    let {markup,assets}=feedSection(feed,rows,file,prev,next,slot.language);
    if(feed.unavailable&&Buffer.byteLength(slot.insert(markup))>maxPageBytes)markup=markup.replace(/<h2>[^<]*<\/h2>/,'');
    if(i>0)shell??=continuationShell(slot.insert('<section '+feedMarker+'="'+feed.id+'"></section>'),feed,pageStylesheet(manifest,page));
-   const html=styledPageHTML(i===0?slot.insert(markup):shell.render(markup),file).html;
+   // A policy tag copied from the host page is fitted to what this page holds.
+   const html=withPagePolicy(styledPageHTML(i===0?slot.insert(markup):shell.render(markup),file).html);
    if(Buffer.byteLength(html)>maxPageBytes){
     if(!group.ids.length||i>0&&group.ids.length<2)throw new AppError('WEBSITE_FEED_CAPACITY');
     const count=group.ids.length===1?0:Math.ceil(group.ids.length/2);
@@ -242,7 +252,7 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    }
    if(i===0)hostMarkup=markup;
    else{
-    validateWebsiteHTML(html,{file,scripts});files.set(file,{...await store.siteFile(manifest.id,file,html,{draft:page.draft,signal}),feedPage:id,feedShell:shell.stamp});
+    validateWebsiteHTML(html,{file,scripts});plays||=html.includes(EMBED_SCRIPT);files.set(file,{...await store.siteFile(manifest.id,file,html,{draft:page.draft,signal}),feedPage:id,feedShell:shell.stamp});
    }
    rendered.push({key:group.key,ids:group.ids,stamp,assets});
    operationAdvance(group.ids.length,'feedRender');
@@ -256,13 +266,15 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  }else if(old)files.delete(feedIndexName(old));
  const kept=new Set(rendered.map(g=>g.key));
  for(const g of old?.groups??[])if(g.key!=='host'&&!kept.has(g.key))files.delete(pageName(old,g.key));
- const html=slot.insert(hostMarkup);
+ const html=withPagePolicy(slot.insert(hostMarkup));
  if(html!==original){
+  plays||=html.includes(EMBED_SCRIPT);
   validateWebsiteHTML(html,{file:page.path,scripts});
   files.set(page.path,await store.siteFile(manifest.id,page.path,html,{signal,draft:page.draft}));
  }
  await stylesheet(store,manifest,files,feedList,signal);
  await listScript(store,manifest,files,feedList,signal);
+ if(plays)await embedScript(store,manifest,files,signal);
  return {...manifest,files:[...files.values()],feeds:feedList};
 }
 async function materializeUpdate(store,manifest,old,feed,groups,signal,shared){

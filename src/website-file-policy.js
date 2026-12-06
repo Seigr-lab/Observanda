@@ -62,10 +62,9 @@ function externalLink(value){
  try{const url=new URL(value);return url.protocol==='mailto:'||['http:','https:'].includes(url.protocol)&&!url.username&&!url.password&&!/^(?:localhost|127\.|\[::1\])/.test(url.hostname)&&!/^\/api(?:\/|$)/i.test(url.pathname);}catch{return false;}
 }
 export const websiteHTMLByteLimit=16*1024*1024;
-export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,pictureSets,diagnose=false,tree}={}){
- if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
- const root=tree??parse(html,diagnose?{sourceCodeLocationInfo:true}:undefined);
- // The addresses this page's forms send to and its embeds load from, for its policy.
+// The policy a page's own content calls for: open only to the addresses its forms send to and its
+// embeds load from.
+function ownPagePolicy(root){
  const formOrigins=[],frameOrigins=[];
  (function collect(node){
   const value=name=>node.attrs?.find(attr=>attr.name===name)?.value;
@@ -73,6 +72,28 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
   const provider=embedProvider(value('data-embed-src'));if(provider)frameOrigins.push(embedProviders[provider].origin);
   for(const child of node.childNodes??[])collect(child);if(node.content)collect(node.content);
  })(root);
+ return pagePolicy(formOrigins,frameOrigins);
+}
+// A page written by the app rather than its author (a list's pages, a page a list is placed on)
+// keeps a policy tag the author gave it, brought up to date with what the page now holds.
+export function withPagePolicy(html){
+ if(!/http-equiv\s*=\s*["']?content-security-policy/i.test(html))return html;
+ const root=parse(html,{sourceCodeLocationInfo:true}),policy=ownPagePolicy(root),edits=[];
+ (function visit(node){
+  if(node.tagName==='meta'&&node.attrs.some(a=>a.name==='http-equiv'&&a.value.toLowerCase()==='content-security-policy')){
+   const content=node.attrs.find(a=>a.name==='content'),at=node.sourceCodeLocation?.attrs?.content;
+   if(content&&at&&content.value!==policy)edits.push([at.startOffset,at.endOffset]);
+  }
+  for(const child of node.childNodes??[])visit(child);if(node.content)visit(node.content);
+ })(root);
+ // The policy has no characters that need escaping inside a quoted attribute besides the quote itself.
+ const written='content="'+policy.replaceAll('"','&quot;')+'"';
+ return edits.reverse().reduce((text,[start,end])=>text.slice(0,start)+written+text.slice(end),html);
+}
+export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,pictureSets,diagnose=false,tree}={}){
+ if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
+ const root=tree??parse(html,diagnose?{sourceCodeLocationInfo:true}:undefined);
+ const policy=ownPagePolicy(root);
  function visit(node,inPlacement=false,inEquation=false,inMath=false){
   const reject=(reason,attribute)=>{
    const location=node.sourceCodeLocation;
@@ -86,7 +107,7 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
   if(forbidden.has(node.tagName))reject('element');
   if(node.tagName==='meta'&&node.attrs?.some(attr=>attr.name==='http-equiv')){
    if(node.attrs.find(attr=>attr.name==='http-equiv').value.toLowerCase()!=='content-security-policy')reject('documentPolicy','http-equiv');
-   if(node.attrs.find(attr=>attr.name==='content')?.value!==pagePolicy(formOrigins,frameOrigins))reject('documentPolicy','content');
+   if(node.attrs.find(attr=>attr.name==='content')?.value!==policy)reject('documentPolicy','content');
   }
   if(node.tagName==='script'){
    const src=node.attrs?.find(attr=>attr.name==='src')?.value;

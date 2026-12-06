@@ -11,6 +11,8 @@ import {saveWebsiteFeed} from '../src/website-dynamic-feeds.js';
 import {sampleNotebook} from '../src/sample.js';
 import {convertPublicationRecord} from '../src/publication-conversion-render.js';
 import {markdownRichText} from '../src/agent-markdown.js';
+import {pagePolicy} from '../src/web/website-outgoing.js';
+import {PUBLIC_EMBED_SCRIPT} from '../src/publication-embed.js';
 
 // A gallery's pop-up window may also show chosen sections of each record, such as a release's
 // track list, named by their titles: in the order the list names them, after the fields.
@@ -50,4 +52,53 @@ test('a gallery shows the record sections its list names, by title, after the fi
  assert.doesNotMatch(html,/Notes for the label|Private\./);
  // A record without the named sections shows its fields alone.
  assert.doesNotMatch(item(huldren),/website-feed-details-section|Digital\./);
+ // Without links to Bandcamp's player there is nothing to play, so no player and no note.
+ assert.doesNotMatch(html,/data-feed-player|website-feed-play/);
+});
+
+// A track list whose tracks link to Bandcamp's player plays them in the pop-up window: each link
+// becomes a Play link named by its track, the window has one player and a note on what Play loads.
+test('a gallery turns links to Bandcamp\'s player into Play links with one player per window',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'website-feed-sections-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{
+  await closeIdleMutationFiles();if(path.dirname(root)!==path.resolve(os.tmpdir())||!path.basename(root).startsWith('website-feed-sections-'))throw Error('Unexpected fixture');
+  await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:150});
+ });
+ const book=sampleNotebook(),workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace);
+ const notebookId=book.entries[0].notebookId;
+ const tracks='1. [Flares](https://bandcamp.com/EmbeddedPlayer/album=123/track=456/) — 2:04\n2. [Ticket](https://bandcamp.com/EmbeddedPlayer/album=123/track=789/size=small/) — 2:26\n3. [Elsewhere](https://example.com/ticket) — 3:00';
+ async function release(title,text){
+  const record={...book.entries[1],id:randomUUID(),notebookId,title,attachments:[],share:true,sections:[{id:randomUUID(),title:'Tracklist',body:markdownRichText(text),share:true}]};
+  const provenance={recordId:record.id,workspaceId:workspace.vault.id,notebookId},sourceId=websiteSourceId(provenance);
+  const converted=await convertPublicationRecord({},book,record);
+  await store.putSource({sourceId,provenance,title,html:converted.html,css:converted.css,assets:converted.assets},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance})});
+ }
+ await release('Girth',tracks);await release('Quiet','1. **Hum** — 1:00');
+ // The page carries the strict policy tag; the app keeps it fitted to what each page holds.
+ const strict='<meta http-equiv="Content-Security-Policy" content="'+pagePolicy()+'">';
+ const start=await store.create({name:'Antsy',html:'<!doctype html><html lang="en"><head><title>Antsy</title>'+strict+'</head><body><main><h1>Antsy</h1></main></body></html>'});
+ const {html}=await saveWebsiteFeed(store,start.site.id,{expectedRevision:start.site.revision,path:'index.html',heading:'Releases',pageSize:1,template:'gallery',layout:'grid',cardSections:['Tracklist'],criteria:{sort:'title-asc'}});
+ const site=await store.scope(()=>store.raw(start.site.id)),file=name=>site.files.find(item=>item.name===name);
+ const second=site.files.find(item=>item.feedPage),continuation=await store.readText(second);
+ // The page with Play links loads the embed script and may frame Bandcamp's player; the next
+ // page, with nothing to play, keeps the strict policy and no script.
+ assert.match(html,/<script defer src="public-embed\.js"><\/script>/);
+ assert.ok(html.includes('content="'+pagePolicy([],['https://bandcamp.com'])+'"'));
+ assert.match(continuation,/Hum/);assert.doesNotMatch(continuation,/public-embed\.js|frame-src/);
+ assert.ok(continuation.includes('content="'+pagePolicy()+'"'));
+ assert.equal((await store.readText(file('public-embed.js'))).replaceAll('\r\n','\n'),PUBLIC_EMBED_SCRIPT);
+ const plays=[...html.matchAll(/<a\b[^>]*class="website-feed-play"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
+ assert.equal(plays.length,2);
+ // The player is Bandcamp's compact one, starting at the track; without scripts the link opens
+ // the full player in a new tab and says so.
+ assert.match(plays[0],/data-embed-src="https:\/\/bandcamp\.com\/EmbeddedPlayer\/album=123\/track=456\/size=large\/bgcol=ffffff\/linkcol=0687f5\/artwork=none\/tracklist=false\/transparent=true\/"/);
+ assert.match(plays[0],/href="https:\/\/bandcamp\.com\/EmbeddedPlayer\/album=123\/track=456\/size=large\/tracklist=true\/"/);
+ assert.match(plays[0],/target="_blank" rel="noopener noreferrer"/);
+ assert.match(plays[0],/<span class="website-feed-play-label" data-observanda-label="publication:playTrack">Play <\/span><span class="website-feed-play-name">Flares<\/span><span class="website-new-tab"/);
+ assert.match(plays[1],/track=789\/size=large\//);
+ // Other links stay as they were.
+ assert.match(html,/<a href="https:\/\/example\.com\/ticket"[^>]*>Elsewhere<\/a>/);
+ assert.equal(html.match(/data-feed-player/g).length,1);
+ assert.equal(html.match(/data-observanda-label="publication:playNote"/g).length,1);
+ assert.ok(html.indexOf('publication:playNote')<html.indexOf('<h4>Tracklist</h4>'));
 });

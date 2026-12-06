@@ -5,7 +5,7 @@ import {AppError} from './errors.js';
 import {pageStylesheet} from './website-page-style.js';
 import {attr,descendants} from './website-migration-views.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
-import {validateWebsiteHTML,websiteHTMLByteLimit} from './website-file-policy.js';
+import {validateWebsiteHTML,websiteHTMLByteLimit,withPagePolicy} from './website-file-policy.js';
 import {styledPageHTML} from './website-entry-styles.js';
 import {contentBuffer} from './file-content.js';
 import {applyTextChanges,headingChanges} from './website-record-outline.js';
@@ -106,7 +106,8 @@ export async function syncFeedShells(store,manifest,signal,reflow){
    if(file.feedShell===shell.stamp)continue;
    const html=await store.readText(file,{signal}),node=[...descendants(parse(html,{sourceCodeLocationInfo:true}))].find(n=>attr(n,'data-website-feed')===feed.id),loc=node?.sourceCodeLocation;
    if(!loc?.endTag)throw new AppError('FORMAT');
-   const output=styledPageHTML(shell.render(html.slice(loc.startOffset,loc.endOffset)),name).html;
+   // The host page's policy tag is fitted to what this page holds.
+   const output=withPagePolicy(styledPageHTML(shell.render(html.slice(loc.startOffset,loc.endOffset)),name).html);
    if(Buffer.byteLength(output)>websiteHTMLByteLimit){
     const partial={...manifest,files:[...files.values()],feeds:[...feeds,...manifest.feeds.slice(feeds.length)]};
     return syncFeedShells(store,await reflow(store,partial,feed,g.key,signal),signal,reflow);

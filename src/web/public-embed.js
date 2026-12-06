@@ -1,7 +1,8 @@
-// Videos and maps from other websites on a published page, loaded only when a visitor asks:
+// Videos, music and maps from other websites on a published page, loaded only when a visitor asks:
 // until then the page holds a card with the provider's name, a note on what loading it means,
-// and a link to the original. On "Load", the player or map opens in a restricted frame.
-// Without scripts the card stays a plain link. Only the listed providers' players are loaded.
+// and a link to the original. On "Load", the player or map opens in a restricted frame. In a
+// list's pop-up window, a track's Play link loads the music player when the visitor chooses it.
+// Without scripts each stays a plain link. Only the listed providers' players are loaded.
 export function enhancePublicEmbeds(doc){
  if(doc.documentElement.hasAttribute('data-embed-ready'))return;
  doc.documentElement.setAttribute('data-embed-ready','');
@@ -22,6 +23,25 @@ export function enhancePublicEmbeds(doc){
    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('allow','fullscreen; picture-in-picture');frame.allowFullscreen=true;
    frame.className='site-embed-frame';card.replaceWith(frame);frame.focus?.();
   });
+ }
+ // In a list's pop-up window, choosing a track plays it in the window's own player: a new frame
+ // each time, so the page's history stays as it was. Closing the window stops the music.
+ const stop=(player,popup)=>{player.replaceChildren();player.hidden=true;for(const link of popup.querySelectorAll('a.website-feed-play[aria-current]'))link.removeAttribute('aria-current');};
+ for(const popup of doc.querySelectorAll('.website-feed-details')){
+  const player=popup.querySelector('[data-feed-player]');if(!player)continue;
+  popup.addEventListener('toggle',event=>{if(event.newState==='closed')stop(player,popup);});
+  for(const link of popup.querySelectorAll('a.website-feed-play[data-embed-src]')){
+   const source=link.getAttribute('data-embed-src');if(!allowed.some(pattern=>pattern.test(source)))continue;
+   link.removeAttribute('target');link.querySelector('.website-new-tab')?.remove();
+   link.addEventListener('click',event=>{
+    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();stop(player,popup);
+    const frame=doc.createElement('iframe');
+    frame.src=source;frame.title=link.querySelector('.website-feed-play-name')?.textContent.trim()||'';frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    player.append(frame);player.hidden=false;link.setAttribute('aria-current','true');
+   });
+  }
  }
 }
 // The look of the card and the frame, for the site's stylesheet.

@@ -9,6 +9,7 @@ import {attr,descendants,words} from './website-migration-views.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {feedContentAtPage,feedTitleLink} from './website-feed-template.js';
 import {publicationText} from './web/publication-messages.js';
+import {embedFromAddress} from './web/website-outgoing.js';
 
 const hidden=node=>node.tagName==='template'||Boolean(node.attrs?.some(a=>a.name==='hidden'||a.name==='aria-hidden'&&a.value==='true'));
 const heading=/^h[1-6]$/;
@@ -75,18 +76,39 @@ function details(fields,page,instance){
  close();
  return markup;
 }
+// A link to a track or an album in Bandcamp's player becomes a Play link: its words name the track, a
+// hidden word says what it does, and public-embed.js plays it in the window's own player. Without
+// scripts it opens the player in a new tab, and says so. Returns how many links it changed.
+function playLinks(root){
+ let count=0;
+ for(const link of [...descendants(root)].filter(node=>node.tagName==='a')){
+  const embed=embedFromAddress(attr(link,'href')??'');
+  if(embed?.provider!=='bandcamp')continue;
+  const kept=link.attrs.filter(a=>!['href','target','rel','class'].includes(a.name)&&!a.name.startsWith('data-embed'));
+  link.attrs=[...kept,{name:'href',value:embed.page},{name:'target',value:'_blank'},{name:'rel',value:'noopener noreferrer'},{name:'class',value:'website-feed-play'},{name:'data-embed-src',value:embed.source}];
+  const [icon,label,name,note]=parseFragment('<span class="website-feed-play-icon" aria-hidden="true">▶</span><span class="website-feed-play-label" data-observanda-label="publication:playTrack">Play </span><span class="website-feed-play-name"></span>'+newTab).childNodes;
+  name.childNodes=link.childNodes;for(const child of name.childNodes)child.parentNode=name;
+  link.childNodes=[icon,label,name,note];for(const child of link.childNodes)child.parentNode=link;
+  count++;
+ }
+ return count;
+}
 // A chosen section under its own title, after the fields.
 function sectionMarkup(item,page,instance){
  return '<section class="website-feed-details-section"><h4>'+esc(item.label)+'</h4>'+item.content.map((node,index)=>feedContentAtPage(serializeOuter(node),page,instance+'-s'+item.index+'-'+(index+1))).join('')+'</section>';
 }
+// Where a Play link plays: one player for the whole window, kept at its foot while the window
+// scrolls, shown once a track is chosen and emptied when the window closes.
+const player='<div class="website-feed-player" data-feed-player hidden></div>';
+const playNote='<p class="website-feed-play-note" data-observanda-label="publication:playNote">Choose a track to load it in Bandcamp’s player.</p>';
 // One item of the gallery. instance names the item on the page; ids inside it start with it.
 export function galleryItem({row,html,page,instance,sections:titles=[]}){
- const {picture,fields,sections}=galleryParts(html,titles),id='feed-'+instance+'-details',title=esc(row.title??'');
+ const {picture,fields,sections}=galleryParts(html,titles),plays=sections.reduce((sum,item)=>sum+item.content.reduce((total,node)=>total+playLinks(node),0),0),id='feed-'+instance+'-details',title=esc(row.title??'');
  const cover=picture?image(picture,{alt:'',sizes:'(max-width: 40rem) 50vw, 16rem',page,instance}):'<span class="website-feed-cover-blank" aria-hidden="true"></span>';
  const large=picture?'<div class="website-feed-details-picture">'+image(picture,{alt:attr(picture,'alt')??'',sizes:'(max-width: 40rem) 90vw, 22rem',page,instance})+'</div>':'';
  const label=publicationText('popupClose');
  return '<button type="button" class="website-feed-cover" popovertarget="'+id+'" aria-haspopup="dialog">'+cover+'<span class="website-feed-cover-title">'+title+'</span></button>'+
   '<div class="site-popup website-feed-details" id="'+id+'" popover role="dialog" aria-labelledby="'+id+'-title">'+
   '<div class="website-feed-details-bar"><button type="button" class="site-popup-close website-feed-details-close" popovertarget="'+id+'" popovertargetaction="hide" aria-label="'+esc(label)+'" data-observanda-aria="publication:popupClose"><span aria-hidden="true">×</span></button></div>'+
-  '<div class="website-feed-details-body">'+large+'<div class="website-feed-details-text"><h3 id="'+id+'-title">'+feedTitleLink(row,title)+'</h3>'+details(fields,page,instance)+sections.map(item=>sectionMarkup(item,page,instance)).join('')+'</div></div></div>';
+  '<div class="website-feed-details-body">'+large+'<div class="website-feed-details-text"><h3 id="'+id+'-title">'+feedTitleLink(row,title)+'</h3>'+details(fields,page,instance)+(plays?playNote:'')+sections.map(item=>sectionMarkup(item,page,instance)).join('')+'</div></div>'+(plays?player:'')+'</div>';
 }
