@@ -120,6 +120,7 @@ test('a list makes new records of its type and shows what each listed record is'
  const owner={workspaceId,notebookId,profileId:null,recordType:'recording'};
  const type=(await call('type',owner)).type;
  assert.deepEqual([type.id,type.label,type.fields.map(value=>value.key)],[recording.id,'Recording',['length','isrc','medium']]);
+ assert.deepEqual(type.fields[2].choices,['Studio','Live']);assert.equal(Object.hasOwn(type.fields[0],'choices'),false);
  assert.equal((await call('type',{...owner,recordType:'old-recording'})).type,null);
  assert.equal((await call('type',{...owner,recordType:'missing'})).type,null);
  const create=(title,values)=>call('create',{...owner,title,occurredOn:'2026-12-06',values});
@@ -132,5 +133,10 @@ test('a list makes new records of its type and shows what each listed record is'
  const missing={workspaceId,kind:'record',id:randomUUID()},elsewhere={workspaceId:randomUUID(),kind:'record',id:randomUUID()};
  const {entries}=await call('entries',{workspaceId,items:[second.record,first.record,missing,elsewhere]});
  assert.deepEqual(entries.map(({id,state,title,typeLabel,duration})=>[id,state,title??null,typeLabel??null,duration??null]),[[second.record.id,'present','Closing','Recording',null],[first.record.id,'present','Opening','Recording','5:12'],[missing.id,'missing',null,null,null],[elsewhere.id,'elsewhere',null,null,null]]);
+ // The list's type filters the record search to records of that type.
+ const search=async selection=>(await new RecordQuery(lab).list({workspaceId,query:{projectId:null,notebookId:null,filter:'all',search:'',browse:recordBrowse()},selection:{excludeId:null,recordType:'all',...selection}})).records.map(row=>row.id).sort();
+ assert.deepEqual(await search({templateId:recording.id}),[first.record.id,second.record.id].sort());
+ assert.equal((await search({})).length,5,'the two new recordings and the three sample records');
+ await assert.rejects(search({templateId:'recording'}),{code:'INVALID'});
  await assert.rejects(call('entries',{workspaceId,items:Array.from({length:51},()=>({workspaceId,kind:'record',id:randomUUID()}))}),{code:'INVALID'});
 });

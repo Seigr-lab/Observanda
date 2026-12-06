@@ -36,7 +36,7 @@ export function researchTargetPicker({state,api,esc,field,showDialog,active=()=>
   try{
    let result;
    if(s.kind==='record'){
-    const page=await api('/api/research/records/query',{workspaceId:state.book.id,query:{projectId:null,notebookId:null,filter:'all',search:s.search,browse:recordBrowse({sort:'title'})},selection:{excludeId:s.recordId,recordType:s.recordType},cursor,limit},{adopt:false,signal});
+    const page=await api('/api/research/records/query',{workspaceId:state.book.id,query:{projectId:null,notebookId:null,filter:'all',search:s.search,browse:recordBrowse({sort:'title'})},selection:{excludeId:s.recordId,recordType:s.recordType,...(s.templateId?{templateId:s.templateId}:{})},cursor,limit},{adopt:false,signal});
     if(!valid(s)||request!==generation)return;validate(page,s);
     result={...page,items:page.records.map(r=>({workspaceId:page.workspaceId,kind:'record',id:r.id,revision:r.revision,title:r.title,context:state.book.notebooks.find(n=>n.id===r.notebookId)?.title??text('record')}))};
     delete result.records;
@@ -50,7 +50,7 @@ export function researchTargetPicker({state,api,esc,field,showDialog,active=()=>
   }catch(error){if(!valid(s)||request!==generation||signal.aborted)return;s.error=error.message??text('searchFailed');}
   finally{if(valid(s)&&request===generation){s.loading=false;controller=null;paint();if(focus)(s.root.querySelector('[data-action="research-target-choose"]')??s.root.querySelector('[data-target-status]')??s.root.querySelector('[data-action="research-target-refresh"]'))?.focus();}}
  }
- function open({title=text('title'),controls='',recordType='all',recordsOnly=false,kinds=['record','notebook','project','workspace'],onChoose,root:host=null,onCancel}){
+ function open({title=text('title'),controls='',recordType='all',templateId=null,recordsOnly=false,kinds=['record','notebook','project','workspace'],onChoose,root:host=null,onCancel}){
   stop();
   const markup=`<${host?'h3':'h2 id="dialog-title"'}>${esc(title)}</${host?'h3':'h2'}><div data-research-picker>${controls}
    ${field(esc(text('find')),`<input id="research-target-search" type="search" maxlength="512" placeholder="${esc(text('placeholder'))}">`)}
@@ -58,7 +58,7 @@ export function researchTargetPicker({state,api,esc,field,showDialog,active=()=>
    <div data-target-results aria-busy="false"></div></div><div class="dialog-actions">${button(esc(text('cancel')),'cancel')}</div>`;
   if(host)host.innerHTML=markup;else showDialog(markup);
   const root=(host??document).querySelector('[data-research-picker]'),dialog=root.closest('dialog');
-  session={root,dialog,identity:identity(),recordId:excludeId()??null,recordType,kind:'record',search:'',onChoose,onCancel,loading:false,choosing:false,result:null,error:''};
+  session={root,dialog,identity:identity(),recordId:excludeId()??null,recordType,templateId,kind:'record',search:'',onChoose,onCancel,loading:false,choosing:false,result:null,error:''};
   if(host){
    // Embedded discovery keeps the caller's form and its unsaved values mounted.
    // Its events belong to this picker, not another picker in the app shell.

@@ -15,6 +15,8 @@ import {AppError} from './errors.js';
 export const RECORD_LIST_PAGE=50;
 // A listed record's summary reads at most this many of its type's fields.
 const SUMMARY_FIELDS=64;
+// A new record's form offers a choice field's choices up to this many.
+export const FORM_CHOICES=200;
 const invalid=()=>{throw new AppError('INVALID');};
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join()===[...keys].sort().join();
 const absent=error=>{if(error.code==='NOT_FOUND')return null;throw error;};
@@ -68,7 +70,7 @@ export class RecordLists{
   });
  }
  // The record type a list adds, as its lab book defines it now, with the fields a new record of
- // it is made with (their choices are read separately, as on the record page).
+ // it is made with.
  async type(command,{signal}={}){
   if(!exact(command,['workspaceId','notebookId','profileId','recordType'])||!researchId(command.workspaceId)||!researchId(command.notebookId)||command.profileId!==null&&!recordTypeKey(command.profileId)||!recordTypeKey(command.recordType))invalid();
   return this.workspace.catalogue(async store=>{
@@ -78,6 +80,12 @@ export class RecordLists{
    for(let offset=0;offset!==null&&fields.length<SUMMARY_FIELDS;){
     const page=await reader.window({collection:'fields',sectionId:section.key,offset,limit:32,signal});
     fields.push(...page.rows.map(row=>row.value).slice(0,SUMMARY_FIELDS-fields.length));offset=page.next;
+   }
+   // A choice field brings its choices when they fit a short form; a longer one is chosen on the record page.
+   for(const definition of fields)if(definition.type==='select'){
+    const choices=[];let total=0;
+    for(let offset=0;offset!==null&&choices.length<=FORM_CHOICES;){const page=await reader.window({collection:'choices',sectionId:section.key,fieldKey:definition.key,offset,limit:32,signal});total=page.total;choices.push(...page.rows.map(row=>row.value));offset=total>FORM_CHOICES?null:page.next;}
+    definition.choices=total>FORM_CHOICES?null:choices;
    }
    return {workspaceId:command.workspaceId,type:{id:section.value.id,profileId:section.value.profileId,key:section.value.key,label:section.value.label,description:section.value.description,fields}};
   });

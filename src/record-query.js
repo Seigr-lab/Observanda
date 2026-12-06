@@ -26,7 +26,7 @@ export class RecordQuery{
   if(snapshotId!==null&&!revisionId(snapshotId))throw new AppError('INVALID');
   if(relatedTo!==null&&(!relatedTo||Object.keys(relatedTo).sort().join()!=='id,workspaceId'||!researchId(relatedTo.workspaceId)||!researchId(relatedTo.id)))throw new AppError('INVALID');
   if(runOf!==null&&(!researchId(runOf)||relatedTo!==null))throw new AppError('INVALID');
-  if(selection!==null&&(!selection||Object.keys(selection).sort().join()!==['excludeId','recordType',...(Object.hasOwn(selection,'includeRevisions')?['includeRevisions']:[])].sort().join()||Object.hasOwn(selection,'includeRevisions')&&typeof selection.includeRevisions!=='boolean'||selection.excludeId!==null&&!researchId(selection.excludeId)||!['all','run','non-run','subject'].includes(selection.recordType)))throw new AppError('INVALID');
+  if(selection!==null&&(!selection||Object.keys(selection).sort().join()!==['excludeId','recordType',...['includeRevisions','templateId'].filter(name=>Object.hasOwn(selection,name))].sort().join()||Object.hasOwn(selection,'includeRevisions')&&typeof selection.includeRevisions!=='boolean'||Object.hasOwn(selection,'templateId')&&!researchId(selection.templateId)||selection.excludeId!==null&&!researchId(selection.excludeId)||!['all','run','non-run','subject'].includes(selection.recordType)))throw new AppError('INVALID');
   const queryHash=digest(JSON.stringify({order:QUERY_ORDER_VERSION,scope:runOf?{query,relatedTo,selection,runOf}:selection?{query,relatedTo,selection}:relatedTo?{query,relatedTo}:query}));
   const run=async({head,manifest,documents,encode,decode,resolveRevision,indexedPage,cacheWorkspace,matchedSearch=false,referenceNamespaces=null})=>{
    let anchor;
@@ -53,6 +53,8 @@ export class RecordQuery{
     // Pickers need one bounded page, not a growing catalogue of all templates.
     if(selection&&(value.id===selection.excludeId||selection.recordType==='run'&&value.type!=='run'||selection.recordType==='non-run'&&value.type==='run'))continue;
     if(selection?.recordType==='subject'&&!activityContext(book,value).subject)continue;
+    // A list of one record type offers records of that lab book type.
+    if(selection?.templateId&&value.template?.id!==selection.templateId)continue;
     if(!selection&&value.template?.profileId)domains.add(value.template.profileId);
     if(!matches(value))continue;
     const increment=recordCounts([value]);for(const key of Object.keys(counts))counts[key]+=increment[key];
