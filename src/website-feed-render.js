@@ -5,7 +5,7 @@ import {AppError} from './errors.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {attr,descendants} from './website-migration-views.js';
 import {compileWebsiteFeedTemplate,feedContentAtPage,feedTitleLink} from './website-feed-template.js';
-import {galleryItem,sectionTitleKey} from './website-feed-gallery.js';
+import {galleryItem,recordFieldTexts,sectionTitleKey} from './website-feed-gallery.js';
 import {popupCSS} from './web/website-popups.js';
 import {readFeedSource,feedTemplateMetadata} from './website-feed-source.js';
 import {websiteHTMLByteLimit} from './website-file-policy.js';
@@ -34,6 +34,22 @@ export function validCardSections(value){
 }
 // What visitors of the published list may do: search it, filter it by record type or tag, and reorder it.
 export const feedVisitorControls=Object.freeze(['search','type','tag','order']);
+// Record fields visitors may also filter the list by, each from a list of the values its records
+// hold: at most four, each named by the field's label on the records and by the name visitors see.
+// split counts names joined by a comma, + or & as separate values, such as the artists of a release.
+export function validVisitorFields(value){
+ return Array.isArray(value)&&value.length<=4&&value.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Object.keys(item).every(key=>['field','label','split'].includes(key))&&
+  typeof item.field==='string'&&item.field.trim()&&item.field.length<=160&&typeof item.label==='string'&&item.label.trim()&&item.label.length<=80&&(item.split===undefined||typeof item.split==='boolean'))&&
+  new Set(value.map(item=>sectionTitleKey(item.field))).size===value.length;
+}
+// A list visitors can search or filter keeps a public index of its items.
+export const searchableFeed=feed=>Boolean(feed?.visitorControls?.length||feed?.visitorFields?.length);
+// The values a record holds for each of the list's filter fields, read from its website copy.
+function visitorFieldValues(feed,html){
+ if(!feed.visitorFields?.length)return null;
+ const texts=recordFieldTexts(html,feed.visitorFields.map(item=>item.field));
+ return feed.visitorFields.map(({split},i)=>[...new Set((split?texts[i].split(/\s*(?:,|\+|&)\s*/u):[texts[i]]).map(value=>value.trim()).filter(Boolean))].slice(0,20));
+}
 // A list visitors can search keeps a small public index of its items and the script that reads it.
 export const LIST_SCRIPT='public-lists.js';
 // Items that play music from another website bring the script that loads its player when asked.
@@ -133,6 +149,8 @@ function cardDetails(feed,row){
 export function makeFeedRenderer(feed,pending,siteId,draft,shared){
  const custom=feed.template==='custom'?compileWebsiteFeedTemplate(feed.itemHTML):null;
  const withContent=feed.template==='full'||feed.template==='gallery'||custom?.needsContent,admittedRows=new WeakMap(),styles=new Map();
+ // Filter fields are read from the record's copy even when the item does not show it.
+ const readsHTML=withContent||Boolean(feed.visitorFields?.length);
  async function render(store,member,page,signal){
   let admission=admittedRows.get(member);
   if(admission&&admission.writer!==store.writerToken())admission=null;
@@ -149,8 +167,8 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
   if(row?.id!==member.id||row.revision!==member.revision)throw new AppError('CONFLICT');
   if(admission&&!withContent&&!admission.verified){admission.verified=feedTemplateMetadata(row);delete admission.base;}
   const instance=feed.id+'-'+member.id;
-  const html=withContent?shared?.html??await store.readText(source.html,{signal}):'';
-  if(withContent&&shared)shared.html=html;
+  const html=readsHTML?shared?.html??await store.readText(source.html,{signal}):'';
+  if(readsHTML&&shared)shared.html=html;
   let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance,sections:feed.cardSections??[]}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
   if(Buffer.byteLength(markup)>maxPageBytes)throw new AppError('WEBSITE_FEED_CAPACITY');
   let used=new Map(),style=null,styleKey='';
@@ -175,7 +193,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
     for(const asset of source.assets)if(sheet.references.has(asset.name))used.set(isolated(asset.name),{...asset,name:isolated(asset.name),sourceId:source.id,feedAsset:true});
    }
   }
-  return {entry:row,assets:used,style,html:'<article class="website-feed-item" role="listitem" data-website-feed-source="'+member.id+'"'+(styleKey?' data-website-feed-style="'+styleKey+'"':'')+'>'+markup+'</article>'};
+  return {entry:row,facets:visitorFieldValues(feed,html),assets:used,style,html:'<article class="website-feed-item" role="listitem" data-website-feed-source="'+member.id+'"'+(styleKey?' data-website-feed-style="'+styleKey+'"':'')+'>'+markup+'</article>'};
  }
  return {render,admittedRows};
 }
@@ -189,7 +207,7 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
 // new tab; version 5: a gallery plays links to Bandcamp's player in its own window).
 export const FEED_MARKUP_VERSION=5;
 export function priorFeedRows(store,manifest,old,feed,hostHTML,signal){
- if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[])||JSON.stringify(feed.cardSections??[])!==JSON.stringify(old.cardSections??[]))return async()=>null;
+ if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[])||JSON.stringify(feed.cardSections??[])!==JSON.stringify(old.cardSections??[])||JSON.stringify(feed.visitorFields??[])!==JSON.stringify(old.visitorFields??[]))return async()=>null;
  const revisions=new Map(old.members.map(row=>[row.id,row.revision])),locations=new Map(),cache=new Map();
  for(const group of old.groups)for(const id of group.ids)locations.set(id,group);
  const files=new Map(manifest.files.map(f=>[f.name,f]));
@@ -241,10 +259,10 @@ export function feedSection(feed,rows,page,previous,next,language){
  const empty=!feed.members.length?'<p>'+esc(messages.empty)+'</p>':'';
  // Visitor controls are drawn by the list script from this configuration; without scripts the list reads as plain pages.
  let visitor='',script='';
- if(feed.visitorControls?.length&&feed.members.length){
+ if(searchableFeed(feed)&&feed.members.length){
   const words=Object.fromEntries(['search','type','tag','order','clear','newest','oldest','alphabetical','reverse-alphabetical','loading','empty','failed','previous','next','pages','any','listed','findLabel','matches','page'].map(key=>[key,messages[key]??en[key]]));
   const types=Object.fromEntries(RECORD_TYPES.map(type=>[type.id,recordTypeName(type.id,language)]).filter(([,name])=>name));
-  visitor=' data-feed-visitor="'+esc(JSON.stringify({index:relative(page,feedIndexName(feed)),controls:feed.visitorControls,pageSize:feed.pageSize,language,messages:words,types}))+'"';
+  visitor=' data-feed-visitor="'+esc(JSON.stringify({index:relative(page,feedIndexName(feed)),controls:feed.visitorControls??[],...(feed.visitorFields?.length?{fields:feed.visitorFields.map(({label})=>({label}))}:{}),pageSize:feed.pageSize,language,messages:words,types}))+'"';
   script='<script defer src="'+esc(relative(page,LIST_SCRIPT))+'"></script>';
  }
  if(rows.some(row=>row.html.includes('data-embed-src=')))script+='<script defer src="'+esc(relative(page,EMBED_SCRIPT))+'"></script>';

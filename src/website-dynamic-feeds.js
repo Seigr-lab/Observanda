@@ -10,7 +10,7 @@ import {websiteInsertionOffset} from './website-file-html.js';
 import {validateWebsiteHTML,websiteFileName,withPagePolicy} from './website-file-policy.js';
 import {normalizeFeedCriteria,enumerateFeedMembers,feedMemberForSource,compareFeedMembers} from './website-feed-query.js';
 import {changeGroups,initialGroups} from './website-feed-groups.js';
-import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,validCardSections,feedVisitorControls,feedIndexName,LIST_SCRIPT,EMBED_SCRIPT,FEED_MARKUP_VERSION} from './website-feed-render.js';
+import {feedMarker,digest,maxPageBytes,feedCSS,feedStyle,feedSection,makeFeedRenderer,priorFeedRows,pageName,feedCardFields,validCardSections,feedVisitorControls,validVisitorFields,searchableFeed,feedIndexName,LIST_SCRIPT,EMBED_SCRIPT,FEED_MARKUP_VERSION} from './website-feed-render.js';
 import {PUBLIC_EMBED_SCRIPT} from './publication-embed.js';
 import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import {continuationShell} from './website-feed-shell.js';
@@ -22,8 +22,8 @@ const bucket=criteria=>criteria.notebookId?'book-'+criteria.notebookId:criteria.
 const buckets=site=>new Set((site?.feeds??[]).map(feed=>bucket(feed.criteria)));
 const bucketDir=key=>registry+'/scopes/'+key;
 function publicDefinition(feed){
- const {id,path,heading,criteria,layout,template,itemHTML,pageSize,cardFields,cardSections,visitorControls}=feed;
- return {id,path,heading,criteria,layout,template,...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),...(template==='gallery'&&cardSections?.length?{cardSections}:{}),...(visitorControls?.length?{visitorControls}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
+ const {id,path,heading,criteria,layout,template,itemHTML,pageSize,cardFields,cardSections,visitorControls,visitorFields}=feed;
+ return {id,path,heading,criteria,layout,template,...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),...(template==='gallery'&&cardSections?.length?{cardSections}:{}),...(visitorControls?.length?{visitorControls}:{}),...(visitorFields?.length?{visitorFields}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
 }
 function sitePage(manifest,path){
  websiteFileName(path);const page=manifest.pages.find(p=>p.path===path);if(!page)throw new AppError('NOT_FOUND');return page;
@@ -33,7 +33,8 @@ function selectedFeed(manifest,id,path){
  if(!feed)throw new AppError('NOT_FOUND');return feed;
 }
 function feedDefinition(options,id){
- const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[],cardSections=[],visitorControls=[]}=options;
+ const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[],cardSections=[],visitorControls=[],visitorFields=[]}=options;
+ if(!validVisitorFields(visitorFields))throw new AppError('INVALID');
  // A gallery's pop-up window may also show chosen sections of each record, named by their titles.
  if(!validCardSections(cardSections)||cardSections.length&&template!=='gallery')throw new AppError('INVALID');
  if(!Array.isArray(visitorControls)||visitorControls.some(value=>!feedVisitorControls.includes(value))||new Set(visitorControls).size!==visitorControls.length)throw new AppError('INVALID');
@@ -41,7 +42,7 @@ function feedDefinition(options,id){
  if(!Array.isArray(cardFields)||cardFields.some(field=>!feedCardFields.includes(field))||new Set(cardFields).size!==cardFields.length||cardFields.length&&template!=='card')throw new AppError('INVALID');
  if(typeof heading!=='string'||!heading.trim()||heading.length>200||!['full','card','custom','gallery'].includes(template)||!['list','grid'].includes(layout)||template==='gallery'&&layout!=='grid'||!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw new AppError('INVALID');
  if(template!=='custom'&&itemHTML!==undefined&&itemHTML!==null&&itemHTML!=='')throw new AppError('INVALID');
- return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),...(cardSections.length?{cardSections:cardSections.map(title=>title.trim())}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),pageSize};
+ return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),...(cardSections.length?{cardSections:cardSections.map(title=>title.trim())}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),...(visitorFields.length?{visitorFields:visitorFields.map(({field,label,split})=>({field:field.trim(),label:label.trim(),...(split?{split:true}:{})}))}:{}),pageSize};
 }
 function hostSlot(html,id,existing,position){
  const doc=parse(html,{sourceCodeLocationInfo:true}),nodes=[...descendants(doc)];
@@ -105,7 +106,7 @@ export function validateFeedFiles(manifest,files){
  // A list's public index belongs to a list visitors can search, at that list's own address.
  for(const file of files.values())if(file.feedIndex){
   const feed=manifest.feeds.find(row=>row.id===file.feedIndex);
-  if(!feed?.visitorControls?.length||file.name!==feedIndexName(feed))throw new AppError('FORMAT');
+  if(!searchableFeed(feed)||file.name!==feedIndexName(feed))throw new AppError('FORMAT');
  }
 }
 export function websiteFeedOccurrences(manifest,sourceId){
@@ -176,7 +177,7 @@ function stylesheet(store,manifest,files,feeds,signal){
 // The script that lets visitors search lists, present while any list offers it.
 async function listScript(store,manifest,files,feeds,signal){
  const previous=files.get(LIST_SCRIPT);if(previous&&!previous.feedScript)throw new AppError('CONFLICT');
- const searchable=feeds.filter(feed=>feed.visitorControls?.length);
+ const searchable=feeds.filter(searchableFeed);
  if(!searchable.length){files.delete(LIST_SCRIPT);return;}
  const draft=searchable.every(feed=>manifest.pages.find(p=>p.path===feed.path).draft);
  if(previous&&Boolean(previous.draft)===draft&&previous.sha256===digest(PUBLIC_LISTS_SCRIPT))return;
@@ -192,12 +193,12 @@ async function embedScript(store,manifest,files,signal){
 // The public index of a list visitors can search: for each item, in the list's order, the page that
 // shows it and the card details the list already publishes (title, date, type, tags and excerpt).
 async function readFeedIndex(store,files,old,signal){
- const file=old?.visitorControls?.length?files.get(feedIndexName(old)):null;if(!file?.feedIndex)return new Map();
+ const file=searchableFeed(old)?files.get(feedIndexName(old)):null;if(!file?.feedIndex)return new Map();
  try{const value=JSON.parse(await store.readText(file,{signal}));return new Map(value.items.map(item=>[item.id,item]));}
  catch(error){if(error.name==='AbortError')throw error;return new Map();}
 }
-function indexEntry(row,href){
- return {id:row.id,page:href,title:row.title??'',date:row.dateFrom??null,type:row.recordType??null,tags:Array.isArray(row.tags)?row.tags:[],text:typeof row.preview==='string'?row.preview:''};
+function indexEntry(row,href,facets){
+ return {id:row.id,page:href,title:row.title??'',date:row.dateFrom??null,type:row.recordType??null,tags:Array.isArray(row.tags)?row.tags:[],text:typeof row.preview==='string'?row.preview:'',...(facets?{facets}:{})};
 }
 async function materialize(store,manifest,old,feed,groups,position,signal,shared,renderer){
  const page=sitePage(manifest,feed?.path??old.path),files=new Map(manifest.files.map(f=>[f.name,f]));
@@ -212,9 +213,9 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  if(feed){
   const {render}=renderer??makeFeedRenderer(feed,Boolean(shared),manifest.id,Boolean(page.draft),shared);
   const byId=new Map(feed.members.map(m=>[m.id,m])),priorRow=priorFeedRows(store,manifest,compatible,feed,original,signal);
-  const templatePin=digest(JSON.stringify([feed.heading,feed.template,feed.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(feed.cardFields?.length?[feed.cardFields]:[]),...(feed.cardSections?.length?[feed.cardSections]:[]),...(feed.visitorControls?.length?[feed.visitorControls,feed.pageSize]:[])]));
+  const templatePin=digest(JSON.stringify([feed.heading,feed.template,feed.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(feed.cardFields?.length?[feed.cardFields]:[]),...(feed.cardSections?.length?[feed.cardSections]:[]),...(searchableFeed(feed)?[feed.visitorControls??[],feed.visitorFields??[],feed.pageSize]:[])]));
   // Items of pages left as they were keep the index entries written with them.
-  const indexed=Boolean(feed.visitorControls?.length&&!feed.unavailable),earlier=indexed&&compatible?await readFeedIndex(store,files,compatible,signal):new Map(),entries=new Map();
+  const indexed=Boolean(searchableFeed(feed)&&!feed.unavailable),earlier=indexed&&compatible?await readFeedIndex(store,files,compatible,signal):new Map(),entries=new Map();
   if(indexed){scripts.add(LIST_SCRIPT);}
   scripts.add(EMBED_SCRIPT);
   let shell;
@@ -233,7 +234,7 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    for(const key of group.ids){
     const member=byId.get(key);if(!member)throw new AppError('FORMAT');
     const reused=!indexed||earlier.has(key)?await priorRow(member,file):null,row=reused??await render(store,member,file,signal);bytes+=Buffer.byteLength(row.html);
-    if(indexed)entries.set(key,reused?{...earlier.get(key),page:href}:indexEntry(row.entry,href));
+    if(indexed)entries.set(key,reused?{...earlier.get(key),page:href}:indexEntry(row.entry,href,row.facets));
     if(bytes>maxPageBytes){split=rows.length;break;}rows.push(row);
    }
    if(split!==null){

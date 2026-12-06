@@ -92,13 +92,26 @@ test('authors design, filter, rearrange and publish automatic entry feeds while 
   // A gallery's window may also show chosen sections, named by their titles; other designs have no such setting.
   await expect(dialog.locator('[data-feed-gallery-sections]')).toBeHidden();
   await dialog.getByRole('radio',{name:'Picture gallery',exact:true}).check();
-  await dialog.locator('[data-feed-card-sections]').fill('Public method\nProtected notes');await save();
+  await dialog.locator('[data-feed-card-sections]').fill('Public method\nProtected notes');
+  // Visitors may also filter by a record field, listed under the name the author gives it.
+  const fieldRows=dialog.locator('[data-feed-visitor-field]');await expect(fieldRows).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Add a filter by a field',exact:true}).click();await expect(fieldRows).toHaveCount(1);
+  await expect(dialog.getByLabel('Field, as named on the records',{exact:true})).toBeFocused();
+  // A filter without its field and name is pointed out before anything is sent.
+  await dialog.locator('[data-feed-apply]').click();await expect(dialog.getByLabel('Field, as named on the records',{exact:true})).toBeFocused();await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Field, as named on the records',{exact:true}).fill('Station');await dialog.getByLabel('Name visitors see',{exact:true}).fill('Stations');
+  await dialog.getByLabel('Names joined by a comma, + or & are separate choices',{exact:true}).check();
+  await page.screenshot({path:test.info().outputPath('list-field-filter.png')});
+  await save();
   // Each of the two records on the page shows its shared section; the private one never appears.
   await expect(all.locator('.website-feed-details-section')).toHaveCount(2);
   await expect(all.locator('.website-feed-details-section h4').first()).toHaveText('Public method');
   await expect(all.locator('.website-feed-details-section').first()).toContainText('Paired water samples.');
   await expect(all).not.toContainText('private-landowner-canary');
   await edit('All stations');await expect(dialog.locator('[data-feed-card-sections]')).toHaveValue('Public method\nProtected notes');
+  await expect(dialog.getByLabel('Field, as named on the records',{exact:true})).toHaveValue('Station');await expect(dialog.getByLabel('Name visitors see',{exact:true})).toHaveValue('Stations');
+  await expect(dialog.getByLabel('Names joined by a comma, + or & are separate choices',{exact:true})).toBeChecked();
+  await fieldRows.getByRole('button',{name:'Remove this filter',exact:true}).click();await expect(fieldRows).toHaveCount(0);
   await dialog.getByRole('radio',{name:'Full record',exact:true}).check();await expect(dialog.locator('[data-feed-gallery-sections]')).toBeHidden();
   await save();await expect(all).toContainText('Paired water samples.');await expect(all.locator('.website-feed-details-section')).toHaveCount(0);
   const customHTML='<article class="tide-plate">\n  <h3 data-feed-field="title"></h3>\n  <p data-feed-field="tags"></p>\n  <div data-feed-field="content"></div>\n</article>';

@@ -21,13 +21,17 @@ export function enhancePublicLists(document,view,fetchPage,{baseURL=view.locatio
   // The controls, drawn only once the index has loaded.
   const form=make('form',{class:'website-feed-find',role:'search','aria-label':m.findLabel??m.search??''});form.hidden=true;
   const fields={};
-  const field=(key,control)=>{
+  const field=(key,control,text=m[key]??key)=>{
    control.name=key;control.id='website-feed-'+id+'-'+key;
-   const label=make('label',{for:control.id});label.append(make('span',{text:m[key]??key}),control);form.append(label);fields[key]=control;return control;
+   const label=make('label',{for:control.id});label.append(make('span',{text}),control);form.append(label);fields[key]=control;return control;
   };
   if(controls.includes('search'))field('search',make('input',{type:'search',maxlength:'160',autocomplete:'off'}));
   if(controls.includes('type'))field('type',make('select'));
   if(controls.includes('tag'))field('tag',make('select'));
+  // Record fields chosen by the author, each a list of the values the list's records hold, under
+  // the name the author gave it.
+  const facets=(Array.isArray(config.fields)?config.fields:[]).slice(0,4).map(item=>String(item?.label??''));
+  facets.forEach((label,i)=>field('facet-'+i,make('select'),label));
   if(controls.includes('order')){
    const select=field('order',make('select'));
    for(const [value,key] of [['listed','listed'],['newest','newest'],['oldest','oldest'],['title','alphabetical'],['title-desc','reverse-alphabetical']])select.append(make('option',{value,text:m[key]??value}));
@@ -39,6 +43,7 @@ export function enhancePublicLists(document,view,fetchPage,{baseURL=view.locatio
   pager.append(previous,position,next);
   items.before(form,status);(staticNav??items).after(pager);
   let index=null,page=0,generation=0,timer=0;const state={search:'',type:'',tag:'',order:'listed'},cache=new Map();
+  facets.forEach((label,i)=>{state['facet-'+i]='';});
   // The page in view already holds its own items.
   const own=new Map(original.filter(node=>node.hasAttribute('data-website-feed-source')).map(node=>[node.getAttribute('data-website-feed-source'),node]));
   cache.set(here.href,own);if(here.pathname.endsWith('/'))cache.set(new URL('index.html',here).href,own);
@@ -67,10 +72,11 @@ export function enhancePublicLists(document,view,fetchPage,{baseURL=view.locatio
    for(const key of cache.keys()){if(cache.size<12)break;if(!pinned.has(key))cache.delete(key);}
    cache.set(url.href,value);return value;
   }
-  const listed=()=>!state.search.trim()&&!state.type&&!state.tag&&state.order==='listed';
+  const listed=()=>Object.entries(state).every(([key,value])=>key==='order'?value==='listed':!String(value).trim());
   function matching(){
    const words=fold(state.search).split(/\s+/).filter(Boolean);
-   let rows=index.filter(item=>(!state.type||item.type===state.type)&&(!state.tag||item.tags.includes(state.tag))&&words.every(word=>item.words.includes(word)));
+   const chosen=facets.map((label,i)=>fold(state['facet-'+i]));
+   let rows=index.filter(item=>(!state.type||item.type===state.type)&&(!state.tag||item.tags.includes(state.tag))&&chosen.every((value,i)=>!value||item.facets[i].some(name=>fold(name)===value))&&words.every(word=>item.words.includes(word)));
    if(state.order==='newest'||state.order==='oldest'){
     const sign=state.order==='newest'?-1:1;
     rows=[...rows].sort((a,b)=>a.date&&b.date?sign*(a.date<b.date?-1:a.date>b.date?1:0):a.date?-1:b.date?1:0);
@@ -110,7 +116,8 @@ export function enhancePublicLists(document,view,fetchPage,{baseURL=view.locatio
    if(value?.format!==1||!Array.isArray(value.items))throw Error('format');
    index=value.items.filter(item=>item&&typeof item.id==='string'&&typeof item.page==='string').map(item=>{
     const tags=Array.isArray(item.tags)?item.tags.filter(tag=>typeof tag==='string'):[],type=typeof item.type==='string'?item.type:'';
-    return {id:item.id,page:item.page,title:String(item.title??''),date:typeof item.date==='string'?item.date:'',type,tags,words:fold([item.title,item.text,type,types[type],...tags].filter(Boolean).join(' '))};
+    const values=facets.map((label,i)=>Array.isArray(item.facets?.[i])?item.facets[i].filter(name=>typeof name==='string'):[]);
+    return {id:item.id,page:item.page,title:String(item.title??''),date:typeof item.date==='string'?item.date:'',type,tags,facets:values,words:fold([item.title,item.text,type,types[type],...tags,...values.flat()].filter(Boolean).join(' '))};
    });
    const choices=(key,values,name)=>{
     const select=fields[key];if(!select)return;
@@ -121,6 +128,12 @@ export function enhancePublicLists(document,view,fetchPage,{baseURL=view.locatio
    };
    choices('type',index.map(item=>item.type).filter(Boolean),type=>types[type]??type);
    choices('tag',index.flatMap(item=>item.tags),tag=>tag);
+   // Names written with other letter case or accents are one choice, under their most common spelling.
+   facets.forEach((label,i)=>{
+    const spellings=new Map();
+    for(const item of index)for(const name of item.facets[i]){const key=fold(name),seen=spellings.get(key)??new Map();seen.set(name,(seen.get(name)??0)+1);spellings.set(key,seen);}
+    choices('facet-'+i,[...spellings.values()].map(seen=>[...seen].sort((a,b)=>b[1]-a[1])[0][0]),name=>name);
+   });
    form.hidden=false;
   }).catch(()=>{form.remove();status.remove();pager.remove();});
  }

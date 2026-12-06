@@ -83,6 +83,21 @@ export function websiteFileFeeds({t,request,refresh,report}){
   el('p',visitorBox,t('feedVisitorsHelp')).className='muted';
   const visitorControls=()=>[...visitorChecks].filter(([,box])=>box.checked).map(([key])=>key);
   const setVisitorControls=values=>{for(const [key,box] of visitorChecks)box.checked=(values??[]).includes(key);};
+  // Record fields visitors may filter by, each a choice of the values the records hold, such as an artist.
+  const fieldBox=el('fieldset',visitorBox);fieldBox.className='website-feed-visitor-fields';fieldBox.dataset.feedVisitorFields='';el('legend',fieldBox,t('feedVisitorFields'));
+  const fieldRows=el('div',fieldBox);
+  function addFieldRow(value={}){
+   const row=el('div',fieldRows);row.className='website-feed-visitor-field';row.dataset.feedVisitorField='';
+   const name=field(row,'feedVisitorFieldName','input');name.maxLength=160;name.required=true;name.value=value.field??'';name.dataset.feedVisitorFieldName='';
+   const label=field(row,'feedVisitorFieldLabel','input');label.maxLength=80;label.required=true;label.value=value.label??'';label.dataset.feedVisitorFieldLabel='';
+   const choice=el('label',row),split=el('input',choice);split.type='checkbox';split.checked=Boolean(value.split);split.dataset.feedVisitorFieldSplit='';el('span',choice,t('feedVisitorFieldSplit'));
+   btn(row,'feedVisitorFieldRemove',()=>{row.remove();dirty=true;addField.hidden=false;addField.focus();});
+   addField.hidden=fieldRows.children.length>=4;return row;
+  }
+  const addField=btn(fieldBox,'feedVisitorFieldAdd',()=>{dirty=true;addFieldRow().querySelector('input').focus();});addField.dataset.feedVisitorFieldAdd='';
+  el('p',fieldBox,t('feedVisitorFieldsHelp')).className='muted';
+  const visitorFields=()=>[...fieldRows.children].map(row=>({field:row.querySelector('[data-feed-visitor-field-name]').value.trim(),label:row.querySelector('[data-feed-visitor-field-label]').value.trim(),...(row.querySelector('[data-feed-visitor-field-split]').checked?{split:true}:{})}));
+  const setVisitorFields=values=>{fieldRows.replaceChildren();for(const value of values??[])addFieldRow(value);addField.hidden=fieldRows.children.length>=4;};
   const custom=el('div',editing);custom.className='website-feed-custom';const item=feedItemEditor(custom,{t,changed:()=>{dirty=true;}});
   const paging=el('div',editing);paging.className='website-feed-paging';
   const layout=radios(paging,'feedLayout',[['list','feedList'],['grid','feedGrid']]);
@@ -95,7 +110,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const remove=btn(actions,'feedRemove',()=>write(true));remove.classList.add('website-feed-remove');const cancelButton=btn(actions,'cancel',cancel);
   const apply=el('button',actions,t('feedSave'));apply.type='submit';apply.className='button primary';apply.dataset.feedApply='';
   let selected='',selectedCriteria=null,filterName='',cursors=[],after=null,dirty=false,loading=false,saving=false,searchEpoch=0;
-  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields(),cardSections:cardSections(),visitorControls:visitorControls()}:null;
+  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields(),cardSections:cardSections(),visitorControls:visitorControls(),visitorFields:visitorFields()}:null;
   // A project or lab book is named, not shown by its identifier. Names come
   // from the website library, which knows only owners that share records.
   const ownerNames=new Map(),ownerKinds={projectId:'project',notebookId:'book'};
@@ -167,7 +182,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const feed=id?(await request('feed/read',{...pin,feedId:id})).feed:null;
    if(current!==dialog)return;
    searchEpoch++;selected=id;list.value=id;selectedCriteria=hasFilter(feed?.criteria)?feed.criteria:null;filterName='';
-   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);setCardSections(feed?.cardSections);setVisitorControls(feed?.visitorControls);
+   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);setCardSections(feed?.cardSections);setVisitorControls(feed?.visitorControls);setVisitorFields(feed?.visitorFields);
    capacity.hidden=feed?.unavailable!=='capacity';capacity.textContent=capacity.hidden?'':t('feedCapacity');
    size.value=String(feed?.pageSize??12);position.options[0].disabled=!id;position.value=id?'keep':[...position.options].some(o=>o.value===place)?place:'end';
    item.set(feed?.itemHTML);find.value='';cursors=[];after=null;saved.replaceChildren();dirty=false;fillRule();showCriteria();message();
@@ -182,7 +197,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
     if(payload.template==='custom')payload.itemHTML=item.forSave();
     if(payload.template==='card')payload.cardFields=cardFields();
     if(payload.template==='gallery')payload.cardSections=cardSections();
-    payload.visitorControls=visitorControls();
+    payload.visitorControls=visitorControls();payload.visitorFields=visitorFields();
     if(position.value!=='keep')payload.position=['start','end'].includes(position.value)?position.value:{before:Number(position.value)};
    }
    saving=true;editing.disabled=list.disabled=true;paint();
@@ -212,7 +227,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const restore=pending&&await confirmAction(t('feedRestoreDraft'),{action:'restore'});if(pending)recovery=null;
    await choose(restore?(data.feeds.some(f=>f.id===pending.selected)?pending.selected:''):feedId??'');
    if(restore&&current===dialog){
-    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);setCardSections(pending.cardSections);setVisitorControls(pending.visitorControls);
+    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);setCardSections(pending.cardSections);setVisitorControls(pending.visitorControls);setVisitorFields(pending.visitorFields);
     size.value=pending.size;item.set(pending.itemHTML,pending.arrangement);dirty=true;fillRule();if(pending.scope==='filtered'&&presets.open)await loadSearches(null,true);
    }
   }catch(error){close();report(error);}finally{loading=false;editing.disabled=list.disabled=false;paint();if(current===dialog)(selected?list:heading).focus();}

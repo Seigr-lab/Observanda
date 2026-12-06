@@ -32,6 +32,14 @@ function field(section){
 }
 // Titles name sections the same way whatever their spacing, letter case or composed accents.
 export const sectionTitleKey=title=>title.normalize('NFC').replace(/\s+/gu,' ').trim().toLocaleLowerCase('en');
+// The text of the record's fields with the given labels, in that order: '' where it has none.
+export function recordFieldTexts(html,labels){
+ const fields=galleryParts(html).fields;
+ return labels.map(label=>{
+  const found=fields.find(item=>item.kind==='fact'&&sectionTitleKey(item.label)===sectionTitleKey(label));
+  return found?words(found.value).replace(/\s+/gu,' ').trim():'';
+ });
+}
 // One section of the record's copy: its title and what follows it.
 function section(node){
  const elements=(node.childNodes??[]).filter(child=>child.tagName&&!hidden(child));
