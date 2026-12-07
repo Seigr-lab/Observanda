@@ -38,6 +38,10 @@ test('only visible entry metadata and literal tags contribute to scientific filt
  const range=projected(stated('2024-04-30 til 2024-05-02'));assert.deepEqual([range.dateFrom,range.dateTo],['2024-04-30','2024-05-02']);
  const unknown=projected(stated('Date unknown'));assert.equal(unknown.dateKnowledge,'unknown');assert.equal(unknown.dateFrom,null);
  const unbounded=projected(stated('around excavation season'));assert.equal(unbounded.dateKnowledge,null);assert.equal(unbounded.dateFrom,null);assert.equal(unbounded.displayDate,'around excavation season');
+ // A record of a lab book's own type shows that type's name where a built-in type would be.
+ const own=projected(stated('2024')),release=websiteSearchFields(parseFragment(metadata(stated('2024'),[],'Label release','draft')));
+ assert.deepEqual([own.recordType,own.typeLabel],['analysis',null]);assert.deepEqual([release.recordType,release.typeLabel,release.status],[null,'Label release','draft']);
+ const dateOnly=websiteSearchFields(parseFragment('<div data-observanda-part="metadata">'+stated('2024')+'</div>'));assert.equal(dateOnly.typeLabel,null);assert.equal(dateOnly.displayDate,'2024');
  const denied=websiteSearchFields(parseFragment('<ul data-observanda-part="tags"><li aria-hidden="true">withheld</li><li><span hidden>withheld</span></li><li>Allowed</li></ul>'));assert.deepEqual(denied.tags,['Allowed']);
 });
 
@@ -137,13 +141,37 @@ test('ranked pages prioritize a known title ahead of an exact tag and incidental
  const byId=await page(request,{search:tagged,sort:'relevance'},null,1);assert.equal(byId.items[0].id,tagged);
 });
 
+test("records of a lab book's own type are listed and offered by that type's name",async t=>{
+ const {workspace}=await fixture(t),rows={},names=[];
+ const kinds=[['Label release','Album'],['Label release','Single'],['Label release','Album'],['Recording','Track'],['Recording','Track'],[null,'Note']];
+ kinds.forEach(([typeLabel,tag],i)=>{
+  const id='0a'+i.toString(16).padStart(62,'0');names.push(id);
+  rows[id]={id,revision:id,projectId:null,notebookId:null,searchVersion:2,previewVersion:2,title:(typeLabel??'Note')+' '+i,recordType:typeLabel?null:'note',typeLabel,status:'completed',media:false,tags:[tag],displayDate:null,dateFrom:null,dateTo:null,dateKnowledge:null};
+ });
+ const store={workspace:{root:workspace.root,vault:{}},absolute:s=>s,pendingSources:async()=>new Set(),source:()=>assert.fail('Indexed query read entry head'),readText:()=>assert.fail('Indexed query opened HTML'),
+  control:async name=>name.endsWith('/generation.json')?'permission-generation':rows};
+ const scope={member:async(_p,fn)=>fn({async *entries(){for(const name of names)yield {directory:true,name};}})};
+ const ids=async criteria=>(await page(options=>searchWebsiteLibrary(store,scope,options),criteria,null,10)).items.map(row=>row.id);
+ assert.deepEqual(await ids({typeLabel:'Label release'}),[names[0],names[1],names[2]]);
+ assert.deepEqual(await ids({typeLabel:' Recording '}),[names[3],names[4]]);
+ assert.deepEqual(await ids({search:'recording'}),[names[3],names[4]]);
+ assert.deepEqual(await ids({typeLabel:'Label release',tags:['Album']}),[names[0],names[2]]);
+ await assert.rejects(searchWebsiteLibrary(store,scope,{typeLabel:'x'.repeat(161)}),{code:'INVALID'});
+ // The chosen type leaves every other type on offer, each counted among the records the other choices find.
+ const offered=async criteria=>(await page(options=>websiteLibraryFacets(store,scope,options),{kind:'type',criteria},null,10)).items.map(({id,count})=>[id,count]);
+ assert.deepEqual(await offered({typeLabel:'Label release'}),[['Label release',3],['Recording',2]]);
+ assert.deepEqual(await offered({tags:['Track']}),[['Recording',2]]);
+ const firstType=await page(options=>websiteLibraryFacets(store,scope,options),{kind:'type'},null,1),nextType=await page(options=>websiteLibraryFacets(store,scope,options),{kind:'type'},firstType.next,1);
+ assert.deepEqual([firstType.items[0].id,nextType.items[0].id],['Label release','Recording']);
+});
+
 test('large sorted catalogues reuse an encrypted file-only result and make progress with a bounded fallback',async t=>{
  const {workspace}=await fixture(t),shards=new Map(),names=[],pending=new Set(),allowed=[];
  for(let i=0;i<14000;i++){
   const prefix=(i%64).toString(16).padStart(2,'0'),id=prefix+i.toString(16).padStart(62,'0');
   if(!shards.has(prefix))shards.set(prefix,{});
   const day=String(i%3+1).padStart(2,'0'),date='2024-01-'+day;
-  const item={id,revision:id,projectId:null,notebookId:null,searchVersion:1,previewVersion:2,title:'Repeated '+('x'.repeat(172)),stamp:i,recordType:'observation',status:'completed',media:false,tags:[i%5?'other':'selected'],displayDate:date,dateFrom:date,dateTo:date,dateKnowledge:'known'};
+  const item={id,revision:id,projectId:null,notebookId:null,searchVersion:2,previewVersion:2,title:'Repeated '+('x'.repeat(172)),stamp:i,recordType:'observation',status:'completed',media:false,tags:[i%5?'other':'selected'],displayDate:date,dateFrom:date,dateTo:date,dateKnowledge:'known'};
   if(i===4210)item.title='Selected';
   shards.get(prefix)[id]=item;names.push(id);if(!i||i%5===0)allowed.push(item);
  }

@@ -989,6 +989,9 @@
   "pickerAllBooks": "Alle labbøker",
   "pickerSearchProjects": "Søk etter prosjektnamn",
   "pickerSearchBooks": "Søk etter namnet på ei labbok",
+  "pickerLabBookType": "Oppføringstype i labboka",
+  "pickerAllLabBookTypes": "Alle oppføringstypar i labbøkene",
+  "pickerSearchLabBookTypes": "Søk etter namnet på ein oppføringstype i labboka",
   "pickerQueue": "Rekkjefølgje for innsetjing ({count})",
   "pickerInsertGroup": {
     "one": "Set inn {count} oppføring",

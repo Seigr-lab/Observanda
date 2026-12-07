@@ -56,3 +56,27 @@ test('a card list shows the date, type and excerpt chosen for it, in the page la
  const rewritten=await stale(FEED_MARKUP_VERSION-1);
  assert.doesNotMatch(rewritten,/An excerpt written by an earlier version\./);assert.match(rewritten,/Brood frames inspected after the spring flow\./);
 });
+
+test("a list chooses the records of a lab book's own type and shows that type on its cards",async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'website-feed-cards-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{
+  await closeIdleMutationFiles();if(path.dirname(root)!==path.resolve(os.tmpdir())||!path.basename(root).startsWith('website-feed-cards-'))throw Error('Unexpected fixture');
+  await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:150});
+ });
+ const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace),notebookId=randomUUID();
+ // A record of a lab book's own type shows the type's name where a built-in type would be.
+ for(const [title,type] of [['Same old round','Label release'],['Mundane','Recording'],['Hive 4 inspection','observation']]){
+  const provenance={workspaceId:workspace.vault.id,notebookId,recordId:randomUUID()},sourceId=websiteSourceId(provenance);
+  const html='<section data-observanda-part="title"><h2>'+title+'</h2></section><article class="record-page"><div class="entry-meta" data-observanda-part="metadata"><span>'+type+'</span><time datetime="2026-05-02">2026-05-02</time><span>completed</span></div></article>';
+  await store.putSource({sourceId,provenance,title,html},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance})});
+ }
+ const start=await store.create({name:'Label',language:'en'});
+ const cards=await saveWebsiteFeed(store,start.site.id,{expectedRevision:start.site.revision,path:'index.html',heading:'Catalogue',criteria:{typeLabel:'Label release'},template:'card',cardFields:['type'],visitorControls:['type']});
+ const items=[...cards.html.matchAll(/<h3>(?:<a [^>]*>)?([^<]+)/g)].map(match=>match[1]);
+ assert.deepEqual(items,['Same old round']);
+ assert.match(cards.html,/<span data-feed-field="type">Label release<\/span>/);
+ const feed=(await store.scope(()=>store.raw(start.site.id))).feeds.at(-1);assert.deepEqual(feed.criteria,{typeLabel:'Label release'});
+ // Visitors filter the list by the same name.
+ const index=JSON.parse(await store.readText((await store.scope(()=>store.raw(start.site.id))).files.find(file=>file.name.endsWith('items.json'))));
+ assert.deepEqual(index.items.map(item=>[item.title,item.type]),[['Same old round','Label release']]);
+});

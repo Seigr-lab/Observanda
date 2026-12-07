@@ -83,3 +83,55 @@ test('filter permitted saved entries by date, type, status and exact tags and re
   await expect(d.getByRole('button',{name:'Confirmed gas series',exact:true})).toHaveCount(0);
  }finally{await closeIdleMutationFiles();await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:120});}
 });
+
+test("find the records of a lab book's own type and keep that choice in a saved search",async({page})=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'website-finder-type-'));
+ try{
+  await mkdir(path.join(directory,'.observanda'));
+  const workspace=new Workspace(directory,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace);
+  const project={id:randomUUID(),title:'Label',share:true},book={id:randomUUID(),projectId:project.id,title:'Releases',share:true};
+  const metadata={id:workspace.vault.id,projects:[project],notebooks:[book]},example=sampleNotebook().entries.find(r=>r.type==='hypothesis');
+  // A record of a lab book's own type is published under that type's name.
+  for(const [title,type] of [['Same old round','Label release'],['Coven of one','Label release'],['Mundane','Recording'],['Pressing notes',null]]){
+   const record={...example,id:randomUUID(),notebookId:book.id,title,occurredOn:'2026-11-07',type:type==='Recording'?'note':'reference',status:'completed',tags:[],body:'Released work',share:true,sections:[],figures:[],relations:[],attachments:[],contributors:[]};
+   delete record.publication;delete record.attempt;delete record.results;delete record.template;
+   if(type)record.template={id:randomUUID(),profileId:null,label:type,description:'',fields:[],values:{}};
+   const provenance={workspaceId:metadata.id,projectId:project.id,notebookId:book.id,recordId:record.id},sourceId=websiteSourceId(provenance);
+   const converted=await convertPublicationRecord(workspace,metadata,record),token=await store.beginSourceUpdate({sourceId,ifAbsent:true,target:'website'});
+   await store.putSource({sourceId,title,provenance,pickerContext:{projectTitle:project.title,notebookTitle:book.title},...converted},{token});
+  }
+  const {site}=await store.create({name:'Label site'});
+  await page.exposeFunction('filesAPI',async(route,data={})=>{
+   switch(route.replace('/api/website-files/','')){
+    case 'session':return {workspaceId:metadata.id,title:'Label',defaultSiteId:site.id,sites:[site]};
+    case 'version':return {revision:await store.siteVersion(site.id)};
+    case 'open':return store.open(site.id,data);
+    case 'preparation':return {preparation:{}};
+    case 'library/search':return store.searchLibrary(data);
+    case 'library/facets':return store.scope(scope=>websiteLibraryFacets(store,scope,data));
+    case 'library/validate':return store.scope(()=>validateWebsiteLibraryRows(store,data));
+    case 'library/saved-searches/list':return savedWebsiteSearches(store,'list',data);
+    case 'library/saved-searches/save':return savedWebsiteSearches(store,'save',data);
+    default:throw Error('Unexpected route '+route);
+   }
+  });
+  await page.setViewportSize({width:1366,height:720});await mountFilesEditor(page);
+  await pagePanel(page,'Lab book content');await page.getByRole('button',{name:'Browse available content'}).click();const d=page.getByRole('dialog'),rows=d.locator('[data-picker-row]');
+  await expect(rows).toHaveCount(4);await expect(rows.filter({hasText:'Mundane'})).toContainText('Recording');
+  const types=d.locator('[data-picker-facet="type"]');await types.locator('summary').click();
+  await types.getByLabel('Find a lab book record type by name').press('Enter');
+  const options=types.locator('[data-action="website-files-picker-choose-type"]');await expect(options).toHaveText(['Label release (2)','Recording (1)']);
+  await options.filter({hasText:'Label release'}).click();
+  await expect(rows).toHaveCount(2);await expect(rows.filter({hasText:'Mundane'})).toHaveCount(0);await expect(types.locator('summary')).toHaveText('Lab book record type · Label release');
+  await expect(d.locator('.website-picker-applied')).toContainText('Lab book record type · Label release');
+  await d.getByRole('button',{name:'Saved searches',exact:true}).click();
+  await d.getByLabel('Search name',{exact:true}).fill('Releases');await d.getByRole('button',{name:'Save current search'}).click();
+  await expect(d.getByRole('button',{name:'Releases',exact:true})).toBeVisible();
+  await d.getByRole('button',{name:'Close content picker'}).click();await page.reload();
+  await pagePanel(page,'Lab book content');await page.getByRole('button',{name:'Browse available content'}).click();
+  await expect(rows).toHaveCount(4);
+  await d.getByRole('button',{name:'Saved searches',exact:true}).click();await d.getByRole('button',{name:'Releases',exact:true}).click();
+  await expect(rows).toHaveCount(2);await expect(rows.filter({hasText:'Same old round'})).toHaveCount(1);
+  await d.locator('.website-picker-applied').getByRole('button',{name:'Remove Lab book record type · Label release',exact:true}).click();await expect(rows).toHaveCount(4);
+ }finally{await closeIdleMutationFiles();await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:120});}
+});

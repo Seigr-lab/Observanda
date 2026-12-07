@@ -14,7 +14,7 @@ test('a selected permitted website fragment returns readable body paragraphs, ap
  const output=await convertPublicationRecord({},model,entry),id='a'.repeat(64),revision='c'.repeat(64);
  const store={source:async()=>({id,revision,visible:true,target:'website',title:entry.title,html:'permitted copy'}),readText:async member=>{assert.equal(member,'permitted copy');return output.html;},pendingSources:async()=>new Set(),control:async()=>null};
  const result=await previewWebsiteSource(store,id,revision);
- assert.deepEqual(result.metadata,{recordType:'hypothesis',status:'completed',displayDate:'2026-09-19'});
+ assert.deepEqual(result.metadata,{recordType:'hypothesis',typeLabel:null,status:'completed',displayDate:'2026-09-19'});
  assert.deepEqual(result.sections,[{id:sectionId,title:'Measurements',preview:'A transect with six sampling plots.'}]);
  const kinds=new Map(result.overview.map(part=>[part.kind,part.paragraphs]));
  assert.deepEqual(kinds.get('body'),['Compare the shore plots.','The second pass used a finer sieve.']);assert.deepEqual(kinds.get('outcome'),['Counts increased after rain.']);
@@ -27,7 +27,8 @@ test('unmarked prose preserves inline words, excludes concealed and nested marke
  const html='<h2>Study</h2><p>Carbon <em>fixation</em>, early and late.<br>Next line.</p><div hidden>Private</div><div aria-hidden="true">Withheld</div><template>Unseen</template><section data-observanda-part="section:'+randomUUID()+'"><h2>Section text</h2></section>';
  assert.deepEqual(projectedSourceOverview(parseFragment(html),'Study'),[{kind:'text',paragraphs:['Carbon fixation, early and late.','Next line.']}]);
  const fragment=parseFragment('<div hidden><p data-observanda-part="metadata"><time datetime="2001-01-01"></time></p></div><div data-observanda-part="metadata"><span>custom</span><span class="record-date">March 2024 to May 2024</span><span>status from prose</span></div>');
- assert.deepEqual(projectedRecordMetadata(fragment),{recordType:null,status:null,displayDate:'March 2024 to May 2024'});
+ // A type name that is not a built-in type is the record's lab book type, shown as the author named it.
+ assert.deepEqual(projectedRecordMetadata(fragment),{recordType:null,typeLabel:'custom',status:null,displayDate:'March 2024 to May 2024'});
 });
 
 test('overview allocates a finite UTF-8 budget across semantic groups without splitting Unicode or copying URLs',()=>{

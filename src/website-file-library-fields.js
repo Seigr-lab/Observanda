@@ -38,7 +38,7 @@ export function projectedDate(label){
 // Derive each field from its own visible, saved publication part. A tag
 // spelled inside the body or a nested section never becomes an entry tag.
 export function websiteSearchFields(fragment){
- const result={searchVersion:1,recordType:null,status:null,tags:[],displayDate:null,dateFrom:null,dateTo:null,dateKnowledge:null};
+ const result={searchVersion:2,recordType:null,typeLabel:null,status:null,tags:[],displayDate:null,dateFrom:null,dateTo:null,dateKnowledge:null};
  let metadata=false,tags=false;
  for(const node of descendants(fragment)){
   const key=field(node);if(key!=='tags'&&key!=='metadata'||key==='metadata'&&metadata||key==='tags'&&tags)continue;
@@ -50,7 +50,8 @@ export function websiteSearchFields(fragment){
   }else{
    metadata=true;
    const first=children[0],last=children.at(-1),type=label(first),status=label(last);
-   if(first?.tagName==='span'&&types.has(type))result.recordType=type;
+   // A record of a lab book's own type shows that type's name in place of a built-in type.
+   if(first?.tagName==='span'&&type)if(types.has(type))result.recordType=type;else if(!attr(first,'class')&&type.length<=160)result.typeLabel=type;
    if(last!==first&&last?.tagName==='span'&&STATUSES.includes(status))result.status=status;
    const date=children.find(n=>n.tagName==='time'||n.tagName==='span'&&attr(n,'class')==='record-date');
    const visible=label(date);if(visible&&visible.length<=100){

@@ -198,7 +198,7 @@ async function readFeedIndex(store,files,old,signal){
  catch(error){if(error.name==='AbortError')throw error;return new Map();}
 }
 function indexEntry(row,href,facets){
- return {id:row.id,page:href,title:row.title??'',date:row.dateFrom??null,type:row.recordType??null,tags:Array.isArray(row.tags)?row.tags:[],text:typeof row.preview==='string'?row.preview:'',...(facets?{facets}:{})};
+ return {id:row.id,page:href,title:row.title??'',date:row.dateFrom??null,type:row.recordType??row.typeLabel??null,tags:Array.isArray(row.tags)?row.tags:[],text:typeof row.preview==='string'?row.preview:'',...(facets?{facets}:{})};
 }
 async function materialize(store,manifest,old,feed,groups,position,signal,shared,renderer){
  const page=sitePage(manifest,feed?.path??old.path),files=new Map(manifest.files.map(f=>[f.name,f]));

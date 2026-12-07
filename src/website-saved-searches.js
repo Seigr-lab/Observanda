@@ -3,7 +3,7 @@ import {AppError} from './errors.js';
 import {researchId} from './web/research-reference.js';
 import {libraryQuery} from './website-file-library-query.js';
 
-const fields=['search','searchField','filter','dateFrom','dateTo','dateKnowledge','recordType','status','tagMode','sort','projectId','notebookId','tags'];
+const fields=['search','searchField','filter','dateFrom','dateTo','dateKnowledge','recordType','typeLabel','status','tagMode','sort','projectId','notebookId','tags'];
 function definition(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)))throw new AppError('INVALID');
  libraryQuery(value);

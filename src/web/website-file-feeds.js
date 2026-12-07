@@ -128,7 +128,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    if(current===dialog&&selectedCriteria?.[key]===id)showCriteria();
   }
   function showCriteria(){
-   const labels={search:'pickerSearch',searchField:'pickerSearchField',filter:'pickerFilter',dateFrom:'pickerFromDate',dateTo:'pickerToDate',dateKnowledge:'pickerDate',recordType:'pickerType',status:'pickerStatus',tags:'pickerTags',projectId:'pickerProject',notebookId:'pickerBook',sort:'pickerSort',tagMode:'pickerTags'};
+   const labels={search:'pickerSearch',searchField:'pickerSearchField',filter:'pickerFilter',dateFrom:'pickerFromDate',dateTo:'pickerToDate',dateKnowledge:'pickerDate',recordType:'pickerType',typeLabel:'pickerLabBookType',status:'pickerStatus',tags:'pickerTags',projectId:'pickerProject',notebookId:'pickerBook',sort:'pickerSort',tagMode:'pickerTags'};
    summary.replaceChildren();
    for(const [key,value] of Object.entries(selectedCriteria??{})){
     if(!labels[key]||!value||value==='all'&&key!=='search'||key==='sort'&&value==='default'||Array.isArray(value)&&!value.length)continue;

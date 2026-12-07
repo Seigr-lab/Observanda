@@ -989,6 +989,9 @@
   "pickerAllBooks": "Tots els quaderns",
   "pickerSearchProjects": "Cerca un projecte pel nom",
   "pickerSearchBooks": "Cerca un quadern pel nom",
+  "pickerLabBookType": "Tipus de registre del quadern",
+  "pickerAllLabBookTypes": "Tots els tipus de registre dels quaderns",
+  "pickerSearchLabBookTypes": "Cerca un tipus de registre del quadern pel nom",
   "pickerQueue": "Ordre d’inserció ({count})",
   "pickerInsertGroup": {
     "one": "Insereix {count} registre",

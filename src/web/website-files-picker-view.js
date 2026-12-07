@@ -14,14 +14,14 @@ export function websitePickerView(state,{msg,esc,blocks,destination,owner,types,
   ).join('')+(detail?(start?button('pickerPrevious','tags-prev'):'')+(start+limit<tags.length?button('pickerNext','tags-next'):''):
    tags.length>limit?button('pickerMoreTags','more-tags','data-source="'+esc(source.id)+'"',{count:tags.length-limit}):'')+'</div>';
  }
- const ownerName=(kind,row)=>row?.title||msg(kind==='project'?'pickerProjectId':'pickerBookId',{id:row?.id??'—'});
+ const ownerName=(kind,row)=>row?.title||(kind==='type'?row?.id:null)||msg(kind==='project'?'pickerProjectId':'pickerBookId',{id:row?.id??'—'});
  const ancestry=row=>[row.projectTitle||(row.projectId?msg('pickerProjectId',{id:row.projectId}):msg('pickerUnlistedProject')),
   row.notebookTitle||(row.notebookId?msg('pickerBookId',{id:row.notebookId}):msg('pickerUnlistedBook'))].join(' › ');
  function facet(kind){
-  const data=owners[kind],project=kind==='project',tags=kind==='tag',name=project?'pickerProject':tags?'pickerTags':'pickerBook';
+  const data=owners[kind],project=kind==='project',tags=kind==='tag',type=kind==='type',name=project?'pickerProject':tags?'pickerTags':type?'pickerLabBookType':'pickerBook';
   return '<details data-picker-facet="'+kind+'" '+(data.open?'open':'')+'><summary>'+label(name)+(data.chosen?' · '+esc(ownerName(kind,data.chosen)):'')+'</summary><div class="website-picker-owner-menu">'+
-   (tags?'<p>'+label('pickerTagHelp')+'</p>':'')+'<label>'+label(project?'pickerSearchProjects':tags?'pickerSearchTags':'pickerSearchBooks')+'<input type="search" maxlength="160" data-picker-facet-search="'+kind+'" value="'+esc(data.text)+'"></label>'+
-   button('pickerFind','find-'+kind)+(data.chosen?button(project?'pickerAllProjects':'pickerAllBooks','clear-'+kind):'')+
+   (tags?'<p>'+label('pickerTagHelp')+'</p>':'')+'<label>'+label(project?'pickerSearchProjects':tags?'pickerSearchTags':type?'pickerSearchLabBookTypes':'pickerSearchBooks')+'<input type="search" maxlength="160" data-picker-facet-search="'+kind+'" value="'+esc(data.text)+'"></label>'+
+   button('pickerFind','find-'+kind)+(data.chosen?button(project?'pickerAllProjects':type?'pickerAllLabBookTypes':'pickerAllBooks','clear-'+kind):'')+
    '<div data-picker-owner-results aria-busy="'+String(data.loading)+'"><ul class="website-picker-owners">'+data.items.map((row,index)=>'<li><button type="button" data-action="website-files-picker-choose-'+kind+'" data-index="'+index+'" aria-pressed="'+String(tags?state.tags.includes(row.id):row.id===data.chosen?.id)+'">'+esc(ownerName(kind,row))+
    (!project&&row.projectTitle?' <small>'+esc(row.projectTitle)+'</small>':'')+(Number.isSafeInteger(row.count)?' <span class="website-picker-facet-count">('+esc(count(row.count))+')</span>':'')+'</button></li>').join('')+'</ul>'+
    (data.loading?'<p>'+label('loading')+'</p>':data.items.length?'':'<p>'+label('pickerNoMatches')+'</p>')+
@@ -82,7 +82,7 @@ export function websitePickerView(state,{msg,esc,blocks,destination,owner,types,
  }
  const refinements=websitePickerRefinements(state,{msg,esc,types,statusLabel,button,facet,savedOpen:saved?.isOpen()});
  function entry(row){
-  const id=esc(row.id),ref=row.recordId??row.id,facts=[row.recordType?types.label(row.recordType):'',statusLabel(row.status),row.displayDate].filter(Boolean);
+  const id=esc(row.id),ref=row.recordId??row.id,facts=[row.recordType?types.label(row.recordType):row.typeLabel??'',statusLabel(row.status),row.displayDate].filter(Boolean);
   return '<li data-picker-row="'+id+'" data-picker-revision="'+esc(row.revision)+'" '+(item?.id===row.id?'data-picker-current':'')+'>'+
    (galleryOnly?'':'<input type="checkbox" data-picker-check="'+id+'" aria-label="'+label('pickerSelectEntry',{title:row.title})+'" aria-describedby="picker-owner-'+id+'" '+(queue.has(row.id)?'checked':'')+'>')+'<div class="website-picker-record"><button type="button" class="website-picker-link" data-source="'+id+'" aria-pressed="'+String(item?.id===row.id)+'" aria-describedby="picker-owner-'+id+'" data-action="website-files-picker-select">'+esc(row.title)+'</button>'+
    '<small id="picker-owner-'+id+'" class="website-picker-ancestry">'+esc(ancestry(row))+'</small>'+(facts.length?'<small class="website-picker-row-facts">'+esc(facts.join(' · '))+'</small>':'')+

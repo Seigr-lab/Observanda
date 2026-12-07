@@ -144,7 +144,8 @@ function memberAssets(markup,page,source){
 // The page localizer gives the date and type the page language.
 function cardDetails(feed,row){
  const fields=new Set(feed.template==='card'?feed.cardFields??[]:[]),meta=[];
- if(fields.has('type')&&row.recordType)meta.push('<span data-feed-field="type">'+esc(row.recordType)+'</span>');
+ const type=row.recordType??row.typeLabel;
+ if(fields.has('type')&&type)meta.push('<span data-feed-field="type">'+esc(type)+'</span>');
  if(fields.has('date')&&row.displayDate)meta.push('<span data-feed-field="date">'+esc(row.displayDate)+'</span>');
  return (meta.length?'<p class="website-feed-card-meta">'+meta.join(' ')+'</p>':'')+(fields.has('excerpt')&&row.preview?'<p class="website-feed-card-excerpt">'+esc(row.preview)+'</p>':'');
 }
@@ -206,8 +207,9 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
 // The markup an item renders to. A list rendered with an earlier version renders
 // its items again instead of reusing them (version 2: titles lead to record pages;
 // version 3: card excerpts read the record's summary; version 4: links to other websites open in a
-// new tab; version 5: a gallery plays links to Bandcamp's player in its own window).
-export const FEED_MARKUP_VERSION=5;
+// new tab; version 5: a gallery plays links to Bandcamp's player in its own window; version 6: cards
+// show the type of a record of a lab book's own type).
+export const FEED_MARKUP_VERSION=6;
 export function priorFeedRows(store,manifest,old,feed,hostHTML,signal){
  if(!old||old.unavailable||(old.markup??1)!==FEED_MARKUP_VERSION||feed.template!==old.template||feed.itemHTML!==old.itemHTML||JSON.stringify(feed.cardFields??[])!==JSON.stringify(old.cardFields??[])||JSON.stringify(feed.cardSections??[])!==JSON.stringify(old.cardSections??[])||JSON.stringify(feed.visitorFields??[])!==JSON.stringify(old.visitorFields??[]))return async()=>null;
  const revisions=new Map(old.members.map(row=>[row.id,row.revision])),locations=new Map(),cache=new Map();

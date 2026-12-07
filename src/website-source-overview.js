@@ -19,7 +19,7 @@ function plainLabel(node){
  const label=node.childNodes.map(child=>child.value).join('').trim();return label.length<=100?label:null;
 }
 export function projectedRecordMetadata(fragment){
- const result={recordType:null,displayDate:null,status:null};
+ const result={recordType:null,typeLabel:null,displayDate:null,status:null};
  for(const node of descendants(fragment)){
   if(part(node)!=='metadata')continue;
   let excluded=false;
@@ -27,7 +27,8 @@ export function projectedRecordMetadata(fragment){
   if(excluded)continue;
   const children=(node.childNodes??[]).filter(child=>child.tagName&&!hidden(child));
   const typeNode=children[0],statusNode=children.at(-1),type=plainLabel(typeNode),status=plainLabel(statusNode);
-  if(typeNode?.tagName==='span'&&RECORD_TYPES.some(t=>t.id===type))result.recordType=type;
+  // A record of a lab book's own type shows that type's name in place of a built-in type.
+  if(typeNode?.tagName==='span'&&type)if(RECORD_TYPES.some(t=>t.id===type))result.recordType=type;else if(!attr(typeNode,'class'))result.typeLabel=type;
   if(statusNode!==typeNode&&statusNode?.tagName==='span'&&STATUSES.includes(status))result.status=status;
   for(const child of children){
    const date=attr(child,'datetime');

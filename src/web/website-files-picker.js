@@ -5,7 +5,7 @@ import {websitePickerSaved} from './website-picker-saved.js';
 const pageSize=12,facetSize=8,reviewLimit=40;
 const facet=()=>({chosen:null,text:'',query:'',items:[],page:0,pages:[null],next:null,open:false,loading:false,loaded:false});
 const defaults=()=>({search:'',searchField:'all',filter:'all',dateFrom:'',dateTo:'',dateKnowledge:'all',recordType:'',status:'',tagMode:'all',sort:'default'});
-const initial=()=>({open:false,galleryOnly:false,filtersShown:true,fields:defaults(),criteria:defaults(),tags:[],owners:{project:facet(),book:facet(),tag:facet()},rows:[],page:0,pages:[null],next:null,
+const initial=()=>({open:false,galleryOnly:false,filtersShown:true,fields:defaults(),criteria:defaults(),tags:[],owners:{project:facet(),book:facet(),tag:facet(),type:facet()},rows:[],page:0,pages:[null],next:null,
  queue:new Map(),item:null,detail:null,placements:null,tagOffset:0,sectionOffset:0,sectionPages:[0],placeOffset:0,placePages:[0],position:'end',block:1,confirm:null,
  status:'',loading:false,generation:null,token:null,totalEntries:null,preparation:null,pane:'detail',siteList:null,sitePage:0,sitePages:[null],usageSite:null});
 export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mutatePlacement,jumpPlacement,libraryStatus,onSourceGallery,choosingGallerySource,onPickerPaint,onPickerClose,workspaceOwners=null}){
@@ -21,13 +21,14 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
  function cancelOwners(){for(const request of ownerRequests.values())request.abort();ownerRequests.clear();}
  function reset(){epoch++;controller?.abort();controller=null;cancelOwners();saved.reset();onPickerClose?.();dialog()?.close();s=initial();}
  function forgetDetails(){s.item=s.detail=s.placements=s.siteList=s.usageSite=null;s.confirm=null;s.tagOffset=s.sectionOffset=s.placeOffset=s.sitePage=0;s.sectionPages=[0];s.placePages=[0];s.sitePages=[null];}
- const criteria=()=>({...s.criteria,locale:language(),projectId:s.owners.project.chosen?.id??null,notebookId:s.owners.book.chosen?.id??null,tags:s.tags});
+ const criteria=()=>({...s.criteria,locale:language(),projectId:s.owners.project.chosen?.id??null,notebookId:s.owners.book.chosen?.id??null,typeLabel:s.owners.type.chosen?.id??null,tags:s.tags});
  const statusLabel=value=>value?t('recordViews','statusValues.'+value.replaceAll(' ','-')):'';
  const saved=websitePickerSaved({request,site,msg,esc,criteria:()=>{const {locale,...query}=criteria();return query;},paint,recall:async value=>{
   s.fields={...defaults(),...Object.fromEntries(Object.keys(defaults()).filter(k=>value[k]!=null).map(k=>[k,value[k]]))};s.criteria={...s.fields};s.tags=value.tags??[];
-  s.owners={project:facet(),book:facet(),tag:facet()};s.filtersShown=true;
+  s.owners={project:facet(),book:facet(),tag:facet(),type:facet()};s.filtersShown=true;
   if(value.projectId)s.owners.project.chosen={id:value.projectId};
   if(value.notebookId)s.owners.book.chosen={id:value.notebookId};
+  if(value.typeLabel)s.owners.type.chosen={id:value.typeLabel,title:value.typeLabel};
   s.pages=[null];await browse({focus:'[data-picker-search]'});
  }});
  const content=owner=>websitePickerView(s,{msg,esc,blocks,destination:site(),owner,types,statusLabel,saved,galleryAvailable:typeof onSourceGallery==='function'});
@@ -122,8 +123,8 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
   const f=s.owners[kind],projectId=s.owners.project.chosen?.id??null;
   f.loading=true;f.items=[];f.next=null;paintOwner(kind);
   try{
-   const args=kind==='tag'?{criteria:{...criteria(),tags:s.criteria.tagMode==='any'?[]:s.tags}}:kind==='book'?{projectId}:{};
-   if(kind==='tag')delete args.criteria.sort;
+   const args=kind==='tag'?{criteria:{...criteria(),tags:s.criteria.tagMode==='any'?[]:s.tags}}:kind==='type'?{criteria:{...criteria(),typeLabel:null}}:kind==='book'?{projectId}:{};
+   if(args.criteria)delete args.criteria.sort;
    const result=await collect('library/facets',{kind,search:f.query,...args},f.pages[page]??null,facetSize,{signal:request.signal});
    if(request.signal.aborted)return;
    if(result.token!==s.token||result.generation!==s.generation){await reloadPermissions();return;}
@@ -151,7 +152,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    for(const row of s.rows)if(s.queue.has(row.id))s.queue.set(row.id,row);
    s.status='';s.loading=false;paint(focus);
    for(const kind of facets)void loadOwner(kind);
-   if(s.owners.tag.open&&!s.owners.tag.loaded&&!s.owners.tag.loading)void loadOwner('tag');
+   for(const kind of ['tag','type'])if(s.owners[kind].open&&!s.owners[kind].loaded&&!s.owners[kind].loading)void loadOwner(kind);
   }catch(error){if(job.number===epoch){if(error.code==='WEBSITE_CHANGED')return reloadPermissions();failHidden(error);}if(error.name!=='AbortError')throw error;}
  }
  function failHidden(error){epoch++;controller?.abort();clearProtected();s.status=error.message||msg('changed');s.loading=false;paint();}
@@ -219,7 +220,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    if(preview?.metadata?.recordType){
     const {recordTypeLabel}=await import('./record-type-presentation.js');
     preview.displayType=recordTypeLabel(preview.metadata.recordType);
-   }
+   }else if(preview?.metadata?.typeLabel)preview.displayType=preview.metadata.typeLabel;
    if(preview?.metadata?.status)preview.displayStatus=statusLabel(preview.metadata.status);
    if(job.number!==epoch)return;
    if(preview)s.detail=guarded(preview);if(locations)s.placements=guarded(locations);
@@ -254,9 +255,10 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
   s.pane=pane;paint('[data-action="website-files-picker-'+action+'"]');
   dialog()?.querySelector('.website-picker-detail')?.scrollTo(0,0);
  }
+ // Tags and lab book types are counted among the records the other choices find, so they are read again.
  function invalidateTags(){
-  ownerRequests.get('tag')?.abort();const f=s.owners.tag;
-  f.loaded=f.loading=false;f.items=[];f.next=null;f.pages=[null];f.page=0;
+  for(const kind of ['tag','type']){ownerRequests.get(kind)?.abort();const f=s.owners[kind];
+   f.loaded=f.loading=false;f.items=[];f.next=null;f.pages=[null];f.page=0;}
  }
  async function refreshResults(facets=[],focus){
   invalidateTags();s.pages=[null];await browse({facets,focus});
@@ -291,7 +293,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
  }
  async function action(name,el){
   if(!name?.startsWith('picker-'))return false;
-  const op=name.slice(7),owner=/^(find|choose|clear|next|previous)-(project|book|tag)$/.exec(op);
+  const op=name.slice(7),owner=/^(find|choose|clear|next|previous)-(project|book|tag|type)$/.exec(op);
   if(op==='close'){close();return true;}
   if(op==='open'){
    s.open=true;s.galleryOnly=Boolean(choosingGallerySource?.());s.ownersAvailable=typeof workspaceOwners==='function';const opening=s;
@@ -338,10 +340,10 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
   }
   else if(op==='toggle-filters'){if(saved.isOpen()){saved.reset();s.filtersShown=true;}else s.filtersShown=!s.filtersShown;paint('[data-action="website-files-picker-toggle-filters"]');}
   else if(op==='reset-filters'){
-   cancelOwners();s.owners={project:facet(),book:facet(),tag:facet()};s.tags=[];s.fields=defaults();s.criteria=defaults();await refreshResults(['project','book'],'[data-picker-search]');
+   cancelOwners();s.owners={project:facet(),book:facet(),tag:facet(),type:facet()};s.tags=[];s.fields=defaults();s.criteria=defaults();await refreshResults(['project','book'],'[data-picker-search]');
   }else if(op==='remove-filter'){
    const key=el.dataset.key;
-   if(key==='project'||key==='book')await actFacet('clear',key,el);
+   if(key==='project'||key==='book'||key==='type')await actFacet('clear',key,el);
    else{if(key==='tag'){s.tags=s.tags.filter(tag=>tag!==el.dataset.value);if(!s.tags.length)s.fields.tagMode=s.criteria.tagMode='all';}
     else if(Object.hasOwn(s.criteria,key))s.criteria[key]=s.fields[key]=defaults()[key];
     await refreshResults([],'[data-picker-search]');}

@@ -6,7 +6,7 @@ test('a 10,000-entry rule reads each compact shard once and reads no research or
  const rows={},overrides={},reads=new Map(),pending=new Set();
  for(let i=0;i<10000;i++){
   const id=i.toString(16).padStart(64,'0'),revision=(i+10000).toString(16).padStart(64,'0');
-  rows[id]={id,revision,title:'Survey '+i,tags:[i%2?'CO':'Co'],dateFrom:i%3===0?'2025-10-01':'2026-01-10',dateTo:'2026-01-10',status:'completed',media:false,searchVersion:1,previewVersion:2};
+  rows[id]={id,revision,title:'Survey '+i,tags:[i%2?'CO':'Co'],dateFrom:i%3===0?'2025-10-01':'2026-01-10',dateTo:'2026-01-10',status:'completed',media:false,searchVersion:2,previewVersion:2};
  }
  const [first]=Object.values(rows);overrides[first.id]={baseRevision:first.revision,row:{...first,title:'New survey',tags:['CO']}};
  const scope={member:async(path,visit)=>visit({async *entries(){for(const id of Object.keys(rows))yield {name:id,directory:true};}})};
@@ -19,6 +19,7 @@ test('a 10,000-entry rule reads each compact shard once and reads no research or
    if(path.includes('picker/00.json'))return rows;
    assert.fail('Unexpected file read');
   }};
+ assert.deepEqual(normalizeFeedCriteria({typeLabel:' Label release ',recordType:''}),{typeLabel:'Label release'});
  const criteria=normalizeFeedCriteria({tags:['Co','Co'],status:'completed',sort:'date-asc'}),matched=await enumerateFeedMembers(store,criteria);
  assert.equal(matched.length,4999);assert.ok(!matched.some(r=>r.id===first.id));assert.ok(matched[0].dateFrom<matched.at(-1).dateFrom);
  assert.deepEqual(Object.keys(matched[0]).sort(),['dateFrom','dateTo','id','revision']);

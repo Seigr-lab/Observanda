@@ -136,7 +136,7 @@ export function compileWebsiteFeedTemplate(itemHTML){
     return markup?feedContentAtPage(markup,page,instance+'-'+(++contentIndex),{omitTitle:bound.has('title'),related}):'';
    }
    if(part.field==='tags')return (row.tags??[]).map(tag=>part.list?'<li>'+escapeWebsiteText(tag)+'</li>':'<span class="website-feed-tag">'+escapeWebsiteText(tag)+'</span>').join(part.list?'':' ');
-   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:row.recordType;
+   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:row.recordType??row.typeLabel;
    // A title leads to the record's own page on the website, unless the layout already links it.
    if(part.field==='title'&&!part.linked)return feedTitleLink(row,escapeWebsiteText(value??''));
    return escapeWebsiteText(value??'');

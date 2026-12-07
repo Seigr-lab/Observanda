@@ -989,6 +989,9 @@
   "pickerAllBooks": "All lab books",
   "pickerSearchProjects": "Find a project by name",
   "pickerSearchBooks": "Find a lab book by name",
+  "pickerLabBookType": "Lab book record type",
+  "pickerAllLabBookTypes": "All lab book record types",
+  "pickerSearchLabBookTypes": "Find a lab book record type by name",
   "pickerQueue": "Insertion order ({count})",
   "pickerInsertGroup": {
     "one": "Insert {count} record",

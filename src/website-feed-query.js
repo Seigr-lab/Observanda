@@ -7,7 +7,7 @@ import {feedRowShard,readFeedSource,feedTemplateMetadata} from './website-feed-s
 import {siteHasPendingSources} from './website-feed-fence.js';
 export {readFeedSource};
 
-const fields=['search','searchField','filter','dateFrom','dateTo','dateKnowledge','recordType','status','tagMode','sort','projectId','notebookId','tags','locale'];
+const fields=['search','searchField','filter','dateFrom','dateTo','dateKnowledge','recordType','typeLabel','status','tagMode','sort','projectId','notebookId','tags','locale'];
 const defaults=libraryQuery();
 export function normalizeFeedCriteria(criteria={}){
  if(!criteria||typeof criteria!=='object'||Array.isArray(criteria)||Object.keys(criteria).some(key=>!fields.includes(key)))throw new AppError('INVALID');

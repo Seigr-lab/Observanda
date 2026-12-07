@@ -989,6 +989,9 @@
   "pickerAllBooks": "Todos los cuadernos",
   "pickerSearchProjects": "Buscar un proyecto por nombre",
   "pickerSearchBooks": "Buscar un cuaderno por nombre",
+  "pickerLabBookType": "Tipo de registro del cuaderno",
+  "pickerAllLabBookTypes": "Todos los tipos de registro de los cuadernos",
+  "pickerSearchLabBookTypes": "Buscar un tipo de registro del cuaderno por nombre",
   "pickerQueue": "Orden de inserción ({count})",
   "pickerInsertGroup": {
     "one": "Insertar {count} registro",

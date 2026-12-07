@@ -40,7 +40,7 @@ function excerpt(root,title){
 }
 const previewFields=(fragment,title)=>({preview:excerpt(fragment,title),previewVersion:PREVIEW_VERSION});
 // A row from before the current search fields or excerpt is rebuilt from its saved fragment.
-const currentRow=item=>item.searchVersion===1&&item.previewVersion===PREVIEW_VERSION;
+const currentRow=item=>item.searchVersion===2&&item.previewVersion===PREVIEW_VERSION;
 function describe(source,preview='',context={}){
  const media=source.assets.some(f=>/^(?:image|audio|video)\//.test(f.contentType));
  const {recordId,notebookId,projectId=null,workspaceId=null}=source.provenance??{};
@@ -288,19 +288,21 @@ function tagCandidate({counts,items},tag,after,needle,limit){
  boundedInsert(items,item,(a,b)=>a.id<b.id?-1:a.id>b.id?1:0,limit+1);
 }
 export async function websiteLibraryFacets(store,scope,{kind,projectId=null,notebookId=null,criteria={},search='',after=null,limit=24,signal}={}){
- if(!['book','project','tag'].includes(kind)||projectId!==null&&!researchId(projectId)||notebookId!==null&&!researchId(notebookId)||typeof search!=='string'||search.length>160||!Number.isInteger(limit)||limit<1||limit>100||!criteria||typeof criteria!=='object'||Array.isArray(criteria))throw new AppError('INVALID');
+ if(!['book','project','tag','type'].includes(kind)||projectId!==null&&!researchId(projectId)||notebookId!==null&&!researchId(notebookId)||typeof search!=='string'||search.length>160||!Number.isInteger(limit)||limit<1||limit>100||!criteria||typeof criteria!=='object'||Array.isArray(criteria))throw new AppError('INVALID');
  const q=libraryQuery({...criteria,...(projectId?{projectId}:{}),...(notebookId?{notebookId}:{})}),needle=fold(search.trim()),key=fingerprint([store.workspace.root,store.workspace.vault.id,'facets',kind,needle,q]);
  const stamp=await libraryStamp(store),point=readLibraryCursor(after,key,stamp),view=await census(store,scope,stamp.generation,signal),facets=await facetWindow(store,view,stamp,signal);
  const page=(items,next,extra)=>result(items,next&&libraryCursor(key,stamp,next),stamp,extra);
  await checkLibraryStamp(store,stamp);
  if(facets.at<view.names.length)return page([],{build:facets.at});
  const cursor=point?.last??null;
- if(cursor!==null&&(typeof cursor!=='string'||cursor.length>40))throw new AppError('INVALID');
- if(kind==='tag'){
+ if(cursor!==null&&(typeof cursor!=='string'||cursor.length>160))throw new AppError('INVALID');
+ if(kind==='tag'||kind==='type'){
   // In ANY mode a further tag broadens the result. Tags that never occur
-  // alongside a current choice still belong in the suggestions.
-  const peers=q.tagMode==='any'?{...q,tags:[]}:q;
-  const visit=(rows,item)=>{if(matchesQuery(item,peers))for(const tag of new Set(item.tags))tagCandidate(rows,tag,cursor,needle,limit);};
+  // alongside a current choice still belong in the suggestions. A record has
+  // one lab book type, so every other type stays offered beside the chosen one.
+  const peers=kind==='type'?{...q,typeLabel:null}:q.tagMode==='any'?{...q,tags:[]}:q;
+  const visit=kind==='type'?(rows,item)=>{if(item.typeLabel&&matchesQuery(item,peers))tagCandidate(rows,item.typeLabel,cursor,needle,limit);}
+   :(rows,item)=>{if(matchesQuery(item,peers))for(const tag of new Set(item.tags))tagCandidate(rows,tag,cursor,needle,limit);};
   let rows;
   if(facets.keys){rows=tagCounts();for(const item of facets.keys.values()){signal?.throwIfAborted();visit(rows,item);}}
   else{

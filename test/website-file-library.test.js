@@ -72,7 +72,7 @@ test('record list excerpts read the summary, never the outcome, headings or rela
 
 test('search spans compact summaries in keyset order with a bounded result and no fragment or source-head reads',async()=>{
  const all=Array.from({length:1050},(_,i)=>i.toString(16).padStart(64,'0')),suffix=all.at(-1);
- const metadata=Object.fromEntries(all.map(id=>[id,{id,revision:id,title:id===suffix?'Volcanic ash':'Other',media:false,preview:'',tags:[],searchVersion:1,previewVersion:2}]));
+ const metadata=Object.fromEntries(all.map(id=>[id,{id,revision:id,title:id===suffix?'Volcanic ash':'Other',media:false,preview:'',tags:[],searchVersion:2,previewVersion:2}]));
  let directoryScans=0,shardReads=0;
  const store={absolute:s=>s,workspace:{root:'disposable',vault:{}},pendingSources:async()=>new Set(),control:async name=>{if(name.endsWith('/generation.json'))return null;shardReads++;return metadata;},source:()=>assert.fail('full source read')};
  const scope={member:async(_p,fn)=>{directoryScans++;return fn({async *entries(){for(const id of all)yield {name:id,directory:true};}});}};
@@ -85,7 +85,7 @@ test('concurrent picker panes share one directory read and filtered results read
  const projectId=randomUUID(),notebookId=randomUUID(),otherNotebook=randomUUID(),shards=new Map(),pending=new Set(),names=[];
  for(let i=0;i<16;i++){
   const prefix=i.toString(16).padStart(2,'0'),id=prefix+'0'.repeat(62);names.push(id);
-  shards.set(prefix,{[id]:{id,revision:id,title:'Observation',notebookId:i===7?notebookId:otherNotebook,projectId,media:false,tags:[],searchVersion:1,previewVersion:2}});
+  shards.set(prefix,{[id]:{id,revision:id,title:'Observation',notebookId:i===7?notebookId:otherNotebook,projectId,media:false,tags:[],searchVersion:2,previewVersion:2}});
  }
  let scans=0,shardReads=0;
  const store={absolute:s=>s,workspace:{root:'disposable',vault:{}},pendingSources:async()=>pending,control:async name=>{
