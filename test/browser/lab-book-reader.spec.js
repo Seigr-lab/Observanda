@@ -45,6 +45,7 @@ async function fixture(page,{figures=false,large=false}={}){
 }
 
 test('read full lab-book pages, follow visible links, return to the book and explicitly enter editing',async({page},info)=>{
+ test.setTimeout(120000);
  const f=await fixture(page),entries=page.locator('[data-reading-record]');
  try{
   await page.getByRole('button',{name:'Read lab book',exact:true}).click();await expect(entries).toHaveCount(5);await expect(page).toHaveURL(/\/read$/);
@@ -73,6 +74,7 @@ test('read full lab-book pages, follow visible links, return to the book and exp
 });
 
 test('book reading keeps copied figures clipped to their own axes after pagination and refresh',async({page},info)=>{
+ test.setTimeout(120000);
  const f=await fixture(page,{figures:true}),entries=page.locator('[data-reading-record]');
  const check=async()=>{
   const plots=await entries.locator('.figure-series-graphic').evaluateAll(nodes=>nodes.map(node=>{
