@@ -25,9 +25,10 @@ const statusLabel=status=>STATUSES.includes(status)?t('recordValues','status_'+s
 const same=(a,b)=>revisionText(a??null)===revisionText(b??null);
 export const recordChanges=(previous,current)=>fields.filter(key=>!same(previous[key],current[key])).map(key=>({key,label:fieldLabel(key)}));
 const typeName=record=>record.template?.label??recordTypeLabel(record.type);
+const emptyFieldValue=v=>v===undefined||v===null||v===''||Array.isArray(v)&&!v.length;
 const value=(v,esc)=>v?.type==='doc'?renderProse(v):esc(typeof v==='object'?JSON.stringify(v):String(v??''));
 
-export function recordRevisionField(key,record,esc,{anchors=false,captionReference=null,assetUrl=id=>'/api/media/'+id,figureSources=true,figureActions,figureResults=null,figureReference=null,retainedFigureAction=null,templateFieldAction=null,listEntry=undefined,figure=recordFigureRenderer(record,esc,{translate:t,assetUrl,figureSources,figureActions,figureResults,figureReference,retainedFigureAction})}={}){
+export function recordRevisionField(key,record,esc,{anchors=false,captionReference=null,assetUrl=id=>'/api/media/'+id,figureSources=true,figureActions,figureResults=null,figureReference=null,retainedFigureAction=null,templateFieldAction=null,listEntry=undefined,emptyFields=true,figure=recordFigureRenderer(record,esc,{translate:t,assetUrl,figureSources,figureActions,figureResults,figureReference,retainedFigureAction})}={}){
  const prose=v=>renderProse(v,{figure});
  if(key==='results')return resultStatementsView(record.results,esc);
  if(key==='attempt')return attemptView(record.attempt,esc,{message:attemptMessage});
@@ -43,7 +44,9 @@ export function recordRevisionField(key,record,esc,{anchors=false,captionReferen
  if(key==='contributors')return list(v.map(p=>esc(p.name)+(p.role?' &middot; '+esc(p.role):'')));
  if(key==='relations')return list(v.map(r=>esc(r.type)+' &middot; '+esc(msg(r.target.revision?'revisionExactLink':'revisionCurrentLink',{label:r.label||msg('linkedItem'),...(r.target.revision?{revision:r.target.revision.slice(0,12)}:{})}))));
  if(key==='attachments')return recordMediaGallery(v.filter(a=>['image','audio','video'].includes(a.kind)&&!placedFigures(record).has(a.id)),esc,{assetUrl,player:a=>'<figure><'+(a.kind==='audio'?'audio':'video')+' src="'+esc(assetUrl(a.id))+'" controls preload="none" aria-label="'+esc(a.alt||a.caption||msg('media_'+a.kind))+'">'+recordCaptionTracks(a,{recordId:record.id,assetUrl,esc,reference:captionReference})+'</'+(a.kind==='audio'?'audio':'video')+'><figcaption>'+esc(a.caption)+mediaCreditLine(a.metadata,esc)+'</figcaption><div class="result-statement-text">'+esc(a.transcript)+'</div>'+mediaMetadataDetails(a.metadata,esc)+'</figure>'});
- if(key==='template')return v?'<p>'+esc(templateText(v.label))+'</p><dl>'+v.fields.map(f=>'<dt>'+esc(customFieldLabel(f))+'</dt><dd>'+(f.type==='records'&&listEntry?recordListReadingView(v.values[f.key],esc,listEntry):value(customFieldValueText(f,v.values[f.key]),esc))+(templateFieldAction?templateFieldAction(f):'')+'</dd>').join('')+'</dl>':'<p>'+esc(msg('revisionNoFields'))+'</p>';
+ // A reading view leaves out fields that hold nothing; editing and comparisons list every field.
+ const shownFields=fields=>emptyFields?fields:fields.filter(f=>!emptyFieldValue(v.values[f.key]));
+ if(key==='template')return v?'<p>'+esc(templateText(v.label))+'</p>'+(shownFields(v.fields).length?'<dl>'+shownFields(v.fields).map(f=>'<dt>'+esc(customFieldLabel(f))+'</dt><dd>'+(f.type==='records'&&listEntry?recordListReadingView(v.values[f.key],esc,listEntry):value(customFieldValueText(f,v.values[f.key]),esc))+(templateFieldAction?templateFieldAction(f):'')+'</dd>').join('')+'</dl>':list([])):'<p>'+esc(msg('revisionNoFields'))+'</p>';
  return value(v,esc);
 }
 // title: the record read as a page; its header carries the type, status and date, the title, the tags
