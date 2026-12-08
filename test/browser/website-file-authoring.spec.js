@@ -243,12 +243,14 @@ test('the empty workspace creates once, disables actions while writing, and reta
  await mountFilesEditor(page);
  const create=page.getByRole('button',{name:'New website',exact:true});
  await expect(create).toHaveCount(1);await create.click();
- await page.getByLabel('Website name').fill('Recovered site');await expect(create).toHaveCount(1);await create.click();
- await expect(create).toBeDisabled();await expect(page.getByRole('button',{name:'Cancel'})).toBeDisabled();
+ // The form is confirmed with its own Create button.
+ const submit=page.getByRole('button',{name:'Create website',exact:true});
+ await page.getByLabel('Website name').fill('Recovered site');await expect(submit).toHaveCount(1);await submit.click();
+ await expect(submit).toBeDisabled();await expect(page.getByRole('button',{name:'Cancel'})).toBeDisabled();
  await expect(page.getByLabel('Website name')).toBeDisabled();expect(creates).toBe(1);
  finish();await expect(page.getByRole('alert')).toHaveText('Storage is unavailable.');
  await expect(page.getByLabel('Website name')).toHaveValue('Recovered site');expect(errors).toEqual([]);
- await create.click();await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Original saved home');
+ await submit.click();await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Original saved home');
  expect(creates).toBe(2);
 });
 
