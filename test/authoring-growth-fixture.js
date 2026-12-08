@@ -50,3 +50,41 @@ export async function authoringGrowthFixture(directory,{copies=1}={}){
  }
  return {...f,book,service,ids,first,last,method,expectedRecords,metrics:{copies,records:ids.length,originalBytes:totalBytes,createMs:Math.round(performance.now()-start),maximumSaveMs:Math.round(maximumSaveMs)}};
 }
+
+// The same workload in real lab book stores: `copies` projects "Study N", each with the lab books
+// "Investigations N" and "Additional observations N". Every copy's records are saved into the first lab book
+// ("Investigations 1") through the product, so one lab book holds the whole workload. Call `close()` when done.
+export async function authoringGrowthLabBookFixture(directory,{copies=1}={}){
+ const {labBookWorkspace,sampleRecords}=await import('./lab-book-fixture.js');
+ const f=await labBookWorkspace(directory,{projectTitle:'Study 1',bookTitle:'Investigations 1',records:()=>[]});
+ try{
+  const projects=[f.project],books=[f.book,await f.addLabBook(f.project,'Additional observations 1')];
+  for(let i=1;i<copies;i++){const project=await f.addProject('Study '+(i+1));projects.push(project);books.push(await f.addLabBook(project,'Investigations '+(i+1)),await f.addLabBook(project,'Additional observations '+(i+1)));}
+  const service=new ResearchRecords(f.book.storage,{}),workspaceId=f.book.workspaceId,notebookId=f.book.id,seed=sampleRecords(notebookId)[2],ids=[];
+  let first=null,last=null,totalBytes=0,maximumSaveMs=0;
+  const start=performance.now();
+  async function save(records,previous=null){
+   const began=performance.now(),result=await service.save({workspaceId,changes:records.map(record=>({id:record.id,expectedRevision:previous?recordRevision(previous):null,record}))},{recordIds:records.map(r=>r.id)});
+   maximumSaveMs=Math.max(maximumSaveMs,performance.now()-began);
+   if(!previous)for(const record of result.book.entries){ids.push(record.id);totalBytes+=Buffer.byteLength(JSON.stringify(record));first??=record;last=record;}
+   return result.book.entries;
+  }
+  for(let copy=0;copy<copies;copy++){
+   const make=(type,title)=>({...structuredClone(seed),id:randomUUID(),type,title,share:false,
+    body:'Observed sample detail. '.repeat(2300),sections:[],relations:[],figures:[],attachments:[],tags:['capacity',copy%2?'field':'bench']});
+   const [initialMethod]=await save([make('protocol','Method '+copy)]);
+   await save([{...initialMethod,title:'Amended method '+copy}],initialMethod);
+   const parents=[];
+   for(let i=0;i<42;i+=10)parents.push(...await save(Array.from({length:Math.min(10,42-i)},(_,n)=>make('experiment','Investigation '+copy+' / '+(i+n)))));
+   if(copy===0)first=parents[0];
+   for(let i=0;i<70;i+=10){
+    const runs=Array.from({length:Math.min(10,70-i)},(_,n)=>{
+     const parent=parents[(i+n)%42],run=createRun({id:workspaceId,entries:parents},parent,{revision:recordRevision(parent),title:'Run '+copy+' / '+(i+n)});
+     return {...run,body:'Returned observation detail. '.repeat(1800),tags:['capacity',copy%2?'field':'bench']};
+    });await save(runs);
+   }
+  }
+  const addressOf=id=>'#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+id;
+  return {...f,projects,books,service,ids,first,last,addressOf,metrics:{copies,records:ids.length,originalBytes:totalBytes,createMs:Math.round(performance.now()-start),maximumSaveMs:Math.round(maximumSaveMs)}};
+ }catch(error){await f.close().catch(()=>{});throw error;}
+}
