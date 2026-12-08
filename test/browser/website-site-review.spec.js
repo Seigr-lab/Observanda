@@ -31,7 +31,7 @@ test('repair an ambiguous scientific target, describe a figure and follow the pu
   await expect(canvas.getByRole('heading',{name:'Optics atlas'})).toBeVisible();
   const guideButton=page.getByRole('button',{name:'Help',exact:true});await guideButton.click();
   const guide=page.getByRole('dialog').filter({has:page.locator('[data-context-help-close]')});
-  await expect(guide.locator('article section')).toHaveCount(5);await expect(guide).toContainText('Choose which entries, writing sections and figures');
+  await expect(guide.locator('article section')).toHaveCount(5);await expect(guide).toContainText('Lab book research reaches a website only through Lab book content');
   await guide.locator('[data-context-help-close]').click();await expect(guideButton).toBeFocused();
   await openWebsitePage(page,'methods/assays.html');await expect(canvas.getByRole('heading',{name:'Calibration'})).toBeVisible();
   await page.getByRole('button',{name:'Page code (HTML)',exact:true}).click();const source=page.getByRole('textbox',{name:'Page code (HTML)',exact:true});
@@ -84,7 +84,8 @@ test('repair an ambiguous scientific target, describe a figure and follow the pu
   await expect(d).toHaveCount(0);await expect(canvas.getByRole('link',{name:'Renamed protocol'})).toBeVisible();
   await page.evaluate(()=>{window.previewExternal=[];window.open=(...args)=>{window.previewExternal.push(args);return null;};});
   await canvas.getByRole('link',{name:'Citations'}).click();expect(await page.evaluate(()=>window.previewExternal)).toEqual([]);
-  await page.getByRole('button',{name:'Dismiss',exact:true}).click();
+  // While editing, an outside link opens nothing; the editor says so in its message beside Save, which clears by itself.
+  await expect(page.locator('[data-website-files-notice]')).toHaveText('This link leaves the saved website.');
   await page.getByRole('button',{name:'Preview saved website',exact:true}).click();
   const citation=page.frameLocator('#website-files-preview').getByRole('link',{name:'Citations'});
   await citation.evaluate(node=>node.click());expect(await page.evaluate(()=>window.previewExternal)).toEqual([]);
