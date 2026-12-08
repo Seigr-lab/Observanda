@@ -40,8 +40,13 @@ for(const nearLimit of [false,true])test((nearLimit?'Boundary':'Large')+' resour
   await main.getByLabel('Find fields',{exact:true}).fill('Part');await expect(main.getByLabel('Field label',{exact:true})).toHaveCount(1);
   await main.getByLabel('Find choices',{exact:true}).fill(String(data.fields[0].choices.length-1).padStart(10,'0'));await expect(main.locator('[data-schema-choice]')).toHaveCount(1);
   await main.locator('[data-schema-choice]').fill('Changed last choice');
-  // Leaving never waits for a checkpoint: the editor closes, reports the lost checkpoint and keeps the work recoverable.
-  await main.getByRole('button',{name:'Back to Categories',exact:true}).click();await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toBeVisible({timeout:60000});await expect(main.locator('[data-module-form]')).toHaveCount(0);
+  // Leaving never waits for a draft write. A write whose reply was lost is settled by reading the draft back, so
+  // the newer edit follows instead of waiting behind replays, and nothing is reported as lost.
+  let readsBack=0,writing=0;page.on('requestfinished',r=>{if(r.url().endsWith('/api/modules/drafts/read'))readsBack++;});
+  for(const event of ['request','requestfinished','requestfailed'])page.on(event,r=>{if(r.url().includes('/api/modules/drafts/transfer/'))writing+=event==='request'?1:-1;});
+  await main.getByRole('button',{name:'Back to Categories',exact:true}).click();await expect(main.locator('[data-module-form]')).toHaveCount(0);
+  // Draft writing has settled once a read-back happened and nothing is written or read back for two seconds.
+  await expect.poll(async()=>{const seen=readsBack;await new Promise(resolve=>setTimeout(resolve,2000));return seen>0&&writing===0&&readsBack===seen;},{timeout:120000,intervals:[0]}).toBe(true);await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toHaveCount(0);
   loseAcknowledgements=false;
   await page.reload();await main.locator('[data-recovery-item]').getByRole('button',{name:'Restore draft',exact:true}).click();
   await expect(main.getByLabel('Field label',{exact:true})).toHaveCount(10,{timeout:30000});

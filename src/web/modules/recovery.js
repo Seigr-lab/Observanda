@@ -23,6 +23,12 @@ export async function moduleRecovery({api,workspaceId,moduleId,onStatus,onChange
   });
   writes=result.catch(()=>{});return result;
  };
+ async function confirmWritten(request){
+  const result=await api('/api/modules/drafts/read',{id:request.id});
+  const draft=result?.draft;
+  if(!revisionId(result?.etag)||draft?.id!==request.id||draft.workspaceId!==workspaceId||draft.moduleId!==moduleId||!Array.isArray(draft.drafts))return null;
+  return JSON.stringify(checkpointDrafts(draft.drafts))===request.captured?{etag:result.etag}:null;
+ }
  async function flush(){
   clearTimeout(timer);
   while(writing){await writing;if(stopped)return;}
@@ -32,7 +38,13 @@ export async function moduleRecovery({api,workspaceId,moduleId,onStatus,onChange
   // its returned etag. The same writer never sends a different payload against
   // an unknown checkpoint revision.
   pending??={captured,id,etag};const request=pending;
-  writing=write(()=>writeModuleCheckpoint(api,{workspaceId,moduleId,id:request.id,etag:request.etag,drafts:JSON.parse(captured)},request)).then(result=>{etag=result.etag;persisted=captured;pending=null;error=null;},e=>{error=e;}).finally(()=>{writing=null;onStatus?.(error);});
+  const written=result=>{etag=result.etag;persisted=captured;pending=null;error=null;};
+  writing=write(()=>writeModuleCheckpoint(api,{workspaceId,moduleId,id:request.id,etag:request.etag,drafts:JSON.parse(captured)},request)).then(written,async e=>{
+   // A write whose reply was lost may still have been kept. Reading the checkpoint back settles it: when it
+   // holds exactly this write, newer input can follow at once instead of waiting behind endless replays.
+   const kept=await confirmWritten(request).catch(()=>null);
+   if(kept&&!stopped)written(kept);else error=e;
+  }).finally(()=>{writing=null;onStatus?.(error);});
   await writing;
   if(!error&&captured!==JSON.stringify(checkpointDrafts(latest))&&!stopped)return flush();
   else if(error?.code==='LOCKED'&&!stopped)timer=setTimeout(flush,1200);

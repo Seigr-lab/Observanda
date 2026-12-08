@@ -52,7 +52,7 @@ test('recovery pages preserve unfinished calculations, retry failed navigation a
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(lists.length).toBeGreaterThan(3);expect(lists.every(p=>p.drafts.length<=10&&!JSON.stringify(p).includes('sqrt(4)'))).toBe(true);expect(f.errors).toEqual([]);
  }finally{ProjectDraftCatalogue.prototype.objectValue=original;await f.close();}
 });
-test('navigation retains an unfinished item after a lost checkpoint reply and replays without duplicate drafts',async({page})=>{
+test('navigation keeps an unfinished item after a lost draft reply, confirmed by reading it back, without duplicate drafts',async({page})=>{
  test.setTimeout(120000);const f=await fixture(page,42),main=page.locator('main');let lost=true,writes=0;
  try{
   await page.goto(f.app.url);await navigate(page,'Scientific calculator');await main.getByRole('button',{name:'New calculation',exact:true}).click();
@@ -62,7 +62,33 @@ test('navigation retains an unfinished item after a lost checkpoint reply and re
   });
   await main.getByLabel('Name',{exact:true}).fill('Unfinished protected calculation');await main.getByLabel('Expression 1',{exact:true}).fill('sqrt(81)');
   await main.getByRole('button',{name:'Back to Calculations',exact:true}).click();
-  await expect(main.locator('[data-recovery-status]')).toContainText('could not save');await main.locator('.module-drafts').getByRole('button',{name:'Unfinished protected calculation',exact:true}).click();await expect(main.getByLabel('Expression 1',{exact:true})).toHaveValue('sqrt(81)');
+  // The reply was lost but the write was kept: reading the draft back confirms it, so it is offered for recovery
+  // once and nothing is reported as lost.
+  await expect(main.locator('[data-recovery-item]')).toHaveCount(1);await expect(main.locator('[data-module-form]')).toHaveCount(0);
+  await expect(main.locator('[data-recovery-status]')).not.toContainText('could not');
+  lost=false;
+  await page.reload();await expect(main.locator('[data-recovery-item]')).toHaveCount(1);
+  await main.getByRole('button',{name:'Restore draft',exact:true}).click();await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Unfinished protected calculation');await expect(main.getByLabel('Expression 1',{exact:true})).toHaveValue('sqrt(81)');
+  expect(writes).toBeGreaterThan(0);expect(f.errors).toEqual([]);
+ }finally{
+  // A later autosave may still pass through the interception while the server closes; it belongs to no assertion.
+  await page.context().unrouteAll({behavior:'ignoreErrors'});await f.close();
+ }
+});
+
+test('when a lost draft reply cannot be confirmed, navigation reports it, keeps the item open and replays it without duplicate drafts',async({page})=>{
+ test.setTimeout(120000);const f=await fixture(page,42),main=page.locator('main');let lost=true,writes=0;
+ try{
+  await page.goto(f.app.url);await navigate(page,'Scientific calculator');await main.getByRole('button',{name:'New calculation',exact:true}).click();
+  await page.context().route('**/modules/drafts/write',async route=>{
+   const response=await route.fetch();expect(response.ok(),response.ok()?'':await response.text()).toBe(true);writes++;
+   if(lost)await route.fulfill({status:503,json:{message:'Synthetic lost checkpoint reply'}});else await route.fulfill({response});
+  });
+  // Reading the draft back fails too, so the write stays uncertain.
+  await page.context().route('**/modules/drafts/read',async route=>{if(lost)await route.fulfill({status:503,json:{message:'Synthetic unavailable read'}});else await route.continue();});
+  await main.getByLabel('Name',{exact:true}).fill('Unfinished protected calculation');await main.getByLabel('Expression 1',{exact:true}).fill('sqrt(81)');
+  await main.getByRole('button',{name:'Back to Calculations',exact:true}).click();
+  await expect(main.locator('[data-recovery-status]')).toContainText('could not be kept');await main.locator('.module-drafts').getByRole('button',{name:'Unfinished protected calculation',exact:true}).click();await expect(main.getByLabel('Expression 1',{exact:true})).toHaveValue('sqrt(81)');
   lost=false;await main.getByRole('button',{name:'Back to Calculations',exact:true}).click();
   await expect(main.locator('[data-recovery-item]')).toHaveCount(1);await expect(main.locator('[data-module-form]')).toHaveCount(0);
   await page.reload();await expect(main.locator('[data-recovery-item]')).toHaveCount(1);

@@ -33,14 +33,15 @@ test('maximum Unicode sheet saves and recovers through the actual app after a lo
   await expect(main.getByLabel('Cell A1',{exact:true})).toHaveValue(data.cells[0][0]);
   await main.getByRole('button',{name:'Next rows',exact:true}).click();await expect(main.getByLabel('Cell A26',{exact:true})).toHaveValue(data.cells[25][0]);
   let checkpoint;await page.context().route('**/api/modules/drafts/write',async route=>{checkpoint=route.request().postDataJSON();const response=await route.fetch();expect(response.ok()).toBe(true);await route.fulfill({status:503,json:{message:'Synthetic lost reply'}});},{times:1});
+  const readBack=page.waitForResponse(r=>r.url().endsWith('/api/modules/drafts/read')&&r.ok());
   await main.getByLabel('Name',{exact:true}).fill('Unfinished large sheet');await main.getByRole('button',{name:'Back to Spreadsheets',exact:true}).click();
-  // Leaving never waits for a checkpoint: the editor closes, reports the failed checkpoint and keeps the work recoverable.
-  await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toBeVisible();await expect(main.locator('[data-module-form]')).not.toBeVisible();
+  // Leaving never waits for a draft write. The lost reply is settled by reading the draft back: the write was kept,
+  // so nothing is reported as lost and the work stays recoverable.
+  await expect(main.locator('[data-module-form]')).not.toBeVisible();await readBack;await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toHaveCount(0);
   expect(checkpoint.drafts[0].baseRevision).toBe(1);expect(checkpoint.drafts[0].base).toBeUndefined();expect(Buffer.byteLength(JSON.stringify(checkpoint))).toBeLessThan(3*1024*1024);
   await measure();
-  // The unsaved sheet stays open as a draft; after a reload its server checkpoint is offered for recovery.
-  await expect(main.getByRole('button',{name:'Unfinished large sheet',exact:true})).toBeVisible();
-  const recovery=main.locator('[data-recovery-item]').filter({hasText:'Unfinished large sheet'});
+  // The kept draft is offered for recovery at once, and again after a reload.
+  const recovery=main.locator('[data-recovery-item]').filter({hasText:'Unfinished large sheet'});await expect(recovery).toHaveCount(1);
   await page.reload();await expect(recovery).toHaveCount(1);await recovery.getByRole('button',{name:'Restore draft',exact:true}).click();await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Unfinished large sheet');await expect(main.getByLabel('Cell A1',{exact:true})).toHaveValue(data.cells[0][0]);await measure();
   await main.getByRole('button',{name:'Save spreadsheet',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   const saved=await new ModuleReader(f.workspace).selected({workspaceId:book.id,id});expect(saved.entity.data).toEqual({...data,name:'Unfinished large sheet'});
