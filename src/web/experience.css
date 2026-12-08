@@ -45,14 +45,21 @@ summary{cursor:pointer;min-height:44px;padding-block:.6rem;overflow-wrap:anywher
 .record-list-bar .record-type-control{flex:1 1 22rem;min-width:0;display:flex;flex-wrap:wrap;gap:.5rem}
 .record-list-bar .record-type-control>.filter-select{width:0;flex:1 1 12rem;min-width:min(100%,12rem)}
 .record-list-bar .record-type-control>.button{flex:0 1 auto}
-.record-list-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ui-space-2)}
-.record-list-options .record-reading-modes{margin-block:var(--ui-space-2)}
+/* A lab book's view switch sits beside its Records heading; the search and filters below apply to both views. */
+.section-bar.record-list-bar:has(>.record-reading-modes){grid-template-columns:auto minmax(0,1fr) auto}
+.record-list-bar>.record-reading-modes{margin:0;justify-self:start}
 .record-search-scope{font-size:.85rem;margin-block:var(--ui-space-2)}
 .record-sort-options{margin-block:var(--ui-space-3)}
 .record-sort-options>.field{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2);margin:0}
 .record-sort-options>.field>label{margin:0}
 .record-sort-options select{width:auto}
 .record-browse:not([open]){padding-block:0}
+/* Sorting and the closed Filters share one row; open filters take the whole row below sorting. */
+.record-browse-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2) var(--ui-space-3);margin-block:var(--ui-space-2) var(--ui-space-3)}
+.record-browse-row>.record-sort-options{margin:0}
+.record-browse-row>.record-browse{flex:1 1 16rem;margin:0}
+.record-browse-row>.record-browse:not([open])>summary{padding-block:var(--ui-space-2)}
+.record-browse-row>.record-browse[open]{flex-basis:100%}
 .record-list-summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ui-space-2) var(--ui-space-4);margin-block:var(--ui-space-3)}
 .record-list-summary p{margin:0}.record-list-summary .record-counts{color:var(--ui-muted);font-size:.85rem}
 @media(max-width:600px){.section-bar.record-list-bar{grid-template-columns:minmax(0,1fr)}}
