@@ -22,7 +22,7 @@ export function helpUI({state,esc,render}){
  function body(){
   const first=['getting-started','records','writing','evidence','publishing','organizations'];const topics=[...guide.topics].sort((a,b)=>(first.includes(a.id)?first.indexOf(a.id):first.length)-(first.includes(b.id)?first.indexOf(b.id):first.length));
   if(query.trim())return results();
-  if(!state.helpTopic)return `<h2>${message('contents')}</h2><ul class="help-topics">${topics.map(topic=>`<li>${link(topic.title,topic.id)}</li>`).join('')}</ul><p class="muted">${message('coverage')}</p>`;
+  if(!state.helpTopic)return `<h2>${message('contents')}</h2><p class="muted">${message('coverage')}</p><ul class="help-topics">${topics.map(topic=>`<li>${link(topic.title,topic.id)}</li>`).join('')}</ul>`;
   if(state.helpTopic==='all')return guide.topics.map(article).join('');
   const topic=guide.topics.find(topic=>topic.id===state.helpTopic);
   return topic&&(!state.helpSection||topic.sections.some(section=>section.id===state.helpSection))?article(topic):`<p role="status">${message('missing')}</p>`;
