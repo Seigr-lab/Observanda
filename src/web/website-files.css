@@ -97,6 +97,12 @@
 /* The page finder: the open page's name in the bar, and a search over every page below it. */
 .website-page-finder { position:relative; min-width:9rem; flex:1 1 9rem; max-width:28rem }
 .website-bar-places .website-page-finder-button { display:inline-flex; align-items:center; gap:var(--ui-space-2); width:100%; max-width:100%; text-align:start; cursor:pointer }
+/* The bar's two places, Website and Page, each with a short visible name. */
+.website-bar-places .website-place { display:inline-flex; align-items:center; gap:var(--ui-space-2); margin:0; min-width:0 }
+.website-bar-places .website-place-name,.website-bar-places .website-page-finder::before { flex:none; font-size:.78rem; font-weight:600; color:var(--ui-muted) }
+/* Shown, not read: the button already says "Page:" to assistive technology. */
+.website-bar-places .website-page-finder { display:flex; align-items:center; gap:var(--ui-space-2) }
+.website-bar-places .website-page-finder::before { content:attr(data-place) / "" }
 .website-page-finder-button>[data-page-finder-name] { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .website-page-finder-button::after { content:""; flex:none; width:.45rem; height:.45rem; border-inline-end:2px solid currentColor; border-block-end:2px solid currentColor; transform:translateY(-25%) rotate(45deg) }
 .website-page-finder-panel { position:absolute; z-index:30; inset-block-start:calc(100% + var(--ui-space-1)); inset-inline-start:0; width:min(36rem,calc(100vw - 2rem)); max-height:min(70vh,36rem); display:grid; grid-template-rows:auto minmax(0,1fr); gap:var(--ui-space-2); padding:var(--ui-space-3); box-sizing:border-box; background:var(--ui-surface); color:var(--ui-text); border:1px solid var(--ui-border); border-radius:var(--ui-radius); box-shadow:var(--ui-shadow) }

@@ -27,7 +27,7 @@ export function websitePageFinder({t,esc,pages,current,open}){
  let search='',host=null;
  const name=()=>{const page=pages().find(page=>page.path===current());return page?(page.title||page.path).split(' · ')[0]:current()??'';};
  function button(){
-  return '<div class="website-page-finder" data-website-page-finder data-current="'+esc(current()??'')+'"><button type="button" class="website-file-select website-page-finder-button" data-page-finder-toggle aria-haspopup="dialog" aria-expanded="false" title="'+esc(current()??'')+'"><span class="website-hidden-label">'+esc(t('page'))+': </span><span data-page-finder-name>'+esc(name())+'</span></button></div>';
+  return '<div class="website-page-finder" data-website-page-finder data-place="'+esc(t('page'))+'" data-current="'+esc(current()??'')+'"><button type="button" class="website-file-select website-page-finder-button" data-page-finder-toggle aria-haspopup="dialog" aria-expanded="false" title="'+esc(current()??'')+'"><span class="website-hidden-label">'+esc(t('page'))+': </span><span data-page-finder-name>'+esc(name())+'</span></button></div>';
  }
  function results(){
   const words=normalize(search.trim()).split(/\s+/).filter(Boolean);let shown=0,total=0;

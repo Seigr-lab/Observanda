@@ -867,7 +867,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const choose=opened?'':'<option value="" selected disabled>'+esc(tr('chooseSite'))+'</option>';
   const options=sites.map(site=>'<option value="'+esc(site.id)+'" '+(site.id===siteId()?'selected':'')+'>'+esc(site.name+(site.publication?.pending?' · '+tr('publicationPendingShort'):''))+'</option>').join('');
   const select='<select class="website-file-select" data-website-file-site aria-label="'+esc(tr('site'))+'">'+choose+options+'</select>';
-  return (inGroup?select:'<label>'+esc(tr('site'))+' '+select+'</label>')+(nextSite?button('more','sites-more'):'');
+  // In the editor bar each place shows its own short name, so the website and its page never read as one choice.
+  return (inGroup?'<label class="website-place"><span class="website-place-name" aria-hidden="true">'+esc(tr('site'))+'</span>'+select+'</label>':'<label>'+esc(tr('site'))+' '+select+'</label>')+(nextSite?button('more','sites-more'):'');
  }
  // The places in the bar: which website and which page is open.
  function siteToolbar(){
