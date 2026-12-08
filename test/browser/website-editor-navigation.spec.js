@@ -4,16 +4,15 @@ import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {WebsiteFileStore} from '../../src/website-file-store.js';
-import {sampleNotebook} from '../../src/sample.js';
-import {clearVault} from '../../src/encryption.js';
-import {encryptedFixture} from './encrypted-fixture.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {testServer} from '../device-fixture.js';
 import {publishPanel} from './website-site-menu-helper.js';
 
 test('the website editor keeps the app navigation and Back returns one screen at a time',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);await page.setViewportSize({width:1440,height:900});
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-website-navigation-'));
- const book=sampleNotebook();book.entries=[];const project=book.projects[0].title,fixture=await encryptedFixture(directory,book);
+ // A workspace with one project and an empty lab book; the website is made in the editor's own files.
+ const fixture=await labBookWorkspace(directory,{records:()=>[]}),project=fixture.project.title;
  const store=new WebsiteFileStore(fixture.workspace),id=randomUUID();
  await store.importFiles(id,{name:'Field atlas',files:new Map([['index.html','<!doctype html><html lang="en"><head><title>Field atlas</title></head><body><main><h1>Field atlas</h1></main></body></html>']])});
  const app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
@@ -28,7 +27,14 @@ test('the website editor keeps the app navigation and Back returns one screen at
   // The editor is a page of the app: the same navigation, closed while editing and opened by the same button.
   await expect(page.locator('#main-navigation')).toBeHidden();
   await menuButton.click();await expect(page.locator('#main-navigation')).toBeVisible();await expect(page.locator('#main-navigation').getByRole('button',{name:'Open project '+project,exact:true})).toBeVisible();
+  // In this window the menu opens over the editor, so the editor keeps its tools, with Save and Publish, on one row.
+  const top=async name=>(await editor.locator('.website-editor-bar').getByRole('button',{name,exact:true}).boundingBox()).y;
+  await expect(page.locator('html')).toHaveAttribute('data-context-navigation','drawer');expect(Math.abs(await top('Publish')-await top('Visual editor'))).toBeLessThan(8);
   await menuButton.click();await expect(page.locator('#main-navigation')).toBeHidden();
+  // A large window has room for both: the menu sits beside the editor, still with one row of tools.
+  await page.setViewportSize({width:1904,height:960});await menuButton.click();await expect(page.locator('html')).toHaveAttribute('data-context-navigation','open');
+  expect(Math.abs(await top('Publish')-await top('Visual editor'))).toBeLessThan(8);
+  await menuButton.click();await expect(page.locator('#main-navigation')).toBeHidden();await page.setViewportSize({width:1440,height:900});
   // A screen inside the editor is one history step: Back returns to the editor, Forward reopens it.
   const task=editor.locator('.website-workspace-identity>.website-task-label');
   await publishPanel(page);await expect(task).toHaveText('Publish');
@@ -42,5 +48,5 @@ test('the website editor keeps the app navigation and Back returns one screen at
   await back.click();await expect(canvas).toBeVisible();await expect(task).toHaveText('Website editor');
   await back.click();await expect(editor).toHaveCount(0);await expect(back).toBeDisabled();
   expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
+ }finally{await app.close();await fixture.close();await rm(directory,{recursive:true,force:true,maxRetries:12,retryDelay:100});}
 });

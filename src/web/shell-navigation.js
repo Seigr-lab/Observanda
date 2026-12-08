@@ -18,9 +18,13 @@ export function shellNavigation() {
   const wide=new Set(['website']);let wideOverride=null;
   const stored=key=>{try{const value=localStorage.getItem(key);return value===null?null:value==='true';}catch{return null;}};
   override=stored('observanda.menu.open');wideOverride=stored('observanda.menu.open.editor');
+  // The editor keeps its tools on one row only beside a closed side menu in smaller windows:
+  // there the menu opens over the editor, like in a narrow window, instead of squeezing it.
+  const editorWidth=1320,menuWidth=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-navigation-width'))||272;
+  const editorCrowded=()=>wide.has(page)&&document.documentElement.dataset.navigation!=='top'&&window.innerWidth-menuWidth()<editorWidth;
   const remember=()=>{try{if(wide.has(page))localStorage.setItem('observanda.menu.open.editor',String(wideOverride));else localStorage.setItem('observanda.menu.open',String(override));}catch{}};
   function apply(next=page) {
-    page=next;const nextCompact=window.innerWidth<=760;if(nextCompact!==compact){compact=nextCompact;compactOpen=false;}
+    page=next;const nextCompact=window.innerWidth<=760||editorCrowded();if(nextCompact!==compact){compact=nextCompact;compactOpen=false;}
     const root=document.documentElement, collapsed=root.dataset.navigationCollapsed==='true';
     if(preference!==null&&preference!==collapsed){override=!collapsed;try{localStorage.setItem('observanda.menu.open',String(override));}catch{}}preference=collapsed;
     const open=compact?compactOpen:wide.has(page)?wideOverride??false:override??!collapsed, drawer=open&&compact;
