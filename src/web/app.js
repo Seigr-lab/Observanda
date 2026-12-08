@@ -783,7 +783,7 @@ function renderPage(){
  content=content+sectionActions();content=preferencePage(state.page)?preferencesFrame(state.page,content,state.dashboardSettings):content;
  // One page frame for every page: work pages use the full width, reading and
  // settings pages one column (docs/ui-overhaul/2026-11-25-consistency-design.md).
- const width=['workspace','entries','module','laboratory','migration'].includes(state.page)?'wide':'column';
+ const width=['workspace','entries','record-reader','module','laboratory','migration'].includes(state.page)?'wide':'column';
  return '<div class="page-frame" data-page-width="'+width+'">'+content+'</div>';
 }
 

@@ -16,7 +16,10 @@ test('the record editor keeps the writing in the centre and its properties besid
   // Wide screens: the writing starts in the first screen and the properties sit to its right.
   const [work,side]=[await writing.boundingBox(),await properties.boundingBox()];
   expect(side.x).toBeGreaterThan(work.x+work.width-1);expect(work.y).toBeLessThan(900);
-  // A phone stacks the properties under the work, with no sideways scrolling.
+  // The record page is a work page: in a large window it uses the full width, with no empty band beside the properties.
+  await page.setViewportSize({width:1904,height:960});await expect(page.locator('.page-frame')).toHaveAttribute('data-page-width','wide');
+  await expect.poll(async()=>page.evaluate(()=>document.querySelector('.page-frame').getBoundingClientRect().right-document.querySelector('.record-editor-properties').getBoundingClientRect().right)).toBeLessThan(64);
+  // A narrow window stacks the properties under the work, with no sideways scrolling.
   await page.setViewportSize({width:800,height:600});
   await expect.poll(async()=>(await properties.boundingBox()).y).toBeGreaterThan((await writing.boundingBox()).y);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
