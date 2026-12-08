@@ -37,6 +37,9 @@ function title(kind,view){
  return optional('activity',kind.split('/').at(-1))||text(kind.startsWith('/api/research/records/')?'record':'operation');
 }
 export {title as activityTitle};
+// A project's or lab book's own route carries its owner in the path; the operation is the rest.
+const ownerPrefix=/^\/api\/projects\/[^/]+\/(?:lab-books\/[^/]+\/)?/;
+const sameOperation=(route,kind)=>route===kind||typeof kind==='string'&&ownerPrefix.test(kind)&&kind.replace(ownerPrefix,'/api/')===route;
 export function activityState(entry){
  if(entry.state!=='failed')return entry.state;
  if(entry.resolvedAt)return 'recovered';
@@ -112,7 +115,9 @@ export function activityUI({onChange=()=>{}}={}){
    // A draft's recovery copy is saved in the background while the author writes, and the page shows the save it
    // belongs to: its progress stays in the Activity panel and never pushes the page down.
    if(!host&&fallback?.dataset.allActivity!=='true'&&/\/research\/drafts\/(?!review\/)/.test(entry.kind))continue;
-   if([...main.querySelectorAll('.operation-progress[data-operation-kind]')].some(node=>!node.hidden&&!node.hasAttribute('data-owned-progress')&&node.dataset.operationKind===entry.kind))continue;
+   // The page names its own progress by the short route; the server names the activity by the full path, which
+   // includes the project and lab book. Either way it is the same save, so the page's own progress is enough.
+   if([...main.querySelectorAll('.operation-progress[data-operation-kind]')].some(node=>!node.hidden&&!node.hasAttribute('data-owned-progress')&&sameOperation(node.dataset.operationKind,entry.kind)))continue;
    let target;
    if(host){target=[...host.children].find(node=>node.hasAttribute('data-owner-container'));if(!target){target=document.createElement('div');target.dataset.ownedActivity='';target.dataset.ownerContainer='';host.append(target);}}
    else{if(!fallback){fallback=document.createElement('div');fallback.dataset.ownedActivity='';const title=main.querySelector('h1'),heading=title?.closest('.page-heading,.record-title-row,.pdf-toolbar')??title;if(heading)heading.after(fallback);else main.prepend(fallback);}target=fallback;}
