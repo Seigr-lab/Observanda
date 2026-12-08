@@ -62,7 +62,7 @@ test('project creation selects a complete template; only the dedicated editor ch
   await page.screenshot({path:test.info().outputPath('project-creation-desktop.png')});await saveProject();await expect(dialog).not.toBeVisible({timeout:60000});
   const initial=(await f.readProject()).book,project=initial.projects[0];expect(initial.notebooks).toHaveLength(0);expect(project.labBookTemplate.configuration.sections.map(s=>s.label)).toEqual(researchTypes);expect(project.tools).toEqual([]);
   await page.reload();await main.getByRole('button',{name:'Settings',exact:true}).click();await noTemplateEditor(dialog);await expect(dialog.locator('.project-template-summary strong')).toHaveText(researchTypes,{timeout:30000});await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).not.toBeVisible();
-  await main.getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill('First investigation');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
+  await main.getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill('First investigation');await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
   const before=(await f.readProject()).book,beforeBooks=await f.readLabBooks();expect(beforeBooks).toHaveLength(1);
   await main.getByRole('navigation',{name:'Location',exact:true}).getByRole('button',{name:project.title,exact:true}).click();
   await openTemplate();await expect(dialog.getByRole('heading',{name:'Lab book template',exact:true})).toBeVisible();await expect(dialog.getByLabel('Name',{exact:true})).toHaveCount(0);
@@ -84,7 +84,7 @@ test('project creation selects a complete template; only the dedicated editor ch
   const updated=(await f.readProject()).book;expect(await f.readLabBooks()).toEqual(beforeBooks);expect(updated.notebooks).toEqual(before.notebooks);expect(updated.entries).toEqual(before.entries);expect({...updated.projects[0],labBookTemplate:project.labBookTemplate}).toEqual(project);
   expect(updated.projects[0].labBookTemplate.configuration.sections[0].label).toBe('Research questions');
   await main.getByRole('button',{name:'New lab book',exact:true}).click();await expect(dialog.getByLabel('Lab book template',{exact:true})).toHaveValue('default');await noTemplateEditor(dialog);
-  await dialog.getByLabel('Lab book name',{exact:true}).fill('Second investigation');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
+  await dialog.getByLabel('Lab book name',{exact:true}).fill('Second investigation');await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
   const second=(await f.readLabBooks()).flatMap(book=>book.notebooks).find(n=>n.title==='Second investigation');expect(second.configuration.sections[0].label).toBe('Research questions');expect(second.configuration.sections[0].fields.at(-1).label).toBe('Investigation area');expect(errors).toEqual([]);
  }finally{await f.close();}
 });
@@ -116,7 +116,7 @@ test('custom templates are authored separately, reusable in creation, and indepe
 test('new lab books select all enabled templates from one dropdown and keep independent defaults',async({page})=>{
  test.setTimeout(300000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const f=await fixture(),main=page.locator('main'),dialog=page.locator('#dialog');
- const picker=()=>dialog.getByLabel('Lab book template',{exact:true}),save=async()=>{await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});};
+ const picker=()=>dialog.getByLabel('Lab book template',{exact:true}),save=async()=>{await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});};
  // A saved lab book opens itself; new lab books are created from its project's page.
  // From a lab book's page, go back to its project first; wait until either page has drawn before choosing.
  const open=async()=>{const back=main.getByRole('navigation',{name:'Location',exact:true}).getByRole('button',{name:'Research studio',exact:true}),create=main.getByRole('button',{name:'New lab book',exact:true});await back.or(create).first().waitFor();if(await back.isVisible())await back.click();await create.click();};
@@ -158,9 +158,9 @@ test('new lab books select all enabled templates from one dropdown and keep inde
   await picker().selectOption('profile:arts-creative');await picker().selectOption('profile:computer-it');await expect(picker()).toHaveValue('profile:computer-it');
   await save();saved=await books();const it=saved.find(n=>n.title==='Explicit IT choice');expect(it.configuration.profiles.map(p=>p.id)).toEqual(['computer-it']);expect(it.configuration.sections.every(s=>s.profileId==='computer-it')).toBe(true);
   await open();await picker().selectOption('project:'+second.id);await dialog.getByLabel('Lab book name',{exact:true}).fill('Custom copy');
-  await page.setViewportSize({width:800,height:600});await expect(dialog.getByRole('button',{name:'Save lab book',exact:true})).toBeInViewport();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('lab-book-creation-narrow.png')});
+  await page.setViewportSize({width:800,height:600});await expect(dialog.getByRole('button',{name:'Create lab book',exact:true})).toBeInViewport();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('lab-book-creation-narrow.png')});
   const before=(await books()).length;
-  await rejectSave(page);await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog.locator('[data-notebook-error]')).toHaveText('Synthetic rejected save');await expect(dialog.locator('[data-notebook-error]')).toBeFocused();await expect(picker()).toHaveValue('project:'+second.id);expect(await books()).toHaveLength(before);await save();
+  await rejectSave(page);await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog.locator('[data-notebook-error]')).toHaveText('Synthetic rejected save');await expect(dialog.locator('[data-notebook-error]')).toBeFocused();await expect(picker()).toHaveValue('project:'+second.id);expect(await books()).toHaveLength(before);await save();
   await page.reload();saved=await books();const copy=saved.find(n=>n.title==='Custom copy');expect(copy.configuration.sections[0].label).toBe('Sound notes');expect(copy.configuration.sections[0].id).not.toBe(custom.configuration.sections[0].id);
   await open();await picker().selectOption('blank');await dialog.getByLabel('Lab book name',{exact:true}).fill('Blank journal');await save();saved=await books();expect(saved.find(n=>n.title==='Blank journal').configuration).toEqual({profiles:[],sections:[]});
   await open();await picker().selectOption('profile:computer-it');await dialog.getByLabel('Lab book name',{exact:true}).fill('Discarded book');await discard(page);expect(await books()).toHaveLength(before+2);

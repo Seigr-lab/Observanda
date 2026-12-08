@@ -75,7 +75,7 @@ test('navigation retains live nodes, disclosure, scroll and focus while pages an
   await dialog.getByLabel('Name',{exact:true}).fill('Field instruments');await dialog.getByRole('button',{name:'Create project',exact:true}).click();
   await expect(dialog).not.toBeVisible({timeout:60000});await expect(page.locator('main h1')).toHaveText('Field instruments');
   await page.locator('main').getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill('New lab book');
-  await dialog.getByLabel('Lab book template',{exact:true}).selectOption('blank');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();
+  await dialog.getByLabel('Lab book template',{exact:true}).selectOption('blank');await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();
   await expect(nav.getByText('New lab book',{exact:true})).toBeVisible({timeout:60000});await stable();
   await go('workspace');
   await page.evaluate(()=>{kept.sidebar.scrollTop=170;scrollTo(0,0);});

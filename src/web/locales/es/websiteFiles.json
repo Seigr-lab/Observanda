@@ -573,6 +573,7 @@
   "site": "Sitio web",
   "page": "Página",
   "create": "Nuevo sitio web",
+  "createSubmit": "Crear sitio web",
   "name": "Nombre del sitio web",
   "save": "Guardar sitio web",
   "saved": "Sitio web guardado.",

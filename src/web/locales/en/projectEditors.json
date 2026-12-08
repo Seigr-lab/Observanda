@@ -57,6 +57,7 @@
   "bookName": "Lab book name",
   "deleteBook": "Delete lab book",
   "saveBook": "Save lab book",
+  "createBook": "Create lab book",
   "deletePrompt": "Delete {title} from {project}?",
   "containsRecords": {
     "one": "This lab book contains {count} record.",

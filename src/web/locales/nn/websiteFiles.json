@@ -573,6 +573,7 @@
   "site": "Nettstad",
   "page": "Side",
   "create": "Ny nettstad",
+  "createSubmit": "Opprett nettstad",
   "name": "Namn på nettstaden",
   "save": "Lagre nettstad",
   "saved": "Nettstaden er lagra.",

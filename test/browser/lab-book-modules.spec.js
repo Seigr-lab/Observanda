@@ -46,7 +46,7 @@ test('workspace projects and lab books remain usable with every optional type di
   await expect(dialog.getByLabel('Project',{exact:true})).toHaveValue((await projects())[0].projectId);
   if(type)await dialog.getByLabel('Lab book template',{exact:true}).selectOption({label:type});
   // A lab book gets its own encrypted store, which takes longer than an ordinary save.
-  await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
+  await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
  };
  // A free-form note and a record of a lab-book record type both open on the record page as a draft,
  // where the title is set; either is then saved into the lab book.

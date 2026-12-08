@@ -57,6 +57,7 @@
   "bookName": "Nombre del cuaderno de laboratorio",
   "deleteBook": "Eliminar cuaderno de laboratorio",
   "saveBook": "Guardar cuaderno de laboratorio",
+  "createBook": "Crear cuaderno de laboratorio",
   "deletePrompt": "¿Eliminar {title} de {project}?",
   "containsRecords": {
     "one": "Este cuaderno de laboratorio contiene {count} registro.",

@@ -57,6 +57,7 @@
   "bookName": "Namn på labbok",
   "deleteBook": "Slett labbok",
   "saveBook": "Lagre labbok",
+  "createBook": "Opprett labbok",
   "deletePrompt": "Slette {title} frå {project}?",
   "containsRecords": {
     "one": "Denne labboka inneheld {count} oppføring.",

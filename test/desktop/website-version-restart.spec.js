@@ -34,7 +34,7 @@ test('a named design survives desktop shutdown and an offline restore survives a
   await fixture.close(app);app=null;
   const first=await start(true);
   await button('New website').click();await page.getByLabel('Website name',{exact:true}).fill(title);
-  await page.locator('form[data-website-files-form]').getByRole('button',{name:'New website',exact:true}).click();
+  await page.locator('form[data-website-files-form]').getByRole('button',{name:'Create website',exact:true}).click();
   await expect(canvas()).toHaveText(title);
   await saveHeading('Autumn transect');
   await button('Version history').click();await page.getByLabel('Checkpoint name').fill('Field review');

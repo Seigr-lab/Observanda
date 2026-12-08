@@ -76,7 +76,7 @@ test('desktop opens setup, saves encrypted work, protects unsaved edits and reop
   const canvas=page.frameLocator('#website-files-canvas'),siteHeading=canvas.getByRole('heading',{name:'Desktop project website',level:1});
   await navigate(page,'Website editor');const menu=page.locator('[data-website-site-menu]');if(!await menu.evaluate(node=>node.open))await menu.locator('summary').click();
   await menu.getByRole('button',{name:'New website',exact:true}).click();const form=page.locator('[data-website-files-form]');
-  await form.getByLabel('Website name',{exact:true}).fill('Desktop project website');await form.getByRole('button',{name:'New website',exact:true}).click();
+  await form.getByLabel('Website name',{exact:true}).fill('Desktop project website');await form.getByRole('button',{name:'Create website',exact:true}).click();
   await expect(siteHeading).toBeVisible();await expect(page).not.toHaveURL(/\/owners\//);const siteRoute=new URL(page.url()).hash;
   await navigate(page,'Dashboard');
   // Exercise the desktop service's record-block upgrade through its ordinary

@@ -57,6 +57,7 @@
   "bookName": "Nom del llibre de laboratori",
   "deleteBook": "Elimina el llibre de laboratori",
   "saveBook": "Guarda el llibre de laboratori",
+  "createBook": "Crea un llibre de laboratori",
   "deletePrompt": "Vols eliminar {title} de {project}?",
   "containsRecords": {
     "one": "Aquest llibre de laboratori conté {count} registre.",

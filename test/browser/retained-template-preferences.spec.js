@@ -38,18 +38,18 @@ test('retained template choices recover without losing typed names, focus or sav
   await page.locator('#workspace-navigation .tree-project-link',{hasText:'Template project'}).click();await expect(page.locator('main h1')).toHaveText('Template project');
   const dialog=page.locator('#dialog'),open=()=>page.locator('main').getByRole('button',{name:'New lab book',exact:true}).click();
   await page.context().route('**/configurations/window',route=>route.fulfill({status:503,json:{code:'DATABASE_UNAVAILABLE'}}),{times:1});
-  await open();await expect(dialog.locator('[data-notebook-error]')).toContainText('Could not load these record types');await expect(dialog.getByRole('button',{name:'Save lab book',exact:true})).toBeDisabled();
+  await open();await expect(dialog.locator('[data-notebook-error]')).toContainText('Could not load these record types');await expect(dialog.getByRole('button',{name:'Create lab book',exact:true})).toBeDisabled();
   let arrived;const held=new Promise(resolve=>release=resolve),received=new Promise(resolve=>arrived=resolve);
   await page.context().route('**/configurations/window',async route=>{const response=await route.fetch();arrived();await held;await route.fulfill({response}).catch(()=>{});},{times:1});
   await dialog.getByRole('button',{name:'Retry',exact:true}).click();await received;
   const name=dialog.getByLabel('Lab book name',{exact:true});await name.fill('Retained while templates load');release();
-  await expect(dialog.getByRole('button',{name:'Save lab book',exact:true})).toBeEnabled();await expect(name).toHaveValue('Retained while templates load');await expect(name).toBeFocused();
+  await expect(dialog.getByRole('button',{name:'Create lab book',exact:true})).toBeEnabled();await expect(name).toHaveValue('Retained while templates load');await expect(name).toBeFocused();
   await expect(dialog.getByLabel('Lab book template',{exact:true})).toHaveValue('blank');await expect(dialog).toContainText('The project default uses a type that is turned off');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.locator('#leave-dialog').getByRole('button',{name:'Discard changes',exact:true}).click();
   let lateArrived;const lateHeld=new Promise(resolve=>release=resolve),lateReceived=new Promise(resolve=>lateArrived=resolve);
   await page.context().route('**/configurations/window',async route=>{const response=await route.fetch();lateArrived();await lateHeld;await route.fulfill({response}).catch(()=>{});},{times:1});
   await open();await lateReceived;await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).not.toBeVisible();
-  await open();release();await expect(dialog.getByRole('button',{name:'Save lab book',exact:true})).toBeEnabled();await expect(name).toHaveValue('');await expect(dialog.locator('[data-notebook-error]')).toBeHidden();
+  await open();release();await expect(dialog.getByRole('button',{name:'Create lab book',exact:true})).toBeEnabled();await expect(name).toHaveValue('');await expect(dialog.locator('[data-notebook-error]')).toBeHidden();
   expect((await project.outline()).metadata.projects[0].labBookTemplate).toEqual(before.metadata.projects[0].labBookTemplate);
   expect(errors).toEqual([]);
  }finally{release();await app?.close();await databases.close();detach();for(const key of keys)await clearVault(key);expect(path.dirname(directory)).toBe(path.resolve(os.tmpdir()));expect(path.basename(directory).startsWith('observanda-retained-template-')).toBe(true);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

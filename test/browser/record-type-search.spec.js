@@ -25,7 +25,7 @@ test('record type search filters lab book and general types by their translated 
   await page.goto(app.url);await navigate(page,'Preferences');await preferences(page,'Templates');await main.getByRole('switch',{name:'Enable Research & development',exact:true}).check();
   await navigate(page,'Projects');await main.getByRole('button',{name:'New project',exact:true}).click();await dialog.getByLabel('Name',{exact:true}).fill('Field Lab');
   await dialog.getByLabel('Project type',{exact:true}).selectOption('profile:research-development');await dialog.getByRole('button',{name:'Create project',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
-  await main.getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill('Bench work');await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
+  await main.getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill('Bench work');await dialog.getByRole('button',{name:'Create lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
   await expect(main.locator('h1')).toHaveText('Bench work');
   const types=dialog.locator('.record-type-option strong'),search=dialog.getByLabel('Find record types',{exact:true}),status=dialog.locator('[role=status]').first();
   await main.getByRole('button',{name:'New record',exact:true}).first().click();await expect(search).toBeVisible({timeout:30000});

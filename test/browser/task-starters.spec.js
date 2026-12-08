@@ -84,7 +84,7 @@ test('create, author, search, export and reopen the selected starters',async({pa
     await choose('Continue to book settings');const owner=dialog.locator('[name=recordProject]');
     await expect(owner.locator('option',{hasText:'Field project'})).toHaveCount(1);await owner.selectOption(projectId);await choose('Choose a project');
     await expect(dialog.locator('[name="publication"]')).not.toBeChecked();await expect(dialog.locator('[name="pdfPublication"]')).not.toBeChecked();
-    await dialog.locator('[name="pdfPublication"]').check();await choose('Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
+    await dialog.locator('[name="pdfPublication"]').check();await choose('Create lab book');await expect(dialog).not.toBeVisible({timeout:60000});
     const [empty]=(await registry.read()).value.books,location=registry.location(empty);
     const storage=new LabBookStorage(location.root,location.labBookId,await keyFor(location.root)),emptyBook=(await storage.read()).book;
     expect(emptyBook.notebooks[0]).toMatchObject({share:false,sharePdf:true});
@@ -110,7 +110,7 @@ test('create, author, search, export and reopen the selected starters',async({pa
     await openLibrary();await dialog.getByRole('combobox',{name:'Create',exact:true}).selectOption('book');await choose('Methods and results notebook');
     await dialog.getByLabel('Lab book name',{exact:true}).fill('Independent methods');
     await choose('Continue to book settings');await expect(dialog.getByLabel('Lab book name',{exact:true})).toHaveValue('Independent methods');
-    await choose('Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
+    await choose('Create lab book');await expect(dialog).not.toBeVisible({timeout:60000});
     const entries=(await registry.read()).value.books;expect(entries).toHaveLength(2);
     const methods=registry.location(entries.find(item=>item.labBookId!==empty.labBookId));
     const methodsStorage=new LabBookStorage(methods.root,methods.labBookId,await keyFor(methods.root));

@@ -86,7 +86,7 @@ test('fresh installed desktop creates and reopens every local starter offline',a
   await choose('Continue to book settings');await dialog.locator('[name=recordProject]').selectOption(project);await choose('Choose a project');
   await expect(dialog.locator('[name=publication]')).not.toBeChecked();
   await expect(dialog.locator('[name=pdfPublication]')).not.toBeChecked();
-  await dialog.locator('[name=pdfPublication]').check();await choose('Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
+  await dialog.locator('[name=pdfPublication]').check();await choose('Create lab book');await expect(dialog).not.toBeVisible({timeout:60000});
   const books=await directory(page,project);expect(books).toHaveLength(1);const field=books[0].labBookId;
   const titles=['Blank entry','Project diary','Illustrated procedure','Field visit','Lesson','Studio session','Hive inspection'];
   for(const name of titles){
@@ -101,7 +101,7 @@ test('fresh installed desktop creates and reopens every local starter offline',a
   await page.goto(notebookURL(field));await page.getByRole('button',{name:'New record',exact:true}).click();
   await choose('Record templates');await choose('Methods and results notebook');
   await dialog.getByLabel('Lab book name',{exact:true}).fill('Methods register');
-  await choose('Continue to book settings');await choose('Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
+  await choose('Continue to book settings');await choose('Create lab book');await expect(dialog).not.toBeVisible({timeout:60000});
   const after=await directory(page,project);expect(after).toHaveLength(2);const methods=after.find(item=>item.labBookId!==field).labBookId;
   await page.goto(notebookURL(methods));await page.getByRole('button',{name:'New record',exact:true}).click();
   await choose('Create method');const entry=page.locator('[data-configuration-record-host]');

@@ -573,6 +573,7 @@
   "site": "Lloc web",
   "page": "Pàgina",
   "create": "Lloc web nou",
+  "createSubmit": "Crea un lloc web",
   "name": "Nom del lloc web",
   "save": "Desa el lloc web",
   "saved": "Lloc web desat.",

@@ -573,6 +573,7 @@
   "site": "Nettsted",
   "page": "Side",
   "create": "Nytt nettsted",
+  "createSubmit": "Opprett nettsted",
   "name": "Navn på nettstedet",
   "save": "Lagre nettsted",
   "saved": "Nettstedet er lagret.",

@@ -980,7 +980,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const source=form.source??'blank',choice=value=>'<label><input type="radio" name="website-import-source" data-website-import-source value="'+value+'"'+(source===value?' checked':'')+'>'+esc(tr('importSource_'+value))+'</label>';
   const folderField=source==='folder'?'<label>'+esc(tr('importFolder'))+'<input data-website-import-folder value="'+esc(form.folder??'')+'" required></label>'+(form.native?button('importChooseFolder','import-choose'):''):'';
   const zipField=source==='zip'?'<label>'+esc(tr('importZip'))+'<input type="file" data-website-import-zip accept=".zip,application/zip"'+(form.zipFile?'':' required')+'></label>'+(form.zipFile?'<p>'+esc(tr('importSelected',{name:form.zipFile.name}))+'</p>':''):'';
-  const label=source==='blank'?'create':'importSubmit';
+  const label=source==='blank'?'createSubmit':'importSubmit';
   return '<section class="panel website-page-form"><form data-website-files-form><h2>'+esc(tr('create'))+'</h2><div class="website-page-form-fields">'+field('name',form.name??'','required maxlength="160"')+'</div>'+
    '<fieldset class="website-import-choices"><legend>'+esc(tr('importStart'))+'</legend>'+choice('blank')+choice('folder')+choice('zip')+'</fieldset>'+(source==='blank'?starterChoice():'')+folderField+zipField+
    (source==='blank'?'':'<p>'+esc(tr('importHelp'))+'</p>')+importIssues()+

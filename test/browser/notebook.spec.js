@@ -80,7 +80,7 @@ test('create, edit, persist, customize, review, and download an independent note
   await expect(page.getByRole('heading',{name:'Garden project',exact:true,level:1})).toBeVisible({timeout:60000});
   await page.locator('main').getByRole('button',{name:'New lab book',exact:true}).click();
   await page.getByRole('dialog').getByLabel('Lab book name',{exact:true}).fill('Garden observations');
-  await page.getByRole('dialog').getByRole('button',{name:'Save lab book',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Create lab book',exact:true}).click();
   await page.getByRole('button', { name: 'New record', exact: true }).click();
   await page.getByRole('button', { name: 'Create observation', exact: true }).click();
   await newRecordOpened(page);await setNewRecordTitle(page,'First green leaves');
@@ -230,7 +230,7 @@ test('build a project with structured research and playable media, place it on a
   await expect(page.getByRole('heading', { name: 'Acoustic studies', exact: true,level:1 })).toBeVisible({timeout:60000});
   await page.locator('main').getByRole('button', { name: 'New lab book', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Lab book name', { exact: true }).fill('Room acoustics');
-  await page.getByRole('button', { name: 'Save lab book', exact: true }).click();
+  await page.getByRole('button', { name: 'Create lab book', exact: true }).click();
   await page.getByRole('button', { name: 'New record', exact: true }).click();
   await page.getByRole('button', { name: 'Create experiment', exact: true }).click();
   await newRecordOpened(page);await setNewRecordTitle(page,'Comparing two room positions');
