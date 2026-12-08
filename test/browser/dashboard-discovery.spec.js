@@ -87,3 +87,15 @@ test('card search finds a card by what it holds, not only by its name',async({pa
   expect(f.bodies).toEqual([]);expect(f.errors).toEqual([]);
  }finally{await f.close();}
 });
+test('dashboard buttons come in two heights: regular buttons and compact card tools',async({page})=>{
+ test.setTimeout(60000);const f=await fixture(page);
+ try{
+  // The shortcuts sit in the dashboard's customization group.
+  const custom=page.locator('details[data-disclosure="dashboard-customization"]');if(!await custom.evaluate(node=>node.open))await custom.locator('summary').click();
+  await expect(page.locator('.desk-toolbar>.desk-button').first()).toBeVisible();await expect(page.locator('.desk-icon').first()).toBeVisible();
+  const heights=await page.evaluate(()=>{const of=selector=>[...new Set([...document.querySelectorAll(selector)].filter(node=>node.offsetParent).map(node=>Math.round(node.getBoundingClientRect().height)))];return {regular:of('.desk-shortcut, .desk-toolbar>.desk-button'),compact:of('.desk-icon')};});
+  // Toolbar buttons and any quick-add shortcuts share one height; card tools are smaller.
+  expect(heights.regular).toHaveLength(1);expect(heights.compact.every(height=>height<heights.regular[0])).toBe(true);
+  expect(f.errors).toEqual([]);
+ }finally{await f.close();}
+});

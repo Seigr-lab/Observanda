@@ -34,7 +34,8 @@
 .desk-toolbar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;padding:.5rem 0;background:var(--ui-background);position:sticky;top:var(--shell-content-top,64px);z-index:20}
 .desk-shortcuts{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:0}
 .desk-shortcut{display:inline-flex;align-items:center;border:1px solid var(--ui-border);border-radius:6px;max-width:100%}
-.desk-shortcut>.desk-button:first-child{min-height:38px;border:0;background:transparent;cursor:grab;touch-action:none;padding:.4rem .5rem}
+/* A shortcut is a regular button: the same height as the toolbar buttons beside it (two heights on the dashboard: regular, and compact card tools). */
+.desk-shortcut>.desk-button:first-child{min-height:44px;border:0;background:transparent;cursor:grab;touch-action:none;padding:.5rem .7rem}
 .desk-shortcut span{overflow-wrap:anywhere}.desk-shortcut>.desk-button:first-child svg{width:17px;height:17px;color:var(--ui-accent)}
 .desk-library{border:1px solid var(--ui-border);background:var(--ui-surface);border-radius:10px;padding:1rem;margin-top:.7rem}
 .desk-library>header,.desk-library>footer{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
