@@ -61,3 +61,12 @@ test('a failed record removal leaves the record editable instead of stranding an
  await page.context().unroute('**/research/records/remove');const summary=page.locator('.record-editing [data-record-edit-area=summary]'),writing=page.getByRole('dialog',{name:'Edit summary / context',exact:true});await summary.getByRole('button',{name:'Edit summary / context',exact:true}).click();await writing.locator('.ProseMirror').fill('Still editable');await writing.getByRole('button',{name:'Save changes',exact:true}).click();await expect(writing).not.toBeVisible();await expect(summary).toContainText('Still editable');
  expect((await new RecordWriting(f.book.storage).read({workspaceId:f.book.workspaceId,recordId:f.records[0].id,sectionId:null})).value.body).toEqual(paragraph('Still editable'));
 });
+
+test('a hovered side menu entry never looks like the current page',async({page})=>{
+ const menu=page.locator('#main-navigation'),current=menu.locator('.nav-button.active').first(),other=menu.locator('.nav-button:not(.active)').filter({hasText:'Help'}).first();
+ await expect(current).toBeVisible();await other.hover();
+ const look=locator=>locator.evaluate(el=>{const style=getComputedStyle(el);return {background:style.backgroundColor,shadow:style.boxShadow,weight:style.fontWeight};});
+ const hovered=await look(other),active=await look(current);
+ // Only the current page has the accent tint and the bar at its edge; hover is a neutral tint.
+ expect(hovered.background).not.toBe(active.background);expect(hovered.shadow).toBe('none');expect(active.shadow).not.toBe('none');
+});
