@@ -5,26 +5,30 @@ html{--main-content-gutter:clamp(1rem,3vw,3.5rem);--shell-content-top:var(--shel
 html[data-context-navigation=open][data-navigation=top]{--shell-content-top:calc(var(--shell-topbar-height,64px) + var(--shell-navigation-height,0px))}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
 .shell{--navigation-size:min(var(--app-navigation-width,272px),calc(100% - 380px));position:relative;min-height:100dvh;padding-top:var(--shell-topbar-height,64px);grid-template-rows:1fr}
-.topbar{position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:.75rem;min-height:64px;padding:0 1rem;align-items:center;border-bottom:1px solid var(--ui-border);background:var(--ui-surface)}
-.shell-activity{grid-column:3;grid-row:1;min-width:0;max-width:min(24rem,40vw);justify-self:end}
+.topbar{position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.75rem;min-height:64px;padding:0 1rem;align-items:center;border-bottom:1px solid var(--ui-border);background:var(--ui-surface)}
+/* Activity and Help with this task share the trailing edge; Help comes last, so it stays in one place on every page. */
+.shell-trailing{grid-column:3;grid-row:1;display:flex;align-items:center;gap:var(--ui-space-2);min-width:0;justify-self:end}
+.shell-activity{min-width:0;max-width:min(24rem,40vw)}
+/* The activity panel opens under the whole group, aligned with the bar's trailing edge, so it has the room of the window. */
+.shell-trailing{position:relative}
 .shell-activity:empty,.shell-activity:has(>.app-activity[hidden]){display:none}
-.topbar:has(.app-activity:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
-/* Back stays at the leading edge; with the navigation on the right the menu button sits beside it there. */
-html[data-navigation=right] .topbar{grid-template-columns:auto auto minmax(0,1fr) 40px}
+/* With the navigation on the right the bar mirrors it: Back and Find at the leading edge, then the workspace,
+   then Activity and Help, and the menu button at the trailing edge beside the navigation it opens. */
+html[data-navigation=right] .topbar{grid-template-columns:auto auto minmax(0,1fr) auto auto}
 html[data-navigation=right] .shell-leading{display:contents}
 html[data-navigation=right] .shell-back{grid-column:1;grid-row:1}
-html[data-navigation=right] .shell-activity{grid-column:2;justify-self:start}
+html[data-navigation=right] .shell-find{grid-column:2;grid-row:1}
+html[data-navigation=right] .shell-trailing{grid-column:4}
 html[data-navigation=right] .workspace-heading{grid-column:3}
-html[data-navigation=right] .topbar:has(.app-activity:not([hidden])){grid-template-columns:auto auto minmax(0,1fr) 40px}
 html[data-context-navigation=drawer] .shell-activity{visibility:hidden}
-@media(max-width:760px){.topbar:has(.app-activity:not([hidden])),html[data-navigation=right] .topbar:has(.app-activity:not([hidden])){grid-template-columns:auto minmax(0,1fr) 40px}html[data-navigation=right] .topbar:has(.app-activity:not([hidden])){grid-template-columns:auto auto minmax(0,1fr) 40px}.shell-activity,html[data-navigation=right] .shell-activity{grid-column:1 / -1;grid-row:2;max-width:100%;justify-self:end}}
+@media(max-width:760px){.topbar:has(.app-activity:not([hidden])) .shell-trailing{grid-column:1 / -1;grid-row:2;max-width:100%;justify-self:end}.topbar:has(.app-activity:not([hidden])) .shell-activity{max-width:100%}}
 .shell-leading{grid-column:1;grid-row:1;display:flex;align-items:center;gap:var(--ui-space-1)}
 .shell-menu,.shell-back{display:grid;place-items:center;width:40px;height:40px;padding:8px;border:1px solid transparent;border-radius:var(--ui-control-radius);background:transparent;color:var(--ui-muted);cursor:pointer}
 .shell-menu:hover,.shell-back:enabled:hover{background:var(--ui-tint);color:var(--ui-accent)}
 .shell-menu:focus-visible,.shell-back:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 .shell-back:disabled{opacity:.4;cursor:default}
 .shell-menu svg,.shell-back svg{width:22px;height:22px}
-html[data-navigation=right] .shell-menu{grid-column:4;grid-row:1}
+html[data-navigation=right] .shell-menu{grid-column:5;grid-row:1}
 html[data-navigation=right] .shell-menu svg{transform:scaleX(-1)}
 html[data-navigation=top] .shell-menu svg{transform:rotate(90deg)}
 /* The shell owns horizontal page spacing for every feature view. */
@@ -78,8 +82,12 @@ html[data-editor-page=website] .section-save{margin-top:.65rem;padding-top:.65re
 .shell-find:hover{color:var(--ui-accent);border-color:var(--ui-accent)}
 .shell-find:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 .shell-find svg{width:20px;height:20px;flex:none}
+.shell-help{display:inline-flex;align-items:center;gap:var(--ui-space-2);height:40px;padding:0 var(--ui-space-3);border:1px solid var(--ui-border);border-radius:var(--ui-control-radius);background:var(--ui-surface);color:var(--ui-muted);font:inherit;cursor:pointer;white-space:nowrap}
+.shell-help:hover{color:var(--ui-accent);border-color:var(--ui-accent)}
+.shell-help:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.shell-help svg{width:20px;height:20px;flex:none}
 .shell-find kbd{font:inherit;font-size:.8em;padding:1px 6px;border:1px solid var(--ui-border);border-radius:4px;color:var(--ui-muted)}
-@media(max-width:760px){.shell-find-label,.shell-find kbd{display:none}.shell-find{width:40px;padding:0;justify-content:center;margin:0;border-color:transparent;background:transparent}}
+@media(max-width:760px){.shell-find-label,.shell-find kbd,.shell-help-label{display:none}.shell-find,.shell-help{width:40px;padding:0;justify-content:center;margin:0;border-color:transparent;background:transparent}}
 dialog.find-anything{width:min(40rem,calc(100vw - 2rem));max-height:min(34rem,calc(100dvh - 4rem));margin:10vh auto auto;padding:var(--ui-space-4);border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);box-sizing:border-box}
 dialog.find-anything[open]{display:flex;flex-direction:column}
 dialog.find-anything::backdrop{background:var(--ui-overlay)}

@@ -29,7 +29,7 @@ test('repair an ambiguous scientific target, describe a figure and follow the pu
   page.setDefaultTimeout(15000);await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas');
   await expect(canvas.getByRole('heading',{name:'Optics atlas'})).toBeVisible();
-  const guideButton=page.getByRole('button',{name:'Help',exact:true});await guideButton.click();
+  const guideButton=page.getByRole('button',{name:'Help with this task',exact:true});await guideButton.click();
   const guide=page.getByRole('dialog').filter({has:page.locator('[data-context-help-close]')});
   await expect(guide.locator('article section')).toHaveCount(5);await expect(guide).toContainText('Lab book research reaches a website only through Lab book content');
   await guide.locator('[data-context-help-close]').click();await expect(guideButton).toBeFocused();

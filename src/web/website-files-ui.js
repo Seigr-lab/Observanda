@@ -941,7 +941,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // Save, preview and one way to publish: the Publish panel holds every publishing step.
   // While the saved website is previewed, the same button takes the author back to editing, in the same place.
   const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
-  const guideButton='<button type="button" class="button subtle" data-action="context-help" data-saved-website-guide title="'+esc(tr('websiteGuide'))+'">'+esc(tr('help'))+'</button>';
+  // Inside the application the title bar holds Help with this task; the editor on its own, before a workspace
+  // is open, keeps the same control in its own bar.
+  const utilities=leave?'<div class="website-workspace-utilities"><button type="button" class="button subtle" data-action="context-help">'+esc(t('experience','contextHelp'))+'</button></div>':'';
   let body,tools='';
   if(stale)body=conflictingPage?conflicts.view():awaitingAccess?'<section class="panel"><h2>'+esc(tr('savedPageWaiting'))+'</h2><p>'+esc(tr('savedPageWaitingDetail'))+'</p>'+button('retry','check-access')+'</section>':'';
   else if(form)body=formView();
@@ -957,9 +959,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // While authoring, one bar holds the website and page, the page tools, the save
   // state, search and help, and saving, preview and publishing.
   const places=authoring?'<nav class="website-page-controls" aria-label="'+esc(tr('site'))+'">'+siteToolbar()+'</nav>':'';
-  const utilities=guideButton;
   const toolbar=!authoring&&!opened&&!form?siteSelector():'';
-  return '<fieldset class="website-file-controls" data-website-file-controls><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'"><span class="website-task-label">'+esc(tr(currentTask))+'</span><h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+'<div class="website-workspace-utilities">'+utilities+'</div>'+headerActions+'</header>'+
+  return '<fieldset class="website-file-controls" data-website-file-controls><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'"><span class="website-task-label">'+esc(tr(currentTask))+'</span><h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+

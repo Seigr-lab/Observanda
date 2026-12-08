@@ -636,13 +636,21 @@ async function leaveEditorFor(button){
 }
 // Find anything runs the same action as the control an entry names.
 const finder=findAnything({state,api,esc,run:async control=>{if(control.dataset.toolQuery!==undefined)state.toolQuery=control.dataset.toolQuery;if(state.filesMode&&!editorPlace(control.dataset.action)&&!control.dataset.action?.startsWith('website-files-'))return leaveEditorFor(control);return action(control);}});
+// Help with this task, in the title bar of every page, opens the guide topic of the page the author is on;
+// a page without a topic of its own opens the guide's first steps.
+function pageHelpTopic(){
+  const topics={workspace:'getting-started',tools:'getting-started',projects:'getting-started',project:'getting-started',entries:'records','record-reader':'records',laboratory:'evidence',website:'publishing',websites:'publishing',appearance:'publishing',publishing:'publishing',review:'publishing',integrations:'publishing',storage:'storage',workspaces:'storage',agents:'storage',migration:'migration'};
+  if(state.page==='module')return ({inventory:'inventory',timeline:'timeline',collaboration:'reviews',organizations:'reviews','pdf-editor':'publishing'})[state.moduleId]??'evidence';
+  return topics[state.page]??'getting-started';
+}
 async function action(button){
   const fileAction=button.dataset.action;
   if(fileAction==='shell-back'){if(routeIndex>0)history.back();return;}
   // In the website editor, Find searches the editor: its tools, elements, pages and layers.
   if(fileAction==='find-anything'){if(state.filesMode&&websiteFiles?.find())return;finder.open(button);return;}
   if(state.filesMode){
-    if(fileAction==='context-help'&&button.hasAttribute('data-saved-website-guide')){await taskHelp.open('publishing',button,['project-websites','design','appearance','local-export','release']);return;}
+    // In the website editor, Help with this task opens the parts of the publishing guide about building a website.
+    if(fileAction==='context-help'){await taskHelp.open('publishing',button,['project-websites','design','appearance','local-export','release']);return;}
     // A place chosen in the navigation leaves the editor, after its unsaved work is settled.
     // The place takes the editor's history step, so Back from it returns to the editor.
     if(button.closest('#main-navigation')&&!editorPlace(fileAction)){shellMenu.beforeAction(button);await leaveEditorFor(button);return;}
@@ -775,8 +783,7 @@ function renderPage(){
  if(['entries','record-reader'].includes(state.page))content=structureUI.recordContext(state.page==='record-reader'?recordContent.title()??entry()?.title??'':null)+content;
  if(state.page==='project'||state.page==='entries'&&state.notebook!=='all')content+='<button class="button" data-action="research-copy-context">'+esc(appText(state.page==='project'?'copyProject':'copyBook'))+'</button>';
  if(['workspace','entries','record-reader'].includes(state.page))content=recordDrafts.banner()+content;
- const helpTopic=({workspace:'getting-started',tools:'getting-started',entries:'records','record-reader':'records',website:'publishing',websites:'publishing',appearance:'publishing',publishing:'publishing',review:'publishing',storage:'storage',project:'getting-started',projects:'getting-started',module:({inventory:'inventory',timeline:'timeline',collaboration:'reviews',organizations:'reviews','pdf-editor':'publishing'})[state.moduleId]??'evidence'})[state.page];
- if(helpTopic)content='<div class="task-guidance"><button class="button subtle" data-action="context-help" data-topic="'+helpTopic+'">'+esc(ux('contextHelp'))+'</button>'+(['record-reader','project','entries'].includes(state.page)?'<button class="button subtle" data-action="tools">'+esc(ux('tools'))+'</button>':'')+'</div>'+content;
+ if(['record-reader','project','entries'].includes(state.page))content='<div class="task-guidance"><button class="button subtle" data-action="tools">'+esc(ux('tools'))+'</button></div>'+content;
  // The way back belongs only to the page a tool was opened from; going anywhere else forgets it.
  if(toolOrigin&&!['tools','module'].includes(state.page)&&location.hash!==toolOrigin.route)toolOrigin=null;
  if(['tools','module'].includes(state.page)&&toolOrigin?.context===state.storage?.contextId)content='<button class="button task-return" data-action="tool-return">'+esc(ux('returnTask',{name:toolOrigin.title}))+'</button>'+content;
@@ -854,7 +861,7 @@ async function rawAction(button) {
   if(help.action(button))return;
   const name = button.dataset.action;
   if(name==='open-recovery-center'){recoveryHub.show();return;}
-  if(name==='context-help'){await taskHelp.open(button.dataset.topic,button);return;}
+  if(name==='context-help'){await taskHelp.open(button.dataset.topic??pageHelpTopic(),button);return;}
   if(name==='tool-return'&&toolOrigin?.context===state.storage?.contextId){const origin=toolOrigin;toolOrigin=null;history.pushState({...origin.history,observandaIndex:++routeIndex},'',origin.route);await restoreRoute();requestAnimationFrame(()=>window.scrollTo(0,origin.scroll));return;}
   if(name==='interface'||name==='tools'||name==='fonts'){if(name==='tools')rememberToolOrigin();state.page=name;render();return;}
   if(name==='tool-pin'){await textControls.togglePinnedTool(button.dataset.moduleId);render();return;}

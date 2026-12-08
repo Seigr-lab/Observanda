@@ -33,9 +33,12 @@ test('discover and pin a disabled tool, then return to the filtered record list'
 test('contextual help keeps an unfinished record mounted and restores focus',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(15000);
  await fixture(async(app,f)=>{
-  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/notebooks/'+f.book.id);await page.getByRole('button',{name:'New record',exact:true}).click();await page.getByRole('button',{name:'Create free-form note',exact:true}).click();
+  await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/notebooks/'+f.book.id);
+  // Help with this task is one control in the title bar, in the same place on every page.
+  const help=page.getByRole('button',{name:'Help with this task',exact:true});await expect(help).toHaveCount(1);const place=await help.boundingBox();
+  await page.getByRole('button',{name:'New record',exact:true}).click();await page.getByRole('button',{name:'Create free-form note',exact:true}).click();
   // The new record is written on the record page and stays a draft, open, while help is read.
-  await newRecordOpened(page);await setNewRecordTitle(page,'An unfinished observation');const title=page.locator('main h1').first(),help=page.getByRole('button',{name:'Help with this task',exact:true});await help.click();
+  await newRecordOpened(page);await setNewRecordTitle(page,'An unfinished observation');const title=page.locator('main h1').first();await expect(help).toHaveCount(1);expect(await help.boundingBox()).toEqual(place);await help.click();
   const dialog=page.getByRole('dialog',{name:'Help with this task',exact:true});await expect(dialog.locator('article')).toBeVisible();await expect(title).toHaveText('An unfinished observation');await expect(page.locator('#leave-dialog')).not.toBeVisible();
   await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(help).toBeFocused();await expect(title).toHaveText('An unfinished observation');await expect(page.getByRole('button',{name:'Save record',exact:true})).toBeVisible();
   await saveNewRecord(page);await expect(page.locator('.record-editing h1')).toHaveText('An unfinished observation');

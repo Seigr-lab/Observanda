@@ -7,7 +7,8 @@ export function contextualHelp({esc}){
  const dialog=document.createElement('dialog'),load=guideLoader();
  dialog.className='context-help';dialog.setAttribute('aria-label',ux('contextHelp'));document.body.append(dialog);
  let controller=null,origin=null;
- function close(){controller?.abort();controller=null;dialog.close();dialog.innerHTML='';if(origin?.isConnected)origin.focus({preventScroll:true});origin=null;}
+ // Focus returns to the control that opened help; if the page was drawn again meanwhile, to the page's one help control.
+ function close(){controller?.abort();controller=null;dialog.close();dialog.innerHTML='';const target=origin?.isConnected?origin:document.querySelector('[data-action="context-help"]');target?.focus({preventScroll:true});origin=null;}
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  dialog.addEventListener('click',event=>{if(event.target.closest('[data-context-help-close]'))close();});
  async function open(topic,source,sectionIds=null){
