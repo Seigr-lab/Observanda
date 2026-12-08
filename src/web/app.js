@@ -1008,6 +1008,8 @@ document.addEventListener('click', event => {
     })().catch(report);return;
   }
   const button = event.target.closest('[data-action]');
+  // A value that opens its editor on a click still lets its text be selected and copied.
+  if (button?.hasAttribute('data-click-edit')&&!window.getSelection()?.isCollapsed) return;
   if (button) { event.preventDefault(); const previous = `${state.page}/${state.project}/${state.notebook}`; action(button).then(() => { if (`${state.page}/${state.project}/${state.notebook}` !== previous) window.scrollTo(0,0); }).catch(report); }
 });
 document.addEventListener('input', event => {

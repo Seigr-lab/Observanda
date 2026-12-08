@@ -13,6 +13,13 @@ summary{cursor:pointer;min-height:44px;padding-block:.6rem;overflow-wrap:anywher
 .record-title-row,.record-quick-details{display:flex;gap:var(--ui-space-3);align-items:center;flex-wrap:wrap}
 .record-title-row h1{margin-block:.25rem;flex:1 1 18ch;overflow-wrap:anywhere}
 .record-quick-details{color:var(--ui-muted);font-size:.9rem;margin-block:var(--ui-space-3)}
+/* The title, date and progress open their editor when clicked; the pencil beside each does the same from the keyboard. */
+.record-click-edit{cursor:pointer;border-radius:var(--ui-radius)}
+.record-click-edit:hover{background:var(--ui-tint);box-shadow:0 0 0 .2rem var(--ui-tint)}
+.record-quick-value{display:inline-flex;align-items:center;gap:var(--ui-space-1)}
+.record-value-pencil{color:var(--ui-muted)}.record-value-pencil:hover{color:var(--ui-text)}
+.record-value-pencil svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.record-title-row{gap:var(--ui-space-2)}.record-title-row h1{flex:0 1 auto}
 .record-edit-navigation{display:flex;flex-wrap:wrap;gap:var(--ui-space-2);padding-block:var(--ui-space-3);border-block:1px solid var(--ui-border)}
 .record-writing-surface{max-width:85ch;padding-block:var(--ui-space-4)}
 .record-edit-area{scroll-margin-block-start:calc(var(--shell-topbar-height,76px) + 1rem);min-width:0}

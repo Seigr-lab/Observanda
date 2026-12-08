@@ -14,7 +14,13 @@ export function recordEditingView({record,book,esc,status,busy,details,summary,s
   ['outcome',record.outcome||detailText('empty')],['occurredOn',recordDateLabel(record.occurredOn)]
  ];
  const edit=(name)=>'<button class="button subtle" type="button" data-action="record-value-edit" data-value-field="'+name+'" aria-label="'+esc(detailText('edit_'+name))+'">'+esc(detailText('edit_editButton'))+'</button>';
- const summaryDetails='<dl class="record-edit-details">'+values.map(([key,value])=>'<div><dt>'+esc(detailText(key))+'</dt><dd>'+esc(value)+(key==='type'&&record.template?'':edit(key))+'</dd></div>').join('')+'</dl>';
+ // The title, date and progress are edited where they are shown at the top: the value itself
+ // opens its editor on a click, and a pencil button beside it does the same from the keyboard.
+ // Record details lists them too, without a second way to edit them.
+ const pencil=name=>'<button class="icon-button record-value-pencil" type="button" data-action="record-value-edit" data-value-field="'+name+'" aria-label="'+esc(detailText('edit_'+name))+'" title="'+esc(detailText('edit_'+name))+'"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>';
+ const clickEdit=name=>' class="record-click-edit" data-action="record-value-edit" data-value-field="'+name+'" data-click-edit';
+ const atTop=new Set(['status','occurredOn']);
+ const summaryDetails='<dl class="record-edit-details">'+values.map(([key,value])=>'<div><dt>'+esc(detailText(key))+'</dt><dd>'+esc(value)+(key==='type'&&record.template||atTop.has(key)?'':edit(key))+'</dd></div>').join('')+'</dl>';
  const areas=[
   ['details',summaryDetails+details+(record.template?fields.template??'':'')],
   ['summary',summary],['sections',sections],
@@ -29,9 +35,9 @@ export function recordEditingView({record,book,esc,status,busy,details,summary,s
  const inWork=new Set(['writing','evidence']);
  // The work in the centre: what the record says and what supports it. Its
  // properties (date, status, visibility, details, history) sit beside it.
- return '<article class="record-reader record-editing record-editor-zones" aria-busy="'+busy+'"><div class="record-editor-work"><div class="record-title-row"><h1>'+esc(record.title)+'</h1>'+edit('title')+'</div>'+status+
+ return '<article class="record-reader record-editing record-editor-zones" aria-busy="'+busy+'"><div class="record-editor-work"><div class="record-title-row"><h1'+clickEdit('title')+'>'+esc(record.title)+'</h1>'+pencil('title')+'</div>'+status+
   '<nav class="record-edit-navigation" aria-label="'+esc(text('editingNavigation'))+'">'+groups.map(([key,ids])=>'<button type="button" class="button subtle" data-action="content-edit-area" data-area="'+ids[0]+'">'+esc(ux(key))+'</button>').join('')+'</nav>'+
   groups.filter(([key])=>inWork.has(key)).map(group).join('')+'</div>'+
-  '<aside class="record-editor-properties" aria-label="'+esc(text('propertiesLabel'))+'"><div class="record-quick-details"><span>'+esc(recordDateLabel(record.occurredOn))+'</span>'+edit('occurredOn')+'<span>'+esc(detailText('status_'+record.status))+'</span>'+edit('status')+'</div>'+
+  '<aside class="record-editor-properties" aria-label="'+esc(text('propertiesLabel'))+'"><div class="record-quick-details"><span class="record-quick-value"><span'+clickEdit('occurredOn')+'>'+esc(recordDateLabel(record.occurredOn))+'</span>'+pencil('occurredOn')+'</span><span class="record-quick-value"><span'+clickEdit('status')+'>'+esc(detailText('status_'+record.status))+'</span>'+pencil('status')+'</span></div>'+
   publicationAvailability(record,book,esc,{editing:true,busy})+groups.filter(([key])=>!inWork.has(key)).map(group).join('')+'</aside></article>';
 }
