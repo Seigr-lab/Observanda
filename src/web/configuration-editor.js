@@ -158,8 +158,10 @@ export function configurationEditor({state,api,esc,field,option,draw,onChange=()
   return element.hasAttribute('data-configuration-add-profile');
  }
  async function action(control){
-  if(root()?.contains(control)&&await typeRecords.action(control))return true;
-  if(control.dataset.action!==actionName||!root()?.contains(control))return false;if(busy)return true;
+  // Commands the app runs without a control on the page, such as Escape closing the dialog, are not this editor's.
+  const inside=control instanceof Node&&!!root()?.contains(control);
+  if(inside&&await typeRecords.action(control))return true;
+  if(control.dataset.action!==actionName||!inside)return false;if(busy)return true;
   const {command:kind,key,collection,offset,direction}=control.dataset;
   // Read the chosen type now: running the command redraws the editor and its list.
   const adding=kind==='profile-add'?root()?.querySelector('[data-configuration-add-profile]')?.value??null:null;
