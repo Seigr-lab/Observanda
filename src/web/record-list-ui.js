@@ -31,7 +31,7 @@ export function recordListUI({state,api,esc,table,showDialog,chooseType,render,d
   const {counts,records,total,offset,nextCursor,changed}=result,b=recordBrowse(state.recordBrowse);
   const range=total?text('range',{first:offset+1,last:offset+records.length,total}):text('emptyRange');
   const status=`<p tabindex="-1" data-record-list-status>${esc(range)}</p>`;
-  const controls=`<nav class="inline-actions record-list-pages" aria-label="${esc(text('pages'))}">${button('previous','previous',!result.previousCursor)}${button('next','next',!nextCursor)}${button('refresh','refresh')}</nav>`;
+  const controls=`<nav class="inline-actions record-list-pages" aria-label="${esc(text('pages'))}">${result.previousCursor||nextCursor?button('previous','previous',!result.previousCursor)+button('next','next',!nextCursor):''}${button('refresh','refresh')}</nav>`;
   const empty=(state.search||state.filter!=='all'||browseActive(b))?`<section class="workspace-empty"><h3>${esc(text('noMatches'))}</h3><p>${esc(text('adjust'))}</p><button class="button" data-action="clear-record-filters">${esc(text('clear'))}</button></section>`:table([]);
   return `${changed?`<p role="status">${esc(text('changed'))}</p>`:''}<div class="record-list-summary">${status}<p class="record-counts">${esc(text('experiments',{count:counts.experiments}))} &middot; ${esc(text('runs',{count:counts.runs}))} &middot; ${esc(text('other',{count:counts.other}))}</p></div>${total?(reading()?bookReadingView(result.readingRecords,esc,{assetUrl:id=>ownedAssetURL(state,'/api/media/'+id),workspaceId:state.book.id,listEntry:bookWindows.listEntry}):table(records)):empty}${controls}`;
  }

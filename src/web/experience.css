@@ -45,6 +45,11 @@ summary{cursor:pointer;min-height:44px;padding-block:.6rem;overflow-wrap:anywher
 .record-list-bar .record-type-control{flex:1 1 22rem;min-width:0;display:flex;flex-wrap:wrap;gap:.5rem}
 .record-list-bar .record-type-control>.filter-select{width:0;flex:1 1 12rem;min-width:min(100%,12rem)}
 .record-list-bar .record-type-control>.button{flex:0 1 auto}
+/* Field widths hint at what goes in them: the search takes a phrase, the type a short name. Wide windows keep the spare room. */
+.section-bar.record-list-bar .search-input{max-width:28rem}
+.record-list-bar .record-type-control{flex:0 0 auto;max-width:100%}
+.record-list-bar .record-type-control>.filter-select{width:16rem;flex:0 1 auto;max-width:100%}
+.record-list-bar .record-type-control>.button{flex:none}
 /* A lab book's view switch sits beside its Records heading; the search and filters below apply to both views. */
 .section-bar.record-list-bar:has(>.record-reading-modes){grid-template-columns:auto minmax(0,1fr) auto}
 .record-list-bar>.record-reading-modes{margin:0;justify-self:start}
