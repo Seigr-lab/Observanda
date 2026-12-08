@@ -19,5 +19,5 @@
   "labelsUnavailable": "No se han podido cargar los títulos de los elementos. Se conservan los enlaces guardados.",
   "retryLabels": "Reintentar los títulos de los elementos",
   "open": "Abrir {name}",
-  "checkpointFailed": "No se ha podido conservar un punto de recuperación: {reason} Tus modificaciones siguen abiertas. Reintenta, guárdalas o descártalas antes de abrir otro elemento."
+  "checkpointFailed": "No se ha podido conservar el borrador: {reason} Las ediciones siguen abiertas. Vuelve a intentarlo, guárdalas o descártalas antes de abrir otro elemento."
 }

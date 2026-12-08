@@ -17,7 +17,7 @@ test('publication permissions are saved with the lab book and its writing sectio
   await page.locator('.record-editing [data-action="writing-edit"][data-section="'+record.sections[0].id+'"]').click();
   const dialog=page.getByRole('dialog',{name:'Edit writing section',exact:true}),permission=dialog.getByRole('checkbox',{name:'Allow this section on websites',exact:true});
   await expect(permission).toBeChecked();await permission.uncheck();
-  await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+  await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');
   await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();
   const target={workspaceId:f.book.workspaceId,recordId:record.id,sectionId:record.sections[0].id};
   expect((await new RecordWriting(f.book.storage).read(target)).value.share).toBe(false);

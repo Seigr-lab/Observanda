@@ -21,7 +21,7 @@
   "details": "Detalls del registre",
   "activity": "Activitat i historial",
   "actions": "Accions del registre",
-  "draftHelp": "Un punt de recuperació conserva l’esborrany. Guarda els canvis actualitza el registre; tancar amb un punt de recuperació conserva l’esborrany per a més tard.",
+  "draftHelp": "Guarda els canvis guarda aquesta edició. Si tanques abans de guardar, pots conservar l’edició com a esborrany i acabar-la més tard.",
   "noItems": "Encara no hi ha elements. Crea un element per començar.",
   "noMatches": "Cap resultat amb aquests filtres.",
   "readFailed": "No s’ha pogut carregar la col·lecció. Torna-ho a provar per consultar-ne el contingut.",

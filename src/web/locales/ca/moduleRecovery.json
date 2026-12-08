@@ -1,16 +1,16 @@
 {
   "heading": "Recupera el treball inacabat",
-  "loading": "S'estan carregant els punts de recuperació…",
+  "loading": "S’estan carregant els esborranys…",
   "invalid": "La resposta de la llista de recuperació era incompleta. Torna-ho a provar per carregar aquesta pàgina.",
-  "failed": "No s'han pogut carregar els punts de recuperació. S'ha conservat el treball inacabat.",
-  "unavailable": "Aquest punt de recuperació ja no està disponible. Actualitza la llista per continuar.",
+  "failed": "No s’han pogut carregar els esborranys. S’ha conservat la feina sense acabar.",
+  "unavailable": "Aquest esborrany ja no està disponible. Actualitza la llista per continuar.",
   "retry": "Torna a carregar la llista de recuperació",
   "restore": "Restaura l'esborrany",
   "discard": "Descarta la recuperació",
   "more": "i {count} més",
-  "pages": "Pàgines dels punts de recuperació",
-  "previous": "Punts anteriors",
-  "next": "Punts següents",
-  "refresh": "Actualitza els punts de recuperació",
-  "returnConflict": "Conserva o guarda l'esborrany obert abans de tornar a aquest punt de recuperació."
+  "pages": "Pàgines d’esborranys",
+  "previous": "Esborranys anteriors",
+  "next": "Esborranys següents",
+  "refresh": "Actualitza els esborranys",
+  "returnConflict": "Conserva o guarda l’esborrany obert abans de tornar a aquest."
 }

@@ -115,7 +115,7 @@ test('typing during a refresh keeps the draft; later clean record refresh loads 
   const dialog=await openRecordDetail(page);await dialog.getByLabel('Record title',{exact:true}).fill('Typing during refresh');release();await refresh;
   await expect(dialog.getByLabel('Record title',{exact:true})).toHaveValue('Typing during refresh');
   await expect(page.locator('[data-workspace-refresh-status]')).toContainText('New saved changes');
-  await dialog.getByRole('button',{name:'Discard this edit',exact:true}).click();await dialog.getByRole('button',{name:'Discard this edit and its checkpoint?',exact:true}).click();await expect(dialog).not.toBeVisible();await logo(page).click();
+  await dialog.getByRole('button',{name:'Discard this edit',exact:true}).click();await dialog.getByRole('button',{name:'Discard this edit and its draft?',exact:true}).click();await expect(dialog).not.toBeVisible();await logo(page).click();
   await expect(page.locator('.record-editing h1')).toHaveText('Saved while open');
  }finally{release();await f.close();}
 });

@@ -19,5 +19,5 @@
  "labelsUnavailable":"Item titles could not be loaded. Saved links are kept.",
  "retryLabels":"Retry item titles",
  "open":"Open {name}",
- "checkpointFailed":"Could not keep a recovery checkpoint: {reason} Your edits are still open. Retry, save, or discard them before opening another item."
+ "checkpointFailed":"Could not keep a draft: {reason} Your edits are still open. Retry, save, or discard them before opening another item."
 }

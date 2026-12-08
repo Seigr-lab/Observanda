@@ -3,10 +3,10 @@
   "metadata": "Workspace settings",
   "recordSelection": "Selected record content",
   "recordCommand": "Record save request",
-  "recordCheckpoint": "Recovery checkpoint",
-  "checkpointRequest": "Recovery checkpoint request",
+  "recordCheckpoint": "Draft",
+  "checkpointRequest": "Draft request",
   "amount": "{owner} needs {requested} bytes; this version supports {limit} bytes for that operation.",
-  "saveGuidance": "The save was refused. Keep this editor open and check the checkpoint status before leaving; unsaved edits are not a saved research revision.",
-  "checkpointGuidance": "This checkpoint was not written. Any earlier checkpoint is unchanged. Keep this editor open to retain the newer edits.",
+  "saveGuidance": "The save was refused. Keep this editor open and check that your draft was kept before leaving; unsaved edits are not a saved research revision.",
+  "checkpointGuidance": "This draft was not written. Any earlier draft is unchanged. Keep this editor open to keep the newer edits.",
   "selectionGuidance": "The requested records were not loaded into the editor. The saved records are unchanged. You can open each record separately."
 }

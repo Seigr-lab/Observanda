@@ -4,7 +4,7 @@
  "finalize-encrypted-file":"Finalizing encrypted media for seeking",
  "title":"Saving records",
  "pending":"Changes are saved only when the complete save succeeds.",
- "selectedPending":"Your recovery checkpoint remains available until this save is confirmed.",
+ "selectedPending":"Your draft stays available until this save is confirmed.",
  "read-record-bases":"Reading saved records",
  "prepare-record-edits":"Preparing record changes",
  "validate-records":"Checking record changes and links",

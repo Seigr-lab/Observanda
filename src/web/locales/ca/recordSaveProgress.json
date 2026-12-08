@@ -4,7 +4,7 @@
   "finalize-encrypted-file": "S'està finalitzant el contingut multimèdia xifrat per permetre-hi el posicionament",
   "title": "S'estan guardant els registres",
   "pending": "Els canvis només es guarden quan es completa correctament tota l’operació.",
-  "selectedPending": "El punt de recuperació continua disponible fins que es confirmi que s’han guardat els canvis.",
+  "selectedPending": "L’esborrany continua disponible fins que es confirmi aquesta operació de guardar.",
   "read-record-bases": "S'estan llegint els registres guardats",
   "prepare-record-edits": "S'estan preparant els canvis dels registres",
   "validate-records": "S'estan comprovant els canvis i els enllaços dels registres",

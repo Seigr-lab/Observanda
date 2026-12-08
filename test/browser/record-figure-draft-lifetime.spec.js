@@ -11,23 +11,23 @@ async function fixture(page){
  });
 }
 test('new figure starts from the selected original and exact lost mutation replay does not write a null checkpoint',async({page})=>{
- await fixture(page);await page.evaluate(()=>{mode='lost-start';open();});await expect(page.locator('[data-writing-error]')).toHaveText('Lost response');await page.locator('[data-writing="retry"]').click();await expect(page.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+ await fixture(page);await page.evaluate(()=>{mode='lost-start';open();});await expect(page.locator('[data-writing-error]')).toHaveText('Lost response');await page.locator('[data-writing="retry"]').click();await expect(page.locator('[data-writing-status]')).toHaveText('Draft kept.');
  const calls=await page.evaluate(()=>window.calls);const starts=calls.filter(row=>row.path.endsWith('/figures/start'));expect(starts).toHaveLength(2);expect(starts[1].body).toEqual(starts[0].body);expect(starts[0].body.expectedRevision).toBeNull();expect(calls.some(row=>row.path.endsWith('/values/write'))).toBe(false);await page.locator('[data-writing="close"]').click();await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 test('the checkpoint queue applies a pending figure edit without recursively waiting on itself',async({page})=>{
- await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+ await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Draft kept.');
  await page.evaluate(()=>{duringCheckpoint=async({change})=>{duringCheckpoint=null;await change('change',{operation:{title:'Queued observation'}});};});await page.locator('[data-writing="close"]').click();await expect(page.getByRole('dialog')).not.toBeVisible();expect(await page.evaluate(()=>calls.filter(row=>row.path.endsWith('/figures/change')).length)).toBe(1);expect(await page.evaluate(()=>calls.some(row=>row.path.endsWith('/values/write')))).toBe(false);
 });
 test('an obsolete committed figure reply cannot replace a new owner or editor value',async({page})=>{
- await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+ await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Draft kept.');
  await page.evaluate(()=>{mode='held-change';pending=life.draftChange('change',{operation:{title:'Late title'}},{checkpoint:false}).catch(error=>error.name);});await expect.poll(()=>page.evaluate(()=>typeof release)).toBe('function');await page.evaluate(()=>{editor.locked();state.book.id=crypto.randomUUID();release();});expect(await page.evaluate(()=>pending)).toBe('AbortError');await expect(page.getByRole('dialog')).not.toBeVisible();expect(await page.evaluate(()=>savedValue.value.title)).toBe('Draft figure');
 });
 
 test('lost figure mutation reply is adopted once when checkpoint retry also resumes the pending editor mutation',async({page})=>{
- await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+ await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Draft kept.');
  await page.evaluate(async()=>{window.editId=crypto.randomUUID();mode='lost-change';await life.draftChange('change',{operation:{title:'Appended observation'}},{checkpoint:false,mutationId:editId}).catch(()=>{});duringCheckpoint=async({change})=>{duringCheckpoint=null;await change('change',{operation:{title:'Appended observation'}},{mutationId:editId});};});await page.locator('[data-writing="retry"]').click();await expect(page.locator('[data-writing-error]')).toBeEmpty();const rows=await page.evaluate(()=>calls.filter(row=>row.path.endsWith('/figures/change')));expect(rows).toHaveLength(2);expect(rows[1].body).toEqual(rows[0].body);expect(await page.evaluate(()=>savedValue.value.title)).toBe('Appended observation');
 });
 
 test('draft open supplies its empty reader scope and incomplete finalization remains closable and recoverable',async({page})=>{
- await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');await page.evaluate(async()=>{await life.draftRead({operation:'open'});await life.draftChange('finish',{}).catch(()=>{});});await expect(page.locator('[data-writing-error]')).toHaveText('Complete the coordinates');await page.locator('[data-writing="close"]').click();await expect(page.getByRole('dialog')).not.toBeVisible();expect(await page.evaluate(()=>calls.filter(row=>row.path.endsWith('/figures/finish')).length)).toBe(1);expect(await page.evaluate(()=>savedValue.value.document.format)).toBe('figure-authoring');
+ await fixture(page);await page.evaluate(()=>open());await expect(page.locator('[data-writing-status]')).toHaveText('Draft kept.');await page.evaluate(async()=>{await life.draftRead({operation:'open'});await life.draftChange('finish',{}).catch(()=>{});});await expect(page.locator('[data-writing-error]')).toHaveText('Complete the coordinates');await page.locator('[data-writing="close"]').click();await expect(page.getByRole('dialog')).not.toBeVisible();expect(await page.evaluate(()=>calls.filter(row=>row.path.endsWith('/figures/finish')).length)).toBe(1);expect(await page.evaluate(()=>savedValue.value.document.format)).toBe('figure-authoring');
 });

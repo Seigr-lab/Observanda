@@ -24,7 +24,7 @@ test('reader contributor authoring recovers additions and removals, reviews conf
  try{
   await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+record.id+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await (await revealInEditor(page,page.getByRole('button',{name:'Add contributor',exact:true}),'Record details')).click();await dialog.getByLabel('Role or contribution',{exact:true}).fill('Field work');
-  await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();await recover();
+  await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();await recover();
   await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('');await expect(dialog.getByLabel('Role or contribution',{exact:true})).toHaveValue('Field work');
   await save();await expect(dialog).toBeVisible();await dialog.getByLabel('Name',{exact:true}).fill('Recovered contributor');
   let dropped=false;await page.context().route('**/research/records/values/save',async route=>{if(dropped)return route.continue();dropped=true;await route.fetch();await route.abort('failed');});
@@ -39,7 +39,7 @@ test('reader contributor authoring recovers additions and removals, reviews conf
   const unrelated=await values.read(target(record.contributors[0].id));await values.save({...target(record.contributors[0].id),expectedRevision:unrelated.revision,value:{value:{name:'Another person corrected',role:'Independent work'}}});
   await save();await expect(dialog).not.toBeVisible();expect((await values.read(target(record.contributors[8].id))).value.value.role).toBe('Reviewed together');
   await page.getByRole('button',{name:'Edit contributor Recovered contributor',exact:true}).click();await dialog.getByLabel('Remove this contributor',{exact:true}).check();
-  await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();await recover();
+  await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();await recover();
   await expect(dialog.getByLabel('Remove this contributor',{exact:true})).toBeChecked();await expect(dialog.getByLabel('Name',{exact:true})).toBeDisabled();await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('Recovered contributor');
   await dialog.getByLabel('Remove this contributor',{exact:true}).uncheck();await expect(dialog.getByLabel('Name',{exact:true})).toBeEnabled();await dialog.getByLabel('Remove this contributor',{exact:true}).check();
   await page.setViewportSize({width:800,height:600});await page.evaluate(()=>document.documentElement.style.fontSize='200%');

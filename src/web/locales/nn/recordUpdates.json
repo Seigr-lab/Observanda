@@ -1,5 +1,5 @@
 {
-  "invalid": "Oppdateringa av den lagra oppføringa var ufullstendig. Redigeraren og gjenopprettingspunktet ditt er bevarte.",
+  "invalid": "Oppdateringa av den lagra oppføringa var ufullstendig. Redigeringsvindauget og utkastet er tekne vare på.",
   "incomplete": "Ufullstendig oppføringsoppdatering. Last inn arbeidsområdet på nytt; utkastet ditt er bevart.",
   "reloadBase": "Last inn det lagra arbeidsområdet på nytt før du tek i bruk dette svaret. Utkastet ditt er bevart.",
   "busy": "Ei oppdatering av lagra oppføringar blir allereie lasta inn.",
@@ -10,6 +10,6 @@
   "cancel": "Avbryt innlasting",
   "retry": "Prøv innlastinga på nytt",
   "failed": "Lagra endringar kunne ikkje lastast inn. Prøv på nytt for å halde fram frå siste fullførte side.",
-  "cancelled": "Innlastinga er avbroten. Redigeraren og gjenopprettingspunktet ditt er bevarte.",
-  "savedCancelled": "Endringane dine er lagra, men innlastinga av den lagra revisjonen vart avbroten. Redigeraren og gjenopprettingspunktet ditt er bevarte. Last inn det lagra arbeidsområdet på nytt før du gjer ei ny endring."
+  "cancelled": "Lastinga er avbroten. Redigeringsvindauget og utkastet er tekne vare på.",
+  "savedCancelled": "Endringane vart lagra, men lastinga av den lagra revisjonen vart avbroten. Redigeringsvindauget og utkastet er tekne vare på. Last inn det lagra arbeidsområdet på nytt før du gjer ei ny endring."
 }

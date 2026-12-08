@@ -56,7 +56,7 @@
   "verify-collaboration": "Verifying collaboration records",
   "verify-media": "Verifying media originals",
   "verify-history": "Verifying record history",
-  "verify-drafts": "Verifying recovery checkpoints",
+  "verify-drafts": "Verifying drafts",
   "activate": "Opening the verified workspace",
   "verify-run-receipts": "Verifying recorded run results",
   "verify-objects": "Verifying stored settings and metadata",

@@ -49,7 +49,7 @@ test('ordinary progress uses only populated rows and bounds long details without
  await page.addStyleTag({content:'html{font-size:24px}body{margin:1rem}'});
  await page.evaluate(async()=>{
   const {operationProgress}=await import('/operation-progress-ui.js');
-  window.progress=operationProgress({host:document.querySelector('main'),scroll:false,disableControls:false,title:'Saving records',hint:'Your recovery checkpoint remains available until this save is confirmed.',stageText:stage=>stage==='write-records'?'Writing records and history':stage});
+  window.progress=operationProgress({host:document.querySelector('main'),scroll:false,disableControls:false,title:'Saving records',hint:'Your draft stays available until this save is confirmed.',stageText:stage=>stage==='write-records'?'Writing records and history':stage});
   window.value={stage:'write-records',completed:9,total:100,unit:'records',elapsedMs:5000};progress.update(value);
   window.nodes=[...progress.element.querySelectorAll('*')];
  });

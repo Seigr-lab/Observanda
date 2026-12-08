@@ -21,5 +21,5 @@ export async function figurePoints(workspace,figure){
 }
 export async function discardFigureEdit(dialog){
  await dialog.getByRole('button',{name:'Discard this edit',exact:true}).click();
- await dialog.getByRole('button',{name:'Discard this edit and its checkpoint?',exact:true}).click();await expect(dialog).not.toBeVisible();
+ await dialog.getByRole('button',{name:'Discard this edit and its draft?',exact:true}).click();await expect(dialog).not.toBeVisible();
 }

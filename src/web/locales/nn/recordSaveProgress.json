@@ -4,7 +4,7 @@
   "finalize-encrypted-file": "Fullfører krypterte medium for posisjonssøking",
   "title": "Lagrar oppføringar",
   "pending": "Endringar blir berre lagra når heile lagringa lukkast.",
-  "selectedPending": "Gjenopprettingspunktet ditt er tilgjengeleg til denne lagringa er stadfesta.",
+  "selectedPending": "Utkastet er tilgjengeleg til denne lagringa er stadfesta.",
   "read-record-bases": "Les lagra oppføringar",
   "prepare-record-edits": "Klargjer oppføringsendringar",
   "validate-records": "Kontrollerer oppføringsendringar og lenkjer",

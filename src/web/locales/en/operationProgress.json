@@ -5,7 +5,7 @@
  "bytes": "bytes",
  "rows": "rows",
  "snapshots": "revisions",
- "checkpoints": "checkpoints",
+ "checkpoints": "drafts",
  "records": "records",
  "projects": "projects",
  "items": "items",

@@ -47,7 +47,7 @@ test('mixed source data can be reviewed, mapped, grouped and saved without repla
   for(const value of await evidence.locator('[data-material-value]').all())if(await value.isChecked())await value.uncheck();
   await evidence.locator('[data-material-value="4"]').check();await evidence.getByLabel('Split series by',{exact:true}).selectOption('1');
   await evidence.getByRole('button',{name:'Calculate & retain figure',exact:true}).click();
-  await expect(dialog).toBeVisible({timeout:60000});await expect(dialog.locator('[data-authored-status]')).toHaveText('The retained plot is in this recovery checkpoint.',{timeout:30000});
+  await expect(dialog).toBeVisible({timeout:60000});await expect(dialog.locator('[data-authored-status]')).toHaveText('The retained plot is in this draft.',{timeout:30000});
   await expect(editor).toHaveAttribute('aria-busy','false');
   await editor.locator('[data-fe-part]').selectOption('series');await expect(editor).toHaveAttribute('aria-busy','false');await expect(editor).toContainText('1 of 3');
 

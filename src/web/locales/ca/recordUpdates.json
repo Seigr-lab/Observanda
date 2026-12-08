@@ -1,5 +1,5 @@
 {
-  "invalid": "L'actualització del registre guardat era incompleta. Es conserven l'editor i el punt de recuperació.",
+  "invalid": "L’actualització del registre guardat era incompleta. Es conserven l’editor i l’esborrany.",
   "incomplete": "Actualització del registre incompleta. Torna a carregar l'espai de treball; es conserva l'esborrany.",
   "reloadBase": "Torna a carregar l'espai de treball guardat abans d'aplicar aquesta resposta. Es conserva l'esborrany.",
   "busy": "Ja s'està carregant una actualització dels registres guardats.",
@@ -10,6 +10,6 @@
   "cancel": "Cancel·la la càrrega",
   "retry": "Torna a carregar",
   "failed": "No s'han pogut carregar els canvis guardats. Torna-ho a provar per continuar des de l'última pàgina completada.",
-  "cancelled": "S'ha cancel·lat la càrrega. Es conserven l'editor i el punt de recuperació.",
-  "savedCancelled": "S'han guardat els canvis, però s'ha cancel·lat la càrrega de la seva revisió guardada. Es conserven l'editor i el punt de recuperació. Torna a carregar l'espai de treball guardat abans de fer un altre canvi."
+  "cancelled": "S’ha cancel·lat la càrrega. Es conserven l’editor i l’esborrany.",
+  "savedCancelled": "Els canvis s’han guardat, però s’ha cancel·lat la càrrega de la revisió guardada. Es conserven l’editor i l’esborrany. Torna a carregar l’espai de treball guardat abans de fer cap altre canvi."
 }

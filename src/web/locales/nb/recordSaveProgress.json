@@ -4,7 +4,7 @@
   "finalize-encrypted-file": "Ferdigstiller krypterte medier for søking i innholdet",
   "title": "Lagrer oppføringer",
   "pending": "Endringer lagres bare når hele lagringen lykkes.",
-  "selectedPending": "Gjenopprettingspunktet forblir tilgjengelig til denne lagringen er bekreftet.",
+  "selectedPending": "Utkastet er tilgjengelig til denne lagringen er bekreftet.",
   "read-record-bases": "Leser lagrede oppføringer",
   "prepare-record-edits": "Klargjør oppføringsendringer",
   "validate-records": "Kontrollerer oppføringsendringer og lenker",

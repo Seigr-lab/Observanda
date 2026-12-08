@@ -4,7 +4,7 @@
   "finalize-encrypted-file": "Finalizando los archivos multimedia cifrados para permitir el acceso por posición",
   "title": "Guardando los registros",
   "pending": "Los cambios solo se guardan cuando el guardado completo termina correctamente.",
-  "selectedPending": "Tu punto de recuperación sigue disponible hasta que se confirme este guardado.",
+  "selectedPending": "El borrador sigue disponible hasta que se confirme este guardado.",
   "read-record-bases": "Leyendo los registros guardados",
   "prepare-record-edits": "Preparando los cambios de los registros",
   "validate-records": "Comprobando los cambios y los enlaces de los registros",

@@ -29,14 +29,14 @@ test('analysis record drafts recover after a rejected checkpoint, restart and co
   await expect(edit.locator('[data-writing-error]')).toContainText('Synthetic checkpoint validation refusal');
   await edit.getByLabel('Record title',{exact:true}).fill('Recoverable analysis edit');
   await expect.poll(()=>requests.length).toBe(2);await expect(edit.locator('[data-writing-error]')).not.toBeEmpty();
-  await edit.getByRole('button',{name:'Retry checkpoint',exact:true}).click();
-  await expect(edit.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+  await edit.getByRole('button',{name:'Try keeping the draft again',exact:true}).click();
+  await expect(edit.locator('[data-writing-status]')).toHaveText('Draft kept.');
   expect(requests[1].selection.field).toBe('title');expect(requests[1].value.value).toBe('Recoverable analysis edit');expect(requests[2]).toEqual(requests[1]);
   const drafts=new ResearchDrafts(f.book.storage),items=await drafts.list({workspaceId:f.book.workspaceId});expect(items.drafts).toHaveLength(1);
   const stored=await drafts.read(items.drafts[0].id,{header:true});expect(stored.draft.selection.field).toBe('title');
   const current=(await f.book.storage.read()).book.entries.find(row=>row.id===record.id),remote={...current,results:{version:1,statements:[...record.results.statements,{...record.results.statements[0],id:randomUUID(),title:'Independent conclusion',text:'Concurrent observation'}]}};
   await new ResearchRecords(f.book.storage,{}).save({workspaceId:f.book.workspaceId,changes:[{id:record.id,expectedRevision:recordRevision(current),record:remote}]},{receipt:true});
-  await edit.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();
+  await edit.getByRole('button',{name:'Keep as draft and close',exact:true}).click();
   await page.context().unroute('**/research/drafts/values/write');await page.reload();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();
   await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();

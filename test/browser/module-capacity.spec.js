@@ -35,7 +35,7 @@ test('maximum Unicode sheet saves and recovers through the actual app after a lo
   let checkpoint;await page.context().route('**/api/modules/drafts/write',async route=>{checkpoint=route.request().postDataJSON();const response=await route.fetch();expect(response.ok()).toBe(true);await route.fulfill({status:503,json:{message:'Synthetic lost reply'}});},{times:1});
   await main.getByLabel('Name',{exact:true}).fill('Unfinished large sheet');await main.getByRole('button',{name:'Back to Spreadsheets',exact:true}).click();
   // Leaving never waits for a checkpoint: the editor closes, reports the failed checkpoint and keeps the work recoverable.
-  await expect(main.getByRole('status').filter({hasText:'Recovery checkpoint could not save.'})).toBeVisible();await expect(main.locator('[data-module-form]')).not.toBeVisible();
+  await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toBeVisible();await expect(main.locator('[data-module-form]')).not.toBeVisible();
   expect(checkpoint.drafts[0].baseRevision).toBe(1);expect(checkpoint.drafts[0].base).toBeUndefined();expect(Buffer.byteLength(JSON.stringify(checkpoint))).toBeLessThan(3*1024*1024);
   await measure();
   // The unsaved sheet stays open as a draft; after a reload its server checkpoint is offered for recovery.

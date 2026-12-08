@@ -3,10 +3,10 @@
   "metadata": "Configuració de l'espai de treball",
   "recordSelection": "Contingut dels registres seleccionats",
   "recordCommand": "Sol·licitud per guardar el registre",
-  "recordCheckpoint": "Punt de recuperació",
-  "checkpointRequest": "Sol·licitud del punt de recuperació",
+  "recordCheckpoint": "Esborrany",
+  "checkpointRequest": "Sol·licitud d’esborrany",
   "amount": "{owner} necessita {requested} bytes; aquesta versió admet {limit} bytes per a aquesta operació.",
-  "saveGuidance": "S’ha rebutjat la petició de guardar. Mantén aquest editor obert i comprova l'estat del punt de recuperació abans de sortir; les modificacions sense guardar no són una revisió de recerca guardada.",
-  "checkpointGuidance": "Aquest punt de recuperació no s'ha escrit. Els punts anteriors no han canviat. Mantén aquest editor obert per conservar les modificacions més recents.",
+  "saveGuidance": "No s’ha pogut guardar. Mantén aquest editor obert i comprova que s’ha conservat l’esborrany abans de sortir; les edicions sense guardar no són una revisió de recerca guardada.",
+  "checkpointGuidance": "Aquest esborrany no s’ha escrit. Qualsevol esborrany anterior no ha canviat. Mantén aquest editor obert per conservar les edicions més recents.",
   "selectionGuidance": "Els registres sol·licitats no s'han carregat a l'editor. Els registres guardats no han canviat. Pots obrir cada registre per separat."
 }

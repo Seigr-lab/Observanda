@@ -30,8 +30,8 @@ test('large saved workspaces open, edit, recover drafts and change lab-book sett
    // The title is edited in its own dialog, which keeps a recoverable checkpoint.
    const heading=name=>page.getByRole('heading',{level:1,name,exact:true}),titleDialog=page.locator('dialog[open]'),title=titleDialog.getByLabel('Record title',{exact:true});
    await expect(heading(f.first.title)).toBeVisible();await page.getByRole('button',{name:'Edit record title',exact:true}).click();await expect(title).toHaveValue(f.first.title);
-   await title.fill('Large workspace recovered draft');await expect(titleDialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
-   await titleDialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();
+   await title.fill('Large workspace recovered draft');await expect(titleDialog.locator('[data-writing-status]')).toHaveText('Draft kept.');
+   await titleDialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();
    await page.reload();await expect(heading(f.first.title)).toBeVisible();
    await page.getByRole('button',{name:'Review drafts',exact:true}).click();
    await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();

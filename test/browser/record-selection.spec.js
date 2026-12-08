@@ -27,7 +27,7 @@ test('relationship search pages summaries and exact method links survive later e
  ResearchCatalogue.prototype.record=function(id,...rest){bodies.push(id);return record.call(this,id,...rest);};
  try{
   await page.goto(f.app.url);await openRecord(page,f,f.entries[0].id);
-  const titleEdit=await openRecordDetail(page);await titleEdit.getByLabel('Record title',{exact:true}).fill('Unfinished listening interpretation');await titleEdit.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(titleEdit).not.toBeVisible();
+  const titleEdit=await openRecordDetail(page);await titleEdit.getByLabel('Record title',{exact:true}).fill('Unfinished listening interpretation');await titleEdit.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(titleEdit).not.toBeVisible();
   await (await revealInEditor(page,page.getByRole('button',{name:'Add research link',exact:true}),'Evidence and results')).click();const dialog=page.getByRole('dialog',{name:/^(Add|Edit) research link$/}),choices=dialog.locator('[data-action="research-target-choose"]'),picker=dialog.locator('[data-research-picker]');
   await dialog.getByLabel('Relationship purpose',{exact:true}).selectOption('uses-method');await expect(dialog.getByLabel('Version to choose')).toHaveValue('exact');await expect(dialog.getByLabel('Version to choose')).toBeDisabled();await dialog.getByRole('button',{name:'Choose target',exact:true}).click();
   await expect(choices).toHaveCount(25);await expect(choices.first()).toContainText('Observation 01');expect(bodies).toEqual([]);
@@ -113,7 +113,7 @@ test('opening runs preserves a selected checkpoint and its conflict base without
  const f=await fixture(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(f.app.url);
-  await openRecord(page,f,f.entries[0].id);const titleEdit=await openRecordDetail(page),title=titleEdit.getByLabel('Record title',{exact:true});await title.fill('Local interpretation');await titleEdit.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(titleEdit).not.toBeVisible();
+  await openRecord(page,f,f.entries[0].id);const titleEdit=await openRecordDetail(page),title=titleEdit.getByLabel('Record title',{exact:true});await title.fill('Local interpretation');await titleEdit.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(titleEdit).not.toBeVisible();
   const original=f.entries[0];await new ResearchRecords(f.book.storage,{}).save({workspaceId:f.book.workspaceId,changes:[{id:original.id,expectedRevision:recordRevision(original),record:{...original,title:'Other writer interpretation'}}]});
   const fullReads=[];page.on('request',r=>{if(r.url().endsWith('/api/workspace/read/page')||r.url().endsWith('/api/workspace/read/selection'))fullReads.push(r.url());});
   const request=page.waitForRequest(r=>r.url().endsWith('/research/records/runs'));

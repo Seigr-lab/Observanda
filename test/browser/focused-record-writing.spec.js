@@ -54,7 +54,7 @@ test('write across a paged outline, follow a research link, retain a draft and r
   await dialog.locator('.record-link-inspector button').click();await expect(dialog).toHaveCount(0);await expect(page).toHaveURL(new RegExp(reference.id));
   await page.goBack();await focus.click();await expect(editor).toHaveText('Field reference');
   await nav.getByRole('button',{name:'Station 1',exact:true}).click();await expect(editor).toHaveText('Reading 1');await editor.fill('Exact draft at restart.');
-  await dialog.getByRole('button',{name:'Keep recovery checkpoint and close'}).click();await expect(dialog).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Keep as draft and close'}).click();await expect(dialog).toHaveCount(0);
   await page.goto('about:blank');await app.close();app=await testServer(options);await openReader();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();await page.getByRole('button',{name:'Review draft',exact:true}).click();
   await expect(editor).toHaveText('Exact draft at restart.');await save.click();await expect(dialog).toHaveCount(0);

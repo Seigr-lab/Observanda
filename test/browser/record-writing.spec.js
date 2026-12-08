@@ -34,8 +34,8 @@ test('enter editing from the reader and recover a late section without loading a
   await dialog.getByLabel('Section heading',{exact:true}).fill('Recovered late section');
   await dialog.locator('.ProseMirror').fill('Selected writing survives a reload.');
   expect(editorRequests).toBe(1);
-  await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
-  await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();
+  await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');
+  await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(dialog).not.toBeVisible();
   await page.reload();await expect(page.getByRole('button',{name:'Review drafts',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();
   await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();

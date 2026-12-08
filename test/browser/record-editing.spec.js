@@ -41,7 +41,7 @@ test('saved editing checkpoints only the selected value, retains failed saves an
  test.setTimeout(120000);const f=await fixture(page);let release=()=>{};
  try{
   const dialog=await openTitle(page),title=dialog.getByLabel('Record title',{exact:true}),save=dialog.getByRole('button',{name:'Save changes',exact:true});
-  await title.fill('Edited field observation');await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+  await title.fill('Edited field observation');await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');
   await page.context().route('**/research/records/values/save',route=>route.fulfill({status:503,json:{code:'IO',message:'Synthetic record save failure'}}));
   await save.click();await expect(dialog.getByRole('alert')).toContainText('Synthetic record save failure');await expect(title).toHaveValue('Edited field observation');
   expect((await f.service.read(f.target('title'))).value.value).toBe(f.active.title);await page.context().unroute('**/research/records/values/save');
@@ -57,7 +57,7 @@ test('saved editing checkpoints only the selected value, retains failed saves an
 test('saved editing recovery keeps its original conflict base and preserves independently changed fields',async({page})=>{
  test.setTimeout(120000);const f=await fixture(page);
  try{
-  const dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Local interpretation');await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();
+  const dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Local interpretation');await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(dialog).not.toBeVisible();
   await f.change('title','Other writer interpretation');await f.change('outcome','Incomplete field measurement');await page.reload();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();
   await expect(dialog.getByLabel('Record title',{exact:true})).toHaveValue('Local interpretation');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();
@@ -69,10 +69,10 @@ test('saved editing recovery keeps its original conflict base and preserves inde
 test('discard removes only the selected checkpoint and a failed reader refresh remains retryable',async({page})=>{
  test.setTimeout(120000);const f=await fixture(page);
  try{
-  const dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Unfinished local title');await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');
+  const dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Unfinished local title');await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');
   await f.change('title','Saved by another writer');
   await page.context().route('**/workspace/read/record-content',route=>route.fulfill({status:503,json:{code:'IO',message:'Synthetic refresh interruption'}}));
-  await dialog.getByRole('button',{name:'Discard this edit',exact:true}).click();await dialog.getByRole('button',{name:'Discard this edit and its checkpoint?',exact:true}).click();await expect(dialog).not.toBeVisible();
+  await dialog.getByRole('button',{name:'Discard this edit',exact:true}).click();await dialog.getByRole('button',{name:'Discard this edit and its draft?',exact:true}).click();await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Synthetic refresh interruption');await page.context().unroute('**/workspace/read/record-content');await page.getByRole('button',{name:'Try again',exact:true}).click();
   await expect(page.locator('.record-editing h1')).toHaveText('Saved by another writer');expect((await new ResearchDrafts(f.book.storage).list()).drafts).toEqual([]);f.scoped();
  }finally{await f.close();}
@@ -93,8 +93,8 @@ test('incomplete selected reads and save acknowledgements never discard the edit
   await page.context().route('**/research/records/values/read',async route=>{const response=await route.fetch(),body=await response.json();body.recordId=randomUUID();await route.fulfill({response,json:body});});
   await openTitle(page);let dialog=page.locator('dialog.record-writing[open]');await expect(dialog.getByRole('alert')).toContainText('selected content response was incomplete');await expect(dialog.locator('[data-record-value]')).toHaveCount(0);await dialog.getByRole('button',{name:'Close',exact:true}).click();await page.context().unroute('**/research/records/values/read');
   await page.context().route('**/research/drafts/values/write',route=>alterReply(route,body=>{delete body.revision;}));
-  dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Retained after incomplete replies');await expect(dialog.getByRole('alert')).toContainText('checkpoint response was incomplete');
-  await page.context().unroute('**/research/drafts/values/write');await dialog.getByRole('button',{name:'Retry checkpoint',exact:true}).click();await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');await expect(dialog.locator('[data-writing-error]')).toBeEmpty();
+  dialog=await openTitle(page);await dialog.getByLabel('Record title',{exact:true}).fill('Retained after incomplete replies');await expect(dialog.getByRole('alert')).toContainText('answer about the draft was incomplete');
+  await page.context().unroute('**/research/drafts/values/write');await dialog.getByRole('button',{name:'Try keeping the draft again',exact:true}).click();await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');await expect(dialog.locator('[data-writing-error]')).toBeEmpty();
   await page.context().route('**/research/records/values/save',route=>alterReply(route,body=>{delete body.etag;}));
   await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('save response was incomplete');await expect(dialog.getByLabel('Record title',{exact:true})).toHaveValue('Retained after incomplete replies');
   expect((await new ResearchDrafts(f.book.storage).list()).drafts).toHaveLength(1);const committed=(await f.book.storage.outline()).etag;

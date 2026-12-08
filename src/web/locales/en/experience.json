@@ -21,7 +21,7 @@
   "details": "Record details",
   "activity": "Activity and history",
   "actions": "Record actions",
-  "draftHelp": "A recovery checkpoint keeps your draft. Save changes updates the record; closing with a checkpoint keeps the draft for later.",
+  "draftHelp": "Save changes saves this edit. If you close before saving, you can keep the edit as a draft and finish it later.",
   "noItems": "No items yet. Create an item to get started.",
   "noMatches": "No results for these filters.",
   "readFailed": "The collection could not be loaded. Retry to check its contents.",

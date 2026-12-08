@@ -3,10 +3,10 @@
   "metadata": "Arbeidsområdeinnstillingar",
   "recordSelection": "Valt oppføringsinnhald",
   "recordCommand": "Førespurnad om lagring av oppføring",
-  "recordCheckpoint": "Gjenopprettingspunkt",
-  "checkpointRequest": "Førespurnad om gjenopprettingspunkt",
+  "recordCheckpoint": "Utkast",
+  "checkpointRequest": "Utkastførespurnad",
   "amount": "{owner} treng {requested} byte; denne versjonen støttar {limit} byte for den operasjonen.",
-  "saveGuidance": "Lagringa vart avvist. Hald denne redigeraren open og kontroller statusen for gjenopprettingspunktet før du går ut; ulagra endringar er ikkje ein lagra forskingsrevisjon.",
-  "checkpointGuidance": "Dette gjenopprettingspunktet vart ikkje skrive. Eit eventuelt tidlegare gjenopprettingspunkt er uendra. Hald denne redigeraren open for å bevare dei nyare endringane.",
+  "saveGuidance": "Lagringa vart avvist. Hald redigeringsvindauget ope og kontroller at utkastet er teke vare på før du går vidare; ulagra endringar er ikkje ein lagra forskingsrevisjon.",
+  "checkpointGuidance": "Dette utkastet vart ikkje skrive. Tidlegare utkast er uendra. Hald redigeringsvindauget ope for å behalde dei nyaste endringane.",
   "selectionGuidance": "Dei førespurde oppføringane vart ikkje lasta inn i redigeraren. Dei lagra oppføringane er uendra. Du kan opne kvar oppføring for seg."
 }

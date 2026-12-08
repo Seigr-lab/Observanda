@@ -47,7 +47,7 @@ test('a new record figure imports data from a file through Evidence and returns 
 
   // The made figure comes back into the same figure value, imported into its kept draft.
   await expect(dialog).toBeVisible({timeout:60000});await expect(evidence).not.toBeVisible();
-  await expect(dialog.locator('[data-authored-status]')).toHaveText('The retained plot is in this recovery checkpoint.',{timeout:30000});
+  await expect(dialog.locator('[data-authored-status]')).toHaveText('The retained plot is in this draft.',{timeout:30000});
   await expect(dialog.locator('[data-authored-editor]')).toHaveAttribute('aria-busy','false');
   await noSidewaysScroll();
   await page.setViewportSize({width:800,height:600});

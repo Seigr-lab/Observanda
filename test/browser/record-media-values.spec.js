@@ -18,7 +18,7 @@ test('reader media details recover, resolve conflicts, retry a lost acknowledgem
   await page.goto(app.url);await page.goto(app.origin+'/'+f.addressOf(f.record.id)+'/read');await page.getByRole('button',{name:'Edit record',exact:true}).click();await tail();
   await page.getByRole('button',{name:'Edit media details for Media 8',exact:true}).click();await expect(dialog.getByLabel('Accessible description',{exact:true})).toHaveValue('Description 8');
   await dialog.getByLabel('Transcript / extended description',{exact:true}).fill('First line\nSecond line');await dialog.getByLabel('Caption',{exact:true}).fill('');
-  await expect(dialog.locator('[data-writing-status]')).toHaveText('Recovery checkpoint saved.');await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await page.reload();
+  await expect(dialog.locator('[data-writing-status]')).toHaveText('Draft kept.');await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await page.reload();
   await page.getByRole('button',{name:'Review drafts',exact:true}).click();await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();
   await expect(dialog.getByLabel('Caption',{exact:true})).toHaveValue('');await expect(dialog.getByLabel('Transcript / extended description',{exact:true})).toHaveValue('First line\nSecond line');
   await dialog.getByLabel('Caption',{exact:true}).fill('Reviewed video');await dialog.getByLabel('Accessible description',{exact:true}).fill('A blue calibration frame');await dialog.getByLabel('Make this media available for website publication',{exact:true}).check();

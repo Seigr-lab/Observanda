@@ -28,7 +28,7 @@ test('reader details save and recover independently, preserve exact custom value
   await dialog.getByLabel('Record title',{exact:true}).fill('Earlier value with lost acknowledgement');await expect(dialog.locator('[data-writing-error]')).not.toBeEmpty();
   // Closing must retry the ambiguous write and then persist the later edit.
   await dialog.getByLabel('Record title',{exact:true}).fill('Recovered title');
-  await dialog.getByRole('button',{name:'Keep recovery checkpoint and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();
+  await dialog.getByRole('button',{name:'Keep as draft and close',exact:true}).click();await expect(dialog).not.toBeVisible();await page.reload();
   // Drafts retained in a lab book are reviewed on that lab book's page.
   await page.evaluate(([project,book])=>location.hash='#/owners/'+project+'/books/'+book+'/notebooks/'+book,[f.project.id,f.book.id]);await page.getByRole('button',{name:'Review drafts',exact:true}).click();await page.getByRole('dialog',{name:'Recoverable record drafts',exact:true}).getByRole('button',{name:'Review draft',exact:true}).click();
   await expect(dialog.getByLabel('Record title',{exact:true})).toHaveValue('Recovered title');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();

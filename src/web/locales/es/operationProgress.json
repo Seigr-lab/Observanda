@@ -5,7 +5,7 @@
   "bytes": "bytes",
   "rows": "filas",
   "snapshots": "revisiones",
-  "checkpoints": "puntos de recuperación",
+  "checkpoints": "borradores",
   "records": "registros",
   "projects": "proyectos",
   "items": "elementos",

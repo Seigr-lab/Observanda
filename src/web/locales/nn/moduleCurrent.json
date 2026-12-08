@@ -19,5 +19,5 @@
   "labelsUnavailable": "Elementtitlane kunne ikkje lastast inn. Lagra lenkjer blir bevarte.",
   "retryLabels": "Prøv elementtitlane på nytt",
   "open": "Opne {name}",
-  "checkpointFailed": "Kunne ikkje bevare eit gjenopprettingspunkt: {reason} Endringane dine er framleis opne. Prøv på nytt, lagre eller forkast dei før du opnar eit anna element."
+  "checkpointFailed": "Kunne ikkje behalde utkastet: {reason} Endringane dine er framleis opne. Prøv igjen, lagre eller forkast dei før du opnar eit anna element."
 }

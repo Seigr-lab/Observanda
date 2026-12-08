@@ -21,7 +21,7 @@
   "details": "Oppføringsdetaljer",
   "activity": "Aktivitet og historikk",
   "actions": "Oppføringshandlinger",
-  "draftHelp": "Et gjenopprettingspunkt beholder utkastet. Lagre endringer oppdaterer oppføringen; lukking med et gjenopprettingspunkt beholder utkastet til senere.",
+  "draftHelp": "Lagre endringer lagrer denne redigeringen. Lukker du før du lagrer, kan du beholde redigeringen som et utkast og fullføre den senere.",
   "noItems": "Ingen elementer ennå. Opprett et element for å komme i gang.",
   "noMatches": "Ingen resultater med disse filtrene.",
   "readFailed": "Samlingen kunne ikke lastes. Prøv igjen for å se innholdet.",

@@ -21,7 +21,7 @@
   "details": "Oppføringsdetaljar",
   "activity": "Aktivitet og historikk",
   "actions": "Oppføringshandlingar",
-  "draftHelp": "Eit gjenopprettingspunkt bevarer utkastet. Lagre endringar oppdaterer oppføringa; lukking med eit gjenopprettingspunkt bevarer utkastet til seinare.",
+  "draftHelp": "Lagre endringar lagrar denne redigeringa. Lukkar du før du lagrar, kan du behalde redigeringa som eit utkast og fullføre ho seinare.",
   "noItems": "Ingen element enno. Opprett eit element for å kome i gang.",
   "noMatches": "Ingen resultat med desse filtera.",
   "readFailed": "Samlinga kunne ikkje lastast. Prøv igjen for å sjå innhaldet.",
