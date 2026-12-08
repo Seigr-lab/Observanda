@@ -40,6 +40,16 @@ test('right-side dragging saves only width while appearance edits still require 
  await navigate(page,'Projects');await page.getByRole('dialog',{name:'Unsaved changes'}).getByRole('button',{name:'Discard changes'}).click();await expect(page.locator('#main-navigation')).toBeVisible();await expect(handle).toHaveAttribute('aria-valuenow','336');
 });
 
+// One type scale (docs/ui-overhaul/2026-11-25-consistency-design.md, rule 2): every h2 on a page has one
+// size and every h3 another, smaller one, whichever part of the page holds the heading.
+test('project, lab book and record pages each use one size per heading level',async({page})=>{
+ const scale=()=>page.evaluate(()=>{const sizes=tag=>[...new Set([...document.querySelectorAll('#main .page-frame '+tag)].filter(h=>h.checkVisibility()).map(h=>parseFloat(getComputedStyle(h).fontSize)))];return {h1:sizes('h1'),h2:sizes('h2'),h3:sizes('h3')};});
+ const check=async()=>{const {h1,h2,h3}=await scale();expect(h1).toHaveLength(1);expect(h2.length).toBeLessThanOrEqual(1);expect(h3.length).toBeLessThanOrEqual(1);if(h2.length)expect(h2[0]).toBeLessThan(h1[0]);if(h2.length&&h3.length)expect(h3[0]).toBeLessThan(h2[0]);};
+ await navigate(page,'All records');await page.locator('.records-table').getByRole('link',{name:'Watching a seed unfold',exact:true}).click();await expect(page.locator('#main h1')).toHaveText('Watching a seed unfold');await check();
+ const trail=page.getByRole('navigation',{name:'Location'});await trail.getByRole('button',{name:'Research records and extended field recordings',exact:true}).click();await expect(page.locator('#main h1')).toHaveText('Research records and extended field recordings');await check();
+ await trail.getByRole('button',{name:'Long-running environmental research',exact:true}).click();await expect(page.locator('#main h1')).toHaveText('Long-running environmental research');await check();
+});
+
 test('a failed record removal leaves the record editable instead of stranding an unsaved list',async({page})=>{
  await navigate(page,'All records');await page.locator('.records-table').getByRole('link',{name:'Watching a seed unfold',exact:true}).click();await page.getByRole('button',{name:'Edit record',exact:true}).click();
  // A saved record is removed from its Actions menu and confirmed in the removal dialog, which reports the failure.
