@@ -62,7 +62,7 @@
 
 
 /* Shared notebook settings keep actions outside the scrollable controls. */
-#dialog:has(.notebook-config-form){width:min(1180px,calc(100vw - 64px));max-width:none;max-height:calc(100dvh - 2rem);overflow:hidden;background:color-mix(in srgb,var(--ui-surface) 96%,var(--ui-accent));padding:1.5rem}
+#dialog:has(.notebook-config-form){width:min(1180px,calc(100vw - 64px));max-width:none;max-height:calc(100dvh - 2rem);overflow:hidden;padding:1.5rem}
 #dialog:has(.notebook-create-form){width:min(720px,calc(100vw - 64px))}
 .notebook-config-form{min-width:0;container:lab-settings / inline-size;display:flex;flex-direction:column;max-height:calc(100dvh - 5rem)}
 .notebook-config-form h2{flex:none;margin:0 0 1rem}.notebook-config-form h2:focus{outline:none}
@@ -72,7 +72,8 @@
 .tree-project>.tree-project{margin-left:.8rem;border-left:1px solid var(--ui-border);padding-left:.5rem}
 @media(max-width:700px){#dialog:has(.notebook-config-form){width:calc(100vw - 24px);padding:1rem}.notebook-config-form{max-height:calc(100dvh - 4rem)}.notebook-config-form .form-grid{grid-template-columns:1fr}}
 /* Project details and reusable template authoring have separate forms. */
-#dialog:has(.project-config-form){width:min(760px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 2rem);padding:1.5rem;overflow:hidden}
+/* A form dialog is as wide as every other form dialog (720px, app.css); only editors with columns are wider. */
+#dialog:has(.project-config-form){width:min(720px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 2rem);padding:1.5rem;overflow:hidden}
 .project-config-form{display:flex;flex-direction:column;max-height:calc(100dvh - 5rem);min-width:0;container:lab-settings / inline-size}
 .project-config-form>h2{flex:none;margin:0 0 1rem}
 .project-config-scroll{flex:1 1 auto;border:0;margin:0;padding:.15rem .25rem .75rem;overflow:auto;min-height:0;min-inline-size:0}

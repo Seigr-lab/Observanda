@@ -26,6 +26,8 @@ export async function editRecordCheckpoint(options,{plan,signal}){
   if(!base)return;
   if(base.field.startsWith('tag:'))view={heading:()=>text('group_tags'),fields:()=>options.field(esc(text('tag')), '<input data-checkpoint-tag value="'+esc(value.value??'')+'"><label><input type="checkbox" data-checkpoint-remove-tag'+(value.value===null?' checked':'')+'> '+esc(text('removeTag'))+'</label>'),input:el=>{if(el.hasAttribute('data-checkpoint-tag')){value.value=el.value;return true;}if(el.hasAttribute('data-checkpoint-remove-tag')){value.value=el.checked?null:dialog.querySelector('[data-checkpoint-tag]').value;return true;}return false;}};
   else view=base.field==='body'||base.field.startsWith('section:')?recordWritingView(viewOptions,lifecycle):recordValuesView(viewOptions,lifecycle);
+  // Writing takes the wide dialog; one value (a title, a tag, a date) is a form.
+  dialog.dataset.fieldKind=base.field==='body'||base.field.startsWith('section:')?'writing':'value';
   dialog.querySelector('[data-checkpoint-value-title]').textContent=view.heading(base);root.innerHTML=view.fields(base,value,changed);view.bind?.(dialog);paint();
  }
  function navigation(){

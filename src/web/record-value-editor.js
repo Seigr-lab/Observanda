@@ -9,7 +9,7 @@ import {ux} from './experience-ui.js';
 // Domain views own their controls; this owner never loads a complete record.
 export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,adapter}){
  const text=key=>t(adapter.messages,key);
- const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.setAttribute('aria-labelledby',adapter.route+'-value-title');document.body.append(dialog);
+ const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.dataset.fieldKind=adapter.route==='writing'?'writing':'value';dialog.setAttribute('aria-labelledby',adapter.route+'-value-title');document.body.append(dialog);
  let owner=null,editorEpoch=0,base=null,value=null,writer=null,dirty=false,busy=false,loading=false,checkpointError=false,error='',status='',conflict=null,timer=null,queue=Promise.resolve(),pending=null,last='',resolveClose=null,focusBefore=null,draftMutation=null,openingInput=null,lastDraftMutation=null;
  const context=()=>state.access?.locked?null:JSON.stringify([state.storage?.contextId,state.book?.id]);
  const view=adapter.view({context:()=>owner?owner.id+':'+editorEpoch:null,refresh:()=>paint(),draftRead,draftChange,draftState:()=>writer?{id:writer.id,revision:writer.revision}:null,close:async()=>{if(busy||loading)return false;await close();return !dialog.open;},keep:()=>keep()});

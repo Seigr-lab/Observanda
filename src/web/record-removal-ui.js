@@ -5,7 +5,7 @@ import {operationProgress} from './operation-progress-ui.js';
 // Keep the reviewed revision through uncertain replies. A refreshed reader
 // must never silently retarget an already submitted removal to newer content.
 export function recordRemovalUI({state,api,esc,target,onRemoved,refresh,notify}){
- const text=key=>t('recordAuthoring',key),dialog=document.createElement('dialog');dialog.className='record-writing';document.body.append(dialog);
+ const text=key=>t('recordAuthoring',key),dialog=document.createElement('dialog');dialog.className='record-writing';dialog.dataset.fieldKind='value';document.body.append(dialog);
  let session=null,workspace=null;const pending=new Map();
  const context=()=>JSON.stringify([state.storage?.contextId,state.book?.id,state.selected,state.page]);
  const key=value=>JSON.stringify([state.storage?.contextId,value.workspaceId,value.recordId]);

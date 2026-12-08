@@ -1,7 +1,7 @@
 import {t} from './i18n/index.js';
 const text=(key,args)=>t('recordWorkflow',key,args);
 export function recordRunCreationUI({state,api,esc,notify,onCreated}){
- const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.setAttribute('aria-labelledby','run-creation-title');document.body.append(dialog);let session=null;
+ const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.dataset.fieldKind='value';dialog.setAttribute('aria-labelledby','run-creation-title');document.body.append(dialog);let session=null;
  const context=()=>JSON.stringify([state.storage?.contextId,state.book?.id,state.selected,state.access?.locked]);
  const active=s=>session===s&&s.context===context()&&dialog.open;
  const key=s=>'observanda-run-intent:'+s.workspaceId+':'+s.sourceId;

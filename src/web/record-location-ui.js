@@ -5,7 +5,7 @@ import {researchOwner} from './project-context.js';
 import {operationProgress} from './operation-progress-ui.js';
 
 export function recordLocationUI({state,api,esc,target,refresh,notify,choose,access=operation=>operation(),moved=async()=>{}}){
- const text=key=>t('recordContent','location'+key),dialog=document.createElement('dialog');dialog.className='record-writing';document.body.append(dialog);
+ const text=key=>t('recordContent','location'+key),dialog=document.createElement('dialog');dialog.className='record-writing';dialog.dataset.fieldKind='value';document.body.append(dialog);
  let session=null;const pending=new Map();let workspace=null;
  const context=()=>JSON.stringify([state.storage?.contextId,state.book?.id,state.selected,state.page]);
  const current=s=>session===s&&s.context===context()&&!state.access?.locked&&!state.storageUnavailable;

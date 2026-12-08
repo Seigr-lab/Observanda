@@ -43,6 +43,8 @@
 [data-result-fields] { min-width: 0; }
 .record-draft-edit [data-checkpoint-fields] { display:block; }
 .record-draft-edit select { max-width:100%;min-width:0; }
+/* One value (a title, a date, a choice) is a form, as wide as other form dialogs; writing keeps the wide dialog. */
+dialog.record-writing[data-field-kind="value"]:not(.record-figure-writing){width:min(720px,calc(100% - 2rem))}
 @media(max-width:700px){dialog.record-draft-edit{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:12px}}
 /* A list of records: one line per listed record, its controls at the end of the line. */
 .record-list-entries{margin:0 0 var(--ui-space-3);padding:0;list-style:none;counter-reset:record-list}
