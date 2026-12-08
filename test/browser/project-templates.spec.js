@@ -141,6 +141,9 @@ test('new lab books select all enabled templates from one dropdown and keep inde
   expect(research.configuration.sections[0].label).toBe('Our research questions');expect(custom.configuration.sections.map(s=>s.label)).toEqual(['Sound notes']);
   await navigate(page,'Projects');await main.locator('.project-card').getByRole('button',{name:'Research studio',exact:true}).click();await expect(main.getByRole('heading',{name:'Research studio',level:1,exact:true})).toBeVisible({timeout:30000});
   await open();await expect(picker().locator('option:checked')).toHaveText('Research practice (project default)');await noTemplateEditor(dialog);
+  // The type is chosen right after the name and project; access and website and PDF visibility come after it.
+  const below=async(upper,lower)=>expect((await lower.boundingBox()).y).toBeGreaterThan((await upper.boundingBox()).y);
+  await below(dialog.getByLabel('Lab book name',{exact:true}),picker());await below(picker(),dialog.getByRole('group',{name:'Lab book access',exact:true}));await below(dialog.getByRole('group',{name:'Lab book access',exact:true}),dialog.getByRole('group',{name:'Website and PDF visibility',exact:true}));
   // A new lab book offers its website and PDF visibility; lab-book types come only from the template picker.
   await expect(dialog.getByRole('checkbox')).toHaveCount(2);for(const name of ['Allow PDF publication from this lab book','Allow web publishing from this lab book'])await expect(dialog.getByRole('checkbox',{name,exact:true})).toHaveCount(1);
   await expect(picker().locator('optgroup[label="Enabled lab-book types"] option')).toHaveText(laboratoryProfiles.map(p=>p.label));
