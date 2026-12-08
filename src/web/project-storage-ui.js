@@ -13,12 +13,12 @@ export function projectStorageUI({state,api,esc,field,showDialog,deleteProject,a
  const key=id=>JSON.stringify([state.storage?.contextId,id]);
  const current=id=>{const idKey=key(id);if(!entries.has(idKey))entries.set(idKey,{id,context:state.storage?.contextId,loading:false,pending:false,data:null,error:'',root:null,version:0});return entries.get(idKey);};
  const host=entry=>entry.context===state.storage?.contextId?document.querySelector('[data-project-storage="'+entry.id+'"]'):null;
- const button=(label,action,extra='')=>'<button type="button" class="button" data-action="project-storage-'+action+'" '+extra+'>'+esc(text(label))+'</button>';
+ const button=(label,action,extra='',kind='')=>'<button type="button" class="button'+(kind?' '+kind:'')+'" data-action="project-storage-'+action+'" '+extra+'>'+esc(text(label))+'</button>';
  function paint(entry){
   const node=host(entry);if(!node)return;
   const data=entry.data,pending=entry.pending||placement.busy(entry.id)||data?.copy?.running||data?.move?.running||data?.export?.running;
   const signature=JSON.stringify([pending,data,entry.error,entry.loading&&!data]);if(node.dataset.signature===signature)return;node.dataset.signature=signature;
-  node.innerHTML='<h2>'+esc(text('title'))+'</h2>'+(data?'<p class="storage-path">'+esc(data.path)+'</p><div class="inline-actions">'+button('copy','copy',pending?'disabled':'')+button('export','export',pending?'disabled':'')+button('move','move',pending?'disabled':'')+button('delete','delete',pending?'disabled':'')+'</div>':'<p role="status">'+esc(text(entry.loading?'loading':'unavailable'))+'</p>')+
+  node.innerHTML='<h2>'+esc(text('title'))+'</h2>'+(data?'<p class="storage-path">'+esc(data.path)+'</p><div class="inline-actions">'+button('copy','copy',pending?'disabled':'')+button('export','export',pending?'disabled':'')+button('move','move',pending?'disabled':'')+button('delete','delete',pending?'disabled':'','danger')+'</div>':'<p role="status">'+esc(text(entry.loading?'loading':'unavailable'))+'</p>')+
    (entry.error?'<p role="alert">'+esc(entry.error)+'</p>'+button('retry','refresh'):'')+
    (!pending&&data?['copy','export','move'].filter(kind=>data[kind]&&!['complete','cancelled'].includes(data[kind].phase)).map(kind=>'<p>'+esc(text(kind+'Pending'))+'</p>'+button('resume','resume','data-kind="'+kind+'"')+(data[kind].canCancel?button('cancelTransfer','cancel-transfer','data-kind="'+kind+'"'):'')).join(''):'')+
    (data?['copy','export','move'].filter(kind=>data[kind]?.phase==='cancelled').map(kind=>'<p>'+esc(text('cancelled',{path:data[kind].destination}))+'</p>').join(''):'')+

@@ -6,6 +6,8 @@
 .page-frame{display:flex;flex-direction:column;gap:var(--ui-stack-gap);width:100%;min-width:0}
 .page-frame[data-page-width=column]{max-width:var(--ui-page-width)}
 .page-frame>*{margin-block:0}
+/* A page-level command keeps its own width instead of stretching across the column. */
+.page-frame>.button{align-self:flex-start}
 
 /* Stacked panels share the frame's gap; no panel sets its own width. */
 .page-frame :is(.preferences-content,.storage-grid,.settings-grid){display:flex;flex-direction:column;gap:var(--ui-stack-gap)}
