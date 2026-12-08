@@ -399,6 +399,13 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
       if(scope.value==='selection')refresh();
     }
   });
+  // A triple click selects the text block that was clicked, as in a word processor. Browsers end that selection
+  // at the start of the next block, which the edit guard below refuses, so the selection stays inside the block.
+  listen(body,'click',event=>{
+    if(event.detail<3)return;
+    const block=event.target.closest?.('p,h1,h2,h3,h4,h5,h6,li,blockquote,figcaption,caption,td,th,dt,dd,summary,pre');
+    if(block&&body.contains(block)&&block.isContentEditable)win.getSelection().selectAllChildren(block);
+  });
   listen(body,'beforeinput',event=>{
     // Chromium supplies the exact range about to be deleted or replaced,
     // including neighbouring markup for Backspace and forward Delete.
