@@ -1690,8 +1690,6 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const id=element.value,path='index.html';void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'&&id===siteId()){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});return true;
   }
   if(element.dataset.websiteFileField&&destination&&mode==='destination'){
-   // Choosing GitHub reads the connection, so its panel and the account's owners follow.
-   if(element.dataset.websiteFileField==='kind'&&element.value==='github'&&connectionState.publishing.connected===undefined)void github.refresh().catch(error=>notify(error.message,true));
    if(element.dataset.websiteFileField==='kind'&&element.value!=='github')destination.config[element.value]??=element.value==='ssh'?{login:'',directory:''}:{login:'',directory:'',allowExisting:false};
    const key=element.dataset.websiteFileField==='identity'?'identityFile':element.dataset.websiteFileField,target=element.dataset.destinationGroup?destination.config[element.dataset.destinationGroup]:destination.config;destinationForm.edited(element.dataset.destinationGroup?element.dataset.destinationGroup+'.'+key:key);target[key]=element.type==='checkbox'?element.checked:key==='port'?Number(element.value):element.value;destinationDirty=true;onDirty(true);plan=null;if(key==='kind'||key==='login'){render();if(element.value==='github')void github.refresh().catch(reason=>notify(reason.message,true));}else{document.querySelector('[data-website-files-review]')?.remove();repository.paint();}return true;
   }
