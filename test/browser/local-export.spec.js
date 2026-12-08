@@ -6,7 +6,7 @@ import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {LocalExport} from '../../src/local-export.js';
 import {websiteLibraryState,websiteWithRecords} from './website-preparation-helper.js';
-import {navigate} from './preferences-helper.js';
+import {publishWebsite} from './preferences-helper.js';
 import {publishPanel} from './website-site-menu-helper.js';
 import {WebsiteFileStore} from '../../src/website-file-store.js';
 
@@ -19,7 +19,7 @@ async function signedIn(page,app,f,{website=true}={}){
  if(!website)return null;const book={id:f.book.workspaceId,notebooks:[{id:f.book.id,projectId:f.project.id}]};return websiteWithRecords(f.workspace,book,f.records.filter(entry=>entry.share));
 }
 async function folderExport(page){
- await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
+ await publishWebsite(page);const files=page.locator('[data-website-files-app]');
  await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
  await expect(files.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();
  const panel=files.locator('[data-folder-review-panel]');await expect(panel).toBeVisible();return panel;

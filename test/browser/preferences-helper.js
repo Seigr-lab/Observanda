@@ -38,6 +38,14 @@ export async function navigate(page,name){
  await target.click();if(name==='Website editor')await openDefaultWebsite(page);
 }
 
+// The Publishing page lists every website; its Publish button opens that website's
+// reviewed publish steps in the website editor.
+export async function publishWebsite(page,name='Field notes'){
+ await navigate(page,'Publishing');
+ await page.locator('main').getByRole('button',{name:'Publish '+name,exact:true}).click({timeout:60000});
+ await expect(page).toHaveURL(/\/websites\/[a-f0-9-]{36}\/publishing$/,{timeout:60000});
+}
+
 // Commands that act on the open workspace (copy, move, portable copy, backup status,
 // inventory check) are on the Workspaces page, below the list of workspaces.
 export async function workspaceCommands(page){

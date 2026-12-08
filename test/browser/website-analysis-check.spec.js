@@ -10,7 +10,8 @@ import {ResearchMaterials} from '../../src/research-materials.js';
 import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {websiteLibraryState,websiteWithRecords} from './website-preparation-helper.js';
-import {navigate} from './preferences-helper.js';
+import {publishWebsite} from './preferences-helper.js';
+import {publishPanel} from './website-site-menu-helper.js';
 
 const column=(name,representation='text')=>({name,representation,radix:10,unit:'',missing:[{value:'',meaning:'Not acquired'}],time:{kind:'unknown',reference:'',resolution:'',uncertainty:''}});
 
@@ -32,9 +33,10 @@ test('a placed result whose analysis inputs changed must be reviewed before the 
   await websiteWithRecords(f.workspace,book,[record]);
   // The dataset moves on after the result was written.
   await m.dataset({recordId:record.id,title:'Run observations',id:dataset.id,expectedRevision:dataset.revision,artifact,baseDataset:dataset,columnChanges:[{index:0,column:{...columns[0],unit:'count'}}]});
-  await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
+  await publishWebsite(page);const files=page.locator('[data-website-files-app]');
   await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
-  await files.getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});
+  // Publishing to a folder is a step of the Publish panel.
+  await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});
   const panel=files.locator('[data-folder-review-panel]'),write=panel.getByRole('button',{name:'Write reviewed files',exact:true});
   await panel.getByRole('button',{name:'Choose folder',exact:true}).click();await panel.getByRole('button',{name:'Review file changes',exact:true}).click();
   const review=panel.locator('[data-website-analysis-review]');

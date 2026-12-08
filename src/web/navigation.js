@@ -32,6 +32,8 @@ export function resolveRoute(hash,book) {
   const help=resolveHelpRoute(hash);if(help)return {...base,...help};
   if(parts[0]==='preferences'&&parts[1]==='appearance'&&parts.length===2)return {...base,page:'website'};
   if(parts[0]==='preferences'){const page=Object.keys(preferenceRoutes).find(key=>preferenceRoutes[key]===(parts[1]??'general'));if(page&&parts.length<=2)return {...base,page};}
+  // The Publishing page lists every website; it is about none of them.
+  if(parts[0]==='publishing'&&parts.length===1)return {...base,page:'publishing',websiteId:null};
   if(['workspace','tools','workspaces','projects','website','publishing','laboratory','storage','migration'].includes(parts[0])&&parts.length===1)return {...base,page:parts[0]};
   if(parts[0]==='appearance'&&parts.length===1)return {...base,page:'website'};
   if(parts[0]==='records'&&parts.length===1)return {...base,page:'entries'};

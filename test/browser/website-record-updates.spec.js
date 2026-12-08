@@ -9,7 +9,7 @@ import {startServer} from '../../src/server.js';
 import {clearVault} from '../../src/encryption.js';
 import {websiteLibraryState,websiteWithRecords} from './website-preparation-helper.js';
 import {websiteSourceId} from '../../src/website-file-store.js';
-import {navigate} from './preferences-helper.js';
+import {publishWebsite} from './preferences-helper.js';
 import {publishPanel} from './website-site-menu-helper.js';
 
 test('the author updates a placed record from the lab book before writing the website to a folder',async({page})=>{
@@ -26,7 +26,7 @@ test('the author updates a placed record from the lab book before writing the we
   const notebook=book.notebooks.find(item=>item.id===record.notebookId),sourceId=websiteSourceId({workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,recordId:record.id});
   const current=await store.scope(()=>store.source(sourceId)),{copyVersion,...earlier}=current.provenance,html=(await store.scope(()=>store.readText(current.html))).replaceAll(current.title,'Superseded copy');
   await store.putSource({sourceId,provenance:earlier,target:'website',visible:true,title:'Superseded copy',html},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance:earlier})});
-  await navigate(page,'Publishing');const files=page.locator('[data-website-files-app]');
+  await publishWebsite(page);const files=page.locator('[data-website-files-app]');
   await files.getByRole('button',{name:'Back to the page',exact:true}).click({timeout:60000});
   // Publishing to a folder is a step of the Publish panel.
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click({timeout:60000});

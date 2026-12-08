@@ -58,6 +58,8 @@ test('default website routes remain distinct from application preferences and ro
  // A website's former settings and design addresses open its publishing destination and editor.
  for(const [page,segment,canonical] of [['publishing','settings','publishing'],['website','appearance','editor']]){const state=resolveRoute('#/websites/default/'+segment,book);assert.equal(state.page,page);assert.equal(state.websiteDefaultRoute,true);assert.equal(routeFor(state),'#/websites/default/'+canonical);}
  const state=resolveRoute('#/preferences/integrations',book);assert.equal(state.websiteDefaultRoute,false);assert.equal(routeFor(state),'#/preferences/integrations');
+ // The Publishing page lists every website, so its address names none of them, even after a website was open.
+ const overview=Object.assign({websiteId:'4f6a0d3e-2a1b-4c5d-8e9f-0a1b2c3d4e5f'},resolveRoute('#/publishing',book));assert.equal(overview.page,'publishing');assert.equal(overview.websiteId,null);assert.equal(overview.websiteDefaultRoute,false);assert.equal(routeFor(overview),'#/publishing');
 });
 
 test('dashboard API enforces session, origin and conflict checks, survives restart and never edits the research manifest',async()=>{

@@ -103,6 +103,7 @@ import {contextualHelp} from './help/context-ui.js';
 import {accessHelpUI} from './help/access-ui.js';
 import {languageUI} from './i18n/language-ui.js';
 import {preferencePage,preferencesFrame} from './preferences-ui.js';
+import {publishingOverview} from './publishing-overview-ui.js';
 import {userProfileUI} from './user-profile-ui.js';
 import {setupUI} from './setup-ui.js';
 import {unsavedChanges,formDrafts} from './unsaved-changes.js';
@@ -130,7 +131,8 @@ const notices=noticeLayout($('#notice'));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const titleCase = text => text.charAt(0).toUpperCase() + text.slice(1);
 const state = { book: null, etag: null, websitePin: null, websiteId: null, page: 'workspace', project: null, selected: null, notebook: 'all', dirty: false, search: '', filter: 'all', preview: null };
-const fileEditorHash=hash=>/^#\/(?:website|websites|publishing)$/.test(hash)||/^#\/websites\/(?:default|[a-f0-9-]{36})\/(?:editor|website|publishing)$/.test(projectRoute(hash).hash);
+// Addresses of the website editor. #/publishing on its own is the Publishing page, an ordinary page of the app.
+const fileEditorHash=hash=>/^#\/(?:website|websites)$/.test(hash)||/^#\/websites\/(?:default|[a-f0-9-]{36})\/(?:editor|website|publishing)$/.test(projectRoute(hash).hash);
 // Where the author was when the website editor opened, so Back returns there.
 let websiteFiles=null,fileEditorEpoch=0,replaceNextRoute=false,websiteAddress=null,websiteLeaving=null,websiteEntries=0,websiteScreenTrail=new Map(),restoringWebsiteScreen=false;
 let ownerSwitch=null;
@@ -474,6 +476,8 @@ const recordViews=recordViewsUI({state,api,esc,field,showDialog,notify,snapshot:
 
 const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
 const labUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'laboratory'),handles:name=>name==='laboratory-samples'||name.startsWith('lab-'),load:()=>import('./laboratory-ui.js').then(m=>m.laboratoryUI({state,api,esc,field,option,showDialog,render,notify,access:operation=>withProjectAccess(operation)}))});
+// Publishing: every website and PDF document with where and when it was published.
+const publishingPage=publishingOverview({api,esc,render:()=>render(),active:()=>state.page==='publishing'&&!state.filesMode,workspaceId:()=>state.book?.id});
 const publishUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'publishing'),handles:name=>name.startsWith('github-')||name.startsWith('server-login')||name==='publish-disconnect',load:()=>import('./integrations-ui.js').then(m=>m.integrationsUI({state,api,esc,field,option,render,notify}))});
 const help=helpUI({state,esc,render}),taskHelp=contextualHelp({esc});
 let toolOrigin=null;
@@ -624,7 +628,7 @@ const navigationActions=new Set(['tool-return','tools','tool-launch','interface'
 function invalidatesResearchReturn(button){const name=button.dataset.action;return navigationActions.has(name)||name==='user-profile'||name==='module-command'||name?.startsWith('site-')||name?.startsWith('starter-');}
 function invalidateResearchReturn(){returnNavigation.invalidate();projectOwners.cancelPending();}
 // Places that stay in the website editor; any other place leaves it first.
-const editorPlace=name=>['website','publishing','site-list','site-open','site-view'].includes(name);
+const editorPlace=name=>['website','site-list','site-open','site-view'].includes(name);
 // Leaving the editor for a place settles its unsaved work first. The place takes the
 // editor's history step, so Back from it returns to the editor; a newer request to
 // open the editor meanwhile wins.
@@ -658,10 +662,10 @@ async function action(button){
     if(fileAction==='website-files-retry'){await enterWebsiteFiles({hash:location.hash,replace:true});return;}
     if(fileAction?.startsWith('website-files-')||fileAction?.startsWith('github-')){await websiteFiles?.action(button);return;}
   }
-  if(!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace&&(fileAction==='website'||fileAction==='publishing'||fileAction==='site-list'||fileAction==='site-open'||fileAction==='site-view'&&['website','publishing'].includes(button.dataset.page))){
+  if(!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace&&(fileAction==='website'||fileAction==='site-list'||fileAction==='site-open'||fileAction==='site-view'&&['website','publishing'].includes(button.dataset.page))){
     const id=fileAction==='site-open'?button.dataset.id:button.closest?.('#main-navigation')?null:state.websiteId;
-    const publishing=fileAction==='publishing'||button.dataset.page==='publishing';shellMenu.beforeAction(button);
-    await leave.run(()=>enterWebsiteFiles({hash:id?'#/websites/'+id+'/'+(publishing?'publishing':'editor'):publishing?'#/publishing':'#/website'}),{scope:'navigation'});return;
+    const publishing=button.dataset.page==='publishing';shellMenu.beforeAction(button);
+    await leave.run(()=>enterWebsiteFiles({hash:id?'#/websites/'+id+'/'+(publishing?'publishing':'editor'):publishing?'#/websites/default/publishing':'#/website'}),{scope:'navigation'});return;
   }
   if(accessHelp.action(button))return;
   if(shellMenu.action(button))return;
@@ -741,7 +745,8 @@ function render() {
   if(state.storageUnavailable&&!state.newWorkspace){renderAccess(storageControls.unavailable());return;}
   if (!state.book || state.newWorkspace) { renderOnboarding(); drafts.track(); return; }
   if(state.page==='website'){void enterWebsiteFiles({hash:state.websiteId?'#/websites/'+state.websiteId+'/editor':'#/website',replace:true}).catch(report);return;}
-  if(state.page==='publishing'){void enterWebsiteFiles({hash:state.websiteId?'#/websites/'+state.websiteId+'/publishing':'#/publishing',replace:true}).catch(report);return;}
+  // A website's publish screen belongs to the website editor; #/publishing on its own is the Publishing page.
+  if(state.page==='publishing'&&(state.websiteId||state.websiteDefaultRoute)){void enterWebsiteFiles({hash:'#/websites/'+(state.websiteId??'default')+'/publishing',replace:true}).catch(report);return;}
   accessHelp.close();clearOwnerSwitch();appShell.showWorkspace(renderPage);structureUI.projectStorage.bind();projectDirectoryUI.bind();labBookDirectoryUI.bind();bookAccessSettings.bind();bookStorage.bind();structureUI.projectCreation.bind();structureUI.projectMoves.bind();structureUI.projectOpening.bind();structureUI.projectDeletion.bind();
   workspaceLive.bind();
   fontLibrary.decorate();drafts.track();shellMenu.apply(state.page);updateSaveStatus();dashboard.bind();operationsLive.bind();modules.bind();connectedWork.bind();documents.bind();mediaImports.bind();
@@ -772,6 +777,7 @@ function renderPage(){
  case 'fonts':content=fontLibrary.view();break;
  case 'workspaces':content=storageControls.workspacesView();break;
  case 'integrations':content=publishUI.view();break;
+ case 'publishing':content=publishingPage.view();break;
  case 'agents':content=storageControls.agents.view();break;
  case 'storage':content=storageControls.view()+renderMediaPolicy();break;
  case 'project':content=structureUI.projectView();break;
@@ -790,7 +796,7 @@ function renderPage(){
  content=content+sectionActions();content=preferencePage(state.page)?preferencesFrame(state.page,content,state.dashboardSettings):content;
  // One page frame for every page: work pages use the full width, reading and
  // settings pages one column (docs/ui-overhaul/2026-11-25-consistency-design.md).
- const width=['workspace','entries','record-reader','module','laboratory','migration'].includes(state.page)?'wide':'column';
+ const width=['workspace','entries','record-reader','module','laboratory','migration','publishing'].includes(state.page)?'wide':'column';
  return '<div class="page-frame" data-page-width="'+width+'">'+content+'</div>';
 }
 
@@ -951,6 +957,7 @@ async function rawAction(button) {
   if(name==='preferences'){state.page='preferences';render();return;}
   if(name==='storage')return storageControls.action(button);
   if(name==='integrations'){await publishUI.load();state.page='integrations';render();return;}
+  if(name==='publishing'||name==='publishing-retry'){publishingPage.reset();state.page='publishing';state.websiteId=null;state.websiteDefaultRoute=false;render();return;}
   if(name==='agents'){document.querySelector('#dialog[open]')?.close();await storageControls.agents.load();state.page='agents';render();return;}
   if(await structureUI.notebooks.action(button)){returnToProjectAfterBookSettings(name);return;}
   if(name==='module-open'&&moduleDestination(button.dataset.moduleId)){state.page=moduleDestination(button.dataset.moduleId);state.project=null;state.notebook='all';render();return;}
@@ -1253,6 +1260,7 @@ async function restoreRoute(){
       if(moduleForPage(state.page)&&!enabledModule(state.dashboardSettings,moduleForPage(state.page).id)){render();return;}
       if(state.page==='laboratory'){if(state.labSampleRoute){await labUI.action({dataset:{action:'laboratory-samples'}});return;}state.page=moduleDestination('laboratory');history.replaceState(history.state,'',routeFor(state));}
       if(state.page==='integrations')await publishUI.load();
+      if(state.page==='publishing')publishingPage.reset();
       if(state.page==='agents')await storageControls.agents.load();
     }
     render();
