@@ -43,6 +43,23 @@ test('with no account connected, the destination asks GitHub for nothing and the
   expect(remote.calls.slice(before)).toEqual([]);expect(errors).toEqual([]);
  }finally{await e.close();}
 });
+test('a destination put back the way it was is not a change, and Discard drops one that is',async({page})=>{
+ test.setTimeout(60000);
+ const e=await githubEditor(page,organizationGithub(),{connected:false});
+ try{
+  let form=await openDestination(page);const discard=page.locator('[data-action="website-files-discard"]'),back=()=>page.getByRole('button',{name:'Back to the page',exact:true}).click();
+  // Reopened in the same editor, so what it holds in memory is what is checked.
+  const reopen=async()=>{await (await publishPanel(page)).getByRole('button',{name:'Publishing destination',exact:true}).click();const node=page.locator('.website-files-publish');await expect(node.locator('[data-website-file-field="owner"]')).toBeVisible();return node;};
+  // Another kind of destination chosen and then GitHub again leaves nothing to save or to discard.
+  await form.locator('[data-website-file-field="kind"]').selectOption('ssh');await form.locator('[data-website-file-field="kind"]').selectOption('github');
+  await back();await expect(discard).toBeDisabled();
+  // An owner typed but never saved can be discarded from the page, so the editor can be left without saving it.
+  form=await reopen();await field(form,'owner').fill('someone');await back();
+  await expect(discard).toBeEnabled();await discard.click();await page.getByRole('dialog').getByRole('button',{name:'Discard changes',exact:true}).click();
+  await expect(discard).toBeDisabled();
+  form=await reopen();await expect(field(form,'owner')).toHaveValue('');
+ }finally{await e.close();}
+});
 test('a pasted GitHub address is split into owner and repository, and a refused field is marked and named',async({page})=>{
  const e=await githubEditor(page,organizationGithub());
  try{
