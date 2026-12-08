@@ -21,8 +21,11 @@ test('sample analysis is a tool: Tools and Find anything list it and opening it 
   assert.equal(moduleNavigationLabel(module,module.navigation[0]),t('dashboardEditors','moduleSamples'),locale);
   const enabled=toolDirectoryView({state:{book:{title:'Workspace'},dashboardSettings:{enabledModules:['laboratory']}},esc});
   assert.match(enabled,/data-tool-card="laboratory"[^]*?data-action="tool-launch" data-module-id="laboratory"/,locale);
+  // Opening an enabled tool is the card's main action; enabling one is secondary.
+  assert.match(enabled,/class="button primary" data-action="tool-launch" data-module-id="laboratory"/,locale);
   assert.ok(enabled.includes('<h2>'+esc(t('dashboardEditors','moduleSamples'))+'</h2>'),locale);
   const disabled=toolDirectoryView({state:{book:{title:'Workspace'},dashboardSettings:{enabledModules:[]}},esc});
   assert.match(disabled,/data-tool-card="laboratory"[^]*?data-action="tool-enable" data-module-id="laboratory"/,locale);
+  assert.match(disabled,/class="button" data-action="tool-enable" data-module-id="laboratory"/,locale);
  }
 });
