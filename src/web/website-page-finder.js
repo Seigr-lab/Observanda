@@ -47,12 +47,14 @@ export function websitePageFinder({t,esc,pages,current,open}){
   const node=panel();if(!node)return;node.remove();
   const toggle=host.querySelector('[data-page-finder-toggle]');toggle.setAttribute('aria-expanded','false');if(focus)toggle.focus();
  }
- function show(){
+ function show(restore=null){
   if(panel()){close();return;}
   const node=document.createElement('div');node.className='website-page-finder-panel';node.dataset.pageFinderPanel='';node.setAttribute('role','dialog');node.setAttribute('aria-label',t('pageFinderSearch'));
   node.innerHTML='<label>'+esc(t('pageFinderSearch'))+'<input type="search" data-page-finder-search autocomplete="off" placeholder="'+esc(t('pageFinderHint'))+'" value="'+esc(search)+'"></label><div class="website-page-finder-results" data-page-finder-results>'+results()+'</div>';
   host.append(node);host.querySelector('[data-page-finder-toggle]').setAttribute('aria-expanded','true');
-  const input=node.querySelector('[data-page-finder-search]');input.focus();input.select();
+  const input=node.querySelector('[data-page-finder-search]');
+  // Reopened after a redraw: the typing goes on where it was, nothing selected to be overwritten.
+  if(!restore){input.focus();input.select();}else if(restore.focus){input.focus();input.setSelectionRange(restore.caret,restore.caret);}
   input.oninput=()=>{search=input.value;paint();};
   node.onkeydown=event=>{
    const items=[...node.querySelectorAll('[data-page-finder-open]')],at=items.indexOf(document.activeElement);
@@ -68,10 +70,13 @@ export function websitePageFinder({t,esc,pages,current,open}){
   node.onclick=event=>{const target=event.target.closest('[data-page-finder-open]');if(!target)return;const path=target.dataset.pageFinderOpen;close(false);open(path);};
  }
  function bind(root){
+  // The bar is drawn again when the editor learns something new (a publication check, a save); an open search stays open.
+  const was=panel(),field=was?.querySelector('[data-page-finder-search]'),restore=was?{focus:!document.activeElement||document.activeElement===document.body||was.contains(document.activeElement),caret:field?.selectionStart??search.length}:null;
   host=root?.querySelector?.('[data-website-page-finder]')??null;if(!host)return;
   host.querySelector('[data-page-finder-toggle]').onclick=()=>show();
   // A click anywhere else closes the search, as a menu does.
   host.ownerDocument.addEventListener('pointerdown',event=>{if(host?.isConnected&&!host.contains(event.target))close(false);},{signal:bindSignal()});
+  if(restore&&!panel())show(restore);
  }
  let controller=null;
  function bindSignal(){controller?.abort();controller=new AbortController();return controller.signal;}
