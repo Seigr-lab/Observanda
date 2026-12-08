@@ -51,7 +51,7 @@ export function workspaceNavigation({state,icon,pinnedTools=()=>[],expanded=()=>
     projects=new Map();notebooks=new Map();modules=new Map();
     root=element('div','workspace-navigation');root.id='workspace-navigation';
     const home=element('nav');home.setAttribute('aria-label',t('navigation','dashboard'));
-    dashboard=button('workspace',t('navigation','dashboard'),'dashboard');home.append(dashboard,button('entries',ux('find'),'records'),button('tools',ux('tools'),'folder'),button('help',ux('help'),'book'));
+    dashboard=button('workspace',t('navigation','dashboard'),'dashboard');home.append(dashboard,button('entries',ux('find'),'list'),button('tools',ux('tools'),'tools'),button('help',ux('help'),'help'));
     pinnedGroup=group(ux('pinned'));pinnedGroup.className='pinned-tools';pinnedNodes=new Map();root.append(pinnedGroup);
     projectsSection=element('section');projectsSection.dataset.navSection='projects';
     const label=element('div','workspace-label');
@@ -71,7 +71,7 @@ export function workspaceNavigation({state,icon,pinnedTools=()=>[],expanded=()=>
   function updateModules() {
     const pinned=pinnedTools().map(id=>FEATURE_MODULES.find(module=>module.id===id)).filter(module=>module&&enabledModule(state.dashboardSettings,module.id));
     pinnedGroup.hidden=!pinned.length;attr(pinnedGroup,'lang',language());text(pinnedGroup.firstElementChild,ux('pinned'));pinnedGroup.setAttribute('aria-label',ux('pinned'));
-    const nodes=[pinnedGroup.firstElementChild],wantedPins=new Set();for(const module of pinned){wantedPins.add(module.id);let node=pinnedNodes.get(module.id);if(!node){node=button('tool-launch',moduleLabel(module),'folder');node.dataset.moduleId=module.id;pinnedNodes.set(module.id,node);}text(node.querySelector('.tree-title'),moduleLabel(module));nodes.push(node);}for(const [id,node] of pinnedNodes)if(!wantedPins.has(id)){node.remove();pinnedNodes.delete(id);}orderNavigationNodes(pinnedGroup,nodes);
+    const nodes=[pinnedGroup.firstElementChild],wantedPins=new Set();for(const module of pinned){wantedPins.add(module.id);let node=pinnedNodes.get(module.id);if(!node){node=button('tool-launch',moduleLabel(module),'tools');node.dataset.moduleId=module.id;pinnedNodes.set(module.id,node);}text(node.querySelector('.tree-title'),moduleLabel(module));nodes.push(node);}for(const [id,node] of pinnedNodes)if(!wantedPins.has(id)){node.remove();pinnedNodes.delete(id);}orderNavigationNodes(pinnedGroup,nodes);
     const wanted=new Set();let structureChanged=false;
     for(const manifest of moduleChildren()) {
       if(!enabledModule(state.dashboardSettings,manifest.id)||!manifest.navigation.length)continue;
@@ -136,7 +136,7 @@ export function workspaceNavigation({state,icon,pinnedTools=()=>[],expanded=()=>
       const tools=locationTools(state.dashboardSettings,book,project.id),wantedTools=new Set(tools.map(m=>m.id));
       for(const module of tools){
         let node=item.tools.get(module.id);
-        if(!node){node=button('module-open',module.locationTool.label,'folder');node.classList.add('location-tool-link');node.dataset.moduleId=module.id;item.tools.set(module.id,node);}
+        if(!node){node=button('module-open',module.locationTool.label,'tools');node.classList.add('location-tool-link');node.dataset.moduleId=module.id;item.tools.set(module.id,node);}
         text(node.querySelector('.tree-title'),locationToolLabel(book,project.id,module));
         node.dataset.modulePath=scopePath(project.id,module.locationTool.path);node.dataset.moduleProjectId=project.id;
         active(node,state.page==='module'&&state.moduleId===module.id&&parseScope(state.modulePath).projectId===project.id);ordered.push(node);

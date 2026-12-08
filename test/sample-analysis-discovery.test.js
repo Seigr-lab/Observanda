@@ -15,7 +15,7 @@ test('sample analysis is a tool: Tools and Find anything list it and opening it 
  // Find anything lists exactly the discoverable tools, so both entries follow from this.
  assert.ok(discoverableTools().includes(module));
  // Opening a tool from Tools, Find anything or a pin runs its first navigation entry.
- assert.deepEqual(module.navigation[0],{action:'laboratory-samples',label:'Sample analysis',icon:'records'});
+ assert.deepEqual(module.navigation[0],{action:'laboratory-samples',label:'Sample analysis',icon:'flask'});
  for(const locale of ['en','ca','es','nb','nn']){
   await load(locale);activateLanguage(locale);
   assert.equal(moduleNavigationLabel(module,module.navigation[0]),t('dashboardEditors','moduleSamples'),locale);
