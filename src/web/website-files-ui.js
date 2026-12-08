@@ -916,15 +916,16 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    group('publishGroupSend',step('publishUpdate','publish-update','publishUpdateText','data-website-file-requires-clean')+step('folderPublish','folder','folderPublishText')+step('download','download','downloadText','data-website-file-requires-clean'))+
    group('publishGroupHistory',step('releasesTitle','releases','releasesText'))+'</section>';
  }
+ // Before a website is open: what to do next, with archived websites in the same panel.
  function unopenedView(){
-  const state=session.preparation?.state;
-  if(state==='preparing')return '<p role="status" data-website-preparation>'+esc(preparationMessage(session.preparation))+'</p>';
-  if(state==='cancelled')return '<section class="panel"><p role="status">'+esc(tr('preparationCancelled'))+'</p>'+button('resumePreparation','resume-preparation')+'</section>';
+  const state=session.preparation?.state,archived=button('lifeArchivedSites','archived-sites');
+  if(state==='preparing')return '<p role="status" data-website-preparation>'+esc(preparationMessage(session.preparation))+'</p>'+archived;
+  if(state==='cancelled')return '<section class="panel"><p role="status">'+esc(tr('preparationCancelled'))+'</p><div class="inline-actions">'+button('resumePreparation','resume-preparation')+archived+'</div></section>';
   if(missingSite||state!=='ready'){
    const message=missingSite?'unavailable':state==='failed'?'preparationFailed':'workspaceCheck';
-   return '<section class="panel">'+(error?'':'<p>'+esc(tr(message))+'</p>')+button('create','new')+button('retry','retry')+'</section>';
+   return '<section class="panel">'+(error?'':'<p>'+esc(tr(message))+'</p>')+'<div class="inline-actions">'+button('create','new')+button('retry','retry')+archived+'</div></section>';
   }
-  return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p>'+button('create','new')+'</section>';
+  return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p><div class="inline-actions">'+button('create','new')+archived+'</div></section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
  function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
@@ -948,7 +949,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(stale)body=conflictingPage?conflicts.view():awaitingAccess?'<section class="panel"><h2>'+esc(tr('savedPageWaiting'))+'</h2><p>'+esc(tr('savedPageWaitingDetail'))+'</p>'+button('retry','check-access')+'</section>':'';
   else if(form)body=formView();
   else if(mode==='lifecycle')body=lifecycle.view();
-  else if(!opened)body=unopenedView()+button('lifeArchivedSites','archived-sites');
+  else if(!opened)body=unopenedView();
   else if(mode==='folder')body=button('closePreview','visual')+folder.view();
   else if(choosingTarget)body=publishUpdateView();
   else if(mode==='destination')body=destinationView();
@@ -960,11 +961,14 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // state, search and help, and saving, preview and publishing.
   const places=authoring?'<nav class="website-page-controls" aria-label="'+esc(tr('site'))+'">'+siteToolbar()+'</nav>':'';
   const toolbar=!authoring&&!opened&&!form?siteSelector():'';
-  return '<fieldset class="website-file-controls" data-website-file-controls><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'"><span class="website-task-label">'+esc(tr(currentTask))+'</span><h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
+  // With no website open the editor is an ordinary page: the application's page frame and title, and
+  // no task label repeating that title. The editor's own full-width frame begins once a website is open.
+  const unopened=!opened&&!stale,label=unopened&&currentTask==='title'?'':'<span class="website-task-label">'+esc(tr(currentTask))+'</span>';
+  return (unopened?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(unopened?' data-website-unopened':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+
-   button('reopen','reopen','data-website-files-reopen '+(stale&&!awaitingAccess&&!conflictingPage?'':'hidden'))+body+'</fieldset>';
+   button('reopen','reopen','data-website-files-reopen '+(stale&&!awaitingAccess&&!conflictingPage?'':'hidden'))+body+'</fieldset>'+(unopened?'</div>':'');
  }
  function importIssues(){
   const result=form.issues;if(!result)return '';

@@ -72,6 +72,8 @@
 .website-workspace-identity { display:grid; gap:.15rem; min-width:0 }
 .website-task-label { font-size:.7rem; line-height:1.35; font-weight:650; letter-spacing:.055em; text-transform:uppercase; color:var(--muted,CanvasText) }
 .website-workspace-heading h1 { font-size:var(--ui-h2) }
+/* With no website open, the page title has the application's page title size. */
+.website-file-controls[data-website-unopened] .website-workspace-heading h1 { font-size:var(--ui-h1) }
 .website-workspace-utilities,.website-primary-actions,.website-command-set,.website-canvas-tools { display:flex; gap:.3rem; flex-wrap:wrap; align-items:center }
 .website-workspace-utilities { border-inline-start:1px solid var(--border,var(--ui-border)); padding-inline-start:.55rem }
 .website-files-app .website-workspace-utilities .button,.website-files-app .website-site-menu-list .button,.website-files-app .website-command-set .button,.website-files-app .website-canvas-tools .button { border-color:transparent; background:transparent; min-height:1.9rem; padding:.2rem .4rem; font-size:.85rem }
