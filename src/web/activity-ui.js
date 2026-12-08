@@ -26,11 +26,12 @@ function title(kind,view){
   const key=kind.endsWith('/preview')?'review':kind.includes('/database/')?'convert':kind.split('/')[3];
   return optional('activity',key)||text('storage');
  }
+ // Reviewing a draft's record changes comes before saving them: applying the review saves the records.
+ if(kind.includes('/drafts/review/'))return text(kind.endsWith('/review/apply')?'record':'reviewRecords');
  if(kind.includes('/drafts/'))return text(view?.startsWith('#/modules/scientific-calculator')?'saveCalculationDraft':'saveDraft');
  if(kind.startsWith('/api/modules/'))return text('saveModule');
  if(kind.startsWith('/api/workspace/'))return text('structure');
  if(kind.startsWith('/api/sharing/'))return text('sharing');
- if(kind.includes('/drafts/review/'))return text('reviewRecords');
  if(kind.includes('/history/restore'))return text('restore');
  if(kind.endsWith('/pin'))return text('pin');
  return optional('activity',kind.split('/').at(-1))||text(kind.startsWith('/api/research/records/')?'record':'operation');
@@ -108,6 +109,9 @@ export function activityUI({onChange=()=>{}}={}){
    if(!(active(entry)||entry.state==='failed'&&!entry.resolvedAt&&!entry.supersededBy))continue;
    const host=hosts.find(node=>!node.hidden&&node.dataset.ownedOperation===entry.kind&&(!node.dataset.operationId||node.dataset.operationId===entry.commandId));
    if(!host&&fallback?.dataset.allActivity!=='true'&&!activityViewMatches(owner(entry),location.hash))continue;
+   // A draft's recovery copy is saved in the background while the author writes, and the page shows the save it
+   // belongs to: its progress stays in the Activity panel and never pushes the page down.
+   if(!host&&fallback?.dataset.allActivity!=='true'&&/\/research\/drafts\/(?!review\/)/.test(entry.kind))continue;
    if([...main.querySelectorAll('.operation-progress[data-operation-kind]')].some(node=>!node.hidden&&!node.hasAttribute('data-owned-progress')&&node.dataset.operationKind===entry.kind))continue;
    let target;
    if(host){target=[...host.children].find(node=>node.hasAttribute('data-owner-container'));if(!target){target=document.createElement('div');target.dataset.ownedActivity='';target.dataset.ownerContainer='';host.append(target);}}

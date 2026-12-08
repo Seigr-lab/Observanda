@@ -99,6 +99,22 @@ test('activity polling preserves cards, disclosure, focus and selection when onl
  await page.evaluate(()=>activity.stop());await expect(page.locator('.app-activity')).toHaveCount(0);
 });
 
+test('activity names a recovery copy, a review of record changes and the save that applies it apart, and keeps the recovery copy out of the page',async({page})=>{
+ await fixture(page);
+ await page.evaluate(async()=>{
+  location.hash='#/workspaces';const base='/api/projects/2b7c1d4e-5f60-4a71-8b92-c3d4e5f6a7b8/lab-books/9e8d7c6b-5a49-4382-9170-6f5e4d3c2b1a/research/drafts/';
+  const snapshot={contextId:'fixture',busy:false,readable:true,operations:['values/write','review/prepare','review/apply'].map((kind,i)=>({id:'op'+i,kind:base+kind,view:'#/workspaces',state:'running',startedAt:1+i,progress:{stage:'preparing',completed:1,total:1,unit:'items'}}))};
+  const fetchOriginal=window.fetch;window.fetch=(...args)=>args[0]==='/api/activity'?Promise.resolve(new Response(JSON.stringify(snapshot))):fetchOriginal(...args);
+  const {activityUI}=await import('/activity-ui.js');window.activity=activityUI();await activity.refresh();
+ });
+ // The Activity panel lists all three by name.
+ const panel=page.locator('.app-activity');for(const name of ['Saving draft','Reviewing record changes','Saving records'])await expect(panel).toContainText(name);
+ // The page shows the review and the save the author waits for; the recovery copy saved in the background moves nothing.
+ const cards=page.locator('#main article');await expect(cards).toHaveCount(2);
+ await expect(cards.filter({hasText:'Reviewing record changes'})).toHaveCount(1);await expect(cards.filter({hasText:'Saving records'})).toHaveCount(1);await expect(cards.filter({hasText:'Saving draft'})).toHaveCount(0);
+ await page.evaluate(()=>activity.stop());
+});
+
 test('verification keeps its place in a transfer when the revision bar completes and analysis begins',async({page})=>{
  await fixture(page);await page.setViewportSize({width:800,height:600});
  await page.addStyleTag({content:await readFile(new URL('../../src/web/operation-progress.css',import.meta.url),'utf8')});
