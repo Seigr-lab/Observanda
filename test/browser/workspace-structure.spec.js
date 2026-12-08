@@ -67,7 +67,8 @@ test('people define their structure and every lab uses the same notebook and rec
    await preferences(page,section);
    for(const id of ids){await page.locator('[data-desk-module="'+id+'"]').check();await page.waitForFunction(()=>!document.querySelector('#desk-save-state')?.textContent);}
   }
-  await expect(page.locator('#main-navigation [data-module-nav="laboratory"]')).toHaveCount(0);
+  // Turned on, Sample analysis is a tool with its own place in the side menu, like every other tool.
+  await expect(page.locator('#main-navigation [data-module-nav="laboratory"]')).toHaveCount(1);
   for(const [wing,notebook,profiles] of [
    ['Field Lab','IT investigations',['Computer / IT']],
    ['Nature Archive','Music practice',['Arts & creative practice']],
