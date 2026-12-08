@@ -54,9 +54,9 @@ test('nested rename progress labels folders and books without losing the complet
 
 test('a selected book labels its own transfer and database stages',()=>{
  const copied=storageProgressPresentation({stage:'copy-file',completed:10,total:20,unit:'bytes',transfer:{phase:'copying',files:3,bytes:1000}},{book:true});
- assert.equal(copied.path,'Copying lab-book files');assert.equal(copied.barLabel,'Lab-book files');assert.equal(copied.count,'3 files copied');
+ assert.equal(copied.path,'Copying lab book files');assert.equal(copied.barLabel,'Lab book files');assert.equal(copied.count,'3 files copied');
  const checking=storageProgressPresentation({stage:'verify-lab-book-database',stages:['copy-lab-book','verify-lab-book-database'],unit:'records',completed:2,total:3},{book:true});
- assert.equal(checking.path,'Copying lab book');assert.equal(checking.barLabel,'Verifying lab-book database');assert.doesNotMatch(JSON.stringify([copied,checking]),/workspace|project/i);
+ assert.equal(checking.path,'Copying lab book');assert.equal(checking.barLabel,'Verifying lab book database');assert.doesNotMatch(JSON.stringify([copied,checking]),/workspace|project/i);
 });
 
 test('import explanations name the selected database owner',()=>{

@@ -4,7 +4,7 @@
   "blankTemplate": "Blank custom template",
   "noDefault": "No default template",
   "savedDefault": "Saved default: {name}",
-  "labBookTypes": "Lab-book types",
+  "labBookTypes": "Lab book types",
   "savedTemplates": "Saved project templates",
   "blankHelp": "New lab books will start blank. You can create a custom template from the project after saving.",
   "includedTypes": "Included record types",
@@ -14,7 +14,7 @@
   },
   "freeFormHelp": "Free-form records; no additional record types.",
   "disabledDefault": "The saved default uses a type that is turned off. Enable it in Preferences to use it for new lab books.",
-  "copyHelp": "Each new lab book gets its own copy. To edit this template, open Lab-book template from the saved project.",
+  "copyHelp": "Each new lab book gets its own copy. To edit this template, open Lab book template from the saved project.",
   "startingTemplate": "Starting template",
   "useTemplate": "Use template",
   "templateName": "Template name",
@@ -25,11 +25,11 @@
   "customProjectType": "Custom project type",
   "description": "Description",
   "templateSelection": "Template selection",
-  "defaultTemplate": "Default lab-book template",
+  "defaultTemplate": "Default lab book template",
   "projectTools": "Project tools",
   "inventoryTool": "Inventory",
   "planningTool": "Calendar & planning",
-  "labBookTemplate": "Lab-book template",
+  "labBookTemplate": "Lab book template",
   "editProject": "Edit project",
   "newProject": "New project",
   "cancel": "Cancel",
@@ -45,7 +45,7 @@
   "requiredProject": "Complete the required project fields.",
   "projectDefault": "{name} (project default)",
   "blankBook": "Blank lab book",
-  "enabledTypes": "Enabled lab-book types",
+  "enabledTypes": "Enabled lab book types",
   "labBook": "Lab book",
   "records": {
     "one": "{count} record",
@@ -71,5 +71,5 @@
   "bookSaved": "Lab book saved.",
   "bookConflict": "The workspace changed. Your choices are still here. Keep any edits you need, then cancel and reload the workspace before trying again.",
   "bookSaveFailed": "Could not save this lab book. Your choices are still here.",
-  "moreTypes": "More record types are included; open Lab-book template to see them all."
+  "moreTypes": "More record types are included; open Lab book template to see them all."
 }

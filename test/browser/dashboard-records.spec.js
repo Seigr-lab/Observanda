@@ -90,7 +90,7 @@ for(const count of [42,420])test('general, module and project preferences save m
   await types.getByRole('button',{name:'Save changes',exact:true}).click();await expect(types.locator('[data-type-settings-status]')).toHaveText('Synthetic settings interruption');await expect(types.getByLabel('Record type name',{exact:true})).toHaveValue('Research questions');
   await types.getByRole('button',{name:'Save changes',exact:true}).click();await expect(types.locator('[data-type-settings-status]')).toHaveText('No unsaved changes');
   await page.reload();await main.locator('[data-module-settings-id="laboratory-research-development"]').click();await expect(types.getByLabel('Record type name',{exact:true})).toHaveValue('Research questions');
-  await main.getByRole('button',{name:'General',exact:true}).click();await expect(main.getByLabel('Workspace name',{exact:true})).toHaveValue('Research collective');await page.goBack();await expect(main.getByRole('group',{name:'Lab-book templates',exact:true})).toBeVisible();
+  await main.getByRole('button',{name:'General',exact:true}).click();await expect(main.getByLabel('Workspace name',{exact:true})).toHaveValue('Research collective');await page.goBack();await expect(main.getByRole('group',{name:'Lab book templates',exact:true})).toBeVisible();
   // A project chooses its tools in its own settings.
   const nav=page.locator('#workspace-navigation'),projectForm=page.locator('#structure-project-form');
   await nav.locator('[data-action=open-project][data-id="'+f.project.id+'"]').click();await main.locator('[data-action=edit-project][data-id="'+f.project.id+'"]').click();

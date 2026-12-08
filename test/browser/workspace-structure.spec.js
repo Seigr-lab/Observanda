@@ -50,12 +50,12 @@ test('people define their structure and every lab uses the same notebook and rec
  };
  const addNotebook=async(name,profiles)=>{
   await click(main,'New lab book');await dialog.getByLabel('Lab book name',{exact:true}).fill(name);
-  if(profiles.length)await dialog.getByLabel('Lab-book template',{exact:true}).selectOption({label:profiles[0]});
+  if(profiles.length)await dialog.getByLabel('Lab book template',{exact:true}).selectOption({label:profiles[0]});
   await click(dialog,'Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
   if(profiles.length>1){
    // Saving a new lab book opens it; its settings are on the lab book page.
    await expect(main.getByRole('heading',{name,exact:true})).toBeVisible();await click(main,'Lab book settings');
-   for(const label of profiles.slice(1)){await dialog.getByLabel('Lab-book type to add',{exact:true}).selectOption({label});await click(dialog,'Add lab-book type');await expect(dialog.getByRole('checkbox',{name:label,exact:true})).toBeChecked({timeout:30000});}
+   for(const label of profiles.slice(1)){await dialog.getByLabel('Lab book type to add',{exact:true}).selectOption({label});await click(dialog,'Add lab book type');await expect(dialog.getByRole('checkbox',{name:label,exact:true})).toBeChecked({timeout:30000});}
    await click(dialog,'Save lab book');await expect(dialog).not.toBeVisible({timeout:60000});
   }
  };

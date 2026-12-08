@@ -49,7 +49,7 @@
   "reviewer": "Den som går gjennom",
   "scope": "Send til gjennomgang",
   "record": "Denne lagra oppføringen: {title}",
-  "notebook": "Hele labboka: {title}",
+  "notebook": "Hele labboken: {title}",
   "instructions": "Instruksjoner for gjennomgangen",
   "sharingHelp": "Den krypterte filen deler de valgte lagrede oppføringene med den som skal gjennomgå dem, også privat tekst. Tilknyttede filer og andre oppføringer utelates. Opptil 50 oppføringer og 750 KB per forespørsel.",
   "preview": "Forhåndsvis utvalg",
@@ -79,5 +79,5 @@
   "pageChanged": "Gjennomgangslisten er endret. Oppdater den for å fortsette å bla.",
   "retry": "Prøv gjennomganger på nytt",
   "labBookFirst": "Opprett en labbok med lagrede oppføringer før du ber om gjennomgang.",
-  "unavailableLabBook": "Denne gjennomgangen ligger i en labbok som ikke kan åpnes nå. Lås opp eller koble til labboka igjen for å se den."
+  "unavailableLabBook": "Denne gjennomgangen ligger i en labbok som ikke kan åpnes nå. Lås opp eller koble til labboken igjen for å se den."
 }

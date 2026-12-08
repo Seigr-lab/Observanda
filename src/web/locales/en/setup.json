@@ -1,7 +1,7 @@
 {
   "parentFolder": "Create in",
   "workspace": "Workspace",
-  "types": "Lab-book types",
+  "types": "Lab book types",
   "protection": "Storage & protection",
   "cancelNew": "Cancel new workspace",
   "progress": "Setup progress",
@@ -11,7 +11,7 @@
   "addDescription": "Add a description",
   "optional": "(optional)",
   "description": "Workspace description",
-  "chooseTypes": "Choose your lab-book types",
+  "chooseTypes": "Choose your lab book types",
   "typesHint": "Select the templates you want available in this workspace. You can choose several, or start with your own custom templates.",
   "typesLater": "Change your selection later in Preferences → Templates.",
   "encrypted": "Encrypted storage",

@@ -44,7 +44,7 @@ test('retained template choices recover without losing typed names, focus or sav
   await dialog.getByRole('button',{name:'Retry',exact:true}).click();await received;
   const name=dialog.getByLabel('Lab book name',{exact:true});await name.fill('Retained while templates load');release();
   await expect(dialog.getByRole('button',{name:'Save lab book',exact:true})).toBeEnabled();await expect(name).toHaveValue('Retained while templates load');await expect(name).toBeFocused();
-  await expect(dialog.getByLabel('Lab-book template',{exact:true})).toHaveValue('blank');await expect(dialog).toContainText('The project default uses a type that is turned off');
+  await expect(dialog.getByLabel('Lab book template',{exact:true})).toHaveValue('blank');await expect(dialog).toContainText('The project default uses a type that is turned off');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.locator('#leave-dialog').getByRole('button',{name:'Discard changes',exact:true}).click();
   let lateArrived;const lateHeld=new Promise(resolve=>release=resolve),lateReceived=new Promise(resolve=>lateArrived=resolve);
   await page.context().route('**/configurations/window',async route=>{const response=await route.fetch();lateArrived();await lateHeld;await route.fulfill({response}).catch(()=>{});},{times:1});

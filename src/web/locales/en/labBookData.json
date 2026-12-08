@@ -6,7 +6,7 @@
   "project": "Project",
   "recordType": "Record type",
   "date": "Record date",
-  "types": "Lab-book types",
+  "types": "Lab book types",
   "search": "Contains text",
   "purposeBooks": "Lab books by type and location",
   "purposeRecords": "Lab book records by type, date and location"

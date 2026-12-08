@@ -51,7 +51,7 @@
           "title": "Revocation and retained confirmations",
           "paragraphs": [
             "Use {ui:organizations.revoke} to cancel a pending invitation. Expired and revoked invitations cannot be accepted. Removing or demoting an administrator cancels their pending invitations. Membership changes are checked again when a signed command is received, including repeated commands.",
-            "The exchange files record organization enrollment; they contain no lab-book content or workspace decryption keys. Confirmation receipts on another installation report when acceptance occurred. They are not live membership checks and do not update automatically when the administering installation changes membership."
+            "The exchange files record organization enrollment; they contain no lab book content or workspace decryption keys. Confirmation receipts on another installation report when acceptance occurred. They are not live membership checks and do not update automatically when the administering installation changes membership."
           ]
         }
       ]
@@ -200,7 +200,7 @@
           "id": "setup",
           "title": "Create or open a workspace",
           "paragraphs": [
-            "Use {ui:setup.createTitle} for a new workspace, or {ui:access.openExisting} for one you already have. In setup, enter the workspace name, select the lab-book types you want available, then choose a storage folder and protection method. {ui:setup.back} and {ui:setup.continue} keep your choices while you move between steps.",
+            "Use {ui:setup.createTitle} for a new workspace, or {ui:access.openExisting} for one you already have. In setup, enter the workspace name, select the lab book types you want available, then choose a storage folder and protection method. {ui:setup.back} and {ui:setup.continue} keep your choices while you move between steps.",
             "{ui:setup.useDevice} unlocks through an authorized operating-system account when supported. {ui:setup.usePassword} requires matching passwords of at least 12 characters. After creation, configure a separate recovery key in {ui:preferences.storage}. Help can be opened during setup without submitting the form; {ui:help.returnToForm} keeps the current step and entered values."
           ]
         },
@@ -209,14 +209,14 @@
           "title": "Organize your workspace",
           "paragraphs": [
             "A workspace holds projects, a project holds lab books, and a lab book holds records. Projects sit at the top level of the workspace. Choose {ui:experience.createProject} on the Dashboard, the plus button beside Projects, or {ui:workspaceViews.newProject} on the Projects page. A name is enough; a project type, a description, a default {ui:projectEditors.labBookTemplate} and project tools are optional. Where this computer offers device protection the {ui:projectDirectory.password} is optional; otherwise it needs at least 12 characters. Then choose {ui:projectDirectory.create}.",
-            "Open the project and choose {ui:projectEditors.newBook}. Enter the lab book's name and choose its {ui:projectEditors.labBookTemplate}: the project default, a blank lab book, an enabled lab-book type or a saved project template. Then choose {ui:projectEditors.saveBook}. Different books in the same project can use different templates. Moving a lab book to another project later makes it and its records private again, so choose its project with care."
+            "Open the project and choose {ui:projectEditors.newBook}. Enter the lab book's name and choose its {ui:projectEditors.labBookTemplate}: the project default, a blank lab book, an enabled lab book type or a saved project template. Then choose {ui:projectEditors.saveBook}. Different books in the same project can use different templates. Moving a lab book to another project later makes it and its records private again, so choose its project with care."
           ]
         },
         {
           "id": "templates",
           "title": "Choose and customize templates",
           "paragraphs": [
-            "Turn on lab-book types in Preferences → {ui:preferences.templates}. Only enabled types can be added to lab books or chosen as a starting template. Turning a type off keeps existing books and records.",
+            "Turn on lab book types in Preferences → {ui:preferences.templates}. Only enabled types can be added to lab books or chosen as a starting template. Turning a type off keeps existing books and records.",
             "Each lab book keeps its own copy of its record types. In {ui:applicationTexts.labBookSettings}, add {ui:configurationEditor.profiles}, edit {ui:configurationEditor.sections} or choose {ui:configurationEditor.addType}, and use {ui:configurationEditor.addField} for fields with units, exact formats or uncertainty. {ui:customFields.private} keeps a field out of every website and PDF. A project's {ui:projectEditors.labBookTemplate} is copied into each new lab book in it. Changes never rewrite values in existing records."
           ]
         },
@@ -225,7 +225,7 @@
           "title": "Filter dashboard cards by record type",
           "paragraphs": [
             "Open a card’s settings and choose {ui:dashboardChoices.recordType}. Choices appear in alphabetical pages; search by name or use {ui:dashboardChoices.next} and {ui:dashboardChoices.previous} to browse. The list includes types preserved on records in the chosen projects and lab books, including types no longer offered for new records.",
-            "Your selected type stays visible while you search or browse other choices. Changing the project or lab-book scope refreshes the choices; an unavailable selection remains selected until you choose another type or {ui:dashboardChoices.allTypes}. A failed lookup does not change your saved filter. Close the settings to return to the dashboard."
+            "Your selected type stays visible while you search or browse other choices. Changing the project or lab book scope refreshes the choices; an unavailable selection remains selected until you choose another type or {ui:dashboardChoices.allTypes}. A failed lookup does not change your saved filter. Close the settings to return to the dashboard."
           ]
         }
       ]
@@ -459,7 +459,7 @@
           "title": "Send exact saved revisions",
           "paragraphs": [
             "Open a saved record, choose {ui:experience.actions}, then {ui:reviews.witnesses} and {ui:reviews.request}; or choose {ui:reviews.request} on the Collaboration page to send one record or an entire lab book. Choose the reviewer and scope, add instructions, then use {ui:reviews.preview} to inspect the selected titles and revision identifiers. {ui:reviews.create} downloads an encrypted file for that reviewer; send it through your chosen file-sharing channel.",
-            "Requests include private saved record text and fields, but exclude linked media, evidence files and other records. Each request accepts up to 50 records and 750 KB. Larger books require individual record requests. If the selected records or lab-book membership change before creation, preview the selection again. Unsaved edits are not reviewable."
+            "Requests include private saved record text and fields, but exclude linked media, evidence files and other records. Each request accepts up to 50 records and 750 KB. Larger books require individual record requests. If the selected records or lab book membership change before creation, preview the selection again. Unsaved edits are not reviewable."
           ]
         },
         {

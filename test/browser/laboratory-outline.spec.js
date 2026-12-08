@@ -93,7 +93,7 @@ test('choose retained scientific sources kept in a lab book and keep their exact
   await expect(linked).toHaveCount(0);await expect(method).toContainText('Calibration procedure');
   // Another location can be chosen inside the record picker too.
   const evidence=dialog.getByRole('group',{name:'Supporting evidence',exact:true});
-  await evidence.getByRole('button',{name:'Choose lab-book entry'}).click();
+  await evidence.getByRole('button',{name:'Choose lab book entry'}).click();
   await linked.getByRole('button',{name:'Choose another location',exact:true}).click();
   await linked.getByRole('button',{name:'Lab books',exact:true}).click();await linked.getByRole('button',{name:'Choose Field journal',exact:true}).click();
   await linked.getByRole('button',{name:'Calibration procedure',exact:true}).click();await expect(evidence).toContainText('Calibration procedure');

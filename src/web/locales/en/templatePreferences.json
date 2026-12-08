@@ -1,5 +1,5 @@
 {
-  "title": "Lab-book templates",
+  "title": "Lab book templates",
   "intro": "Choose the templates available when creating or configuring a lab book.",
   "enable": "Enable {name}",
   "loadFailed": "Could not load these tools. Turn them off and on to retry.",

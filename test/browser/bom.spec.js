@@ -28,7 +28,7 @@ test('physical and VST templates coexist; a record BOM reserves parts and record
   await main.getByRole('button',{name:'Lab book settings',exact:true}).click();
   // Lab book types are added from the list of enabled types; each added type is then shown as a checked type of this book.
   for(const name of ['Physical prototyping','Audio software & VST']){
-   await dialog.getByLabel('Lab-book type to add',{exact:true}).selectOption({label:name});await dialog.getByRole('button',{name:'Add lab-book type',exact:true}).click();
+   await dialog.getByLabel('Lab book type to add',{exact:true}).selectOption({label:name});await dialog.getByRole('button',{name:'Add lab book type',exact:true}).click();
    await expect(dialog.getByRole('checkbox',{name,exact:true})).toBeChecked();
   }
   await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();

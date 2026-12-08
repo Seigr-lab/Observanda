@@ -32,7 +32,7 @@ test('module and template switches save independently, retain failed edits, keep
   await main.getByRole('switch',{name:'Enable Inventory',exact:true}).check();
   await expect.poll(async()=>(await readWorkspaceDashboard(f.workspace)).settings.enabledModules).toContain('resources');
   await preferences(page,'Templates');await expect(page).toHaveURL(/#\/preferences\/templates$/);
-  const templates=main.getByRole('group',{name:'Lab-book templates',exact:true}),research=templates.getByRole('switch',{name:'Enable Research & development',exact:true});
+  const templates=main.getByRole('group',{name:'Lab book templates',exact:true}),research=templates.getByRole('switch',{name:'Enable Research & development',exact:true});
   await expect(research).toBeChecked();await expect(main.getByRole('switch',{name:'Enable Inventory',exact:true})).toHaveCount(0);
   // A switch keeps its full track with the knob inside it, whatever stylesheet a view's checkboxes use.
   const track=await research.boundingBox();expect([track.width,track.height]).toEqual([42,24]);

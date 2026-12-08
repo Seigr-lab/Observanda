@@ -1,8 +1,8 @@
 {
   "copy-project-books": "Copying lab books",
   "copy-lab-book": "Copying lab book",
-  "lab-book-database-import": "Transferring lab-book database",
-  "verify-lab-book-database": "Verifying lab-book database",
+  "lab-book-database-import": "Transferring lab book database",
+  "verify-lab-book-database": "Verifying lab book database",
   "remove-original": "Removing the verified original",
   "review-workspace": "Reviewing workspace contents",
   "transfer-database": "Transferring records directly to this workspace's database",
@@ -99,8 +99,8 @@
   "delete-preserve-projects": "Keeping subprojects in the workspace",
   "delete-check-owners": "Checking workspace ownership",
   "delete-project-databases": "Stopping project databases",
-  "book-phase-copying": "Copying lab-book files",
-  "book-fileTransfer": "Lab-book files",
+  "book-phase-copying": "Copying lab book files",
+  "book-fileTransfer": "Lab book files",
   "move-book": "Moving lab book into its destination project",
   "import-book": "Importing lab book",
   "import-book-register": "Adding lab book to its project",
@@ -110,6 +110,6 @@
   "project-describe-verify-database": "Checking this project's records, history and evidence references.",
   "copy-child-projects": "Copying subprojects",
   "import-project-tree": "Importing project",
-  "import-project-owners": "Opening project and lab-book databases",
+  "import-project-owners": "Opening project and lab book databases",
   "import-project-register": "Adding the project hierarchy"
 }

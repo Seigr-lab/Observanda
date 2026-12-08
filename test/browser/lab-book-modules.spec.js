@@ -44,7 +44,7 @@ test('workspace projects and lab books remain usable with every optional type di
  const createBook=async(title,type)=>{
   await main.getByRole('button',{name:'New lab book',exact:true}).click();await dialog.getByLabel('Lab book name',{exact:true}).fill(title);
   await expect(dialog.getByLabel('Project',{exact:true})).toHaveValue((await projects())[0].projectId);
-  if(type)await dialog.getByLabel('Lab-book template',{exact:true}).selectOption({label:type});
+  if(type)await dialog.getByLabel('Lab book template',{exact:true}).selectOption({label:type});
   // A lab book gets its own encrypted store, which takes longer than an ordinary save.
   await dialog.getByRole('button',{name:'Save lab book',exact:true}).click();await expect(dialog).not.toBeVisible({timeout:60000});
  };
@@ -58,7 +58,7 @@ test('workspace projects and lab books remain usable with every optional type di
  try{
   await page.goto(app.url);await modules();
   for(const name of ['Enable Lab books','Enable Laboratory','Enable Projects'])await expect(main.getByRole('switch',{name,exact:true})).toHaveCount(0);
-  const types=main.getByRole('group',{name:'Lab-book templates',exact:true});await expect(types.getByRole('switch')).toHaveCount(laboratoryProfiles.length);
+  const types=main.getByRole('group',{name:'Lab book templates',exact:true});await expect(types.getByRole('switch')).toHaveCount(laboratoryProfiles.length);
   const labels=await types.getByRole('switch').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')));expect(labels).toEqual([...labels].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})));
   for(const toggle of await main.getByRole('switch').all())await toggle.uncheck();
   for(const toggle of await main.getByRole('switch').all())await expect(toggle).not.toBeChecked();
@@ -78,8 +78,8 @@ test('workspace projects and lab books remain usable with every optional type di
   await project();await main.getByRole('button',{name:'New lab book',exact:true}).click();await expect(dialog.getByRole('option',{name:'Arts & creative practice',exact:true})).toHaveCount(0);await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
   await modules();const persisted=page.waitForResponse(response=>response.url().endsWith('/api/dashboard/pending')&&response.request().method()==='POST'&&response.ok());await types.getByRole('switch',{name:'Enable Arts & creative practice',exact:true}).focus();await page.keyboard.press('Space');await expect(types.getByRole('switch',{name:'Enable Arts & creative practice',exact:true})).toBeChecked();
   expect((await (await persisted).json()).accepted.settings.enabledModules).toContain('laboratory-arts-creative');await page.reload();await expect(main.getByRole('switch',{name:'Enable Arts & creative practice',exact:true})).toBeChecked({timeout:30000});
-  await main.getByText('Lab-book templates',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('lab-book-types-desktop.png')});
-  await page.setViewportSize({width:800,height:600});await main.getByText('Lab-book templates',{exact:true}).scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('lab-book-types-narrow.png')});
+  await main.getByText('Lab book templates',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('lab-book-types-desktop.png')});
+  await page.setViewportSize({width:800,height:600});await main.getByText('Lab book templates',{exact:true}).scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('lab-book-types-narrow.png')});
   // Each lab book keeps its records in its own store, so they are compared without an order across lab books.
   expect((await readBooks()).entries.map(e=>e.title).sort()).toEqual(['A second idea','An idea for a song','First rehearsal']);expect(errors).toEqual([]);
  }finally{await app.close();await owner.close();detach();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});}
