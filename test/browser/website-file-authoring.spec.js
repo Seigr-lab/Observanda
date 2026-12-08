@@ -192,8 +192,8 @@ test('a prepared website opens from saved files without another user action',asy
  await expect(page.getByRole('button',{name:'New website'})).toHaveCount(0);
  await expect(page.getByRole('status')).toHaveText('Finding records for the website library (8 of 15)');
  await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Original saved home');
- // Opening also checks for a recoverable draft of the opened page.
- expect(calls).toEqual(['session','preparation','preparation','list','open','recovery/page'].map(op=>'/api/website-files/'+op));
+ // Opening also checks for a recoverable draft of the opened page, then whether it has unpublished changes.
+ expect(calls).toEqual(['session','preparation','preparation','list','open','recovery/page','release/pending'].map(op=>'/api/website-files/'+op));
 });
 
 test('private draft remains identifiable and an added page is created by the site with its publication choice',async({page})=>{
@@ -267,8 +267,8 @@ test('a missing bookmarked site can be recovered without displaying another site
  await expect(page.getByText('There are no websites in this workspace.')).toHaveCount(0);
  await page.locator('[data-website-file-site]').selectOption(id);
  await expect(page.frameLocator('#website-files-canvas').locator('h1')).toHaveText('Original saved home');
- // Opening the recovered site also checks it for a recoverable draft.
- await expect.poll(()=>calls).toEqual([['/api/website-files/session',undefined],['/api/website-files/open',requested],['/api/website-files/open',id],['/api/website-files/recovery/page',id]]);
+ // Opening the recovered site also checks it for a recoverable draft and for unpublished changes.
+ await expect.poll(()=>calls).toEqual([['/api/website-files/session',undefined],['/api/website-files/open',requested],['/api/website-files/open',id],['/api/website-files/recovery/page',id],['/api/website-files/release/pending',id]]);
 });
 for(const [state,message] of [
  ['unprepared','Open the workspace to check for saved websites.'],
