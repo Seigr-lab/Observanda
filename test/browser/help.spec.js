@@ -15,6 +15,9 @@ import os from 'node:os';
 import path from 'node:path';
 import {testServer} from '../device-fixture.js';
 import {labBookWorkspace} from '../lab-book-fixture.js';
+// Each test first creates a lab book workspace and starts a server, which alone takes most of the
+// default 30 seconds on a busy computer.
+test.beforeEach(()=>test.setTimeout(60000));
 async function fixture({compiled=false}={}){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-help-ui-')),f=await labBookWorkspace(directory,{workspaceTitle:'workspace'}),preferencesFile=path.join(directory,'preferences.json');
  let browserAssets;if(compiled){const out=path.join(directory,'frontend');await buildBrowser({out});browserAssets=await createApplicationAssets({builtDirectory:pathToFileURL(out+path.sep)});}
