@@ -114,7 +114,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const connectionState={get storage(){return session?{contextId:session.contextId}:null;},publishing:{}};
  const github=githubConnectionUI({state:connectionState,api:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),endpoint:'/api/website-files/connection/',esc,field:(label,control)=>'<label>'+esc(label)+' '+control+'</label>',notify,temporaryCredentials:false,check:()=>destinationForm.check(),onConnectionChange:()=>{plan=null;destinationForm.reloadOwners();document.querySelector('[data-website-files-review]')?.remove();}});
  // The destination form: refused fields, tidied input, and the account's owners and repositories.
- const destinationForm=websiteDestination({request,serverApi:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),siteId:()=>siteId(),destination:()=>destination,esc,tr,notify,render:()=>render(),showCheck:result=>github.show(result),
+ const destinationForm=websiteDestination({request,serverApi:(route,data)=>api(route,data,{owner:null,adopt:false,signal:controller?.signal}),siteId:()=>siteId(),destination:()=>destination,esc,tr,notify,render:()=>render(),showCheck:result=>github.show(result),connected:()=>connectionState.publishing.connected,
   changed:()=>{destinationDirty=true;onDirty(true);plan=null;document.querySelector('[data-website-files-review]')?.remove();repository.paint();}});
  async function showDestination(){await save();remoteEdition='website';destinationForm.reset();destination=await request('destination',{siteId:siteId()});destinationDirty=false;form=null;mode='destination';render();if(destination.config.kind==='github'){await github.refresh();await repository.refresh();render();}}
  async function showPublishUpdate(){
@@ -1690,6 +1690,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const id=element.value,path='index.html';void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'&&id===siteId()){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});return true;
   }
   if(element.dataset.websiteFileField&&destination&&mode==='destination'){
+   // Choosing GitHub reads the connection, so its panel and the account's owners follow.
+   if(element.dataset.websiteFileField==='kind'&&element.value==='github'&&connectionState.publishing.connected===undefined)void github.refresh().catch(error=>notify(error.message,true));
    if(element.dataset.websiteFileField==='kind'&&element.value!=='github')destination.config[element.value]??=element.value==='ssh'?{login:'',directory:''}:{login:'',directory:'',allowExisting:false};
    const key=element.dataset.websiteFileField==='identity'?'identityFile':element.dataset.websiteFileField,target=element.dataset.destinationGroup?destination.config[element.dataset.destinationGroup]:destination.config;destinationForm.edited(element.dataset.destinationGroup?element.dataset.destinationGroup+'.'+key:key);target[key]=element.type==='checkbox'?element.checked:key==='port'?Number(element.value):element.value;destinationDirty=true;onDirty(true);plan=null;if(key==='kind'||key==='login'){render();if(element.value==='github')void github.refresh().catch(reason=>notify(reason.message,true));}else{document.querySelector('[data-website-files-review]')?.remove();repository.paint();}return true;
   }

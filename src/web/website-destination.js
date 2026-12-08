@@ -59,7 +59,7 @@ for(const kind of ['ssh','sftp','ftp']){LABELS[kind+'.login']='serverLogin';LABE
 const PROBLEMS={required:'destinationIssueRequired',name:'destinationIssueName',branch:'destinationIssueBranch',directory:'destinationIssueDirectory',folder:'destinationIssueFolder',serverPath:'destinationIssueServerPath',address:'destinationIssueAddress',https:'destinationIssueHttps'};
 const issueId=field=>'website-destination-issue-'+field.replace('.','-');
 
-export function websiteDestination({request,serverApi,siteId,destination,esc,tr,notify,changed,render,showCheck}){
+export function websiteDestination({request,serverApi,siteId,destination,esc,tr,notify,changed,render,showCheck,connected=()=>true}){
  let issues=new Map(),owners=null,ownersState='idle',ownersError='',generation=0,serverCheck=null;
  const repositories=new Map();
  const config=()=>destination()?.config;
@@ -106,7 +106,10 @@ export function websiteDestination({request,serverApi,siteId,destination,esc,tr,
  // Without a connected account there is nothing to list; the connection panel says so.
  const quiet=error=>['GITHUB_RECONNECT','PUBLISH_AUTH','GITHUB_SIGNIN_BUSY','GITHUB_HELPER_MISSING'].includes(error?.code);
  async function loadOwners(){
-  const epoch=generation,id=siteId();if(!id||ownersState==='loading')return;ownersState='loading';paint();
+  const epoch=generation,id=siteId();if(!id||ownersState==='loading')return;
+  // GitHub is asked only once an account is known to be connected; the connection panel reloads the list when that changes.
+  const known=connected();if(known!==true){if(known===false)ownersState='unavailable';return;}
+  ownersState='loading';paint();
   try{const result=await request('destination/owners',{siteId:id});if(epoch!==generation)return;owners=result.owners;ownersState='ready';}
   catch(error){if(epoch!==generation)return;owners=null;ownersState=quiet(error)?'unavailable':'failed';ownersError=error.message;}
   paint();const owner=config()?.github.owner;if(owners&&validName(owner))void loadRepositories(owner);

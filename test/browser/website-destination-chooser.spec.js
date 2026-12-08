@@ -30,6 +30,19 @@ async function openDestination(page){
 }
 const field=(form,key)=>form.locator('[data-website-file-field="'+key+'"]'+(key==='publicUrl'?'':'[data-destination-group="github"]'));
 
+test('with no account connected, the destination asks GitHub for nothing and the connection panel says so',async({page})=>{
+ const remote=organizationGithub(),e=await githubEditor(page,remote,{connected:false});
+ try{
+  const errors=[];page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+  // Setting up the synthetic account may already have asked GitHub; only what the editor asks counts.
+  const before=remote.calls.length;
+  const form=await openDestination(page);
+  await expect(page.locator('#github-connection')).toContainText('No GitHub account is connected');
+  // No owners are listed, and no request reached GitHub for them.
+  await expect(form.locator('#website-destination-owners option')).toHaveCount(0);
+  expect(remote.calls.slice(before)).toEqual([]);expect(errors).toEqual([]);
+ }finally{await e.close();}
+});
 test('a pasted GitHub address is split into owner and repository, and a refused field is marked and named',async({page})=>{
  const e=await githubEditor(page,organizationGithub());
  try{
