@@ -25,7 +25,7 @@ test('PDF editor saves independent documents, lays out sections, restores histor
  const initiallyAvailable=await documents.available();page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(app.url);await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();await navigate(page,'PDF editor');
-  const ui=page.locator('[data-pdf-editor]');await expect(ui.getByRole('heading',{name:'PDF documents',exact:true})).toBeVisible();expect(await documents.available()).toBe(initiallyAvailable);
+  const ui=page.locator('[data-pdf-editor]');await expect(ui.getByRole('heading',{name:'PDF editor',exact:true})).toBeVisible();expect(await documents.available()).toBe(initiallyAvailable);
   await ui.getByRole('button',{name:'New document',exact:true}).click();await expect(page).toHaveURL(/#\/modules\/pdf-editor\/[a-f0-9-]{36}$/);const id=new URL(page.url()).hash.split('/').at(-1);
   await ui.getByLabel('Document name',{exact:true}).fill('Observation report');
   await ui.getByLabel('Section title',{exact:true}).fill('First observation');await ui.getByRole('textbox',{name:'Content',exact:true}).fill('Exact integer 9007199254740993.');

@@ -48,7 +48,7 @@ test('finds and distinguishes same-name documents among hundreds, pins, duplicat
   await expect(content).toContainText('Independent measurements.');await ui.getByRole('button',{name:'Archive document',exact:true}).click();
   await ui.getByRole('button',{name:'Archived documents',exact:true}).click();await ui.getByRole('button',{name:'Floodplain copy - Restore document',exact:true}).click();
   await expect(ui.locator('.pdf-library-row')).toHaveCount(0);await ui.getByRole('button',{name:'Active documents',exact:true}).click();
-  await expect(ui.getByRole('heading',{name:'PDF documents',exact:true})).toBeVisible();await expect(ui).toHaveAttribute('aria-busy','false');
+  await expect(ui.getByRole('heading',{name:'PDF editor',exact:true})).toBeVisible();await expect(ui).toHaveAttribute('aria-busy','false');
   await search.fill(targetId);await search.press('Enter');await expect(search).toHaveValue(targetId);await expect(row).toBeVisible();await row.getByRole('button',{name:'Floodplain report',exact:true}).click();await expect(content).toContainText('Measurements from gauge 210.');
   expect((await documents.read('open',{id:targetId})).sequence).toBe(0);expect((await documents.read('open',{id:copyId})).sequence).toBeGreaterThan(1);expect(errors).toEqual([]);
  }finally{

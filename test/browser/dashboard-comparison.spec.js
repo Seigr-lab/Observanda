@@ -104,7 +104,7 @@ test('one inventory card compares chosen wings and items, retains exact quantiti
   // returning to the dashboard refreshes its live data (src/web/dashboard-ui.js:276), and the refresh keeps
   // the opened Exact quantities disclosure open (src/web/dashboard-ui.js:218-221).
   const contextRequest=page.waitForRequest(request=>Boolean(request.headers()['x-observanda-workspace']));
-  await page.locator('#main-navigation').getByRole('button',{name:'Find work',exact:true}).click();await expect(page.locator('.desk-card')).toHaveCount(0);
+  await page.locator('#main-navigation').getByRole('button',{name:'All records',exact:true}).click();await expect(page.locator('.desk-card')).toHaveCount(0);
   const moved=await sessionRequest(page,'post',app.url.replace(/[?#].*$/,'')+'api/modules/command',{data:{workspaceId:book.id,commandId:randomUUID(),action:'stock.move',payload:{resourceId:opamps,expectedRevision:await revision(opamps),projectId:null,delta:'-5',reason:'Used centrally',links:[]}},headers:{Origin:new URL(app.url).origin,'x-observanda-workspace':(await contextRequest).headers()['x-observanda-workspace']}});expect(moved.status()).toBe(200);
   await page.locator('#main-navigation').getByRole('button',{name:'Dashboard',exact:true}).click();
   await expect(card.locator('.figure-bar')).toHaveCount(3);

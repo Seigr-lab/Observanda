@@ -26,8 +26,9 @@ export async function openDefaultWebsite(page){
 }
 
 export async function navigate(page,name){
+ // All records is opened from the Dashboard's own button, which leaves the open project or lab book first.
  if(name==='All records'){
-  const records=page.locator('main').getByRole('button',{name,exact:true});
+  const records=page.locator('main').getByRole('button',{name,exact:true}).first();
   if(!await records.isVisible())await navigate(page,'Dashboard');
   await records.click();return;
  }

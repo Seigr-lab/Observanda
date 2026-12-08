@@ -188,8 +188,9 @@ test('touch dragging changes card order and touch cancellation leaves the order 
 test('section navigation keeps the workspace header and page origin stable without repeated section labels',async({page})=>{
  const header=page.locator('.topbar'),main=page.locator('main');
  const geometry=async()=>({height:(await header.boundingBox()).height,y:(await main.boundingBox()).y});const baseline=await geometry();
- for(const [name,heading] of [['Projects','Projects'],['Find work','All records'],['Tools','Tools']]){
-  await navigate(page,name);await expect(main.getByRole('heading',{name:heading,exact:true})).toBeVisible();await expect(header).not.toContainText(heading);expect(await geometry()).toEqual(baseline);
+ for(const [name,heading] of [['Projects','Projects'],['All records','All records'],['Tools','Tools']]){
+  // Each place is opened from its side menu entry, which carries the same name as the page's title.
+  const entry=page.locator('#main-navigation').getByRole('button',{name,exact:true});if(!await entry.isVisible())await page.getByRole('button',{name:'Menu',exact:true}).click();await entry.click();await expect(main.getByRole('heading',{name:heading,exact:true})).toBeVisible();await expect(header).not.toContainText(heading);expect(await geometry()).toEqual(baseline);
  }
  await navigate(page,'Preferences');await expect(page.locator('.preferences-heading')).toBeVisible();await expect(header).not.toContainText('Preferences');expect(await geometry()).toEqual(baseline);
  await navigate(page,'Dashboard');await expect(header).not.toContainText('Dashboard');expect(await geometry()).toEqual(baseline);
