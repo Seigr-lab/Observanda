@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {CalendarSources} from '../src/calendar/service.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 
 const range={from:'2026-10-01',to:'2026-11-01',timeZone:'UTC'};
 function fixture(){
- const book=sampleNotebook(),id=randomUUID();
+ const book=createNotebook('A closer look'),id=randomUUID();
  const source={id,type:'subscription',data:{name:'Workshop',projectId:null,color:'#3958ba',url:'https://calendar.example.invalid/workshops.ics',enabled:true}};
  const workspace={outline:async()=>({metadata:book})};
  let failing=false,calls=0,title='Original workshop';

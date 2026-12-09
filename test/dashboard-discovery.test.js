@@ -5,10 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {clearVault} from '../src/encryption.js';
+import {labBookDraft,sampleRecords} from './lab-book-fixture.js';
 import {ResearchCatalogue} from '../src/research-catalogue.js';
 import {DashboardDiscovery} from '../src/dashboard-discovery.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
@@ -18,11 +15,16 @@ import {recordBrowse} from '../src/web/record-query.js';
 import {digest,serialize} from '../src/storage-format.js';
 import {pinnedQueryResults} from '../src/pinned-query-result.js';
 
+// The records are kept in a lab book: `workspace` is the lab book's store and `book` its content. A test that opens
+// a further fixture first closes its previous one: a process runs one database provider.
+const opened=new WeakMap();
 async function fixture(t,count){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-')),book=upgradeNotebook(sampleNotebook()),seed=book.entries[0];
+ await opened.get(t)?.();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-')),lab=await labBookDraft(directory);
+ let closed=null;const close=()=>closed??=(async()=>{try{await lab.close();await pinnedQueryResults.clear();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}})();opened.set(t,close);t.after(close);
+ const book=lab.content,seed=sampleRecords(book.notebooks[0].id)[0];
  book.entries=Array.from({length:count},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Study '+i,body:'BODY MUST NOT LEAVE DISCOVERY',sections:[],attachments:[],figures:[],relations:[],contributors:[{id:randomUUID(),name:'Artist '+i,role:'Performer'}]}));
- const f=await encryptedFixture(directory,book),etag=(await f.workspace.read()).etag;
- t.after(async()=>{await clearVault(f.vault);await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true});});
+ const f=await lab.keep(book),etag=(await f.workspace.read()).etag;
  return {...f,book,service:new DashboardDiscovery(f.workspace),command:{workspaceId:book.id,etag,provider:'contributors',offset:0,limit:12,search:''}};
 }
 test('card discovery retains a label-only page and reads no bodies across tenfold record growth',async t=>{

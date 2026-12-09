@@ -10,15 +10,18 @@ import {initializeLocation,copyPlan,copyWorkspace} from '../src/locations.js';
 import {Workspace} from '../src/storage.js';
 import {CATALOGUE_FILE,CATALOGUE_ARCHIVE,openCatalogue} from '../src/postgres.js';
 import {CATALOGUE_ACTIVATION} from '../src/postgres-activation.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {interruptWorkspace as interrupt} from './fixtures/interrupt-workspace.js';
 
+const RETAINED='.observanda/qualification/item.json';
 async function fixture(t){
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-activation-crash-'));
  const access=await createWorkspaceAccess('','synthetic recovery password',new TestDeviceStore({file:path.join(directory,'device.key')})),vault=takeCreatedVault(access),source=path.join(directory,'source');
  t.after(async()=>{await clearVault(vault);await rm(directory,{recursive:true,force:true});});
- await initializeLocation(source,sampleNotebook(),access,vault);
- const workspace=new Workspace(source,vault),before=await workspace.read();
+ // The workspace keeps only its own details and metadata; one retained metadata object gives recovery an
+ // encrypted payload to authenticate.
+ await initializeLocation(source,createNotebook('A closer look'),access,vault);
+ const workspace=new Workspace(source,vault);await workspace.withLock(()=>workspace.writeMetadata(RETAINED,'Retained workspace detail'));const before=await workspace.read();
  const backup=await copyWorkspace(await copyPlan(source,path.join(directory,'backup'),{vault}),{vault});
  return {directory,source,vault,workspace,before,backup};
 }
@@ -75,34 +78,34 @@ test('activation resumes after retiring the archive and refuses mismatched check
  assert.deepEqual(await f.workspace.read(),f.before);
 });
 
-test('resumed activation authenticates its committed records before retiring the recovery source',async t=>{
+test('resumed activation authenticates its committed contents before retiring the recovery source',async t=>{
  const f=await fixture(t),stopped=await interrupt(f.backup,f.vault,'commit'),archive=await readFile(path.join(f.backup,CATALOGUE_ARCHIVE));
  const db=await openCatalogue(f.source);
  try{
-  const row=await db.get('SELECT id,revision,payload FROM "'+stopped.schema+'".records LIMIT 1'),damaged=Buffer.from(row.payload);damaged[damaged.length-1]^=1;
-  await db.run('UPDATE "'+stopped.schema+'".records SET payload=$1 WHERE id=$2 AND revision=$3',damaged,row.id,row.revision);
+  const row=await db.get('SELECT id,payload FROM "'+stopped.schema+'".objects WHERE id=$1','metadata:'+RETAINED),damaged=Buffer.from(row.payload);damaged[damaged.length-1]^=1;
+  await db.run('UPDATE "'+stopped.schema+'".objects SET payload=$1 WHERE id=$2',damaged,row.id);
   await assert.rejects(new Workspace(f.backup,f.vault).read(),{code:'ENCRYPTION_DAMAGED'});
   assert.deepEqual(await readFile(path.join(f.backup,CATALOGUE_ARCHIVE)),archive);
   await assert.rejects(access(path.join(f.backup,CATALOGUE_FILE)),{code:'ENOENT'});
   // Only the fixture repairs the corrupted synthetic payload. Retrying the app
   // must reuse the same verified identity after the corruption is resolved.
-  await db.run('UPDATE "'+stopped.schema+'".records SET payload=$1 WHERE id=$2 AND revision=$3',row.payload,row.id,row.revision);
+  await db.run('UPDATE "'+stopped.schema+'".objects SET payload=$1 WHERE id=$2',row.payload,row.id);
  }finally{await db.close();}
  assert.deepEqual(await new Workspace(f.backup,f.vault).read(),f.before);
  assert.deepEqual(await f.workspace.read(),f.before);
 });
 
-test('a killed archive retirement finishes before authoring and cannot resurrect old records',async t=>{
+test('a killed archive retirement finishes before authoring and cannot resurrect old contents',async t=>{
  const f=await fixture(t);await interrupt(f.backup,f.vault,'retire');
  const binding=await readFile(path.join(f.backup,CATALOGUE_FILE));
  await access(path.join(f.backup,CATALOGUE_ARCHIVE));
  const recovered=new Workspace(f.backup,f.vault);assert.deepEqual(await recovered.read(),f.before);
  assert.deepEqual(await readFile(path.join(f.backup,CATALOGUE_FILE)),binding);
  await assert.rejects(access(path.join(f.backup,CATALOGUE_ARCHIVE)),{code:'ENOENT'});
- const next=structuredClone(f.before.book);next.entries[0].title='Authored after interrupted recovery';
- const saved=await recovered.save(next,f.before.etag);assert.equal(saved.book.entries[0].title,next.entries[0].title);
- const second=await copyWorkspace(await copyPlan(f.backup,path.join(f.directory,'second'),{vault:f.vault}),{vault:f.vault});
- assert.deepEqual(await new Workspace(second,f.vault).read(),saved);
+ await recovered.withLock(()=>recovered.writeMetadata(RETAINED,'Authored after interrupted recovery'));const saved=await recovered.read();
+ assert.equal(await recovered.readMetadata(RETAINED,1024),'Authored after interrupted recovery');
+ const second=await copyWorkspace(await copyPlan(f.backup,path.join(f.directory,'second'),{vault:f.vault}),{vault:f.vault}),copied=new Workspace(second,f.vault);
+ assert.deepEqual(await copied.read(),saved);assert.equal(await copied.readMetadata(RETAINED,1024),'Authored after interrupted recovery');
  await unlink(path.join(f.backup,CATALOGUE_FILE));
  await assert.rejects(recovered.read(),{code:'CATALOGUE_DAMAGED'});
  assert.deepEqual(await f.workspace.read(),f.before);

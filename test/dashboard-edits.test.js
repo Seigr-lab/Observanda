@@ -6,7 +6,7 @@ import os from 'node:os';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {DashboardEdits} from '../src/dashboard-edits.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {readWorkspaceDashboard,writeWorkspaceDashboard} from '../src/security/dashboard-storage.js';
 import {clearVault} from '../src/encryption.js';
 import {openCatalogue} from '../src/postgres.js';
@@ -14,7 +14,7 @@ import {projectDomainLock} from '../src/project-domain-lock.js';
 import {copyWorkspaceTo} from './workspace-copy-helpers.js';
 import {Workspace} from '../src/storage.js';
 
-async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pending-settings-')),f=await encryptedFixture(directory,sampleNotebook()),queue=new DashboardEdits(path.join(directory,'pending'));t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});return {...f,directory,queue};}
+async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pending-settings-')),f=await encryptedFixture(directory,createNotebook('A closer look')),queue=new DashboardEdits(path.join(directory,'pending'));t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});return {...f,directory,queue};}
 const change=(settings,id)=>({...structuredClone(settings),enabledModules:[...new Set([...settings.enabledModules,id])]});
 
 test('settings are retained while the settings writer is occupied and resume after service restart',async t=>{

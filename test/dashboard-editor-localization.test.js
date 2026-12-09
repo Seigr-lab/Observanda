@@ -11,7 +11,7 @@ import {registerInventoryDashboard,inventoryComparisonFigure} from '../src/web/m
 import {cardInspector} from '../src/web/dashboard-inspector.js';
 import {dashboardScope,dashboardScopeSettings,dashboardScopeLabel} from '../src/web/dashboard-scope.js';
 import {createPanel,panelSpan} from '../src/web/dashboard-model.js';
-import {sampleNotebook} from '../src/sample.js';
+import {labBookContent} from './lab-book-fixture.js';
 
 const locales=['en','ca','es','nb','nn'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -33,7 +33,7 @@ test('module display follows language while canonical manifests and custom label
 });
 
 test('registered provider display changes without replacing its identity, query, items or selected record',async()=>{
- const registry=createDataRegistry(),book=sampleNotebook();
+ const registry=createDataRegistry(),book=labBookContent('Field journal');
  const authored=book.entries[0];authored.title='User <title>';authored.template={label:'experiment'};
  let loads=0;registerResearchData({register:provider=>registry.register({...provider,load:async(...args)=>{loads++;return provider.load(...args);}})});registerInventoryDashboard(registry);
  const records=registry.get('records'),inventory=registry.get('resources'),originalBook=JSON.stringify(book);
@@ -64,7 +64,7 @@ test('registered provider display changes without replacing its identity, query,
 });
 
 test('inspector and scope retain stored values, escape user titles and translate each rendering',async()=>{
- const book=sampleNotebook();book.title='A <workspace>';const projectId=book.projects[0].id;
+ const book=labBookContent('Field journal');book.title='A <workspace>';const projectId=book.projects[0].id;
  const selection={scopeMode:'selected',projectIds:[projectId],includeWorkspace:true,includeDescendants:false};
  const scope=[...dashboardScope(book,selection)],panel=createPanel('records','panel-1');panel.options=structuredClone(selection);panel.config.title='User <card>';panel.source={provider:'records',key:'pinned-1'};
  const original=JSON.stringify(panel);

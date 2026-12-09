@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {catalogueFormat,configurationCatalogueFeatures,requirePublicationOperations,requireWebsitePresentation,requireStagedEvidence,CATALOGUE_MAX_GENERATION} from '../src/catalogue-format.js';
 import {backgroundWriterWait} from '../src/writer-wait.js';
 
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-feature-writers-')),value=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-feature-writers-')),value=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(value.vault);await rm(directory,{recursive:true,force:true});});return value.workspace;
 }
 

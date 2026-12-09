@@ -5,7 +5,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
+import {labBookWorkspace,labBookDraft,sampleRecords} from './lab-book-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {ResearchCatalogue,catalogueDescriptor} from '../src/research-catalogue.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
@@ -16,8 +17,16 @@ import {RecordRecentIndex} from '../src/record-recent-index.js';
 import {ObjectIndex} from '../src/object-index.js';
 import {withWorkspaceMetadataBatch} from '../src/metadata-batch.js';
 
+// Records are kept in a lab book: `workspace` is the lab book's store and `book` its stored content. `records(notebookId)`
+// replaces the sample records.
+async function labFixture(t,directory,records){
+ const lab=await labBookWorkspace(directory,records?{records}:{});
+ t.after(async()=>{try{await lab.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const workspace=lab.book.storage;return {...lab,workspace,vault:lab.book.key,book:(await workspace.read()).book};
+}
+
 test('metadata point reads reuse authenticated branches within one snapshot and reject changed bounds and later corruption',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-metadata-node-reuse-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-metadata-node-reuse-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  await f.workspace.withLock(()=>withWorkspaceMetadataBatch(f.workspace,async()=>{for(let i=0;i<80;i++)await f.workspace.writeMetadata('.observanda/reuse/item-'+i+'.json',JSON.stringify({i}));}));
  let oldCache,slot;
@@ -35,9 +44,8 @@ test('metadata point reads reuse authenticated branches within one snapshot and 
 });
 
 test('a fixed catalogue audit checks unchanged record content once across retained snapshots and never trusts a later audit',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-reuse-')),book=sampleNotebook(),seed=book.entries[0];
- book.entries=Array.from({length:42},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Trial '+i,body:'Retained observation. '.repeat(100),relations:[],sections:[],attachments:[],figures:[],contributors:[]}));
- const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-reuse-'));
+ const f=await labFixture(t,directory,id=>{const seed=sampleRecords(id)[0];return Array.from({length:42},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Trial '+i,body:'Retained observation. '.repeat(100),relations:[],sections:[],attachments:[],figures:[],contributors:[]}));}),book=f.book;
  let current=(await f.workspace.read()).book.entries[0];const service=new ResearchRecords(f.workspace,{});
  for(let i=0;i<10;i++){
   const result=await service.save({workspaceId:book.id,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title:'Edited '+i}}]},{recordIds:[current.id]});
@@ -64,7 +72,7 @@ test('a fixed catalogue audit checks unchanged record content once across retain
 });
 
 test('verification receipts are recorded only after success and are disabled without a fixed database snapshot',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-receipts-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-receipts-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  await f.workspace.catalogue(store=>withCatalogueVerification(store,async receipts=>{
   let calls=0;const verify=async()=>{calls++;};
@@ -80,9 +88,8 @@ test('verification receipts are recorded only after success and are disabled wit
 });
 
 test('bounded index read-ahead reduces audit round trips without trusting a later corrupted row',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-batches-')),book=sampleNotebook(),seed=book.entries[0];
- book.entries=Array.from({length:80},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Inspection '+i,body:'Independent observation '+i,relations:[],sections:[],attachments:[],figures:[],contributors:[]}));
- const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-batches-'));
+ const f=await labFixture(t,directory,id=>{const seed=sampleRecords(id)[0];return Array.from({length:80},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Inspection '+i,body:'Independent observation '+i,relations:[],sections:[],attachments:[],figures:[],contributors:[]}));}),book=f.book;
  async function audit(readAhead){return f.workspace.catalogue(store=>withCatalogueVerification(store,async receipts=>{
   store.readCache.readAhead=readAhead;const run=store.db.run;let queries=0;
   store.db.run=function(...args){queries++;return run.apply(this,args);};
@@ -101,8 +108,7 @@ test('bounded index read-ahead reduces audit round trips without trusting a late
 });
 
 test('shared immutable nodes avoid duplicate decryption but retain independent hash and bound checks',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-nodes-')),f=await encryptedFixture(directory,sampleNotebook());
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-nodes-')),f=await labFixture(t,directory);
  await f.workspace.catalogue(store=>withCatalogueVerification(store,async()=>{
   const snapshot=await store.snapshot(),ref=snapshot.membership,slot='snapshot-index:'+ref.hash,decode=store.decode;let reads=0;
   store.decode=function(table,id,...args){if(id===slot)reads++;return decode.call(this,table,id,...args);};
@@ -116,8 +122,7 @@ test('shared immutable nodes avoid duplicate decryption but retain independent h
 });
 
 test('incremental membership and recent audits reject unrelated corruption, forged totals and omitted edits',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-index-audit-')),f=await encryptedFixture(directory,sampleNotebook());
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-record-index-audit-')),f=await labFixture(t,directory);
  const before=await f.workspace.catalogue(store=>store.snapshot()),book=(await f.workspace.read()).book,current=book.entries[0],service=new ResearchRecords(f.workspace,{});
  await service.save({workspaceId:book.id,changes:[{id:current.id,expectedRevision:recordRevision(current),record:{...current,title:'Changed investigation'}}]},{recordIds:[current.id]});
  await f.workspace.catalogue(async store=>{
@@ -141,16 +146,17 @@ test('incremental membership and recent audits reject unrelated corruption, forg
 
 test('incremental record verification still checks dependent runs and rechecks unchanged records when metadata changes',async t=>{
  for(const corruption of ['parent-role','metadata-ownership'])await t.test(corruption,async t=>{
-  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-dependencies-')),book=sampleNotebook();
-  const parent={...structuredClone(book.entries[0]),relations:[],sections:[],type:'experiment'},child={...structuredClone(parent),id:randomUUID(),type:'run',relations:[{id:randomUUID(),type:'Run / take of',role:'run-of',target:{workspaceId:book.id,kind:'record',id:parent.id},label:parent.title}]};
-  book.entries=[parent,child];const f=await encryptedFixture(directory,book);
-  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+  // The run and its experiment are kept in a lab book, saved as the app saves them.
+  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-verification-dependencies-')),lab=await labBookDraft(directory),book=lab.content;
+  t.after(async()=>{try{await lab.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+  const parent={...structuredClone(sampleRecords(book.notebooks[0].id)[0]),relations:[],sections:[],type:'experiment'},child={...structuredClone(parent),id:randomUUID(),type:'run',relations:[{id:randomUUID(),type:'Run / take of',role:'run-of',target:{workspaceId:book.id,kind:'record',id:parent.id},label:parent.title}]};
+  book.entries=[parent,child];const f=await lab.keep(book);
   await f.workspace.catalogue(store=>store.verify(catalogueDescriptor(book)));
   // Write authenticated but invalid content beneath the ordinary command
   // validator, as a damaged archive might contain. All derived roots match.
   await f.workspace.withLock(()=>f.workspace.catalogue(async store=>{
    const current=(await store.read()).book;
-   if(corruption==='parent-role')current.entries[0].type='run';
+   if(corruption==='parent-role')current.entries.find(entry=>entry.id===parent.id).type='run';
    else current.revision++;
    await store.put(current);
    if(corruption==='metadata-ownership'){

@@ -9,31 +9,26 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
-import {initializeProjectLocation} from '../src/project-storage.js';
-import {ProjectRegistry} from '../src/project-registry.js';
 import {ProjectApplication,projectRequest} from '../src/project-application.js';
-import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
 import {clearVault} from '../src/encryption.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 
-test('project cards and discovery resolve a retained workspace entry to its dedicated owner on every refresh',async()=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-membership-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[];let application;
+test('project cards and discovery resolve a workspace project to its dedicated owner on every refresh',async()=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-dashboard-membership-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),keys=[];let application,f;
  try{
-  const root=sampleNotebook(),f=await encryptedFixture(directory,root);keys.push(f.vault);
-  const book=structuredClone(root);book.id=randomUUID();book.title=book.projects[0].title='Dedicated project';
-  const access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
-  const project=await initializeProjectLocation(path.join(f.workspace.root,book.title),book.projects[0].id,book,access,vault),registry=new ProjectRegistry(f.workspace,root.id);
-  await registry.attach(project,{expected:'new'});application=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore});
+  // The workspace keeps only its own details; its project has its own store, listed in the workspace's project directory.
+  f=await labBookWorkspace(directory,{database:false,projectTitle:'Dedicated project'});
+  const root=f.metadata,book=(await f.project.storage.read()).book,project={projectId:f.project.id};
+  application=new ProjectApplication(f.workspace,{deviceStore:f.deviceStore});
   const client={},request=projectRequest('/api/projects/dashboard-collection/structure','POST'),command={workspaceId:root.id,etag:await f.workspace.catalogue(store=>store.head()),provider:'projects',config:defaultPanelConfig(),options:{},limit:100,key:null,cursor:null};
   for(let refresh=0;refresh<2;refresh++){
-   const result=await application.run(client,request,command);assert.equal(result.total,1);assert.equal(result.items[0].title,'Dedicated project');assert.equal(result.items[0].action.data.workspaceId,book.id);assert.equal(result.items[0].data.id,root.projects[0].id);
+   const result=await application.run(client,request,command);assert.equal(result.total,1);assert.equal(result.items[0].title,'Dedicated project');assert.equal(result.items[0].action.data.workspaceId,book.id);assert.equal(result.items[0].data.id,f.project.id);
   }
   const discover=await application.run(client,projectRequest('/api/projects/dashboard-collection/discovery','POST'),{workspaceId:root.id,etag:command.etag,provider:'projects',search:'',offset:0,limit:12,cursor:null});assert.equal(discover.total,1);assert.equal(discover.items[0].key,book.id+'/'+project.projectId);
   await assert.rejects(application.run(client,request,{...command,workspaceId:randomUUID()}),{code:'WORKSPACE_CHANGED'});
- }finally{await application?.close();await runtime.close();detach();await Promise.all(keys.map(clearVault));assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-dashboard-membership-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+ }finally{await application?.close();await runtime.close();detach();await f?.close();await Promise.all(keys.map(clearVault));assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-dashboard-membership-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 
 test('project cards use current membership and book owners, including deletions and cross-workspace relocation',async t=>{

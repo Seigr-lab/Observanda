@@ -5,9 +5,6 @@ import {isDeepStrictEqual} from 'node:util';
 import {mkdtemp,rm,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {Workspace} from '../src/storage.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
 import {clearVault} from '../src/encryption.js';
@@ -25,9 +22,8 @@ import {workspaceJobs} from '../src/workspace-jobs.js';
 import {enqueueDataset} from '../src/dataset-jobs.js';
 import {retainedTable} from '../src/retained-tables.js';
 import {retainedTableHTML} from '../src/publication-retained-tables.js';
-import {copyPlan,encryptedCopy} from '../src/locations.js';
-import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
-import {TestDeviceStore} from './device-fixture.js';
+import {labBookWorkspace,backupLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 
 const locate=(ref,column=0)=>({ref,selector:{kind:'cell',page:0,row:0,column}});
 const whole=ref=>({ref,selector:{kind:'whole'}});
@@ -36,13 +32,14 @@ const unit=()=>({...blankUnitDefinition(),dimensions:[{axis:'length',exponent:1}
 const flags=['coordinateFrames','domainAlgebra','nativeDomainValues','measurementScalarPolicies','datasetResourcePolicies'];
 
 // Each measured lifecycle phase has its own deadline; the same immutable
-// documents and exact expected values survive all phases and fresh-key recovery.
+// documents and exact expected values survive all phases and backup recovery.
 test('coordinate frames retain explicit affine mapping, pinned revisions and complete recovery',async t=>{
  const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-coordinate-frame-')),vaults=[];
  const provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider);let jobs,retainedCheck;
  t.after(async()=>{await jobs?.worker.stop();await provider.close();detach();await Promise.all(vaults.map(clearVault));assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-coordinate-frame-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const started=Date.now(),stage=message=>process.stdout.write('# ['+((Date.now()-started)/1000).toFixed(3)+'s] '+message+'\n');
- const book=sampleNotebook(),f=await encryptedFixture(directory,book),m=new ResearchMaterials(f.workspace),recordId=book.entries[0].id,policy=defaultDatasetResourcePolicy();Object.assign(policy.resources,{maxOperations:1000000,maxMilliseconds:30000,maxScalarCharacters:12000});vaults.push(f.vault);jobs=workspaceJobs(f.workspace);
+ // The record is kept in a lab book: `f.workspace` is the lab book's store and `book` its stored content; a recovery copy is the lab book's own backup.
+ const lab=await labBookWorkspace(directory,{database:false}),f={...lab,workspace:lab.book.storage,vault:lab.book.key},book=(await f.workspace.read()).book,m=new ResearchMaterials(f.workspace),recordId=lab.records[0].id,policy=defaultDatasetResourcePolicy();Object.assign(policy.resources,{maxOperations:1000000,maxMilliseconds:30000,maxScalarCharacters:12000});vaults.push(...lab.keys);jobs=workspaceJobs(f.workspace);
  await t.test('paged declarations, queued exact mapping, refusals and preserved provenance',{timeout:300000},async phase=>{
   const request=(operation,data)=>executeMaterialRequest(f.workspace,{material:operation},data,{signal:phase.signal});
   const upload=async(name,text)=>{const bytes=Buffer.from(text),session=await m.startImport({recordId,name,size:bytes.length});await m.appendImport(session.id,0,[bytes]);return m.finishImport(session.id);};
@@ -95,7 +92,7 @@ test('coordinate frames retain explicit affine mapping, pinned revisions and com
   retainedCheck=check;stage('Frame authoring, explicit assignment, exact outputs, pinned retry, complete lineage, public context and capability refusals passed.');
  });
  if(!retainedCheck)return;let verified=false;
- await t.test('complete original verification and reopened exact frames',{timeout:300000},async()=>{stage('Starting original full verification.');await m.verify();stage('Original verification passed; checking reopened frames and results.');await retainedCheck(new ResearchMaterials(new Workspace(f.workspace.root,f.vault)));verified=true;stage('Reopened frames and exact retained generations passed.');});
+ await t.test('complete original verification and reopened exact frames',{timeout:300000},async()=>{stage('Starting original full verification.');await m.verify();stage('Original verification passed; checking reopened frames and results.');await retainedCheck(new ResearchMaterials(new LabBookStorage(f.workspace.root,lab.book.id,f.vault)));verified=true;stage('Reopened frames and exact retained generations passed.');});
  if(!verified)return;
- await t.test('fresh-key copy, complete recovered verification and exact provenance',{timeout:300000},async()=>{stage('Starting fresh-key frame copy.');const access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(directory,'fresh-device')})),fresh=takeCreatedVault(access);vaults.push(fresh);const target=await encryptedCopy(await copyPlan(f.workspace.root,path.join(directory,'recovered'),{vault:f.vault}),access,fresh,f.vault),recovered=new ResearchMaterials(new Workspace(target,fresh));stage('Fresh-key copy passed; starting recovered verification.');await recovered.verify();stage('Recovered verification passed; checking exact results and all pinned declarations.');await retainedCheck(recovered);const features=configurationCatalogueFeatures(await recovered.workspace.catalogue(store=>catalogueFormat(store.db)));for(const name of flags)assert.equal(features[name],true,name+' recovered');stage('Complete frame replay, reopen and fresh-key recovery passed.');});
+ await t.test('backup copy, complete recovered verification and exact provenance',{timeout:300000},async()=>{stage('Starting frame backup copy.');const recovered=new ResearchMaterials(await backupLabBook(f.workspace,lab.project,'recovered'));stage('Backup copy passed; starting recovered verification.');await recovered.verify();stage('Recovered verification passed; checking exact results and all pinned declarations.');await retainedCheck(recovered);const features=configurationCatalogueFeatures(await recovered.workspace.catalogue(store=>catalogueFormat(store.db)));for(const name of flags)assert.equal(features[name],true,name+' recovered');stage('Complete frame replay, reopen and backup recovery passed.');});
 });

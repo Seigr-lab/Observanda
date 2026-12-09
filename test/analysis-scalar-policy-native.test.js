@@ -4,23 +4,21 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
+import {labBookWorkspace,backupLabBook} from './lab-book-fixture.js';
 import {ResearchMaterials} from '../src/research-materials.js';
-import {clearVault} from '../src/encryption.js';
 import {blankAnalysisMethod,blankAnalysisSource} from '../src/web/analysis-model.js';
 import {defaultColumn} from '../src/web/dataset-schema.js';
 import {defaultDatasetResourcePolicy} from '../src/web/dataset-resource-policy.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {Workspace} from '../src/storage.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 import {contentBuffer} from '../src/file-content.js';
 import {withWorkspaceMetadataBatch} from '../src/metadata-batch.js';
 const policy=resources=>({...defaultDatasetResourcePolicy(),resources:{...defaultDatasetResourcePolicy().resources,maxScalarCharacters:12000,maxOperations:200000,...resources}});
 
 test('policy comparisons retain exact full values and expected matches through interrupted preparation, revisions and copy verification',{timeout:180000},async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-comparison-policy-')),book=upgradeNotebook(sampleNotebook()),f=await encryptedFixture(directory,book),m=new ResearchMaterials(f.workspace),recordId=book.entries[0].id;
- t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
+ // The record is kept in a lab book: `f.workspace` is the lab book's store and `book` its stored content.
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-comparison-policy-')),lab=await labBookWorkspace(directory);
+ t.after(async()=>{try{await lab.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const f={workspace:lab.book.storage,vault:lab.book.key},book=(await f.workspace.read()).book,m=new ResearchMaterials(f.workspace),recordId=lab.records[0].id;
  const stage=message=>process.stdout.write('# '+message+'\n'),spelling='9'.repeat(9001),bytes=Buffer.from('Key,Value,Lower,Upper\na,'+spelling+',0,'+spelling+'\nb,2,1,3\n');
  const upload=await m.startImport({recordId,name:'declared-comparison.csv',size:bytes.length});await m.appendImport(upload.id,0,[bytes]);const artifact=await m.finishImport(upload.id);
  const columns=['Key','Value','Lower','Upper'].map((label,index)=>({...defaultColumn({label}),...(index?{representation:'integer',resourcePolicy:policy()}:{} )}));
@@ -40,7 +38,7 @@ test('policy comparisons retain exact full values and expected matches through i
  const original=structuredClone(doc),revised=await m.comparisons.save({...command,expectedRevision:result.revision,comparison:{...command.comparison,resourcePolicy:policy({maxBits:131072})}},{signal:t.signal,writePage});assert.notEqual(revised.revision,result.revision);assert.deepEqual(await m.read(result),original);
  await f.workspace.withCatalogueConnections(async()=>{await m.comparisons.verifyIntegrity(doc,{signal:t.signal});const {id,...replay}=command;await m.comparisons.verify(replay,doc.content.summary);});
  stage('Exact checkpoint resumed, original revision preserved and semantic replay verified.');
- const copied=await copyWorkspace(await copyPlan(f.workspace.root,path.join(directory,'copied'),{vault:f.vault}),{vault:f.vault}),restored=new ResearchMaterials(new Workspace(copied,f.vault));
+ const copied=(await backupLabBook(f.workspace,lab.project)).root,restored=new ResearchMaterials(new LabBookStorage(copied,lab.book.id,f.vault));
  await restored.workspace.withCatalogueConnections(async()=>{assert.deepEqual(await restored.read(result),original);assert.equal((await restored.comparisons.page({ref:result,view:'distribution'})).items[0].value,spelling);assert.deepEqual(await contentBuffer((await restored.artifact(artifact)).content),bytes);await restored.verify({signal:t.signal});});
  stage('Copied catalogue verifies complete result values and unchanged source bytes.');
 });

@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {withCatalogueVerification} from '../src/catalogue-verification.js';
 import {withWorkspaceMetadataBatch} from '../src/metadata-batch.js';
@@ -12,7 +12,7 @@ import {withOperationProgress,operationStage} from '../src/operation-progress.js
 import {digest,serialize} from '../src/storage-format.js';
 
 test('metadata audit batches all payloads with bounded transport',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-object-audit-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-object-audit-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  await f.workspace.withLock(()=>withWorkspaceMetadataBatch(f.workspace,()=>f.workspace.catalogue(async store=>{
   for(let i=0;i<161;i++)await store.putObject('unrelated/'+i,{value:'Small retained value '+i});

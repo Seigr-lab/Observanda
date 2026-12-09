@@ -12,13 +12,10 @@ import {templateFieldInput} from '../src/web/custom-field-input.js';
 import {fieldTextFormatControls} from '../src/web/custom-field-format-controls.js';
 import {validConfigurationField} from '../src/web/configuration-model.js';
 import {templateFrom} from '../src/web/notebook-schema.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {clearVault} from '../src/encryption.js';
 import {ConfigurationCommands} from '../src/configuration-commands.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
-import {Workspace} from '../src/storage.js';
+import {labBookWorkspace,sampleRecords} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const field=(key,format)=>({key,label:key,type:'text',unit:'',required:false,choices:[],...(format?{format}:{})});
@@ -74,12 +71,12 @@ test('schema controls set and clear a text format, and the value input stays one
 });
 
 test('formats survive configuration drafts, saved books, record saves and reopening',{timeout:120000},async t=>{
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-field-formats-')),book=upgradeNotebook(sampleNotebook()),sectionId=randomUUID();
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-field-formats-')),sectionId=randomUUID();
  const section={id:sectionId,profileId:null,key:'release',label:'Release',description:'',enabled:true,fields:[field('image','sha-256'),field('tag','identifier')]};
- const notebook=book.notebooks[0];notebook.configuration={profiles:[],sections:[section]};
- const record=book.entries.find(r=>r.notebookId===notebook.id);record.template={...templateFrom(section),values:{image:sha256,tag:'v1.0.0-rc.1+build.7'}};
- const fixture=await encryptedFixture(directory,book),workspace=fixture.workspace;
- t.after(async()=>{await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The lab book's settings define the record type; its first record uses it. `workspace` is the lab book's store.
+ const fixture=await labBookWorkspace(directory,{configuration:{profiles:[],sections:[section]},records:id=>sampleRecords(id).map((entry,index)=>index?entry:{...entry,template:{...templateFrom(section),values:{image:sha256,tag:'v1.0.0-rc.1+build.7'}}})});
+ t.after(async()=>{try{await fixture.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const workspace=fixture.book.storage,book=(await workspace.read()).book,notebook=book.notebooks[0],record=fixture.records[0];
  const commands=new ConfigurationCommands(workspace),owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'};
  const opened=await commands.open(owner),base={...owner,configurationPin:opened.configurationPin};
  const first=await commands.change({...base,draftId:null,expectedRevision:null,commandId:randomUUID(),operations:[
@@ -97,6 +94,6 @@ test('formats survive configuration drafts, saved books, record saves and reopen
  await assert.rejects(records.save({workspaceId:book.id,changes:[{id:saved.id,expectedRevision:recordRevision(saved),record:wrong}]}),{code:'INVALID'});
  const right=structuredClone(saved);right.template.values.image=sha256.toLowerCase();
  await records.save({workspaceId:book.id,changes:[{id:saved.id,expectedRevision:recordRevision(saved),record:right}]});
- const reopened=(await new Workspace(workspace.root,fixture.vault).read()).book.entries.find(r=>r.id===record.id);
+ const reopened=(await new LabBookStorage(workspace.root,fixture.book.id,fixture.book.key).read()).book.entries.find(r=>r.id===record.id);
  assert.equal(reopened.template.values.image,sha256.toLowerCase());assert.equal(reopened.template.fields[0].format,'sha-256');
 });

@@ -5,7 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {ModuleCatalogue} from '../src/modules/catalogue.js';
 import {CalendarSources} from '../src/calendar/service.js';
@@ -14,7 +14,7 @@ import {seedModuleCurrent} from './module-current-fixture.js';
 import {workspaceModules} from '../src/modules/index.js';
 import {verifiedCalendarPage} from '../src/web/modules/calendar-page.js';
 for(const count of [65,650])test(count+' calendar sources remain searchable and complete while schedule pages retain their own labels',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-source-pages-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-source-pages-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString();
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  const entity=(type,data)=>({id:randomUUID(),type,revision:1,createdAt:now,updatedAt:now,data});
  const calendars=Array.from({length:count},(_,i)=>entity('calendar',{name:'Calendar '+String(i).padStart(3,'0'),color:'#3958ba',projectId:null,archived:false}));

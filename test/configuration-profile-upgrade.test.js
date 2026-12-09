@@ -4,21 +4,19 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm,realpath} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {clearVault} from '../src/encryption.js';
 import {ConfigurationCommands} from '../src/configuration-commands.js';
 import {laboratoryProfiles,enableProfile,profileById,upgradeProfile,shippedProperties} from '../src/web/laboratory/catalog.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
 
 // Books that adopted an older version of each profile that has newer ones.
 const upgradable=laboratoryProfiles.filter(p=>p.version>1);
 
+// A lab book whose settings hold `configuration`, saved as the app saves them; `book` is the lab book's stored content.
 async function fixture(t,configuration){
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-profile-upgrade-')),book=upgradeNotebook(sampleNotebook());
- const notebook=book.notebooks[0];notebook.configuration=configuration;
- const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
- const commands=new ConfigurationCommands(f.workspace),owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'};
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-profile-upgrade-')),f=await labBookWorkspace(directory,{configuration});
+ t.after(async()=>{try{await f.close();}finally{await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const workspace=f.book.storage,book=(await workspace.read()).book,notebook=book.notebooks[0];
+ const commands=new ConfigurationCommands(workspace),owner={workspaceId:book.id,projectId:notebook.projectId,notebookId:notebook.id,slot:'configuration'};
  return {commands,owner,opened:await commands.open(owner)};
 }
 const rows=async(commands,base,draft,collection,selectors={})=>{const out=[];for(let offset=0;;){const page=await commands.window({...base,draftId:draft.id,draftRevision:draft.revision,collection,...selectors,offset,limit:32});out.push(...page.rows);if(page.next===null)return out;offset=page.next;}};

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {testServer as startServer,TestDeviceStore} from './device-fixture.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {initializeLocation,readPreference} from '../src/locations.js';
 import {workspaceManifest} from './workspace-copy-helpers.js';
 import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
@@ -16,8 +16,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 async function setup(t,{protected:secure=false,create=true}={}){
   const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-auth-service-')),root=path.join(parent,'workspace'),preferencesFile=path.join(parent,'settings','preferences.json');
   // Unprotected workspaces open with this device; protected ones need the password.
-  const encrypted=create&&!secure?await encryptedFixture(parent,sampleNotebook()):null,deviceStore=encrypted?.deviceStore??new TestDeviceStore({file:path.join(parent,'device.key')});
-  if(create&&secure){const access=await createWorkspaceAccess('Researcher','synthetic password 123',deviceStore),vault=takeCreatedVault(access);try{await initializeLocation(root,sampleNotebook(),access,vault);}finally{clearVault(vault);}}
+  const encrypted=create&&!secure?await encryptedFixture(parent,createNotebook('A closer look')):null,deviceStore=encrypted?.deviceStore??new TestDeviceStore({file:path.join(parent,'device.key')});
+  if(create&&secure){const access=await createWorkspaceAccess('Researcher','synthetic password 123',deviceStore),vault=takeCreatedVault(access);try{await initializeLocation(root,createNotebook('A closer look'),access,vault);}finally{clearVault(vault);}}
   const app=await startServer({root,port:0,preferencesFile,deviceStore});t.after(async()=>{try{await app.close();}finally{clearVault(encrypted?.vault);}});
   async function client(){
     const session=await fetch(app.origin+'/api/session',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:JSON.stringify({token:app.launchToken})});
@@ -64,7 +64,7 @@ test('access changes require the existing password and invalidate other authenti
 
 test('password attempts are limited across new launch sessions and the Open workspace route',async t=>{
   const app=await setup(t),client=await app.client(),protectedRoot=path.join(app.parent,'protected');
-  const access=await createWorkspaceAccess('Owner','another synthetic password',app.deviceStore),vault=takeCreatedVault(access);try{await initializeLocation(protectedRoot,sampleNotebook(),access,vault);}finally{clearVault(vault);}
+  const access=await createWorkspaceAccess('Owner','another synthetic password',app.deviceStore),vault=takeCreatedVault(access);try{await initializeLocation(protectedRoot,createNotebook('A closer look'),access,vault);}finally{clearVault(vault);}
   for(let i=0;i<5;i++)assert.equal((await client.request('/api/storage/open',{path:protectedRoot,username:'Owner',password:'wrong'})).status,401);
   const fresh=await app.client();assert.equal((await fresh.request('/api/storage/open',{path:protectedRoot,username:'Owner',password:'wrong'})).status,429);
   assert.ok((await (await client.request('/api/workspace/read/start',{})).json()).metadata);
@@ -124,7 +124,7 @@ test('workspace creation keeps its admitted response alive through slow initiali
 test('a workspace without its access file is damaged, while setup without a workspace stays open',async t=>{
   const blank=await setup(t,{create:false}),setupClient=await blank.client(),summary=await (await setupClient.request('/api/access/status')).json();
   assert.equal(summary.locked,false);assert.equal(summary.protected,false);assert.equal(summary.encrypted,false);assert.equal(summary.version,null);
-  const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-access-missing-')),fixture=await encryptedFixture(parent,sampleNotebook());t.after(()=>clearVault(fixture.vault));
+  const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-access-missing-')),fixture=await encryptedFixture(parent,createNotebook('A closer look'));t.after(()=>clearVault(fixture.vault));
   await unlink(path.join(fixture.workspace.root,'.observanda','access.json'));
   const app=await startServer({root:fixture.workspace.root,port:0,preferencesFile:path.join(parent,'preferences.json'),deviceStore:fixture.deviceStore});t.after(()=>app.close());
   const session=await fetch(app.origin+'/api/session',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:JSON.stringify({token:app.launchToken})});
@@ -151,7 +151,7 @@ test('a remembered location that appears after startup opens with this device, k
   const request=(route,data)=>fetch(app.origin+route,{...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)}),headers,signal:AbortSignal.timeout(20000)});
   assert.equal((await (await request('/api/storage')).json()).unavailableReason,'folder-missing');
   // The folder becomes available while the app waits on its previous location.
-  const book=sampleNotebook();book.title=path.basename(root);const access=await createWorkspaceAccess(password?'Researcher':'',password,deviceStore),vault=takeCreatedVault(access);
+  const book=createNotebook('A closer look');book.title=path.basename(root);const access=await createWorkspaceAccess(password?'Researcher':'',password,deviceStore),vault=takeCreatedVault(access);
   try{await initializeLocation(root,book,access,vault);}finally{clearVault(vault);}
   return {request,title:book.title};
  };

@@ -18,24 +18,23 @@ import {ResearchDrafts} from '../src/research-drafts.js';
 import {recordQueryDocument} from '../src/web/record-query.js';
 import {queryRecords} from './record-query-helpers.js';
 import {validateNotebook} from '../src/model.js';
-import {Workspace} from '../src/storage.js';
-import {sampleNotebook} from '../src/sample.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
+import {labBookDraft,sampleRecords,backupLabBook} from './lab-book-fixture.js';
 import {convertPublicationRecord} from '../src/publication-conversion-render.js';
-import {copyPlan,copyWorkspace} from '../src/locations.js';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {clearVault} from '../src/encryption.js';
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 
+// The records are kept in a lab book: `ws` is the lab book's store and `book` its stored content.
 async function fixture(t){
- const root=await mkdtemp(path.join(os.tmpdir(),'observanda-attempts-')),book=sampleNotebook();
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-attempts-')),lab=await labBookDraft(root);
+ t.after(async()=>{try{await lab.close();}finally{await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const book=lab.content;book.entries=sampleRecords(book.notebooks[0].id);
  for(const e of book.entries){e.figures=[];e.attachments=[];e.relations=[];e.sections=[];e.share=false;}
  const [investigation,method]=book.entries;investigation.type='experiment';investigation.share=true;method.type='protocol';method.title='PRIVATE source method';
- const encrypted=await encryptedFixture(root,book),ws=encrypted.workspace;
+ const encrypted=await lab.keep(book),ws=encrypted.workspace;
  const materials=new ResearchMaterials(ws),ref={...await materials.pinRecord(method.id,recordRevision(method)),label:method.title};
  const run=createRun(book,investigation);run.attempt=attemptFixture({protocols:[ref]});run.share=true;
  const service=new ResearchRecords(ws,{});await service.save({workspaceId:book.id,changes:[{id:run.id,expectedRevision:null,record:run}]});
- t.after(async()=>{await clearVault(encrypted.vault);await rm(root,{recursive:true,force:true});});
- return {root,vault:encrypted.vault,book,investigation,method,ref,run,ws,materials,service,save:async next=>{
+ return {root,vault:encrypted.vault,project:lab.project,labBook:encrypted.labBook,book,investigation,method,ref,run,ws,materials,service,save:async next=>{
   const current=(await ws.read()).book.entries.find(e=>e.id===next.id);
   return service.save({workspaceId:book.id,changes:[{id:next.id,expectedRevision:current?recordRevision(current):null,record:next}]});
  }};
@@ -60,7 +59,7 @@ test('record transactions preserve frozen facts, pinned methods, history restore
  Object.assign(p,{...fact(),supersedes:p.id,reason:'New exploratory threshold',applicability:'Later reanalysis only'});p.criteria[1].expected='Exploratory criterion';p.criteria[1].scope='exploratory';p.criteria[1].reason='Hypothesis after acquisition';
  amended.attempt.preparations.push(p);amended.attempt.assessments.push(assessment(p,1,{outcome:'met',reason:'Only the revised exploratory criterion is met'}));
  await f.save(amended);
- const changed=await f.ws.read();changed.book.entries.find(r=>r.id===f.method.id).body='New method content';await f.ws.save(changed.book,changed.etag);
+ await f.save({...(await f.ws.read()).book.entries.find(r=>r.id===f.method.id),body:'New method content'});
  assert.equal((await f.materials.read(f.ref)).body,f.method.body);
  const history=new RecordHistory(f.ws,{}),command={workspaceId:f.book.id,recordId:saved.id},listing=await history.list(command),old=listing.versions.find(v=>v.revision===priorRevision);
  assert.equal((await history.read({...command,...old})).record.attempt.preparations[0].criteria[1].expected,'Requested pattern recognized');
@@ -91,7 +90,7 @@ test('repeats retain preparation as inherited conditions, compare one changed pa
  const copy=await convertPublicationRecord(f.ws,book,book.entries.find(e=>e.id===first.id)),html=copy.html;
  assert.match(html,/Recognition — Unresolved/);assert.match(html,/Native logging — Met/);assert.match(html,/Return copied — Complete/);
  const all=[copy.html,copy.css].join('\n');assert.ok(!all.includes(f.method.id));assert.ok(!all.includes(f.method.title));
- const backup=await copyWorkspace(await copyPlan(f.ws.root,path.join(f.root,'backup'),{vault:f.vault}),{vault:f.vault}),restored=new Workspace(backup,f.vault);
+ const restored=await backupLabBook(f.ws,f.project);
  assert.deepEqual((await restored.read()).book.entries.find(e=>e.id===first.id).attempt,first.attempt);
 });
 
@@ -99,14 +98,14 @@ test('attempt draft recovery retains exact immutable bases and searchable facts 
  const f=await fixture(t),base=(await f.ws.read()).book.entries.find(r=>r.id===f.run.id),record=structuredClone(base),drafts=new ResearchDrafts(f.ws);
  record.attempt.events.push(event(record.attempt.preparations[0],{label:'Second independent acquisition',extent:'partial',circumstances:'Recovered reused medium without asserting another boot'}));
  const command={id:randomUUID(),workspaceId:f.book.id,expectedRevision:null,changes:[{baseRevision:recordRevision(base),expectedRevision:recordRevision(base),record}]};
- const checkpoint=await drafts.write(command),recovered=await new ResearchDrafts(new Workspace(f.ws.root,f.vault)).read(command.id);
+ const checkpoint=await drafts.write(command),recovered=await new ResearchDrafts(new LabBookStorage(f.ws.root,f.labBook.id,f.vault)).read(command.id);
  assert.deepEqual(recovered.draft.changes[0].base,base);assert.deepEqual(recovered.draft.changes[0].record,record);
  assert.equal((await f.ws.read()).book.entries.find(r=>r.id===base.id).attempt.events.length,base.attempt.events.length);
  assert.equal(queryRecords([recordQueryDocument(record)],{search:'reused medium without asserting another boot'}).length,1);
  await f.save(recovered.draft.changes[0].record);
  await drafts.remove({id:command.id,workspaceId:f.book.id,expectedRevision:checkpoint.revision});assert.equal(await drafts.read(command.id),null);
  const revised=structuredClone(record);revised.attempt.assessments[0].observed='Overwritten';
- const copy=await f.ws.read();copy.book.entries[copy.book.entries.findIndex(r=>r.id===revised.id)]=revised;await assert.rejects(f.ws.save(copy.book,copy.etag),{code:'ATTEMPT_IMMUTABLE'});
+ await assert.rejects(f.save(revised),{code:'ATTEMPT_IMMUTABLE'});
 });
 
 

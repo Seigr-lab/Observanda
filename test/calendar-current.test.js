@@ -6,7 +6,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {ModuleCatalogue} from '../src/modules/catalogue.js';
 import {CalendarSources} from '../src/calendar/service.js';
@@ -15,7 +15,7 @@ import {calendarPage} from '../src/calendar/pages.js';
 import {workspaceModules} from '../src/modules/index.js';
 const range={from:'2026-10-01',to:'2026-11-01',timeZone:'Europe/Oslo'};
 for(const count of [65,650])test('calendar discovery excludes '+count+' unrelated task bodies and stale schedule facts fail closed',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-current-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-current-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString();
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  const entities=Array.from({length:count},(_,i)=>({id:randomUUID(),type:'task',revision:1,createdAt:now,updatedAt:now,data:{title:'Task '+i,description:'Private task body. '.repeat(4500),status:'todo',priority:'normal',dueOn:i%2?'2026-12-01':'2026-10-15',assignees:[],checklist:[],dependencies:[],links:[]}}));
  await seedModuleCurrent(f.workspace,book.id,entities);
@@ -32,7 +32,7 @@ for(const count of [65,650])test('calendar discovery excludes '+count+' unrelate
 });
 
 for(const count of [65,650])test('dense calendar pages and month counts stay bounded at '+count+' events',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-pages-')),book=sampleNotebook(),f=await encryptedFixture(directory,book),now=new Date().toISOString();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calendar-pages-')),book=createNotebook('A closer look'),f=await encryptedFixture(directory,book),now=new Date().toISOString();
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  const entities=Array.from({length:count},(_,i)=>({id:randomUUID(),type:'task',revision:1,createdAt:now,updatedAt:now,data:{title:'Task '+String(i).padStart(3,'0'),description:'Unopened private notes. '.repeat(2600),status:'todo',priority:'normal',dueOn:'2026-10-15',assignees:[],checklist:[],dependencies:[],links:[]}}));
  await seedModuleCurrent(f.workspace,book.id,entities);

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {Workspace,workspaceFile} from '../src/storage.js';
 import {RENAME_MARKER,assertNotRenaming,renameScope} from '../src/workspace-rename-state.js';
 import {DELETE_MARKER,assertNotDeleting,deletionScope} from '../src/workspace-delete-state.js';
@@ -15,7 +15,7 @@ import {LabBookRegistry} from '../src/lab-book-registry.js';
 import {clearVault,cloneVault} from '../src/encryption.js';
 
 async function fixture(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-catalogue-admission-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-catalogue-admission-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-catalogue-admission-'));await rm(directory,{recursive:true,force:true});});return f;
 }
 

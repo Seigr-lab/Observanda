@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
 import {archiveDatabaseFixture} from './archive-database-fixture.js';
@@ -82,7 +82,7 @@ test('a future feature is encoded beside the packed base and every existing writ
 });
 
 test('a catalogue with a future feature is stored, guarded and archived by PostgreSQL',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-extended-format-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-extended-format-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  await withFutureFeature(async()=>{
   const db=await f.workspace.openCatalogue();

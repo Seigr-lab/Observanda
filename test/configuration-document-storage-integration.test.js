@@ -4,21 +4,17 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,copyFile,readFile,rm,realpath} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {TestDeviceStore} from './device-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {upgradeNotebook} from '../src/model.js';
-import {Workspace,workspaceFile,atomicWrite,serialize} from '../src/storage.js';
-import {clearVault} from '../src/encryption.js';
-import {createWorkspaceAccess,takeCreatedVault} from '../src/access.js';
+import {workspaceFile} from '../src/storage.js';
 import {ConfigurationDocuments} from '../src/configuration-documents.js';
 import {catalogueFormat,catalogueRequiresConfigurationDocuments,catalogueRequiresNestedAttemptCollections,requireNestedAttemptCollections} from '../src/catalogue-format.js';
-import {rekeyCatalogue,verifyCatalogueArchive} from '../src/research-catalogue.js';
+import {verifyCatalogueArchive} from '../src/research-catalogue.js';
 import {backupCatalogue,transferCatalogue,CATALOGUE_ARCHIVE} from '../src/postgres.js';
 import {catalogueBinding} from '../src/postgres-activation.js';
 import {RecordOwnerTransfer} from '../src/record-owner-transfer.js';
 import {readRecordOwnerHistory} from '../src/record-owner-history.js';
 import {ResearchRecords,recordRevision} from '../src/research.js';
+import {labBookWorkspace,sampleRecords,rekeyLabBook} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 const media={get:async()=>{throw Error('Unexpected synthetic media');}};
 const format=workspace=>workspace.catalogue(store=>catalogueFormat(store.db));
 const blockCount=workspace=>workspace.catalogue(async store=>Number((await store.db.get("SELECT COUNT(*)::text AS n FROM state WHERE starts_with(slot,'configuration-block:')")).n));
@@ -49,10 +45,12 @@ async function saveRecord(workspace,workspaceId,recordId,title){
 }
 
 test('configuration references retain historical owners through cancellation, transfer, archive and fresh-key recovery',{timeout:240000},async t=>{
- const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-compatibility-')),book=upgradeNotebook(sampleNotebook());
- book.entries=[{...book.entries[0],body:'Exact portable observation',share:false,attachments:[],figures:[],relations:[],sections:[]}];
- const notebookId=book.entries[0].notebookId,recordId=book.entries[0].id,sourceFixture=await encryptedFixture(path.join(directory,'source'),book),targetBook={...structuredClone(book),id:randomUUID(),entries:[]},targetFixture=await encryptedFixture(path.join(directory,'target'),targetBook),source=sourceFixture.workspace,target=targetFixture.workspace,vaults=[sourceFixture.vault,targetFixture.vault];
- t.after(async()=>{await Promise.all(vaults.map(clearVault));assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-compatibility-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The record moves between two lab books of one project, each its own store (`source` and `target`).
+ const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-configuration-compatibility-'));
+ const lab=await labBookWorkspace(directory,{records:id=>[{...sampleRecords(id)[0],body:'Exact portable observation',share:false,attachments:[],figures:[],relations:[],sections:[]}]});
+ t.after(async()=>{try{await lab.close();}finally{assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-configuration-compatibility-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}});
+ const sourceLab=lab.book,targetLab=await lab.addLabBook(lab.project,'Destination journal'),source=sourceLab.storage,target=targetLab.storage,book=(await source.read()).book,targetBook=(await target.read()).book;
+ const notebookId=sourceLab.id,targetNotebookId=targetLab.id,recordId=lab.records[0].id;
  const legacySnapshot=await source.catalogue(store=>store.head()),before=await format(source),failure=Error('Deliberate configuration rollback'),sectionId=randomUUID();
  await assert.rejects(source.withLock(()=>source.catalogue(async store=>{
   const metadata=(await store.snapshot()).metadata,notebook=metadata.notebooks.find(value=>value.id===notebookId);await new ConfigurationDocuments(store).retainInline(ownerFor(metadata,notebook),schema(sectionId,'Rolled back',1));await requireNestedAttemptCollections(store.db);throw failure;
@@ -67,8 +65,8 @@ test('configuration references retain historical owners through cancellation, tr
   assert.equal(page.total,33);assert.deepEqual(page.rows.map(row=>row.value),['Choice 31','Choice 32']);assert.equal(page.next,null);
   await assert.rejects(documents.open({...first.notebook.owner,workspaceId:targetBook.id},first.notebook),{code:'CATALOGUE_DAMAGED'});
  });
- const targetConfig=await configure(target,notebookId,schema(randomUUID(),'Destination schema',2)),retainedBlocks=await blockCount(target),sourceOwner={workspaceId:book.id,projectId:null,labBookId:null},targetOwner={workspaceId:targetBook.id,projectId:null,labBookId:null},engine=new RecordOwnerTransfer(source,target,{registry:{workspace:source},sourceOwner,targetOwner});
- const current=await source.catalogue(async store=>store.member(await store.snapshot(),recordId)),command={id:randomUUID(),workspaceId:book.id,recordId,sourceNotebookId:notebookId,expectedStorageRevision:current.revision,targetWorkspaceId:targetBook.id,targetNotebookId:notebookId},request=id=>({workspaceId:book.id,recordId,id});
+ const targetConfig=await configure(target,targetNotebookId,schema(randomUUID(),'Destination schema',2)),retainedBlocks=await blockCount(target),sourceOwner={workspaceId:book.id,projectId:lab.project.id,labBookId:sourceLab.id},targetOwner={workspaceId:targetBook.id,projectId:lab.project.id,labBookId:targetLab.id},engine=new RecordOwnerTransfer(source,target,{registry:lab.registry,sourceOwner,targetOwner});
+ const current=await source.catalogue(async store=>store.member(await store.snapshot(),recordId)),command={id:randomUUID(),workspaceId:book.id,recordId,sourceNotebookId:notebookId,expectedStorageRevision:current.revision,targetWorkspaceId:targetBook.id,targetNotebookId},request=id=>({workspaceId:book.id,recordId,id});
  let copiedConfiguration=false;
  await assert.rejects(engine.start(command,{checkpoint:async stage=>{if(stage==='history'&&await blockCount(target)>retainedBlocks){copiedConfiguration=true;throw Error('Pause after configuration copy');}}}),/Pause after configuration copy/);
  assert.equal(copiedConfiguration,true);assert.equal((await engine.cancel(request(command.id))).progress.reclamation.state,'complete');assert.equal(await blockCount(target),retainedBlocks);
@@ -78,7 +76,7 @@ test('configuration references retain historical owners through cancellation, tr
  async function check(workspace){
   assert.equal(await format(workspace),generation);assert.equal(catalogueRequiresNestedAttemptCollections(generation),true);
   await workspace.catalogue(async store=>{
-   const snapshot=await store.snapshot(),notebook=snapshot.metadata.notebooks.find(value=>value.id===notebookId);assert.deepEqual(notebook.configuration,targetConfig.notebook);
+   const snapshot=await store.snapshot(),notebook=snapshot.metadata.notebooks.find(value=>value.id===targetNotebookId);assert.deepEqual(notebook.configuration,targetConfig.notebook);
    const documents=new ConfigurationDocuments(store),selected=await documents.open(ownerFor(snapshot.metadata,notebook),notebook.configuration);assert.equal((await selected.window({collection:'choices',sectionId:(await selected.window({collection:'sections'})).rows[0].key,fieldKey:'condition'})).total,2);
    let found=0;
    for await(const key of store.objectIdEntries('record-owner-history:')){
@@ -98,17 +96,19 @@ test('configuration references retain historical owners through cancellation, tr
   await store.db.run('UPDATE state SET payload=$1 WHERE slot=$2',store.encode('state',slot,{type:'inline',value:'Damaged retained root'}),slot);
   try{await assert.rejects(new ConfigurationDocuments(store).verify({...first.notebook.owner,workspaceId:targetBook.id},{...first.notebook,owner:{...first.notebook.owner,workspaceId:targetBook.id}}),{code:'CATALOGUE_DAMAGED'});}finally{await store.db.run('UPDATE state SET payload=$1 WHERE slot=$2',row.payload,slot);}
  }));
+ // Copies of the destination lab book are placed in its project, where a lab book opens.
+ const copyRoot=name=>path.join(lab.project.root,name,path.basename(target.root));
  async function archive(name){
-  const root=path.join(directory,name);await mkdir(path.join(root,'.observanda'),{recursive:true});for(const file of [path.basename(await workspaceFile(target.root)),'.observanda/access.json'])await copyFile(path.join(target.root,file),path.join(root,file));
+  const root=copyRoot(name);await mkdir(path.join(root,'.observanda'),{recursive:true});for(const file of [path.basename(await workspaceFile(target.root)),'.observanda/access.json'])await copyFile(path.join(target.root,file),path.join(root,file));
   const db=await target.openCatalogue();try{await backupCatalogue(target.root,root,{connection:db});}finally{await db.close();}
-  const header=JSON.parse((await readFile(path.join(root,CATALOGUE_ARCHIVE),'utf8')).split('\n')[0]);assert.equal(header.version,15);assert.equal(header.catalogueVersion,generation);return new Workspace(root,targetFixture.vault);
+  const header=JSON.parse((await readFile(path.join(root,CATALOGUE_ARCHIVE),'utf8')).split('\n')[0]);assert.equal(header.version,15);assert.equal(header.catalogueVersion,generation);return new LabBookStorage(root,targetLab.id,targetLab.key);
  }
  const ordinary=await archive('ordinary-archive');await check(ordinary);assert.notEqual((await catalogueBinding(ordinary.root)).id,(await catalogueBinding(target.root)).id);
- const directRoot=path.join(directory,'ordinary-direct');await mkdir(path.join(directRoot,'.observanda'),{recursive:true});await copyFile(path.join(target.root,'.observanda/access.json'),path.join(directRoot,'.observanda/access.json'));const direct=new Workspace(directRoot,targetFixture.vault);await direct.writeFile(await workspaceFile(directRoot),descriptorText);
+ const directRoot=copyRoot('ordinary-direct');await mkdir(path.join(directRoot,'.observanda'),{recursive:true});await copyFile(path.join(target.root,'.observanda/access.json'),path.join(directRoot,'.observanda/access.json'));const direct=new LabBookStorage(directRoot,targetLab.id,targetLab.key);await direct.writeFile(await workspaceFile(directRoot),descriptorText);
  const from=await target.openCatalogue(),to=await direct.openCatalogue({create:true,detached:true});try{await to.run('BEGIN');await transferCatalogue(from,to);await to.scope(()=>direct.catalogueStore(to).verify(descriptor));await to.run('COMMIT');await backupCatalogue(direct.root,direct.root,{connection:to});}finally{await from.close();await to.close();}await check(direct);
+ // A fresh-key copy is received by another workspace: a database role holds one key per workspace.
  async function rekey(sourceOwner,name){
-  const access=await createWorkspaceAccess('','',new TestDeviceStore({file:path.join(directory,name+'-device')})),vault=takeCreatedVault(access);vaults.push(vault);assert.notEqual(vault.id,targetFixture.vault.id);const destination=new Workspace(path.join(directory,name),vault);
-  await mkdir(path.join(destination.root,'.observanda'),{recursive:true});await atomicWrite(path.join(destination.root,'.observanda/access.json'),serialize(access));await destination.writeFile(await workspaceFile(destination.root),descriptorText);await rekeyCatalogue(sourceOwner,destination,descriptor);await check(destination);
+  const destination=await rekeyLabBook(lab,sourceOwner,{name});assert.notEqual(destination.vault.id,targetLab.key.id);await check(destination);
  }
  await rekey(target,'fresh-live');const archived=await archive('archive-before-rekey');assert.equal(await catalogueBinding(archived.root),null);await rekey(archived,'fresh-archive');
  t.diagnostic('Current and historical configuration refs, owner rebinding and cancellation cleanup survived ordinary/direct and fresh-key/archive recovery.');

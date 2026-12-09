@@ -4,12 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm,realpath} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
-import {Workspace} from '../src/storage.js';
 import {WorkspaceDatabases} from '../src/workspace-databases.js';
 import {installDatabaseProvider} from '../src/workspace-database-context.js';
-import {clearVault} from '../src/encryption.js';
 import {ResearchMaterials} from '../src/research-materials.js';
 import {defaultColumn} from '../src/web/dataset-schema.js';
 import {workspaceJobs} from '../src/workspace-jobs.js';
@@ -17,6 +13,8 @@ import {enqueueDataset} from '../src/dataset-jobs.js';
 import {executeMaterialRequest} from '../src/material-requests.js';
 import {retainedTableBlocks} from '../src/retained-tables.js';
 import {retainedTableHTML} from '../src/publication-retained-tables.js';
+import {labBookWorkspace} from './lab-book-fixture.js';
+import {LabBookStorage} from '../src/lab-book-storage.js';
 
 const column=(name,representation='integer',radix=10)=>({...defaultColumn({label:name}),representation,radix});
 const scalar=(left,right)=>({id:randomUUID(),kind:'scalar',operation:'add',left,right,condition:null,unit:''});
@@ -25,10 +23,11 @@ const selection={columns:'all',offset:0,count:null,includeExcluded:true};
 
 test('graph dimensions grow independently while paged reads and complete exports preserve retained evidence',{timeout:300000},async t=>{
  const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-graph-dimensions-')),provider=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(provider);
- let f,jobs;
- t.after(async()=>{await jobs?.worker.stop();await provider.close();detach();if(f)await clearVault(f.vault);assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-graph-dimensions-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
- const book=sampleNotebook();f=await encryptedFixture(directory,book);jobs=workspaceJobs(f.workspace);
- const m=new ResearchMaterials(f.workspace),recordId=book.entries[0].id,request=(operation,data)=>executeMaterialRequest(f.workspace,{material:operation},data,{signal:t.signal});
+ let f,lab,jobs;
+ t.after(async()=>{await jobs?.worker.stop();await provider.close();detach();await lab?.close();assert.equal(path.dirname(directory),parent);assert.ok(path.basename(directory).startsWith('observanda-graph-dimensions-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ // The record is kept in a lab book: `f.workspace` is the lab book's store and `book` its stored content; a recovery copy is the lab book's own backup.
+ lab=await labBookWorkspace(directory,{database:false});f={...lab,workspace:lab.book.storage,vault:lab.book.key};const book=(await f.workspace.read()).book;jobs=workspaceJobs(f.workspace);
+ const m=new ResearchMaterials(f.workspace),recordId=lab.records[0].id,request=(operation,data)=>executeMaterialRequest(f.workspace,{material:operation},data,{signal:t.signal});
  const stage=(name,facts)=>{t.diagnostic(JSON.stringify({dimension:name,...facts}));process.stdout.write('# '+name+' passed\n');};
  const build=async(kind,items)=>{const writer=m.sequences.builder(kind,fn=>fn());for(const item of items)await writer.append(item);return writer.finish();};
  async function dataset(rows,columns,name='values.json'){
@@ -98,7 +97,7 @@ test('graph dimensions grow independently while paged reads and complete exports
    while(level.length>1){const next=[];for(let i=0;i<level.length;i+=2){if(i+1===level.length)next.push(level[i]);else{nodes.push(scalar(address(level[i]),address(level[i+1])));next.push(nodes.length-1);}}level=next;depth++;}
    assert.equal(depth,8);return {nodes,outputs:[{id:randomUUID(),name:'All provenance',node:address(level[0])}]};
   });
-  const result=await retain(g.ref,'Broad provenance result'),reopened=new ResearchMaterials(new Workspace(f.workspace.root,f.vault)),retained=await table(result,{reader:reopened});assert.equal(retained.rows[0].cells[0],'8385/1');assert.match(retained.html,/<td>8385\/1<\/td>/);
+  const result=await retain(g.ref,'Broad provenance result'),reopened=new ResearchMaterials(new LabBookStorage(f.workspace.root,lab.book.id,f.vault)),retained=await table(result,{reader:reopened});assert.equal(retained.rows[0].cells[0],'8385/1');assert.match(retained.html,/<td>8385\/1<\/td>/);
   const leaves=[];let offset=0;do{const detail=await reopened.measurements.inspect({ref:result,selector:{kind:'cell',page:0,row:0,column:0}},{lineageOffset:offset});assert.equal(detail.lineage.total,129);assert.ok(detail.lineage.items.length<=16);leaves.push(...detail.lineage.items);offset=detail.lineage.next;}while(offset!==null);
   assert.deepEqual(leaves.map(item=>item.column),Array.from({length:129},(_,i)=>i));for(const item of leaves)assert.deepEqual(item.sources[0],{ref:wide.ref,selector:{kind:'cell',page:0,row:0,column:item.column}});
   const original=await reopened.measurements.inspect(leaves.at(-1).sources[0]);assert.equal(original.original.selector.pointer,'/rows/0/C128');
