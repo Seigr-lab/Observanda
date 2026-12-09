@@ -1,0 +1,1 @@
+(()=>{const narrow=matchMedia('(max-width: 48rem)');const sync=()=>{for(const toggle of document.querySelectorAll('[data-website-region-toggle]'))toggle.open=!narrow.matches;};sync();narrow.addEventListener('change',sync);})();

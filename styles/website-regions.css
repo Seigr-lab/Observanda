@@ -1,0 +1,8 @@
+body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-sidebar"]) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-auto-flow: dense; align-items: start; }
+body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-sidebar"]) > * { grid-column: 1 / -1; }
+body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-sidebar"]) > main { grid-column: 3; min-inline-size: 0; }
+[data-website-region-toggle] > summary { cursor: pointer; font-weight: 600; }
+body > [data-website-region="sidebar"] { box-sizing: border-box; padding: 24px; grid-column: 1; inline-size: 260px; }
+body > [data-website-region="footer"] { box-sizing: border-box; }
+@media (max-width: 48rem) { body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-sidebar"]) { display: block; } body > [data-website-region] { inline-size: auto; max-block-size: none; position: static; } }
+@media (min-width: 48.01rem) { [data-website-region-toggle] > summary { display: none; } }
