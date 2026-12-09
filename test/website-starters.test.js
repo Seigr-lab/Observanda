@@ -54,6 +54,8 @@ for(const id of STARTER_IDS){
   const exported=await store.export(site.id,{expectedRevision:site.revision});
   assert.ok(exported.files.has('index.html'));
   if(starter.regions)assert.match((await contentBuffer(exported.files.get('styles/website-regions.css'))).toString(),/data-website-region/);
+  // A sidebar's words never touch the window's edge.
+  if(starter.regions?.sidebar)assert.match((await contentBuffer(exported.files.get('styles/website-regions.css'))).toString(),/\[data-website-region="sidebar"\] \{[^}]*padding: 24px/);
   // The site keeps growing after the starter: a lab book record placed on a page its menu and
   // shared regions link to, then other pages saved and added, all keeping the menu and regions.
   const sourceId=websiteSourceId({workspaceId:store.workspace.vault.id,notebookId:randomUUID(),recordId:randomUUID()});

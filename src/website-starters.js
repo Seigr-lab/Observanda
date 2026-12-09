@@ -40,7 +40,7 @@ export const WEBSITE_STARTERS={
    {path:'glossary.html',title:'handbookGlossary',body:[p('handbookGlossaryText')]}],
   menu:[['index.html','starterHome'],['guide/getting-started.html','handbookStart'],['guide/procedures.html','handbookProcedures'],['glossary.html','handbookGlossary']],
   regions:{
-   sidebar:{body:[h2('handbookContents'),links(['index.html','starterHome'],['guide/getting-started.html','handbookStart'],['guide/procedures.html','handbookProcedures'],['glossary.html','handbookGlossary'])],settings:{mobile:'collapsed',mobileTitle:'handbookContents'}},
+   sidebar:{body:[h2('handbookContents'),links(['index.html','starterHome'],['guide/getting-started.html','handbookStart'],['guide/procedures.html','handbookProcedures'],['glossary.html','handbookGlossary'])],settings:{padding:24,mobile:'collapsed',mobileTitle:'handbookContents'}},
    footer:{body:footer}}},
  course:{
   pages:[
@@ -51,7 +51,7 @@ export const WEBSITE_STARTERS={
    {path:'resources.html',title:'courseResources',body:[p('courseResourcesText')],feed:{heading:'courseReadings',sort:'title-asc',template:'card',layout:'list',pageSize:24}}],
   menu:[['index.html','courseOverview'],['lessons/lesson-1.html','courseLesson1'],['lessons/lesson-2.html','courseLesson2'],['lessons/lesson-3.html','courseLesson3'],['resources.html','courseResources']],
   regions:{
-   sidebar:{body:[h2('courseLessons'),links(['index.html','courseOverview'],['lessons/lesson-1.html','courseLesson1'],['lessons/lesson-2.html','courseLesson2'],['lessons/lesson-3.html','courseLesson3'],['resources.html','courseResources'])],settings:{mobile:'collapsed',mobileTitle:'courseLessons'}},
+   sidebar:{body:[h2('courseLessons'),links(['index.html','courseOverview'],['lessons/lesson-1.html','courseLesson1'],['lessons/lesson-2.html','courseLesson2'],['lessons/lesson-3.html','courseLesson3'],['resources.html','courseResources'])],settings:{padding:24,mobile:'collapsed',mobileTitle:'courseLessons'}},
    footer:{body:footer}}},
  laboratory:{
   pages:[
