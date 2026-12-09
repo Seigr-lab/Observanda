@@ -27,7 +27,7 @@ You decide how much structure you need. A journal can stay a journal: hypotheses
 Observanda is a desktop application. Each workspace sits in a folder you choose, and its data stays there. **Everyday work needs no Observanda account, subscription or hosted server.** Nothing leaves your workspace until you share or publish it.
 
 - **Work offline.** After installation you can write, organize records, keep evidence and use the tools without an internet connection.
-- **Everything included.** The desktop app comes with its own service and its own PostgreSQL database runtime and manages them for you. Each workspace has its own private database, kept inside the workspace, so there is no separate database server to run.
+- **Everything included.** The desktop app comes with its own service and its own PostgreSQL database runtime and manages them for you. Each workspace has its own private database, kept inside the workspace, so there is no separate database server to run. An organization that prefers its own PostgreSQL server can start Observanda with `OBSERVANDA_DATABASE_URL` set to it instead.
 - **Encrypted by default.** New workspaces are encrypted. You open one with a password or from computers you authorize, and you keep a separate recovery key.
 - **Portable.** Back up and restore workspaces, move or copy a whole workspace, and move or copy single projects and lab books between workspaces, with their records, history and original files. A workspace can travel on an external disk or go to a colleague.
 - **You choose what goes out.** Each part of a record, file or result can be marked for websites, for PDFs, or kept private. Published PDFs and websites can be read without Observanda.
