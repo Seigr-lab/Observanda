@@ -1,7 +1,7 @@
 /* Text is part of the document, never an independently scrolling viewport. */
 textarea{resize:none!important;overflow:hidden!important;max-height:none!important;box-sizing:border-box}
 .record-section-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin-block:.8rem 1.2rem}
-.record-section-navigation>span{flex:1 1 100%}.record-section-navigation .field{margin:0;max-width:12rem;min-width:0}
+.record-section-navigation>span{flex:1 1 100%}.record-section-navigation :is(.field,.inline-actions){margin:0}.record-section-navigation .field{max-width:12rem;min-width:0}
 .record-section-navigation .button{white-space:normal}.record-section-navigation input{width:100%;min-width:0}
 .record-section-find{display:flex;flex:1 1 100%;align-items:end;gap:.6rem;flex-wrap:wrap}.record-section-find [role=status]{flex:1 1 100%}
 @media print{.record-section-navigation .field,.record-section-navigation .inline-actions,.record-section-find{display:none}}

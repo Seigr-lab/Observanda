@@ -21,6 +21,10 @@ test('long records page their sections in windows for reading, editing, finding 
   await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+e.id+'/read');
   // Reading shows one window of twelve sections with its position.
   await expect(shown).toHaveCount(12);await expect(range).toHaveText('Sections 1–12 of 257');await expect(page.getByRole('button',{name:'Previous sections',exact:true})).toBeDisabled();
+  // Fields with a label above them share one line with the buttons beside them: every control in a row ends level.
+  const nav=page.locator('.record-section-navigation'),bottoms=async list=>new Set(await Promise.all(list.map(item=>item.evaluate(node=>Math.round(node.getBoundingClientRect().bottom)))));
+  expect(await bottoms([nav.getByRole('button',{name:'Previous sections',exact:true}),nav.getByRole('button',{name:'Next sections',exact:true}),nav.getByLabel('Go to section number',{exact:true}),nav.getByRole('button',{name:'Go',exact:true})])).toHaveProperty('size',1);
+  expect(await bottoms([nav.getByLabel('Find section heading',{exact:true}),nav.getByRole('button',{name:'Find next',exact:true})])).toHaveProperty('size',1);
   await page.getByRole('button',{name:'Next sections',exact:true}).click();await expect(range).toHaveText('Sections 13–24 of 257');await expect(section(12)).toBeVisible();
   await page.getByRole('button',{name:'Previous sections',exact:true}).click();await expect(range).toHaveText('Sections 1–12 of 257');
   await page.getByLabel('Find section heading',{exact:true}).fill('Observation 257');await page.getByRole('button',{name:'Find next',exact:true}).click();await expect(section(256)).toBeVisible();await expect(range).toHaveText('Sections 257–257 of 257');

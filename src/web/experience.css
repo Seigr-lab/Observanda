@@ -4,6 +4,9 @@
 .field :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){font:inherit;color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:var(--ui-radius);padding:.55rem .7rem;min-height:44px;max-width:100%}
 .inline-actions{align-items:end;gap:var(--ui-space-2)}
 .inline-actions>.field{margin:0}
+/* A labelled field and the buttons beside it share one line: in any row, a button or group of buttons next to a
+   field sits on the field's bottom edge, level with the field's input, whatever label sits above the field. */
+:is(.button,button,.inline-actions):is(.field ~ *,:has(~ .field)){align-self:end}
 .button{min-height:44px;white-space:normal}
 .button:is([aria-current=page],[aria-current=true],[aria-current=step]),.preferences-tabs .button[aria-current=page]{color:var(--ui-text);background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-surface));border-color:var(--ui-accent);box-shadow:inset 0 -2px var(--ui-accent)}
 fieldset{min-width:0;border:1px solid var(--ui-border);border-radius:var(--ui-radius);padding:var(--ui-space-4)}
