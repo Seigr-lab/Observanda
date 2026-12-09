@@ -124,6 +124,10 @@
   "withdrawnText": "This website is no longer published here. Copies made elsewhere before its withdrawal are not affected.",
   "galleryPlay": "Play slideshow",
   "galleryPause": "Pause slideshow",
+  "pictureOpen": "Open the picture at full size: {name}",
+  "pictureOpenUnnamed": "Open the picture at full size",
+  "pictureViewer": "Picture at full size",
+  "pictureClose": "Close the picture",
   "embedLoad": "Load from {provider}",
   "embedNotice": "This is shown by {provider}. Loading it sends your visit to {provider}, which may record it.",
   "embedOpen": "Open “{title}” on {provider}"

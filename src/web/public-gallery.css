@@ -9,7 +9,7 @@
 .public-gallery-viewer::backdrop{background:#000000eb}
 .public-gallery-viewer:is(.public-gallery-backdrop-light,.public-gallery-backdrop-page){--viewer-ink:var(--page-text,#1f1f1f);--viewer-muted:var(--page-muted,#5f5f5f);--viewer-control:color-mix(in srgb,var(--page-text,#1f1f1f) 8%,transparent);--viewer-control-hover:color-mix(in srgb,var(--page-text,#1f1f1f) 16%,transparent)}
 .public-gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.public-gallery-tools{display:flex;align-items:center;gap:.5rem}
+.public-gallery-tools{display:flex;align-items:center;gap:.5rem;margin-inline-start:auto}
 .public-gallery-button{display:inline-grid;place-items:center;flex:none;inline-size:2.75rem;block-size:2.75rem;padding:0;border:0;border-radius:50%;background:var(--viewer-control);color:inherit;cursor:pointer;transition:background-color .15s ease}
 .public-gallery-button:hover{background:var(--viewer-control-hover)}
 .public-gallery-button:focus-visible,.public-gallery-thumb:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:3px}
@@ -23,9 +23,19 @@
 .public-gallery-image{grid-column:2;grid-row:1;display:flex;height:100%;min-height:0;overflow:auto}
 .public-gallery-image img{display:block;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:calc(var(--corner-radius,.5rem) * .5);box-shadow:0 1.5rem 4rem #00000059}
 .public-gallery-image.gallery-actual-size img{max-width:none;max-height:none}
-.public-gallery-caption{max-inline-size:70ch;margin:0 auto;text-align:center;overflow-wrap:anywhere;line-height:1.5}
+/* A drawing is shown on a light sheet, whatever the backdrop; choosing a picture zooms in on it and out again. */
+.public-gallery-image img.public-gallery-vector{background:#fff}
+.public-gallery-image.gallery-zoomable img{cursor:zoom-in}
+.public-gallery-image.gallery-zoomable.gallery-actual-size img{cursor:zoom-out}
+/* A picture of the page that opens the viewer shows so under the pointer and when it has the keyboard. */
+img[data-picture-viewer]{cursor:zoom-in}
+img[data-picture-viewer]:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:4px}
+/* A long caption scrolls on its own, so it never leaves the picture too little room. */
+.public-gallery-caption{max-inline-size:70ch;max-block-size:min(25dvh,9em);overflow-y:auto;margin:0 auto;text-align:center;overflow-wrap:anywhere;line-height:1.5}
 .public-gallery-caption:empty{display:none}
 .public-gallery-position{margin:0;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--viewer-muted)}
+/* A single tall picture in a wide window has its caption beside it, so the picture keeps the window's height. */
+@media (min-aspect-ratio:1/1){.public-gallery-viewer.public-gallery-single.public-gallery-portrait[open]{grid-template-columns:minmax(0,1fr) minmax(12rem,22rem);grid-template-rows:auto minmax(0,1fr)}.public-gallery-single.public-gallery-portrait .public-gallery-controls{grid-column:1/-1}.public-gallery-single.public-gallery-portrait .public-gallery-caption{align-self:center;max-block-size:100%;text-align:start}}
 @media print{.public-gallery-viewer{display:none!important}}
 .public-gallery-viewer.public-gallery-backdrop-light::backdrop{background:#fffffff5}
 .public-gallery-viewer.public-gallery-backdrop-page::backdrop{background:var(--page-background,#fff)}

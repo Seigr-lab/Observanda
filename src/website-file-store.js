@@ -32,6 +32,7 @@ import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_
 import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
+import {applyPictureViewer,linkPictureViewer,pictureViewerText,VIEWER_SCRIPT,VIEWER_STYLESHEET} from './website-picture-viewer.js';
 import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js';
 import {syncPopupsScript} from './website-copy-script.js';
 import {cssStructureIssue} from './web/website-source-text.js';
@@ -785,6 +786,11 @@ export class WebsiteFileStore{
     await this.current(id,manifest.revision);return {bytes:Buffer.from(entryCSS),contentType:'text/css; charset=utf-8',revision:manifest.revision,sha256:entryStyleHash,size:Buffer.byteLength(entryCSS)};
    }
   }
+  // The picture viewer leaves in its current version, whichever one the site saved.
+  if(editor!==true&&(name===VIEWER_SCRIPT||name===VIEWER_STYLESHEET||descriptor&&!descriptor.draft&&path.posix.basename(name)===VIEWER_STYLESHEET)){
+   const content=Buffer.from(await pictureViewerText(name));
+   return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};
+  }
   // The logos stylesheet is a published file no page stores.
   if(!descriptor&&editor!==true&&name===LOGOS_STYLESHEET){const content=Buffer.from(LOGOS_CSS);return {content,contentType:'text/css; charset=utf-8',revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   if(!descriptor||editor!==true&&(descriptor.draft||descriptor.picture&&!publicPictureNames(manifest).has(name)||descriptor.recording&&!publicRecordingNames(manifest).has(name)))throw new AppError('NOT_FOUND');
@@ -801,6 +807,7 @@ export class WebsiteFileStore{
     output=logos.includes('#observanda-record-')?applyRecordLinks(logos,name,await websiteRecordPages(this,manifest,{signal})):logos;
     if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal}));
     output=applyCredit(output);
+    output=linkPictureViewer(output,name).html;
    }
    if(output!==html){const bytes=Buffer.from(output);return {content:bytes,contentType:descriptor.contentType,revision:manifest.revision,size:bytes.length,sha256:contentHash(bytes)};}
   }
@@ -818,6 +825,7 @@ export class WebsiteFileStore{
   await applyRecordOutlines(manifest,files,{signal});
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
+  await applyPictureViewer(files,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
   await applyWebsiteRecordPagers(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});
@@ -833,6 +841,7 @@ export class WebsiteFileStore{
   const names=[...descriptors.keys()];if(styles.length&&!descriptors.has(entryStyleName))names.push(entryStyleName);
   const pages=new Map([...descriptors].filter(([name])=>name.endsWith('.html')).map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
   names.push(...await applyWebsiteLogos(this,manifest,pages,descriptors,{signal}));
+  names.push(...(await applyPictureViewer(pages,{signal})).filter(name=>!names.includes(name)));
   names.push(...discoveryNames(manifest,descriptors));
   names.push(...forwardNames(manifest,descriptors));
   return {revision:manifest.revision,pages:[...site.pages,...(site.feedPages??[])],files:names};

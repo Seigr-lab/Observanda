@@ -124,6 +124,10 @@
   "withdrawnText": "Dette nettstedet publiseres ikke lenger her. Kopier som ble laget andre steder før tilbaketrekkingen, påvirkes ikke.",
   "galleryPlay": "Spill av lysbildefremvisningen",
   "galleryPause": "Sett lysbildefremvisningen på pause",
+  "pictureOpen": "Åpne bildet i full størrelse: {name}",
+  "pictureOpenUnnamed": "Åpne bildet i full størrelse",
+  "pictureViewer": "Bilde i full størrelse",
+  "pictureClose": "Lukk bildet",
   "embedLoad": "Last inn fra {provider}",
   "embedNotice": "Dette vises av {provider}. Når du laster det inn, sendes besøket ditt til {provider}, som kan registrere det.",
   "embedOpen": "Åpne «{title}» på {provider}"
