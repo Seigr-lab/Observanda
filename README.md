@@ -48,7 +48,7 @@ While evaluating the Alpha, work on copies of important material, keep independe
 
 **Workspace → Projects → Lab books → Records**
 
-Use separate workspaces for personal work, a studio, a laboratory or an organization. Projects can contain subprojects and several lab books, each following its own subject or activity.
+Use separate workspaces for personal work, a studio, a laboratory or an organization. A project holds several lab books, each following its own subject or activity.
 
 A lab book is a collection of related records: a design notebook, field diary, course journal, maintenance log or recipe collection. The name does not limit it to laboratory work.
 
@@ -58,7 +58,7 @@ Analytical and quality control · Arts and creative practice · Audio software a
 
 A type provides record structure. It does not provide specialist analysis, clinical governance or regulatory validation.
 
-The sidebar holds **Dashboard**, **Find work**, **Tools** and **Help**, then your pinned tools, the projects tree, and **Workspaces** and **Preferences**. **Find anything** (Ctrl+K) searches across the workspace.
+The side menu holds **Dashboard**, **All records**, **Tools** and **Help**, then your pinned tools, the areas you have turned on (such as **Website editor**, **Publishing** and **PDF editor**), the **Projects** tree, and **Workspaces** and **Preferences**. **Find anything** (Ctrl+K) searches places, settings, tools and records across the workspace.
 
 ## Write, read and connect
 
@@ -104,10 +104,10 @@ Open **Tools** to enable, pin and open the tools you need. The ones you don't en
 | Inventory | Materials, equipment, software, stock movements, reservations and bills of materials. |
 | Planning | Calendars, events, tasks, prerequisites and equipment bookings. |
 | Timeline | A chronological view across chosen projects and lab books. |
-| Organizations & teams | Members, invitations, shared lab books, online collaboration and reviews. |
-| PDF editor and Website editor | Always available, described below. |
-
-Laboratory lab books also include sample registers, analysis results and result sheets.
+| Organizations & teams | Members, verified invitations, shared lab books and online collaboration. |
+| Collaboration | Verified contacts, encrypted review exchange and signed record reviews. |
+| Sample analysis | Sample registers, analysis results and result sheets, with readiness rules for lots and equipment. Once turned on, it has its own entry in the side menu. |
+| Website editor, Publishing and PDF editor | Described below. |
 
 ## PDFs and printed documents
 
@@ -139,7 +139,7 @@ The **Website editor** builds independent websites: a personal site, portfolio, 
 
 **Place lab book work safely.** In a record, choose what may appear on websites; anything not chosen stays private. Placed content follows those choices. If you later share a private methods section, it appears in the placed record. If you withdraw a permission, the content leaves the page and the next publication. Edits made in the editor belong to the website and never change the lab book.
 
-**Publish.** The **Publish** button opens the publishing panel:
+**Publish.** The **Publishing** page in the side menu lists every website with its destination, its last publication and whether it has changed since, and every PDF document with its last export. A website's **Publish** button opens its publishing panel:
 
 - **Publishing destination:** GitHub (optionally as GitHub Pages), or your own server over SSH, SFTP or FTP/FTPS, using server logins you set up once under **Preferences → Integrations**.
 - **Before publishing:** **Check website** finds problems such as missing alternative text or an empty gallery. **Review** asks others to approve the exact saved edition, and publishing can require that approval. **Search and sharing** sets the public address, search indexing, sitemap, preview image and language versions.
@@ -164,8 +164,8 @@ Removing someone's access stops what they can do from then on. It cannot erase c
 Observanda has a local **agent API** so programs and AI agents can work with your lab books.
 
 - **Keys.** Under **Preferences → Agents**, issue agent keys for a whole workspace, one project or one lab book. Each key is read-only or read-write, can have an expiry, and can be revoked.
-- **Discovery.** The running app describes its API at `/api/v1/openapi.json`, including a step-by-step guide to its commands. The command `observanda api` prints the address.
-- **Command line.** The `observanda` command opens the app and also offers `init`, `validate`, `build`, `inventory`, `intake` and `api`.
+- **Discovery.** While it runs, the app writes its address to `.observanda/preferences.json.device-key.agents/endpoint.json` in your home folder, and describes its API at `/api/v1/openapi.json` on that address, including a step-by-step guide to its commands. The address changes each time the app starts.
+- **Command line.** From a source checkout, `node src/cli.js` opens the app; its other commands are `init`, `validate`, `build`, `inventory`, `intake` and `api` (which prints the running app's API address). `node src/cli.js --help` lists their options. The installed desktop app does not add a command to your system.
 
 ## Make it yours
 
@@ -198,7 +198,7 @@ A small project can stay simple: record a repair, attach before-and-after photog
 4. **Connect the next piece of work**: a related record, a method, a dataset or a figure.
 5. **Back up, then share deliberately**: make a PDF, a website or a shared lab book with only the intended material.
 
-**Help** in the sidebar opens the full guide. It works offline, can be searched, and explains each workflow and its limits. Complete documentation will also be published on a dedicated website.
+**Help** in the side menu opens the full guide. It works offline, can be searched, and explains each workflow and its limits. Complete documentation will also be published on a dedicated website.
 
 ## Backup and recovery
 
@@ -208,9 +208,9 @@ A small project can stay simple: record a repair, attach before-and-after photog
 
 ## Install and run
 
-Packaged builds are made for Windows (installer), Linux (deb) and macOS (dmg). Observanda is a desktop application, and its window is at least 800 × 600 pixels.
+No packaged release has been published yet. Installers can be built from source, each on the system it is for: Windows x64 (installer), Ubuntu 24.04 x64 (deb package) and macOS x64 or arm64 (dmg). Observanda is a desktop application, and its window is at least 800 × 600 pixels. The installers include their own PostgreSQL 17 runtime.
 
-To run from source, use the Node.js version in `.nvmrc`. With nvm-windows in PowerShell, run `nvm install (Get-Content .nvmrc)` then `nvm use (Get-Content .nvmrc)`. With nvm in a POSIX shell, run `nvm install` then `nvm use`. Check your selection with `node scripts/node-version.js`, then:
+To run from source, use the Node.js version in `.nvmrc` (24.22.1). With nvm-windows in PowerShell, run `nvm install (Get-Content .nvmrc)` then `nvm use (Get-Content .nvmrc)`. With nvm in a POSIX shell, run `nvm install` then `nvm use`. Check your selection with `node scripts/node-version.js`, then:
 
 ```
 npm ci              # install the locked dependencies
@@ -219,7 +219,9 @@ npm run desktop     # open the desktop app
 npm run check       # run the checks
 ```
 
-To build the desktop app, run `npm run prepare:desktop`, then `npm run package:desktop`.
+Running from source needs PostgreSQL 16, 17 or 18. Observanda uses one it finds on your `PATH` or in the usual installation folders. If there is none, on the first start it downloads PostgreSQL 17 on Windows x64 (checking the archive's checksum), installs `postgresql@17` with Homebrew on macOS, or installs PostgreSQL with `apt-get` or `dnf` on Linux (which asks for `sudo`).
+
+To build the desktop app, run `npm run prepare:desktop`, then `npm run package:desktop`. Installers are written to `dist/installers`. On Linux and macOS, `prepare:desktop` also needs the reviewed media and Git runtimes it bundles, given as `npm run prepare:desktop -- --media <folder> --git-runtime <folder>`.
 
 ## Support Observanda's development
 
