@@ -50,7 +50,7 @@ function safeStyle(value){
   for(const call of part.matchAll(/([\w-]+)\s*\(/g))if(!/^(?:rgb|rgba|hsl|hsla|calc|min|max|clamp)$/i.test(call[1]))invalid();
  }
 }
-function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=false,verifyOnly=false}){
+function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=false}){
  const ids=new Map(),pictures=new Map(),recordings=new Map();
  for(const node of descendants(root))if(node.nodeName==='#comment')invalid();
  for(const node of nodes(root)){
@@ -68,7 +68,9 @@ function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=fal
   if(file?.sourceId||file?.feedAsset||file?.feedPage||file?.feedIndex||file?.feedScript||!file||file.draft&&!draft)invalid();
   if(file.picture===true&&/^pictures\/[\da-f-]{36}\.png$/.test(name)&&['link','img'].includes(kind))pictures.set(name,file);
   else if(file.recording===true&&websiteRecordingKind(file)&&(kind==='link'||websiteRecordingKind(file)===kind))recordings.set(name,file);
-  else if(kind!=='link'||!page||!verifyOnly&&page.placements.length)invalid();
+  // A link may lead to any saved page, including one that shows lab book records:
+  // the page stays when a record is withdrawn, and the link's words are the author's own.
+  else if(kind!=='link'||!page)invalid();
   return path.posix.relative(path.posix.dirname(to),name);
  };
  for(const node of nodes(root)){
@@ -209,7 +211,7 @@ export function checkComponentInstances(html,page,context){
   if(instance.region){if(!regionHolder(node,instance.region))conflict();}
   else ancestry(node.parentNode);
   instances.delete(id);
-  if(renderComponentInstance(main,instance,page,{...context,verifyOnly:true},componentEntries(node,instance))!==serializeOuter(node))conflict();
+  if(renderComponentInstance(main,instance,page,context,componentEntries(node,instance))!==serializeOuter(node))conflict();
   const authored=[node];
   while(authored.length){
    const child=authored.pop();if(attr(child,'data-observanda-source')!==undefined)continue;

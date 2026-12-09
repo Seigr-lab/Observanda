@@ -6,7 +6,7 @@ import {mkdtemp,mkdir,rm} from 'node:fs/promises';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
-import {WebsiteFileStore} from '../src/website-file-store.js';
+import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {WEBSITE_STARTERS,STARTER_IDS,starterText,starterPreview} from '../src/website-starters.js';
 import {regionOperation} from '../src/website-region-storage.js';
 import {contentBuffer} from '../src/file-content.js';
@@ -54,6 +54,23 @@ for(const id of STARTER_IDS){
   const exported=await store.export(site.id,{expectedRevision:site.revision});
   assert.ok(exported.files.has('index.html'));
   if(starter.regions)assert.match((await contentBuffer(exported.files.get('styles/website-regions.css'))).toString(),/data-website-region/);
+  // The site keeps growing after the starter: a lab book record placed on a page its menu and
+  // shared regions link to, then other pages saved and added, all keeping the menu and regions.
+  const sourceId=websiteSourceId({workspaceId:store.workspace.vault.id,notebookId:randomUUID(),recordId:randomUUID()});
+  await store.putSource({sourceId,title:'Hive weights',visible:true,html:'<h2 data-observanda-part="title">Hive weights</h2><article><div data-observanda-part="body"><p>Weighed weekly.</p></div></article>',assets:[]},{token:await store.beginSourceUpdate({sourceId})});
+  // Sharing a record refreshes the starter's record lists, so the site has moved on.
+  const linked=starter.pages.at(-1).path,current=(await store.open(site.id,{path:linked})).site.revision;
+  const placed=await store.insertSource(site.id,{expectedRevision:current,path:linked,sourceId});
+  assert.match(placed.html,/Weighed weekly/);
+  const opened=await store.open(site.id,{path:'index.html'});
+  const resaved=await store.save(site.id,{expectedRevision:placed.site.revision,path:'index.html',html:opened.html,css:opened.css});
+  if(JSON.stringify(starter.regions??{}).includes(linked))assert.match(resaved.html,new RegExp('<a href="'+linked+'">'),'a shared region links to the page that shows the record');
+  const draft=await store.createPage(site.id,{expectedRevision:resaved.site.revision,path:'notes.html',title:'Notes'});
+  const added=await store.createPage(site.id,{expectedRevision:draft.site.revision,path:'topics/first-topic.html',title:'First topic',language:'en',inclusion:'included'});
+  assert.deepEqual(added.site.pages.map(page=>page.path).filter(name=>['notes.html','topics/first-topic.html'].includes(name)).sort(),['notes.html','topics/first-topic.html']);
+  const topic=(await store.open(site.id,{path:'topics/first-topic.html'})).html;
+  if(starter.menu)assert.match(topic,/<nav[^>]*data-website-menu/);
+  for(const slot of Object.keys(starter.regions??{}))assert.match(topic,new RegExp('data-website-region="'+slot+'"'),slot);
  });
 }
 
