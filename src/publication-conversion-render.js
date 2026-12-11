@@ -50,7 +50,7 @@ export function annotatePublicationParts(article,record){
  for(const child of article.childNodes??[]){
   if(!child.tagName||attr(child,'data-observanda-part'))continue;
   const names=classes(child);
-  const key=names.includes('entry-meta')?'metadata':names.includes('record-contributors')?'contributors':names.includes('rich-document')?'body':names.includes('record-related')?'relations':names.includes('tags')?'tags':names.includes('attempt-history')||names.includes('record-attempt')?'attempt':names.some(name=>/result/.test(name))?'results':child.tagName==='p'&&child.childNodes?.[0]?.tagName==='strong'?'outcome':'supplement-'+other++;
+  const key=names.includes('entry-meta')?'metadata':names.includes('record-contents')?'contents':names.includes('record-contributors')?'contributors':names.includes('rich-document')?'body':names.includes('record-related')?'relations':names.includes('tags')?'tags':names.includes('attempt-history')||names.includes('record-attempt')?'attempt':names.some(name=>/result/.test(name))?'results':child.tagName==='p'&&child.childNodes?.[0]?.tagName==='strong'?'outcome':'supplement-'+other++;
   set(child,key);
  }
  return article;
@@ -64,6 +64,8 @@ export function annotatePublicationParts(article,record){
 export const websiteRecordRules='.book-table-scroll>table{table-layout:auto;width:max-content;min-width:100%}.book-table-scroll :is(td,th){overflow-wrap:break-word}'+
  ':is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}'+
  // A list of records: numbered rows, each record's type and length in smaller type beside its title.
+ // The list of a record's sections, after its summary.
+ '.record-contents{margin-block:1.5em}.record-contents>p{margin:0 0 .4em;font-weight:600}.record-contents ol{margin:0;padding-inline-start:1.4em}'+
  '.record-field-list{padding-inline-start:2.5ch}.record-field-list>li{margin-block:.25em}.record-field-list-details{font-size:.9em}.record-field-list-total{margin-top:.5em}';
 export function nestRecordHeadings(article){
  for(const node of nodes(article)){

@@ -110,7 +110,8 @@ function dateHTML(node){
 export const recordGroups=Object.freeze(['title','details','outcome','contributors','body','sections','figures','media','relations','tags','attempt','results']);
 export const recordLayouts=Object.freeze(['article','plain','compact','split']);
 const hideKey='data-observanda-hide',layoutKey='data-observanda-layout';
-const groupOf=key=>key==='title'?'title':key==='metadata'?'details':key.startsWith('section:')?'sections':key.startsWith('figure:')?'figures':key.startsWith('media:')?'media':recordGroups.includes(key)?key:null;
+// The list of sections goes with the sections: hiding them hides it too.
+const groupOf=key=>key==='title'?'title':key==='metadata'?'details':key==='contents'||key.startsWith('section:')?'sections':key.startsWith('figure:')?'figures':key.startsWith('media:')?'media':recordGroups.includes(key)?key:null;
 function recordItems(html){
  const root=parseFragment(html,{sourceCodeLocationInfo:true}),items=[],slice=node=>html.slice(node.sourceCodeLocation.startOffset,node.sourceCodeLocation.endOffset);
  let article=null,articleStart=null;

@@ -17,5 +17,6 @@
   "nextRecord": "Registre següent",
   "recordPager": "Registres d'aquest quadern de laboratori",
   "poweredBy": "Funciona amb Observanda",
-  "listTotal": "Durada total"
+  "listTotal": "Durada total",
+  "contents": "Contingut"
 }
