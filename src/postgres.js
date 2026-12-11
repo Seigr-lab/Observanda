@@ -95,6 +95,9 @@ async function connect(env=process.env,{signal=databaseRequestSignal(),reservati
   try{client=new Client(configuration);}catch{throw new AppError('DATABASE_CONFIG');}
   client.closeConnection=client.end.bind(client);checkout(client);
   client.on('error',()=>{});
+  // The server states after every reply whether a transaction is open ('T'), failed ('E') or not ('I').
+  // Registered before the driver's own listener, so it is current when a query settles.
+  client.connection.on('readyForQuery',message=>{client.transactionStatus=message.status;});
   const connectionMeasured=diagnosticMeasurement('database-connect');
   try{await client.connect();signal?.throwIfAborted();return client;}
   catch(error){await client.end().catch(()=>{});if(signal?.aborted)throw signal.reason;throw new AppError('DATABASE_UNAVAILABLE');}
@@ -158,7 +161,9 @@ class CatalogueConnection{
      replacement=await connect(this.env,{signal:null});
      cleanup=new CatalogueConnection(replacement,this.id,{env:this.env});
     }
-    await cleanup.run('ROLLBACK');
+    // A rollback outside a transaction makes the server log a warning on every release. A failed query
+    // settles before the server's ready reply, so the state is known only once the client is ready again.
+    if(!(cleanup.client.readyForQuery===true&&cleanup.client.transactionStatus==='I'))await cleanup.run('ROLLBACK');
     if(this.temporary){await dropProjectDomainSchemas(cleanup);await cleanup.run('DROP SCHEMA IF EXISTS "'+this.schema+'" CASCADE');}
     else reset=this.reusable;
    }finally{try{await replacement?.end();}finally{
