@@ -1,5 +1,6 @@
 {
   "outcome": "Resultat",
+  "runCount": "Execucions: {count}",
   "relatedResearch": "Recerca relacionada",
   "contributors": "Col·laboradors",
   "tags": "Etiquetes",

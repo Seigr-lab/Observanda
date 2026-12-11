@@ -133,6 +133,7 @@ export function localizedRecordPage(html){
    }
    const field=attr(node,'data-feed-field');
    if(field==='type')term(node,'type');
+   if(field==='status')term(node,'status');
    if(field==='date')date(node);
   }
   if(node.tagName!=='template')for(const child of node.childNodes??[])visit(child,inside);

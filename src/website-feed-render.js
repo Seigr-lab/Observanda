@@ -4,10 +4,11 @@ import {parse,parseFragment,serialize} from 'parse5';
 import {AppError} from './errors.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {attr,descendants} from './website-migration-views.js';
-import {compileWebsiteFeedTemplate,feedContentAtPage,feedTitleLink} from './website-feed-template.js';
+import {compileWebsiteFeedTemplate,feedContentAtPage,feedTitleLink,runCountHTML} from './website-feed-template.js';
 import {galleryItem,recordFieldTexts,sectionTitleKey} from './website-feed-gallery.js';
 import {popupCSS} from './web/website-popups.js';
 import {readFeedSource,feedTemplateMetadata} from './website-feed-source.js';
+import {websiteSearchFields} from './website-file-library-fields.js';
 import {websiteHTMLByteLimit} from './website-file-policy.js';
 import {retainedArticleCSS} from './website-entry-styles.js';
 import {mapImageCandidates} from './web/website-image-candidates.js';
@@ -69,7 +70,7 @@ export const feedCSS=`:where(.website-feed){margin-block:var(--section-space,2re
 :where(.website-feed[data-template="card"] .website-feed-item){padding:var(--card-padding,1rem);border:1px solid var(--page-border,currentColor);border-radius:var(--corner-radius,.4rem);background:var(--page-surface,transparent)}
 :where(.website-feed-item>:first-child){margin-block-start:0}
 :where(.website-feed-card-meta){display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin-block:-.25em .5em;color:var(--page-muted,inherit);font-size:.9em}
-:where(.website-feed-card-excerpt){margin-block:.25em 0}
+:where(.website-feed-card-excerpt,.website-feed-card-outcome){margin-block:.25em 0}
 :where(.website-feed-nav){display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;margin-block:1rem}
 :where(.website-feed-nav a:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
 :where(.website-feed-find){display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;margin-block:0 1rem}
@@ -141,19 +142,25 @@ function memberAssets(markup,page,source){
  }
  return {markup:serialize(root),used};
 }
-// The page localizer gives the date and type the page language.
+// The page localizer gives the date, type, status and number of runs the page language.
 function cardDetails(feed,row){
  const fields=new Set(feed.template==='card'?feed.cardFields??[]:[]),meta=[];
  const type=row.recordType??row.typeLabel;
  if(fields.has('type')&&type)meta.push('<span data-feed-field="type">'+esc(type)+'</span>');
  if(fields.has('date')&&row.displayDate)meta.push('<span data-feed-field="date">'+esc(row.displayDate)+'</span>');
- return (meta.length?'<p class="website-feed-card-meta">'+meta.join(' ')+'</p>':'')+(fields.has('excerpt')&&row.preview?'<p class="website-feed-card-excerpt">'+esc(row.preview)+'</p>':'');
+ if(fields.has('status')&&row.status)meta.push('<span data-feed-field="status">'+esc(row.status)+'</span>');
+ // An experiment shows how many of its runs are shared.
+ if(fields.has('runs')&&row.runs?.length)meta.push('<span data-feed-field="runs">'+runCountHTML(row.runs.length)+'</span>');
+ const outcome=fields.has('outcome')&&row.outcome?'<p class="website-feed-card-outcome" data-feed-field="outcome"><strong data-observanda-label="websiteRecordText:outcome">Outcome</strong>: '+esc(row.outcome)+'</p>':'';
+ return (meta.length?'<p class="website-feed-card-meta">'+meta.join(' ')+'</p>':'')+outcome+(fields.has('excerpt')&&row.preview?'<p class="website-feed-card-excerpt">'+esc(row.preview)+'</p>':'');
 }
 export function makeFeedRenderer(feed,pending,siteId,draft,shared){
- const custom=feed.template==='custom'?compileWebsiteFeedTemplate(feed.itemHTML):null;
+ const custom=feed.template==='custom'?compileWebsiteFeedTemplate(feed.itemHTML,{stored:true}):null;
  const withContent=feed.template==='full'||feed.template==='gallery'||custom?.needsContent,admittedRows=new WeakMap(),styles=new Map();
- // Filter fields are read from the record's copy even when the item does not show it.
- const readsHTML=withContent||Boolean(feed.visitorFields?.length);
+ // Filter fields are read from the record's copy even when the item does not show it, and so are
+ // the outcome and runs a card or design shows (rows indexed before they held them lack them).
+ const copyFields=feed.template==='card'&&(feed.cardFields??[]).some(field=>field==='outcome'||field==='runs')||Boolean(custom?.slots.some(field=>field==='outcome'||field==='runs'));
+ const readsHTML=withContent||copyFields||Boolean(feed.visitorFields?.length);
  async function render(store,member,page,signal){
   let admission=admittedRows.get(member);
   if(admission&&admission.writer!==store.writerToken())admission=null;
@@ -168,10 +175,12 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
    row=source.feedRow;
   }
   if(row?.id!==member.id||row.revision!==member.revision)throw new AppError('CONFLICT');
-  if(admission&&!withContent&&!admission.verified){admission.verified=feedTemplateMetadata(row);delete admission.base;}
+  // A row is kept verified only for items drawn without the copy, which the next drawing reads again.
+  if(admission&&!readsHTML&&!admission.verified){admission.verified=feedTemplateMetadata(row);delete admission.base;}
   const instance=feed.id+'-'+member.id;
   const html=readsHTML?shared?.html??await store.readText(source.html,{signal}):'';
   if(readsHTML&&shared)shared.html=html;
+  if(copyFields){const fields=websiteSearchFields(parseFragment(html));row={...row,outcome:fields.outcome,runs:fields.runs};}
   let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance,sections:feed.cardSections??[]}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
   if(Buffer.byteLength(markup)>maxPageBytes)throw new AppError('WEBSITE_FEED_CAPACITY');
   let used=new Map(),style=null,styleKey='';

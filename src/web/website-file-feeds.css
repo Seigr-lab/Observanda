@@ -36,10 +36,13 @@
 .website-feed-query { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.2rem .8rem; }
 .website-feed-query label { min-width:0; }
 /* A checkbox sits beside the words that name it. */
-.website-feed-dialog :is([data-feed-card],[data-feed-visitors]) > label { display:flex; align-items:center; gap:.45rem; min-height:2rem; margin:0; }
+.website-feed-dialog :is([data-feed-card],[data-feed-visitors],[data-feed-types]) > label,
+.website-feed-dialog .website-feed-type-choices > label { display:flex; align-items:center; gap:.45rem; min-height:2rem; margin:0; }
 .website-feed-visitor-field { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.2rem .8rem; align-items:end; margin-block:.5rem; padding:.6rem .85rem; border-inline-start:3px solid var(--border,var(--ui-control-border)); }
 .website-feed-visitor-field > label:has(> input[type=checkbox]) { display:flex; align-items:center; gap:.45rem; grid-column:1 / -1; }
 .website-feed-visitor-field > button { justify-self:start; }
 .website-feed-dialog footer { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:flex-end; margin:0; padding:.75rem 1.25rem; border-top:1px solid var(--border,var(--ui-control-border)); background:var(--surface,var(--ui-surface)); }
 .website-feed-dialog footer > [role=status] { flex-basis:100%; margin:0; overflow-wrap:anywhere; }
 .website-feed-dialog footer .website-feed-remove { margin-inline-end:auto; }
+/* The record types a list holds or leaves out: as many columns as the dialog's width allows. */
+.website-feed-dialog .website-feed-type-choices { display:grid; grid-template-columns:repeat(auto-fill,minmax(10rem,1fr)); gap:.15rem .9rem; }

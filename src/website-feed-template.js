@@ -77,7 +77,20 @@ function selectedParts(html,bound){
 // Compile only site-authored layout, never insert research into an attribute,
 // URL, CSS rule or element name. Render metadata-only layouts without opening
 // entry files. Validation also runs on templates saved through the HTTP API.
-export function compileWebsiteFeedTemplate(itemHTML){
+// How many of an experiment's runs are shared, in the page's language once the page is localized.
+export const runCountHTML=count=>'<span data-observanda-format="websiteRecordText:runCount" data-observanda-args="'+escapeWebsiteText(JSON.stringify({count}))+'">'+escapeWebsiteText('Runs: '+count)+'</span>';
+// Slots of designs saved by an earlier version. Such a version refuses a design with a later slot,
+// so a design that uses one is stored for it without that slot (src/website-options.js).
+export const earlierFeedSlots=Object.freeze(['title','date','type','tags','content','body','sections','results','figures','tables']);
+export function withoutLaterSlots(itemHTML){
+ const root=parseFragment(itemHTML),drop=[];
+ for(const node of descendants(root)){const slot=attr(node,'data-feed-field');if(slot!==undefined&&!earlierFeedSlots.includes(slot))drop.push(node);}
+ for(const node of drop){const siblings=node.parentNode.childNodes;siblings.splice(siblings.indexOf(node),1);}
+ return drop.length?serialize(root):itemHTML;
+}
+// A design from a caller is checked strictly. A stored design may hold a slot of a later version:
+// that slot is drawn empty instead of refusing the list.
+export function compileWebsiteFeedTemplate(itemHTML,{stored=false}={}){
  if(typeof itemHTML!=='string'||!itemHTML.trim())invalid();
  if(Buffer.byteLength(itemHTML)>256*1024)throw new AppError('LIMIT');
  const marker='obfeed'+randomUUID().replaceAll('-',''),tokens=[],bound=new Set();
@@ -94,6 +107,7 @@ export function compileWebsiteFeedTemplate(itemHTML){
    }
    const slot=attr(node,'data-feed-field');
    if(slot!==undefined){
+    if(stored&&!Object.hasOwn(feedFields,slot)){node.childNodes=[];continue;}
     if(!Object.hasOwn(feedFields,slot)||node.childNodes.some(child=>child.nodeName!=='#text'||child.value.trim())||
        ['br','hr'].includes(node.tagName)||richField(slot)&&!flowContainers.has(node.tagName)||
        ['ol','ul'].includes(node.tagName)&&slot!=='tags')invalid();
@@ -110,7 +124,7 @@ export function compileWebsiteFeedTemplate(itemHTML){
  program.push(layout.slice(last));
  const needsContent=[...bound].some(richField);
  const slots=program.filter(part=>richField(part?.field));
- return {needsContent,render(input){
+ return {needsContent,slots:[...bound],render(input){
   const {row,page,instance,maxBytes=websiteHTMLByteLimit}=input;
   if(typeof instance!=='string'||!/^[a-zA-Z0-9_-]+$/.test(instance))invalid();
   if(!Number.isSafeInteger(maxBytes)||maxBytes<0||maxBytes>websiteHTMLByteLimit)invalid();
@@ -136,7 +150,8 @@ export function compileWebsiteFeedTemplate(itemHTML){
     return markup?feedContentAtPage(markup,page,instance+'-'+(++contentIndex),{omitTitle:bound.has('title'),related}):'';
    }
    if(part.field==='tags')return (row.tags??[]).map(tag=>part.list?'<li>'+escapeWebsiteText(tag)+'</li>':'<span class="website-feed-tag">'+escapeWebsiteText(tag)+'</span>').join(part.list?'':' ');
-   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:row.recordType??row.typeLabel;
+   if(part.field==='runs')return row.runs?.length?runCountHTML(row.runs.length):'';
+   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:part.field==='status'?row.status:part.field==='outcome'?row.outcome:row.recordType??row.typeLabel;
    // A title leads to the record's own page on the website, unless the layout already links it.
    if(part.field==='title'&&!part.linked)return feedTitleLink(row,escapeWebsiteText(value??''));
    return escapeWebsiteText(value??'');

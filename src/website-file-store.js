@@ -44,6 +44,7 @@ import {STARTER_IDS,applyStarter,starterFiles,starterText} from './website-start
 import {websiteSiteLifecycle} from './website-site-lifecycle.js';
 import {escapeWebsiteText,websiteDocumentTitle,websiteSourcePlacements,websiteMarkerShape,insertWebsiteSources,updateWebsiteSource} from './website-file-html.js';
 import {assertPageDestination,websitePageIdentity} from './website-page-paths.js';
+import {prunedWebsiteOptions} from './website-options.js';
 import {indexWebsiteSource,searchWebsiteLibrary,previewWebsiteSource} from './website-file-library.js';
 import {checkComponentManifest,checkSavedComponents,retainComponentAssets} from './website-component-storage.js';
 import {syncComponentStyles} from './website-component-styles.js';
@@ -460,6 +461,7 @@ export class WebsiteFileStore{
   }
   manifest=await syncEntryStyles(this,manifest,signal);
   manifest=await syncFeedShells(this,manifest,signal,reflowFeedShell);
+  manifest=prunedWebsiteOptions(manifest,new Set(manifest.pages.map(page=>websitePageIdentity(manifest.id,page))));
   manifest=await syncPopupsScript(this,manifest,signal);
   manifest=await syncSavedAppearance(this,manifest,signal);
   manifest=await syncWebsiteThemes(this,manifest,signal);

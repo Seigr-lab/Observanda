@@ -15,15 +15,18 @@ import {PUBLIC_EMBED_SCRIPT} from './publication-embed.js';
 import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import {continuationShell} from './website-feed-shell.js';
 import {styledPageHTML} from './website-entry-styles.js';
+import {compileWebsiteFeedTemplate,withoutLaterSlots} from './website-feed-template.js';
+import {feedOptions,checkedFeedOptions,withFeedOptions,optionCardFields,usesRuns} from './website-options.js';
 
 const registry='.observanda/website-files/feed-sites',hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const scopeFile=id=>registry+'/'+id+'.json';
 const bucket=criteria=>criteria.notebookId?'book-'+criteria.notebookId:criteria.projectId?'project-'+criteria.projectId:'all';
 const buckets=site=>new Set((site?.feeds??[]).map(feed=>bucket(feed.criteria)));
 const bucketDir=key=>registry+'/scopes/'+key;
-function publicDefinition(feed){
- const {id,path,heading,criteria,layout,template,itemHTML,pageSize,cardFields,cardSections,visitorControls,visitorFields}=feed;
- return {id,path,heading,criteria,layout,template,...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),...(template==='gallery'&&cardSections?.length?{cardSections}:{}),...(visitorControls?.length?{visitorControls}:{}),...(visitorFields?.length?{visitorFields}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
+// A list as callers see it: its stored definition with its own options (src/website-options.js).
+function publicDefinition(feed,manifest){
+ const {id,path,heading,criteria,layout,template,pageSize,cardSections,visitorControls,visitorFields}=feed,{cardFields,itemHTML}=drawnFeed(manifest,feed),settings=feedOptions(manifest,id);
+ return {id,path,heading,criteria,layout,template,...(settings.include.length?{include:settings.include}:{}),...(settings.exclude.length?{exclude:settings.exclude}:{}),...(settings.withoutRuns?{withoutRuns:true}:{}),...(template==='custom'?{itemHTML}:{}),...(template==='card'&&cardFields?.length?{cardFields}:{}),...(template==='gallery'&&cardSections?.length?{cardSections}:{}),...(visitorControls?.length?{visitorControls}:{}),...(visitorFields?.length?{visitorFields}:{}),pageSize,total:feed.members.length,pages:feed.groups.length,...(feed.unavailable?{unavailable:feed.unavailable}:{})};
 }
 function sitePage(manifest,path){
  websiteFileName(path);const page=manifest.pages.find(p=>p.path===path);if(!page)throw new AppError('NOT_FOUND');return page;
@@ -32,17 +35,33 @@ function selectedFeed(manifest,id,path){
  if(!researchId(id))throw new AppError('INVALID');const feed=manifest.feeds?.find(f=>f.id===id&&f.path===path);
  if(!feed)throw new AppError('NOT_FOUND');return feed;
 }
+// The list as an earlier version reads it, with what it can draw; the rest of what the caller chose
+// is kept in the website's options, which that version keeps without reading.
+export function drawnFeed(manifest,feed){
+ const settings=feedOptions(manifest,feed.id);
+ return {...feed,...(feed.template==='card'&&settings.cardFields?{cardFields:settings.cardFields}:{}),...(feed.template==='custom'&&settings.itemHTML?{itemHTML:settings.itemHTML}:{})};
+}
+const drawingPin=(manifest,feed)=>{const {cardFields,itemHTML}=feedOptions(manifest,feed.id);return cardFields||itemHTML?digest(JSON.stringify([cardFields,itemHTML])):null;};
 function feedDefinition(options,id){
  const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[],cardSections=[],visitorControls=[],visitorFields=[]}=options;
+ const settings=checkedFeedOptions(options);
  if(!validVisitorFields(visitorFields))throw new AppError('INVALID');
  // A gallery's pop-up window may also show chosen sections of each record, named by their titles.
  if(!validCardSections(cardSections)||cardSections.length&&template!=='gallery')throw new AppError('INVALID');
  if(!Array.isArray(visitorControls)||visitorControls.some(value=>!feedVisitorControls.includes(value))||new Set(visitorControls).size!==visitorControls.length)throw new AppError('INVALID');
- // A card shows its title and, chosen visually, the date, type and a short excerpt.
- if(!Array.isArray(cardFields)||cardFields.some(field=>!feedCardFields.includes(field))||new Set(cardFields).size!==cardFields.length||cardFields.length&&template!=='card')throw new AppError('INVALID');
+ // A card shows its title and, chosen visually, the date, type, status, outcome, number of runs and a short excerpt.
+ if(!Array.isArray(cardFields)||cardFields.some(field=>!optionCardFields.includes(field))||new Set(cardFields).size!==cardFields.length||cardFields.length&&template!=='card')throw new AppError('INVALID');
  if(typeof heading!=='string'||!heading.trim()||heading.length>200||!['full','card','custom','gallery'].includes(template)||!['list','grid'].includes(layout)||template==='gallery'&&layout!=='grid'||!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw new AppError('INVALID');
  if(template!=='custom'&&itemHTML!==undefined&&itemHTML!==null&&itemHTML!=='')throw new AppError('INVALID');
- return {id,path,heading:heading.trim(),criteria:normalizeFeedCriteria(criteria),layout,template,...(template==='custom'?{itemHTML}:{}),...(cardFields.length?{cardFields:feedCardFields.filter(field=>cardFields.includes(field))}:{}),...(cardSections.length?{cardSections:cardSections.map(title=>title.trim())}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),...(visitorFields.length?{visitorFields:visitorFields.map(({field,label,split})=>({field:field.trim(),label:label.trim(),...(split?{split:true}:{})}))}:{}),pageSize};
+ if(template==='custom')compileWebsiteFeedTemplate(itemHTML);
+ // One record type chosen alone stays in the criteria, which every version reads.
+ let chosen=normalizeFeedCriteria(criteria);
+ if(settings.include.length&&(chosen.recordType||chosen.typeLabel))throw new AppError('INVALID',[{field:'include'}]);
+ if(settings.include.length===1){chosen=normalizeFeedCriteria({...criteria,...settings.include[0]});settings.include=[];}
+ const ordered=optionCardFields.filter(field=>cardFields.includes(field)),earlier=feedCardFields.filter(field=>ordered.includes(field)),later=template==='custom'?withoutLaterSlots(itemHTML):itemHTML;
+ settings.cardFields=ordered.some(field=>!feedCardFields.includes(field))?ordered:null;
+ settings.itemHTML=template==='custom'&&later!==itemHTML?itemHTML:null;
+ return {settings,feed:{id,path,heading:heading.trim(),criteria:chosen,layout,template,...(template==='custom'?{itemHTML:later}:{}),...(earlier.length?{cardFields:earlier}:{}),...(cardSections.length?{cardSections:cardSections.map(title=>title.trim())}:{}),...(visitorControls.length?{visitorControls:feedVisitorControls.filter(value=>visitorControls.includes(value))}:{}),...(visitorFields.length?{visitorFields:visitorFields.map(({field,label,split})=>({field:field.trim(),label:label.trim(),...(split?{split:true}:{})}))}:{}),pageSize}};
 }
 function hostSlot(html,id,existing,position){
  const doc=parse(html,{sourceCodeLocationInfo:true}),nodes=[...descendants(doc)];
@@ -206,14 +225,15 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  // Other lists on the site may already offer the list script; this list adds it when it does.
  const scripts=await store.scripts(manifest.files);
  // Pages written with another layout or an earlier item markup are written again, never kept.
- const compatible=old?.layoutAsset===feedStyle&&(old.markup??1)===FEED_MARKUP_VERSION?old:null;
+ const pin=feed?drawingPin(manifest,feed):null;
+ const compatible=old?.layoutAsset===feedStyle&&(old.markup??1)===FEED_MARKUP_VERSION&&(old.optionsPin??null)===pin?old:null;
  const previous=new Map(compatible?.groups.map(g=>[g.key,g])??[]),rendered=[];
  const feedList=(manifest.feeds??[]).filter(f=>f.id!==id);
  let hostMarkup='',plays=false;
  if(feed){
-  const {render}=renderer??makeFeedRenderer(feed,Boolean(shared),manifest.id,Boolean(page.draft),shared);
+  const drawn=drawnFeed(manifest,feed),{render}=renderer??makeFeedRenderer(drawn,Boolean(shared),manifest.id,Boolean(page.draft),shared);
   const byId=new Map(feed.members.map(m=>[m.id,m])),priorRow=priorFeedRows(store,manifest,compatible,feed,original,signal);
-  const templatePin=digest(JSON.stringify([feed.heading,feed.template,feed.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(feed.cardFields?.length?[feed.cardFields]:[]),...(feed.cardSections?.length?[feed.cardSections]:[]),...(searchableFeed(feed)?[feed.visitorControls??[],feed.visitorFields??[],feed.pageSize]:[])]));
+  const templatePin=digest(JSON.stringify([feed.heading,feed.template,drawn.itemHTML,feed.layout,feed.path,slot.language,pageStylesheet(manifest,page),page.draft,feed.unavailable,...(drawn.cardFields?.length?[drawn.cardFields]:[]),...(feed.cardSections?.length?[feed.cardSections]:[]),...(searchableFeed(feed)?[feed.visitorControls??[],feed.visitorFields??[],feed.pageSize]:[])]));
   // Items of pages left as they were keep the index entries written with them.
   const indexed=Boolean(searchableFeed(feed)&&!feed.unavailable),earlier=indexed&&compatible?await readFeedIndex(store,files,compatible,signal):new Map(),entries=new Map();
   if(indexed){scripts.add(LIST_SCRIPT);}
@@ -258,7 +278,9 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
    rendered.push({key:group.key,ids:group.ids,stamp,assets});
    operationAdvance(group.ids.length,'feedRender');
   }
-  feedList.push({...feed,groups:rendered,layoutAsset:feedStyle,markup:FEED_MARKUP_VERSION});
+  // The pin of what the website's options change in its drawing, so a change draws its items again.
+  const {optionsPin,...stored}=feed;
+  feedList.push({...stored,groups:rendered,layoutAsset:feedStyle,markup:FEED_MARKUP_VERSION,...(pin?{optionsPin:pin}:{})});
   if(indexed){
    const items=feed.members.map(member=>entries.get(member.id));if(items.some(item=>!item))throw new AppError('FORMAT');
    const text=JSON.stringify({format:1,pageSize:feed.pageSize,items});
@@ -318,18 +340,18 @@ export function readWebsiteFeed(store,siteId,{expectedRevision,path,feedId,signa
  requireExpected(expectedRevision);
  return store.scope(async()=>{
   const manifest=await store.current(siteId,expectedRevision);sitePage(manifest,path);
-  if(feedId!=null)return {feed:publicDefinition(selectedFeed(manifest,feedId,path)),revision:manifest.revision};
-  return {feeds:(manifest.feeds??[]).filter(feed=>feed.path===path).map(publicDefinition),revision:manifest.revision};
+  if(feedId!=null)return {feed:publicDefinition(selectedFeed(manifest,feedId,path),manifest),revision:manifest.revision};
+  return {feeds:(manifest.feeds??[]).filter(feed=>feed.path===path).map(feed=>publicDefinition(feed,manifest)),revision:manifest.revision};
  },{signal});
 }
 export function saveWebsiteFeed(store,siteId,options){
  if(!researchId(siteId))throw new AppError('INVALID');
  const {expectedRevision,path,feedId,position,signal}=options;requireExpected(expectedRevision);
  return store.scope(async()=>{
-  const manifest=await store.current(siteId,expectedRevision),page=sitePage(manifest,path);
-  const old=feedId==null?null:selectedFeed(manifest,feedId,path),feed=feedDefinition(options,old?.id??randomUUID());
-  const renderer=makeFeedRenderer(feed,false,siteId,Boolean(page.draft));
-  const members=await operationStage('feedScan',{unit:'records'},()=>enumerateFeedMembers(store,feed.criteria,{signal,admittedRows:renderer.admittedRows}));
+  const current=await store.current(siteId,expectedRevision),page=sitePage(current,path);
+  const old=feedId==null?null:selectedFeed(current,feedId,path),{feed,settings}=feedDefinition(options,old?.id??randomUUID());
+  const manifest=withFeedOptions(current,feed.id,settings),renderer=makeFeedRenderer(drawnFeed(manifest,feed),false,siteId,Boolean(page.draft));
+  const members=await operationStage('feedScan',{unit:'records'},()=>enumerateFeedMembers(store,feed.criteria,{signal,admittedRows:renderer.admittedRows,options:feedOptions(manifest,feed.id)}));
   const groups=initialGroups(members,feed.pageSize,old?.groups);
   const next=await operationStage('feedRender',{unit:'records',total:members.length},()=>materialize(store,manifest,old,{...feed,members},groups,position,signal,undefined,renderer));
   return operationStage('feedCommit',{unit:'items',total:1},async()=>{
@@ -361,9 +383,18 @@ export async function refreshFeedBatch(store,sources,{signal}={}){
   let manifest=await store.raw(id,{missing:true});if(!manifest?.feeds?.length)continue;
   let changed=false;
   for(const feed of [...manifest.feeds]){
-   const prior=new Map(feed.members.map(m=>[m.id,m])),revised=new Map();
+   const prior=new Map(feed.members.map(m=>[m.id,m])),revised=new Map(),options=feedOptions(manifest,feed.id);
+   // A list that leaves out the runs of shared experiments depends on other records than the
+   // changed ones, so it is listed again in full.
+   if(usesRuns(options)){
+    const members=await enumerateFeedMembers(store,feed.criteria,{signal,options,sources:updates.values()});
+    if(same(members,feed.members))continue;
+    const next={...feed,members};delete next.unavailable;
+    manifest=await materializeUpdate(store,manifest,feed,next,initialGroups(members,feed.pageSize,feed.groups),signal,shared);
+    changed=true;continue;
+   }
    for(const source of updates.values()){
-    const member=await feedMemberForSource(store,feed.criteria,source,{signal});
+    const member=await feedMemberForSource(store,feed.criteria,source,{signal,options});
     if(!same(prior.get(source.id)??null,member??null))revised.set(source.id,member);
    }
    if(!revised.size)continue;

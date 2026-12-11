@@ -3,6 +3,8 @@ import {confirmAction} from './confirm-action.js';
 import {websiteSearchChoices} from './website-files-picker-refinements.js';
 import {operationProgress} from './operation-progress-ui.js';
 import {showSideSheet} from './website-side-sheet.js';
+import {RECORD_TYPES} from './record-types.js';
+import {recordTypeLabel} from './record-type-presentation.js';
 
 const hasFilter=criteria=>Object.keys(criteria??{}).length>0;
 export function websiteFileFeeds({t,request,refresh,report}){
@@ -63,6 +65,42 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const summary=el('dl',filters);summary.className='website-feed-criteria';
   const nav=el('div',presets);nav.className='inline-actions';
   const previous=btn(nav,'prevPage',()=>loadSearches(cursors.at(-2))),next=btn(nav,'nextPage',()=>loadSearches(after));
+  // Which record types the list holds, beside its search, and whether the runs that a listed
+  // experiment shows with it are left out of the list.
+  const typeBox=el('fieldset',editing);typeBox.dataset.feedTypes='';el('legend',typeBox,t('feedTypes'));
+  const typeMode=radios(typeBox,'feedTypesMode',[['all','feedTypesAll'],['only','feedTypesOnly'],['except','feedTypesExcept']]);
+  const typeGrid=el('div',typeBox);typeGrid.className='website-feed-type-choices';typeGrid.dataset.feedTypeChoices='';
+  const typeChecks=new Map(),typeEntry=key=>key.startsWith('label:')?{typeLabel:key.slice(6)}:{recordType:key.slice(5)};
+  const typeKey=entry=>entry.typeLabel?'label:'+entry.typeLabel:'type:'+entry.recordType;
+  function addType(key,text){
+   if(typeChecks.has(key))return;
+   const label=el('label',typeGrid),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedType=key;el('span',label,text);typeChecks.set(key,box);
+  }
+  for(const {id} of RECORD_TYPES)addType('type:'+id,recordTypeLabel(id));
+  el('p',typeBox,t('feedTypesHelp')).className='muted';
+  const runsLabel=el('label',typeBox),withoutRuns=el('input',runsLabel);withoutRuns.type='checkbox';withoutRuns.dataset.feedWithoutRuns='';el('span',runsLabel,t('feedWithoutRuns'));
+  el('p',typeBox,t('feedWithoutRunsHelp')).className='muted';
+  const chosenTypes=()=>[...typeChecks].filter(([,box])=>box.checked).map(([key])=>typeEntry(key));
+  function setTypes(feed){
+   const entries=feed?.include??feed?.exclude??[];
+   for(const entry of entries)addType(typeKey(entry),entry.typeLabel??recordTypeLabel(entry.recordType));
+   const keys=new Set(entries.map(typeKey));for(const [key,box] of typeChecks)box.checked=keys.has(key);
+   typeMode.set(feed?.include?'only':feed?.exclude?'except':'all');withoutRuns.checked=Boolean(feed?.withoutRuns);
+  }
+  const typeState=()=>({mode:typeMode.value(),types:chosenTypes(),withoutRuns:withoutRuns.checked});
+  const setTypeState=state=>setTypes(state?.mode==='only'?{include:state.types,withoutRuns:state.withoutRuns}:state?.mode==='except'?{exclude:state.types,withoutRuns:state.withoutRuns}:{withoutRuns:state?.withoutRuns});
+  // The lab books' own types, as the website's records use them.
+  async function loadLabBookTypes(){
+   try{
+    let after=null;
+    for(let step=0;step<10;step++){
+     const result=await request('library/facets',{siteId:site.id,kind:'type',limit:50,after});
+     if(current!==dialog)return;
+     for(const row of result.items)addType('label:'+row.id,row.title??row.id);
+     after=result.next;if(after==null)break;
+    }
+   }catch{}
+  }
   const template=radios(editing,'feedTemplate',[['full','placementFull'],['card','placementCard'],['gallery','feedGallery'],['custom','feedCustom']]);
   // A gallery says what visitors see and do; it is always a grid of pictures.
   const galleryHelp=el('p',template.group,t('feedGalleryHelp'));galleryHelp.className='muted';galleryHelp.dataset.feedGalleryHelp='';
@@ -74,7 +112,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const setCardSections=values=>{sectionTitles.value=(values??[]).join('\n');};
   // What a card shows besides its title.
   const cardBox=el('fieldset',editing);cardBox.dataset.feedCard='';el('legend',cardBox,t('feedCardShows'));
-  const cardChecks=new Map(['date','type','excerpt'].map(key=>{const label=el('label',cardBox),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedCardField=key;el('span',label,t('feedCard_'+key));box.onchange=()=>{dirty=true;};return [key,box];}));
+  const cardChecks=new Map(['date','type','status','outcome','runs','excerpt'].map(key=>{const label=el('label',cardBox),box=el('input',label);box.type='checkbox';box.value=key;box.dataset.feedCardField=key;el('span',label,t('feedCard_'+key));box.onchange=()=>{dirty=true;};return [key,box];}));
   const cardFields=()=>[...cardChecks].filter(([,box])=>box.checked).map(([key])=>key);
   const setCardFields=values=>{for(const [key,box] of cardChecks)box.checked=(values??[]).includes(key);};
   // What visitors of the published website may do with the list.
@@ -110,7 +148,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   const remove=btn(actions,'feedRemove',()=>write(true));remove.classList.add('website-feed-remove');const cancelButton=btn(actions,'cancel',cancel);
   const apply=el('button',actions,t('feedSave'));apply.type='submit';apply.className='button primary';apply.dataset.feedApply='';
   let selected='',selectedCriteria=null,filterName='',cursors=[],after=null,dirty=false,loading=false,saving=false,searchEpoch=0;
-  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields(),cardSections:cardSections(),visitorControls:visitorControls(),visitorFields:visitorFields()}:null;
+  dialog.authorDraft=()=>dirty&&!saving?{siteId:site.id,page,selected,heading:heading.value,scope:scope.value(),criteria:selectedCriteria,template:template.value(),layout:layout.value(),size:size.value,itemHTML:item.get(),arrangement:item.draft(),cardFields:cardFields(),types:typeState(),cardSections:cardSections(),visitorControls:visitorControls(),visitorFields:visitorFields()}:null;
   // A project or lab book is named, not shown by its identifier. Names come
   // from the website library, which knows only owners that share records.
   const ownerNames=new Map(),ownerKinds={projectId:'project',notebookId:'book'};
@@ -156,7 +194,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
   }
   direct.oninput=changeRule;
   function paint(){
-   custom.hidden=template.value()!=='custom';cardBox.hidden=template.value()!=='card';galleryHelp.hidden=galleryBox.hidden=template.value()!=='gallery';layout.group.hidden=template.value()==='gallery';filters.hidden=scope.value()!=='filtered';
+   custom.hidden=template.value()!=='custom';cardBox.hidden=template.value()!=='card';typeGrid.hidden=typeMode.value()==='all';galleryHelp.hidden=galleryBox.hidden=template.value()!=='gallery';layout.group.hidden=template.value()==='gallery';filters.hidden=scope.value()!=='filtered';
    remove.hidden=!selected;remove.disabled=loading||saving;cancelButton.disabled=saving;apply.disabled=loading||saving||(!filters.hidden&&!selectedCriteria);
    nav.hidden=cursors.length<2&&after===null;previous.disabled=cursors.length<2;next.disabled=after===null;
    status.hidden=!status.textContent;
@@ -182,7 +220,7 @@ export function websiteFileFeeds({t,request,refresh,report}){
    const feed=id?(await request('feed/read',{...pin,feedId:id})).feed:null;
    if(current!==dialog)return;
    searchEpoch++;selected=id;list.value=id;selectedCriteria=hasFilter(feed?.criteria)?feed.criteria:null;filterName='';
-   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);setCardSections(feed?.cardSections);setVisitorControls(feed?.visitorControls);setVisitorFields(feed?.visitorFields);
+   heading.value=feed?.heading??'';scope.set(selectedCriteria?'filtered':'all');template.set(feed?.template??'full');layout.set(feed?.layout??'list');setCardFields(feed?.cardFields);setTypes(feed);setCardSections(feed?.cardSections);setVisitorControls(feed?.visitorControls);setVisitorFields(feed?.visitorFields);
    capacity.hidden=feed?.unavailable!=='capacity';capacity.textContent=capacity.hidden?'':t('feedCapacity');
    size.value=String(feed?.pageSize??12);position.options[0].disabled=!id;position.value=id?'keep':[...position.options].some(o=>o.value===place)?place:'end';
    item.set(feed?.itemHTML);find.value='';cursors=[];after=null;saved.replaceChildren();dirty=false;fillRule();showCriteria();message();
@@ -196,6 +234,10 @@ export function websiteFileFeeds({t,request,refresh,report}){
     Object.assign(payload,{heading:heading.value.trim(),criteria:scope.value()==='filtered'?selectedCriteria:{},template:template.value(),layout:template.value()==='gallery'?'grid':layout.value(),pageSize:size.valueAsNumber});
     if(payload.template==='custom')payload.itemHTML=item.forSave();
     if(payload.template==='card')payload.cardFields=cardFields();
+    const types=typeState();
+    if(types.mode!=='all'&&!types.types.length){message(t('feedChooseType'));typeGrid.querySelector('input')?.focus();return;}
+    if(types.mode==='only')payload.include=types.types;else if(types.mode==='except')payload.exclude=types.types;
+    if(types.withoutRuns)payload.withoutRuns=true;
     if(payload.template==='gallery')payload.cardSections=cardSections();
     payload.visitorControls=visitorControls();payload.visitorFields=visitorFields();
     if(position.value!=='keep')payload.position=['start','end'].includes(position.value)?position.value:{before:Number(position.value)};
@@ -225,9 +267,10 @@ export function websiteFileFeeds({t,request,refresh,report}){
   try{
    const pending=recovery?.siteId===site.id&&recovery.page===page?recovery:null;
    const restore=pending&&await confirmAction(t('feedRestoreDraft'),{action:'restore'});if(pending)recovery=null;
+   await loadLabBookTypes();
    await choose(restore?(data.feeds.some(f=>f.id===pending.selected)?pending.selected:''):feedId??'');
    if(restore&&current===dialog){
-    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);setCardSections(pending.cardSections);setVisitorControls(pending.visitorControls);setVisitorFields(pending.visitorFields);
+    heading.value=pending.heading;scope.set(pending.scope);selectedCriteria=pending.criteria;template.set(pending.template);layout.set(pending.layout);setCardFields(pending.cardFields);setTypeState(pending.types);setCardSections(pending.cardSections);setVisitorControls(pending.visitorControls);setVisitorFields(pending.visitorFields);
     size.value=pending.size;item.set(pending.itemHTML,pending.arrangement);dirty=true;fillRule();if(pending.scope==='filtered'&&presets.open)await loadSearches(null,true);
    }
   }catch(error){close();report(error);}finally{loading=false;editing.disabled=list.disabled=false;paint();if(current===dialog)(selected?list:heading).focus();}

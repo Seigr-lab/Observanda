@@ -1,5 +1,6 @@
 {
   "outcome": "Utfall",
+  "runCount": "Kjøringer: {count}",
   "relatedResearch": "Relatert forskning",
   "contributors": "Bidragsytere",
   "tags": "Stikkord",

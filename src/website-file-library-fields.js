@@ -37,8 +37,32 @@ export function projectedDate(label){
 
 // Derive each field from its own visible, saved publication part. A tag
 // spelled inside the body or a nested section never becomes an entry tag.
+// The record's outcome line, without its label: "Outcome: Criterion met" gives "Criterion met".
+function outcomeText(node){
+ const text=node.childNodes.filter(child=>child.tagName!=='strong').map(function words(child){return child.nodeName==='#text'?child.value:child.childNodes?.map(words).join('')??'';}).join('');
+ const value=text.replace(/\s+/gu,' ').replace(/^\s*:\s*/u,'').trim();
+ return value&&value.length<=500?value:null;
+}
+const recordLink=/^#observanda-record-([0-9a-f-]{36})_([0-9a-f-]{36})$/;
+// The runs of an experiment are the record links in the ordered list of its related part, in run
+// order; copies of every version hold that list (src/publication-references.js).
+function runKeys(node){
+ const list=node.childNodes?.find(child=>child.tagName==='ol');if(!list)return [];
+ const keys=[];
+ for(const item of list.childNodes.filter(child=>child.tagName==='li')){
+  const link=[...descendants(item)].find(child=>child.tagName==='a'&&recordLink.test(attr(child,'href')??''));
+  const match=link&&recordLink.exec(attr(link,'href'));if(match&&!keys.includes(match[1]+'_'+match[2]))keys.push(match[1]+'_'+match[2]);
+ }
+ return keys;
+}
 export function websiteSearchFields(fragment){
- const result={searchVersion:2,recordType:null,typeLabel:null,status:null,tags:[],displayDate:null,dateFrom:null,dateTo:null,dateKnowledge:null};
+ const result={searchVersion:2,recordType:null,typeLabel:null,status:null,outcome:null,runs:[],tags:[],displayDate:null,dateFrom:null,dateTo:null,dateKnowledge:null};
+ for(const node of descendants(fragment)){
+  const key=field(node);if(key!=='outcome'&&key!=='relations')continue;
+  let hidden=false;for(let parent=node;parent;parent=parent.parentNode)if(invisible(parent)){hidden=true;break;}if(hidden)continue;
+  if(key==='outcome'&&result.outcome===null&&node.tagName==='p')result.outcome=outcomeText(node);
+  if(key==='relations')for(const run of runKeys(node))if(!result.runs.includes(run))result.runs.push(run);
+ }
  let metadata=false,tags=false;
  for(const node of descendants(fragment)){
   const key=field(node);if(key!=='tags'&&key!=='metadata'||key==='metadata'&&metadata||key==='tags'&&tags)continue;
