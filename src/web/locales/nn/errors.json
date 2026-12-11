@@ -229,6 +229,7 @@
   "STORAGE_UPGRADE_REQUIRED": "Ein del av dette arbeidsområdet er lagra i eit tidlegare lagringsformat i Observanda, så denne versjonen kan ikkje redigere eller publisere han. Filene er ikkje endra. Opne arbeidsområdet med den Observanda-versjonen som oppretta det.",
   "CATALOGUE_UNAVAILABLE": "Denne mappa viser til ein forskingsdatabase som ikkje er tilgjengeleg på denne installasjonen. På den opphavlege datamaskina bruker du Opprett flyttbar arbeidsområdekopi i Arbeidsområde, og opnar deretter den fullstendige kopien her.",
   "STORAGE_UNAVAILABLE": "Den lagra arbeidsområdeplasseringa er ikkje tilgjengeleg. Kople til disken eller nettverksdelinga att, eller vel eit eksisterande arbeidsområde. Ingen erstatning er oppretta.",
+  "STORAGE_INTERRUPTED": "Disken eller nettverksdelinga som har arbeidsområdet, slutta å svare. Prøv att om ei stund. Viss det skjer att, kontroller tilkoplinga.",
   "WORKSPACE_CHANGED": "Det aktive arbeidsområdet er endra i ei anna fane. Last inn denne fana på nytt før du held fram; ta vare på ein kopi av eventuelle ulagra utkast først.",
   "ACCESS_INVALID": "Bruk eit brukarnamn på opptil 80 teikn og eit passord på 12 til 1024 teikn, eller la feltet stå tomt for å bruke trygg einingstilgang.",
   "ACCESS_FORMAT": "Tilgangsinnstillingane for arbeidsområdet kan ikkje lesast. Gjenopprett dei frå ein tryggingskopi; tilgangen er ikkje omgått.",

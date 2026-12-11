@@ -40,11 +40,15 @@ namespace Observanda {
   static readonly byte[] transferBuffer=new byte[1114112];
   static JavaScriptSerializer json=new JavaScriptSerializer {MaxJsonLength=262144,RecursionLimit=16};
   class Failure:Exception {public string Code;public Failure(string code){Code=code;}}
+  static readonly int[] Interrupted=new int[]{21,51,52,53,54,55,57,58,59,64,67,121,1130,1167,1222,1231,1232,1236,2250};
   static void Native(int code){if(code<0)throw new Win32Exception((int)RtlNtStatusToDosError(code));}
   static string Error(Exception error){
    Failure failure=error as Failure;if(failure!=null)return failure.Code;
    Win32Exception native=error as Win32Exception;int code=native==null?error.HResult&65535:native.NativeErrorCode;
    if(code==2||code==3)return "ENOENT";if(code==5)return "EACCES";if(code==80||code==183)return "EEXIST";if(code==112||code==39)return "ENOSPC";if(code==145)return "ENOTEMPTY";if(code==32||code==33)return "EBUSY";
+   // The drive or network share stopped answering (device not ready, network name deleted or
+   // unreachable, semaphore timeout, connection aborted): the location may be sound, so retry.
+   if(Array.IndexOf(Interrupted,code)>=0)return "STORAGE_INTERRUPTED";
    return "UNSAFE";
   }
   static string Text(Dictionary<string,object> command,string key){object value;if(!command.TryGetValue(key,out value)||!(value is string))throw new Failure("INVALID");return (string)value;}

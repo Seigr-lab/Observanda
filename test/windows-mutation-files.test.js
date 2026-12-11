@@ -66,3 +66,17 @@ test('native cancellation closes the worker and directory enumeration spans boun
  await assert.rejects(f.handle.write('interrupted',interrupted(),{...expected,signal:controller.signal}),/Synthetic cancellation/);await f.service.close();
  assert.deepEqual(await readdir(f.outside),[]);assert.equal(await readFile(path.join(f.root,'entry-0'),'utf8'),'');
 });
+
+// A drive or network share that stops answering is a passing condition, not an unsafe location:
+// the helper names it STORAGE_INTERRUPTED so callers can retry, and keeps UNSAFE for everything else.
+test('the Windows helper names network and device interruptions apart from unsafe locations',{skip:process.platform!=='win32',timeout:120000},async()=>{
+ const source=fileURLToPath(new URL('../src/security/mutation-files.cs',import.meta.url));
+ const script=`$ErrorActionPreference='Stop';Add-Type -Path $env:HELPER_SOURCE -ReferencedAssemblies 'System.Web.Extensions','System.Core';$m=[Observanda.MutationFiles].GetMethod('Error',[Reflection.BindingFlags]'NonPublic,Static');`+
+  `foreach($c in 64,59,121,53,67,1231,1236,21,2,5,32,1392,87){[Console]::Out.WriteLine([string]$c+'='+$m.Invoke($null,@([ComponentModel.Win32Exception]::new($c))))};`+
+  `[Console]::Out.WriteLine('io='+$m.Invoke($null,@([IO.IOException]::new('lost',[int]0x80070040))))`;
+ const {stdout}=await promisify(execFile)(path.join(process.env.SystemRoot??'C:\\Windows','System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoLogo','-NoProfile','-NonInteractive','-Command',script],{env:{...process.env,HELPER_SOURCE:source},windowsHide:true});
+ const codes=Object.fromEntries(stdout.trim().split(/\r?\n/).map(line=>line.split('=')));
+ for(const code of ['64','59','121','53','67','1231','1236','21','io'])assert.equal(codes[code],'STORAGE_INTERRUPTED',code);
+ assert.deepEqual([codes[2],codes[5],codes[32]],['ENOENT','EACCES','EBUSY']);
+ assert.equal(codes[1392],'UNSAFE','a damaged file stays unsafe');assert.equal(codes[87],'UNSAFE');
+});

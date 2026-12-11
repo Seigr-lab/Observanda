@@ -5,7 +5,7 @@ import {AppError} from './errors.js';
 import {mutationFilesClient} from './mutation-files-client.js';
 import {diagnosticCount,nativeStorageError} from './operational-diagnostics.js';
 
-const codes=new Set(['INVALID','UNSAFE','CONFLICT','ENOENT','EEXIST','ENOSPC','ENOTEMPTY','EBUSY','EACCES','LOCAL_EXPORT_CHANGED','STORAGE_COPY']);
+const codes=new Set(['INVALID','UNSAFE','CONFLICT','ENOENT','EEXIST','ENOSPC','ENOTEMPTY','EBUSY','EACCES','LOCAL_EXPORT_CHANGED','STORAGE_COPY','STORAGE_INTERRUPTED']);
 const wireError=value=>{const code=codes.has(value)?value:'UNSAFE',error=new AppError(code);error.code=code;return error;};
 
 export async function windowsMutationFiles(){

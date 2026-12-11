@@ -22,6 +22,8 @@ test('agents learn the API from the app and work only through their key, scope a
  assert.equal(description.openapi,'3.1.0');assert.equal(description.servers[0].url,f.app.origin);
  for(const name of ['me','projects/list','lab-books/list','lab-books/create','records/list','records/get','records/create','records/update'])assert.ok(description.paths['/api/v1/agent/'+name],name);
  assert.equal(description.paths['/api/v1/agent/records/create'].post.requestBody.content['application/json'].schema.properties.record.required.join(),'type,title');
+ // Passing refusals (a drive or database that stopped answering) are described with the wait they ask for.
+ for(const operation of [description.paths['/api/v1/agent/records/update'].post,description.paths['/api/v1/agent/app/{command}'].post])assert.ok(operation.responses[503].headers['Retry-After']&&/STORAGE_INTERRUPTED/.test(operation.responses[503].description));
  // No key, a browser origin, or a session mixed with a key is refused.
  assert.equal((await result(await f.agent('/api/v1/agent/me'),401)).code,'AGENT_KEY_INVALID');
  const key=await create({kind:'workspace'});

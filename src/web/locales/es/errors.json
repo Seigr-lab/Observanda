@@ -229,6 +229,7 @@
   "STORAGE_UPGRADE_REQUIRED": "Una parte de este espacio de trabajo está guardada en un formato de almacenamiento anterior de Observanda, por lo que esta versión no puede editarla ni publicarla. Sus archivos no se han modificado. Abre el espacio de trabajo con la versión de Observanda que lo creó.",
   "CATALOGUE_UNAVAILABLE": "Esta carpeta hace referencia a una base de datos de investigación no disponible en esta instalación. En el ordenador original, utiliza Crear una copia portátil del espacio de trabajo en Espacios de trabajo y abre aquí esa copia completa.",
   "STORAGE_UNAVAILABLE": "La ubicación guardada del espacio de trabajo no está disponible. Vuelve a conectar su unidad o recurso de red, o elige un espacio de trabajo existente. No se ha creado ningún sustituto.",
+  "STORAGE_INTERRUPTED": "La unidad o el recurso de red que contiene el espacio de trabajo ha dejado de responder. Vuelve a intentarlo en un momento. Si vuelve a ocurrir, comprueba su conexión.",
   "WORKSPACE_CHANGED": "El espacio de trabajo activo ha cambiado en otra pestaña. Recarga esta pestaña antes de continuar; conserva primero una copia de cualquier borrador sin guardar.",
   "ACCESS_INVALID": "Utiliza un nombre de usuario de hasta 80 caracteres y una contraseña de 12 a 1024 caracteres, o déjalo vacío para utilizar acceso seguro por dispositivo.",
   "ACCESS_FORMAT": "La configuración de acceso al espacio de trabajo es ilegible. Restáurala desde una copia de seguridad; no se ha eludido el control de acceso.",

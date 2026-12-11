@@ -229,6 +229,7 @@
   "STORAGE_UPGRADE_REQUIRED": "Part of this workspace is stored in an earlier Observanda storage format, so this version cannot edit or publish it. Its files have not been changed. Open the workspace with the Observanda version that created it.",
   "CATALOGUE_UNAVAILABLE": "This folder refers to a research database that is unavailable on this installation. On the original computer, use Create portable workspace copy in Workspaces, then open that complete copy here.",
   "STORAGE_UNAVAILABLE": "The saved workspace location is unavailable. Reconnect its drive or network share, or choose an existing workspace. No replacement has been created.",
+  "STORAGE_INTERRUPTED": "The drive or network share that holds the workspace stopped answering. Try again in a moment. If it happens again, check its connection.",
   "WORKSPACE_CHANGED": "The active workspace changed in another tab. Reload this tab before continuing; keep a copy of any unsaved draft first.",
   "ACCESS_INVALID": "Use a username up to 80 characters and a password of 12 to 1024 characters, or leave it blank to use secure device access.",
   "ACCESS_FORMAT": "The workspace access settings are unreadable. Restore them from a backup; access has not been bypassed.",

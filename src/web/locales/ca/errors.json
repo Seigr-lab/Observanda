@@ -229,6 +229,7 @@
   "STORAGE_UPGRADE_REQUIRED": "Una part d'aquest espai de treball està desada en un format d'emmagatzematge anterior d'Observanda, de manera que aquesta versió no la pot editar ni publicar. Els fitxers no s'han modificat. Obre l'espai de treball amb la versió d'Observanda que el va crear.",
   "CATALOGUE_UNAVAILABLE": "Aquesta carpeta fa referència a una base de dades de recerca no disponible en aquesta instal·lació. A l'ordinador original, utilitza Crea una còpia portable de l'espai de treball a Espais de treball i obre aquí aquesta còpia completa.",
   "STORAGE_UNAVAILABLE": "La ubicació guardada de l'espai de treball no està disponible. Torna a connectar-ne la unitat o el recurs compartit de xarxa, o tria un espai de treball existent. No s'ha creat cap substitut.",
+  "STORAGE_INTERRUPTED": "La unitat o el recurs compartit de xarxa que conté l'espai de treball ha deixat de respondre. Torna-ho a provar d'aquí a un moment. Si torna a passar, comprova'n la connexió.",
   "WORKSPACE_CHANGED": "L'espai de treball actiu ha canviat en una altra pestanya. Torna a carregar aquesta pestanya abans de continuar; conserva primer una còpia de qualsevol esborrany no guardat.",
   "ACCESS_INVALID": "Utilitza un nom d'usuari de fins a 80 caràcters i una contrasenya de 12 a 1.024 caràcters, o deixa-la buida per utilitzar l'accés segur del dispositiu.",
   "ACCESS_FORMAT": "La configuració d'accés de l'espai de treball no es pot llegir. Restaura-la des d'una còpia de seguretat; no s'han eludit els controls d'accés.",

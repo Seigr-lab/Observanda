@@ -368,6 +368,7 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
 // OpenAPI 3.1, served by the installed app, so an agent learns this build's API.
 export function agentOpenApi(origin){
  const error={description:'Refused. The body has a stable code, a message and details.',content:{'application/json':{schema:{type:'object',properties:{code:{type:'string'},message:{type:'string'},details:{type:'array'}}}}}};
+ const passing={...error,description:'Refused for a passing condition (WORKLOAD_BUSY, DATABASE_BUSY, DATABASE_UNAVAILABLE, STORAGE_INTERRUPTED: the drive or network share holding the workspace stopped answering). Nothing was refused for good: retry after the seconds in the Retry-After header, then read the result before repeating a write, since a write may already be saved.',headers:{'Retry-After':{schema:{type:'integer'},description:'Seconds to wait before retrying.'}}};
  const paths={};
  for(const operation of AGENT_OPERATIONS){
   paths['/api/v1/agent/'+operation.name]={[operation.method.toLowerCase()]:{
@@ -375,7 +376,7 @@ export function agentOpenApi(origin){
    description:(operation.description?operation.description+' ':'')+(operation.access==='write'?'Needs a key with read and write access.':'Any key may call this within its scope.'),
    security:[{agentKey:[]}],
    ...(operation.input?{requestBody:{required:true,content:{'application/json':{schema:operation.input,...(operation.example?{example:operation.example}:{})}}}}:{}),
-   responses:{200:{description:'Done.',content:{[operation.media??'application/json']:{schema:operation.output}}},422:error,401:error,403:error,404:error,409:error,423:error}
+   responses:{200:{description:'Done.',content:{[operation.media??'application/json']:{schema:operation.output}}},422:error,401:error,403:error,404:error,409:error,423:error,503:passing}
   }};
  }
  const command={name:'command',in:'path',required:true,schema:{type:'string'},description:'The app command, without /api/: for example projects/<projectId>/lab-books/<labBookId>/research/records/values/save, website-files/save or pdf/list.'};
@@ -386,7 +387,7 @@ export function agentOpenApi(origin){
   description:'Lab book data: every record is read and written through its lab book, with projects/<projectId>/lab-books/<labBookId>/... commands (workspace/read/..., research/...); the workspace/overview, projects/list and lab-books/list operations give the project and lab book ids. A project or lab book key reaches only its own project or lab book. For workspace keys, workspace/read/start and workspace/read/version read the workspace\'s own metadata, which holds no records. Websites: website-files/..., website-record-updates/check|apply and website-analysis/check (workspace keys). PDFs: pdf/... (workspace keys). Reading: GET dashboard. '+
    'The body, the reply and every check are those of the app itself; a read key may run only commands that read. Passwords, keys, devices, preferences and workspace storage are not reachable. Changes are listed under the key\'s name in Preferences, Agents. '+(guide(method).length?'x-observanda-guide lists the main commands with example bodies.':'The main commands, with example bodies, are listed under x-observanda-guide at the top of this description and with the POST method.'),
   security:[{agentKey:[]}],parameters:[command],...(method==='Post'?{requestBody:{required:false,content:{'application/json':{schema:{type:'object'}},'application/octet-stream':{schema:{type:'string',format:'binary'}}}}}:{}),
-  responses:{200:{description:'The app\'s own reply.'},422:error,401:error,403:error,404:error,409:error,423:error},
+  responses:{200:{description:'The app\'s own reply.'},422:error,401:error,403:error,404:error,409:error,423:error,503:passing},
   ...(guide(method).length?{'x-observanda-guide':guide(method)}:{})});
  paths['/api/v1/agent/app/{command}']={get:appCommand('Get'),post:appCommand('Post')};
  return {openapi:'3.1.0',
