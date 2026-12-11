@@ -478,5 +478,6 @@
   "VIEW_TIMEOUT": "Sida vart ikkje ferdig teikna i tide, så det vart ikkje laga noko bilete. Prøv igjen.",
   "VIEW_PAGE": "Denne PDF-en har inga side med det nummeret.",
   "VIEW_FAILED": "Sida kunne ikkje teiknast, så det vart ikkje laga noko bilete. Prøv igjen.",
-  "SERVICE_UNREACHABLE": "Observanda-tenesta svara ikkje. Arbeidet i dette vindauget er teke vare på; prøv igjen om ei lita stund. Viss det held fram, start Observanda på nytt."
+  "SERVICE_UNREACHABLE": "Observanda-tenesta svara ikkje. Arbeidet i dette vindauget er teke vare på; prøv igjen om ei lita stund. Viss det held fram, start Observanda på nytt.",
+  "WEBSITE_PLACEMENT_MISSING": "Ein post som er plassert på denne sida, manglar i sida som blir lagra. Fjern ein plassert post med «Fjern denne førekomsten», og lagre sida etterpå."
 }

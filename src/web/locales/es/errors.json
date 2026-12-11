@@ -478,5 +478,6 @@
   "VIEW_TIMEOUT": "La página no terminó de dibujarse a tiempo y no se hizo ninguna imagen. Vuelve a intentarlo.",
   "VIEW_PAGE": "Este PDF no tiene ninguna página con ese número.",
   "VIEW_FAILED": "No se pudo dibujar la página y no se hizo ninguna imagen. Vuelve a intentarlo.",
-  "SERVICE_UNREACHABLE": "El servicio de Observanda no ha respondido. Tu trabajo en esta ventana se conserva; vuelve a intentarlo en un momento. Si sigue pasando, reinicia Observanda."
+  "SERVICE_UNREACHABLE": "El servicio de Observanda no ha respondido. Tu trabajo en esta ventana se conserva; vuelve a intentarlo en un momento. Si sigue pasando, reinicia Observanda.",
+  "WEBSITE_PLACEMENT_MISSING": "Falta un registro colocado en esta página en la página que se guarda. Quite un registro colocado con «Eliminar esta aparición» y después guarde la página."
 }

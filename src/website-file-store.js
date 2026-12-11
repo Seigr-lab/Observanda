@@ -618,6 +618,10 @@ export class WebsiteFileStore{
   if(former?.placements.length||placements.length||former?.sourceGalleries?.length||manifest.feeds?.some(f=>f.path===page)||html.includes('data-website-feed')){
    const old=manifest.files.find(file=>file.name===page);const previous=old?await this.readText(old,{signal}):'';
    // The page as shown has its record copies fitted to the page outline.
+   // A placed record leaves a page only through its own command, which also records where it
+   // is no longer placed; a page saved without it is refused with that reason.
+   const placedCopies=rows=>rows.filter(row=>!row.link).reduce((counts,row)=>counts.set(row.id,(counts.get(row.id)??0)+1),new Map()),kept=placedCopies(placements);
+   if([...placedCopies(former?.placements??[])].some(([id,count])=>(kept.get(id)??0)<count))throw new AppError('WEBSITE_PLACEMENT_MISSING');
    const allowed=websiteMarkerShape(fitRecordOutlines(previous)),locations=diagnose?[]:null;
    if(plain(allowed)!==plain(websiteMarkerShape(html,locations,tree))){
     const error=new AppError('CONFLICT');

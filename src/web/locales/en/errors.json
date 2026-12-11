@@ -478,5 +478,6 @@
   "VIEW_TIMEOUT": "The page did not finish drawing in time, so no picture was taken. Try again.",
   "VIEW_PAGE": "This PDF has no page with that number.",
   "VIEW_FAILED": "The page could not be drawn, so no picture was taken. Try again.",
-  "SERVICE_UNREACHABLE": "Observanda's service did not answer. Your work in this window is kept; try again in a moment. If this keeps happening, restart Observanda."
+  "SERVICE_UNREACHABLE": "Observanda's service did not answer. Your work in this window is kept; try again in a moment. If this keeps happening, restart Observanda.",
+  "WEBSITE_PLACEMENT_MISSING": "A record placed on this page is missing from the page being saved. Remove a placed record with “Remove this placement”, then save the page."
 }
