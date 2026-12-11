@@ -20,12 +20,12 @@ export function normalizeBaseUrl(value){
  return url.href;
 }
 export function emptyDiscovery(){return {baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null,translations:[]};}
+// Stored search and sharing settings: a setting of a later version is kept and not used here. The
+// settings a caller saves are built from the known ones only (discovery/save).
 export function validateDiscovery(value){
  if(value===undefined)return;
  const bad=()=>{throw new AppError('FORMAT');};
  if(!value||typeof value!=='object'||Array.isArray(value))bad();
- const keys=['baseUrl','indexing','sitemap','socialImage','socialImageAlt','siteIcon','translations'];
- if(Object.keys(value).some(key=>!keys.includes(key)))bad();
  if(value.baseUrl!==null){try{if(normalizeBaseUrl(value.baseUrl)!==value.baseUrl)bad();}catch{bad();}}
  if(typeof value.indexing!=='boolean'||typeof value.sitemap!=='boolean')bad();
  if(value.socialImage!==null&&(typeof value.socialImage!=='string'||!images.test(value.socialImage)))bad();

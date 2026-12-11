@@ -20,13 +20,14 @@ export const maxForwards=2000;
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 
+// Stored forwards: a value a later version adds to a row is kept and not used here.
 export function validateForwards(value){
  const bad=()=>{throw new AppError('FORMAT');};
  if(value===undefined)return;
  if(!Array.isArray(value)||value.length>maxForwards)bad();
  const seen=new Set();
  for(const row of value){
-  if(!row||typeof row!=='object'||Object.keys(row).some(key=>key!=='from'&&key!=='page')||!hex(row.page)||typeof row.from!=='string'||!row.from.endsWith('.html')||row.from.includes('#'))bad();
+  if(!row||typeof row!=='object'||Array.isArray(row)||!hex(row.page)||typeof row.from!=='string'||!row.from.endsWith('.html')||row.from.includes('#'))bad();
   try{websiteFileName(row.from);}catch{bad();}
   const key=row.from.toLowerCase();if(seen.has(key))bad();seen.add(key);
  }

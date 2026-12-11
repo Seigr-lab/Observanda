@@ -33,17 +33,21 @@ export function regionSettings(slot,value,base=defaults(slot)){
  return next;
 }
 
+// Stored regions: a key a later version adds (to the regions, a slot, its settings or an override)
+// is kept and not used here; the known values are checked.
+const known=(value,keys)=>Object.fromEntries(keys.filter(key=>Object.hasOwn(value,key)).map(key=>[key,value[key]]));
 export function checkRegions(manifest){
  if(manifest.regions===undefined)return;
  const regions=manifest.regions,components=new Set((manifest.components??[]).map(row=>row.id));
- if(!object(regions)||Object.keys(regions).some(key=>!['slots','overrides'].includes(key))||!object(regions.slots)||!Array.isArray(regions.overrides)||regions.overrides.length>5000)bad();
+ if(!object(regions)||!object(regions.slots)||!Array.isArray(regions.overrides)||regions.overrides.length>5000)bad();
  for(const [slot,entry] of Object.entries(regions.slots)){
-  if(!REGION_SLOTS.includes(slot)||!object(entry)||Object.keys(entry).some(key=>!['component','settings'].includes(key))||!uuid(entry.component)||!components.has(entry.component))bad();
-  try{if(JSON.stringify(regionSettings(slot,entry.settings,defaults(slot)))!==JSON.stringify(entry.settings))bad();}catch{bad();}
+  if(!REGION_SLOTS.includes(slot)||!object(entry)||!uuid(entry.component)||!components.has(entry.component)||!object(entry.settings))bad();
+  const settings=known(entry.settings,SETTING_KEYS);
+  try{if(JSON.stringify(regionSettings(slot,settings,defaults(slot)))!==JSON.stringify(settings))bad();}catch{bad();}
  }
  const seen=new Set();
  for(const row of regions.overrides){
-  if(!object(row)||Object.keys(row).sort().join()!=='component,path,scope,slot'||!['page','folder'].includes(row.scope)||!REGION_SLOTS.includes(row.slot)||
+  if(!object(row)||['component','path','scope','slot'].some(key=>!Object.hasOwn(row,key))||!['page','folder'].includes(row.scope)||!REGION_SLOTS.includes(row.slot)||
    !(row.scope==='page'?pagePath(row.path):folderPath(row.path)&&row.path!=='')||!(row.component===null||uuid(row.component)&&components.has(row.component)))bad();
   const key=row.scope+'\u0000'+row.path+'\u0000'+row.slot;if(seen.has(key))bad();seen.add(key);
  }
