@@ -21,7 +21,9 @@ const cursor={type:['string','null'],maxLength:4096,description:'Opaque cursor f
 const limit=max=>({type:'integer',minimum:1,maximum:max,description:'Items per page, at most '+max+'.'});
 const markdown={type:'string',maxLength:60000,description:'Text in a small Markdown: # to ### headings, paragraphs, - and 1. lists, > quotes, ``` code blocks, **bold**, *italic*, `code` and [label](address) links: web addresses, and record links (observanda://...) exactly as records/get returns them. A table is a pipe table with a header row and a --- row, under a line "Table: <title>" (the title is required); cells are plain text, with \\| for a pipe and <br> for a line break. A picture of the record is placed on a line of its own with ![alternative text](figure:<mediaId>), mediaId from records/get attachments. Equations, citations and sketches read back as one [book ...] line each; leave that line as read to keep them. Tables and placements keep their ids when the text is changed. HTML is kept as text.'};
 const date={type:['string','null'],pattern:'^\\d{4}-\\d{2}-\\d{2}$',description:'The day the work happened (YYYY-MM-DD), or null when unknown.'};
-const sectionInput={type:'object',additionalProperties:false,required:['title'],properties:{id:{...id,description:'Keep an existing section by its id; omit for a new section.'},title:{type:'string',minLength:1,maxLength:160},text:markdown}};
+const sectionInput={type:'object',additionalProperties:false,required:['title'],properties:{id:{...id,description:'Keep an existing section by its id; omit for a new section.'},title:{type:'string',minLength:1,maxLength:160},text:markdown,
+ website:{type:'boolean',description:'Whether this section may appear on websites when its record is shared there. false keeps it private: it never reaches a website. Omit to keep the stored choice (a new section may appear). Change it only when the owner asks.'},
+ pdf:{type:'boolean',description:'Whether this section may appear in PDFs when its record is shared there. false keeps it private: it never reaches a PDF. Omit to keep the stored choice (a new section stays out of PDFs). Change it only when the owner asks.'}}};
 const recordFields={
  type:{type:'string',enum:RECORD_TYPES.map(type=>type.id)},
  title:{type:'string',minLength:1,maxLength:180},
@@ -42,7 +44,7 @@ const recordOutput={type:'object',properties:{
  id,revision:{type:'string',description:'Pass this as expectedRevision when you update the record.'},type:{type:'string'},title:{type:'string'},status:{type:'string'},tags:{type:'array',items:{type:'string'}},
  outcome:{type:'string',description:'How the work turned out, in the record\'s own words; empty when not recorded.'},
  occurredOn:{type:['string','object']},text:{type:'string',description:'The record text as plain text.'},
- sections:{type:'array',items:{type:'object',properties:{id,title:{type:'string'},text:{type:'string'}}}},
+ sections:{type:'array',items:{type:'object',properties:{id,title:{type:'string'},text:{type:'string'},website:{type:'boolean',description:'false: this section is private and never reaches a website.'},pdf:{type:'boolean',description:'false: this section is private and never reaches a PDF.'}}}},
  links:{type:'array',items:{type:'object',properties:{id,type:{type:'string'},role:{type:['string','null']},label:{type:'string'},recordId:id,sameLabBook:{type:'boolean'}}}},
  attachments:{type:'array',description:'The record\'s images, audio and video, read-only here: records/pictures adds a picture, and research/records/values/save with field media:{mediaId} changes caption, alternative text and sharing.',items:{type:'object',properties:{mediaId:id,kind:{type:'string',enum:['image','audio','video']},caption:{type:'string'},alternativeText:{type:'string'},website:{type:'boolean',description:'Websites may show it when the record is shared.'},pdf:{type:'boolean',description:'PDFs may show it when the record is shared.'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
 const written={type:'object',properties:{id,revision:{type:'string'},title:{type:'string'}}};
@@ -290,16 +292,17 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
  if(operation.name==='records/get'){
   const {record,revision}=await read(input.recordId);
   return {id:record.id,revision,type:record.type,title:record.title,status:record.status,outcome:record.outcome??'',tags:record.tags,occurredOn:dateOutput(record.occurredOn),text:richTextForAgents(record.body),
-   sections:record.sections.map(section=>({id:section.id,title:section.title,text:richTextForAgents(section.body)})),
+   sections:record.sections.map(section=>({id:section.id,title:section.title,text:richTextForAgents(section.body),website:section.share!==false,pdf:section.sharePdf===true})),
    links:record.relations.filter(link=>link.target.kind==='record').map(link=>({id:link.id,type:link.type,role:link.role??null,label:link.label,recordId:link.target.id,sameLabBook:link.target.workspaceId===workspaceId})),
    attachments:record.attachments.map(item=>({mediaId:item.id,kind:item.kind,caption:item.caption,alternativeText:item.alt,website:item.share===true,pdf:item.sharePdf===true})),createdAt:record.createdAt,updatedAt:record.updatedAt};
  }
  const sections=(values,existing=[])=>values.map(section=>{
   if(section.id&&!existing.some(item=>item.id===section.id))throw new AppError('INVALID',[{field:'sections'}]);
   // A section sent back as it was read keeps its stored text, figures and tables included, and
-  // everything else stored with it, such as whether it is private: agents change only its title and text.
+  // everything else stored with it. Whether it may reach websites and PDFs changes only when sent.
   const stored=section.id?existing.find(item=>item.id===section.id):undefined;
-  return {...stored,id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored?.body,figures)};
+  const choices={...(typeof section.website==='boolean'?{share:section.website}:{}),...(typeof section.pdf==='boolean'?{sharePdf:section.pdf}:{})};
+  return {...stored,id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored?.body,figures),...choices};
  });
  // A placement shows one of the record's own figures or pictures.
  let figures=new Set();

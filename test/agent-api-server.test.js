@@ -78,6 +78,12 @@ test('agents learn the API from the app and work only through their key, scope a
  const reread=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));
  await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:reread.revision,changes:{sections:[{id:reread.sections[0].id,title:'Known issues',text:'Two: slow export, large files.'},{title:'Workarounds',text:'Export in parts.'}]}}}));
  assert.deepEqual((await storedRecord()).entry.sections.map(section=>[section.title,section.share,section.sharePdf]),[['Known issues',false,false],['Workarounds',undefined,undefined]]);
+ // Agents read each section's website and PDF choice, and can keep a section private or share it when the owner asks.
+ assert.deepEqual([reread.sections[0].website,reread.sections[0].pdf],[false,false]);
+ const chosen=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));
+ assert.deepEqual(chosen.sections.map(section=>[section.title,section.website,section.pdf]),[['Known issues',false,false],['Workarounds',true,false]]);
+ await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:chosen.revision,changes:{sections:[{...chosen.sections[0],pdf:true},{...chosen.sections[1],website:false}]}}}));
+ assert.deepEqual((await storedRecord()).entry.sections.map(section=>[section.title,section.share,section.sharePdf]),[['Known issues',false,true],['Workarounds',false,false]]);
  // A table is written and read back in Markdown; a placement shows only the record's own pictures and figures.
  const tabled=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}})),table='Table: Export times\n| Size | Time |\n| --- | --- |\n| 1 GB | 40 s |';
  const withTable=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:tabled.revision,changes:{sections:[...tabled.sections.slice(0,1),{...tabled.sections[1],text:'Export in parts.\n\n'+table}]}}}));
