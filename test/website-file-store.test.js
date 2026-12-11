@@ -123,7 +123,7 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   // with a fingerprint of its content so cached copies of an earlier sheet are not used.
   const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
   assert.equal(published,applyCredit(authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"')));
-  await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'CONFLICT'});
+  await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'WEBSITE_PLACEMENT_MISSING'});
   const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'WEBSITE_SOURCES_UPDATING'});
   await assert.rejects(store.cancelSourceUpdate({sourceId,token:abandoned}),{code:'CONFLICT'});await assert.rejects(store.cancelSourceUpdate({sourceId,token:update}),{code:'CONFLICT'});
   await store.putSource({sourceId,title:'Observation',html:publicPart+newPart},{token:update});const reopened=await store.open(id);assert.match(reopened.html,/Website wording/);assert.match(reopened.html,/Released method/);assert.equal(reopened.css,'body{color:navy}');
