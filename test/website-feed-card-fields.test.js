@@ -32,7 +32,8 @@ test('a card list shows the date, type and excerpt chosen for it, in the page la
  assert.match(await served(plain.site.revision),/<h3>Hive 4 inspection<\/h3><\/article>/);
  const page=await store.createPage(site,{expectedRevision:plain.site.revision,path:'records/hive-4.html',title:'Hive 4 inspection',language:'ca',inclusion:'included'});
  const placed=await store.insertSource(site,{expectedRevision:page.site?.revision??page.revision,path:'records/hive-4.html',sourceId,sourceRevision:put.revision});
- assert.match(await served(placed.site?.revision??placed.revision),/<h3><a href="records\/hive-4.html">Hive 4 inspection<\/a><\/h3><\/article>/);
+ // It leads to the record's own place on that page.
+ assert.match(await served(placed.site?.revision??placed.revision),new RegExp('<h3><a href="records/hive-4.html#record-'+recordId+'">Hive 4 inspection</a></h3></article>'));
  const linked=placed.site?.revision??placed.revision;
  const cards=await saveWebsiteFeed(store,site,{expectedRevision:linked,path:'index.html',heading:'Entrades',template:'card',cardFields:['excerpt','date','type']});
  assert.match(cards.html,new RegExp('<p class="website-feed-card-meta"><span data-feed-field="type" data-observanda-value="observation">Observació</span> <span data-feed-field="date" data-observanda-value="2026-05-02">'+readableDay('2026-05-02','ca')+'</span></p>'));
