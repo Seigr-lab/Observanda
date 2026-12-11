@@ -2306,5 +2306,8 @@
   "recoveryEarlier": "Còpies de recuperació anteriors ({count})",
   "forwardAdd": "Afegeix la redirecció",
   "forwardAddLabel": "Adreça antiga que porta a aquesta pàgina",
-  "forwardAddHelp": "Per exemple runs/run-3.html. Els visitants i els enllaços que fan servir aquesta adreça arriben a aquesta pàgina. Una pàgina pública en aquesta adreça la conserva."
+  "forwardAddHelp": "Per exemple runs/run-3.html. Els visitants i els enllaços que fan servir aquesta adreça arriben a aquesta pàgina. Una pàgina pública en aquesta adreça la conserva.",
+  "forwardPartLabel": "Part d’aquesta pàgina",
+  "forwardPartTop": "Inici de la pàgina",
+  "forwardPartHelp": "Els visitants arriben a aquesta part, per exemple a un registre col·locat a la pàgina. Si després se’n treu, arriben a l’inici de la pàgina."
 }

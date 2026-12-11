@@ -7,7 +7,9 @@ import path from 'node:path';
 import {Workspace} from '../src/storage.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {websitePageLifecycle} from '../src/website-page-lifecycle.js';
-import {websiteAddresses,removeForward,addForward} from '../src/website-page-forwards.js';
+import {websiteAddresses,removeForward,addForward,websitePageParts} from '../src/website-page-forwards.js';
+import {websiteSourceId} from '../src/website-file-store.js';
+import {changeWebsitePlacement} from '../src/website-file-placements.js';
 import {websiteDiscovery} from '../src/website-discovery-settings.js';
 import {pageInclusion} from '../src/website-page-inclusion.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
@@ -41,7 +43,7 @@ test('a moved page leaves a forward at its old address that follows it, gives wa
  }
  const inventory=await store.publicationInventory(id);assert.ok(inventory.files.includes('field.html'));assert.ok(inventory.files.includes('notes/field.html'));
  let addresses=await websiteAddresses(store,id,{expectedRevision:saved.site.revision});
- assert.deepEqual(addresses.forwards,[{from:'field.html',path:'studies/field.html',title:'Field notes',state:'public'},{from:'notes/field.html',path:'studies/field.html',title:'Field notes',state:'public'}]);
+ assert.deepEqual(addresses.forwards,[{from:'field.html',path:'studies/field.html',title:'Field notes',fragment:null,state:'public'},{from:'notes/field.html',path:'studies/field.html',title:'Field notes',fragment:null,state:'public'}]);
  assert.equal(addresses.notFound,null);assert.equal(addresses.publicAddress,false);
  // While the page is private no forwarding file is written: the old address shows nothing of it.
  const review=await pageInclusion(store,id,{expectedRevision:saved.site.revision,path:'studies/field.html',inclusion:'private'});
@@ -80,7 +82,7 @@ test('an old address the author chooses forwards to a page, follows it when it m
  let saved=await store.importFiles(id,{name:'Atlas',files:new Map([['index.html',document('Home','<p>Home</p>')],['experiments/drying.html',document('Drying experiment','<p>Runs</p>')],['style.css','p{color:navy}']])});
  const add=(from,path='experiments/drying.html')=>addForward(store,id,{expectedRevision:saved.site.revision,from,path});
  let addresses=await add('/runs/run-3.html');saved={site:{revision:addresses.revision}};
- assert.deepEqual(addresses.forwards,[{from:'runs/run-3.html',path:'experiments/drying.html',title:'Drying experiment',state:'public'}]);
+ assert.deepEqual(addresses.forwards,[{from:'runs/run-3.html',path:'experiments/drying.html',title:'Drying experiment',fragment:null,state:'public'}]);
  let forward=await text((await store.export(id)).files.get('runs/run-3.html'));
  assert.ok(forward.includes('<meta http-equiv="refresh" content="0; url=../experiments/drying.html">'),forward);
  // An address that a public page uses, the page's own address, a part of a page and an unknown page are refused.
@@ -95,4 +97,36 @@ test('an old address the author chooses forwards to a page, follows it when it m
  assert.ok(forward.includes('url=../studies/drying.html"'),forward);
  const removed=await removeForward(store,id,{expectedRevision:saved.site.revision,from:'runs/run-5.html'});
  assert.deepEqual(removed.forwards.map(row=>row.from).sort(),['RUNS/run-3.html','experiments/drying.html'].sort());
+});
+
+// An old address can lead to a part of its page: a record placed on it, at the anchor the record
+// carries there, or a heading. The stored forward stays one earlier versions read; the part is kept
+// in the website's options, and the forward leads to the page once the part is gone.
+test('an old address leads to a record placed on a page or to a heading of it',async t=>{
+ const {store,id}=await fixture(t),workspaceId=store.workspace.vault.id,recordId=randomUUID();
+ const provenance={workspaceId,notebookId:randomUUID(),recordId},sourceId=websiteSourceId(provenance);
+ await store.putSource({sourceId,provenance,title:'Run 3',html:'<section data-observanda-part="title"><h2>Run 3</h2></section><p>Dried in two days.</p>'},{token:await store.beginSourceUpdate({sourceId,target:'website',provenance})});
+ let saved=await store.importFiles(id,{name:'Atlas',files:new Map([['index.html',document('Home','<p>Home</p>')],['experiments/drying.html',document('Drying experiment','<main><h2 id="results">Results</h2><p>Runs</p></main>')],['style.css','p{color:navy}']])});
+ saved=await store.insertSource(id,{expectedRevision:saved.site.revision,path:'experiments/drying.html',sourceId});
+ const parts=await websitePageParts(store,id,{expectedRevision:saved.site.revision,path:'experiments/drying.html'});
+ assert.deepEqual(parts.parts,[{fragment:'results',label:'Results',kind:'heading'},{fragment:'record-'+recordId,label:'Run 3',kind:'record'}]);
+ const add=(from,fragment)=>addForward(store,id,{expectedRevision:saved.site.revision,from,path:'experiments/drying.html',fragment});
+ for(const fragment of ['two words','#results','a'.repeat(201),7])await assert.rejects(async()=>add('runs/run-3.html',fragment),{code:'INVALID'},String(fragment));
+ let addresses=await add('runs/run-3.html','record-'+recordId);saved={site:{revision:addresses.revision}};
+ addresses=await add('runs/results.html','results');saved={site:{revision:addresses.revision}};
+ assert.deepEqual(addresses.forwards.map(row=>[row.from,row.fragment]),[['runs/run-3.html','record-'+recordId],['runs/results.html','results']]);
+ const manifest=await store.scope(()=>store.raw(id));
+ assert.deepEqual(manifest.forwards.map(row=>Object.keys(row).sort()),[['from','page'],['from','page']],'The forwards earlier versions read keep their shape');
+ let files=(await store.export(id)).files;
+ assert.ok((await text(files.get('runs/run-3.html'))).includes('url=../experiments/drying.html#record-'+recordId+'"'));
+ assert.ok((await text(files.get('runs/results.html'))).includes('url=../experiments/drying.html#results"'));
+ assert.ok((await text(files.get('experiments/drying.html'))).includes('id="record-'+recordId+'"'));
+ // Once the record leaves the page, its old address leads to the page.
+ const site=await store.scope(()=>store.raw(id));
+ await changeWebsitePlacement(store,id,'remove',{expectedRevision:site.revision,path:'experiments/drying.html',sourceId,sourceRevision:site.sources[0].revision,ordinal:0});
+ files=(await store.export(id)).files;
+ assert.ok((await text(files.get('runs/run-3.html'))).includes('url=../experiments/drying.html"'));
+ // Choosing the page itself again clears the part.
+ addresses=await addForward(store,id,{expectedRevision:(await store.scope(()=>store.raw(id))).revision,from:'runs/results.html',path:'experiments/drying.html'});
+ assert.equal(addresses.forwards.find(row=>row.from==='runs/results.html').fragment,null);
 });

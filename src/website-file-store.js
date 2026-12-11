@@ -846,7 +846,7 @@ export class WebsiteFileStore{
   const layout=await applyPublishedStyles(files,{signal});
   await applyNotFoundPage(manifest,files,{signal});
   await applyWebsiteCredit(files,{signal});
-  applyForwards(manifest,files);
+  await applyForwards(manifest,files,{signal});
   await applyAssetFingerprints(files,{signal});
   return {revision:manifest.revision,site,files,styles:layout};
  },{signal});}

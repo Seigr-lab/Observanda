@@ -63,6 +63,16 @@ function withEntry(manifest,name,key,known){
 }
 export const withFeedOptions=(manifest,feedId,value)=>withEntry(manifest,'feeds',feedId,value);
 
+
+// The part of its page an old address leads to: an element id on that page, such as a placed
+// record's anchor. Kept with the page it was chosen on, so it applies only while the address still
+// forwards to that page.
+export const forwardFragmentPattern=/^[A-Za-z0-9_:.%-]{1,200}$/;
+export function forwardFragment(manifest,row){
+ const entry=section(manifest,'forwards')[row.from];
+ return object(entry)&&entry.page===row.page&&typeof entry.fragment==='string'&&forwardFragmentPattern.test(entry.fragment)?entry.fragment:null;
+}
+export const withForwardFragment=(manifest,from,page,fragment)=>withEntry(manifest,'forwards',from,{page:fragment?page:null,fragment:fragment||null});
 // The experiments a page shows with their runs: each one's shared runs follow it on the page, and a
 // run shared later joins them (src/website-file-store.js). Keyed by the page's lasting identity.
 const sourceKey=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);

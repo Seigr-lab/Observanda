@@ -2306,5 +2306,8 @@
   "recoveryEarlier": "Earlier recovery copies ({count})",
   "forwardAdd": "Add forward",
   "forwardAddLabel": "Old address that leads to this page",
-  "forwardAddHelp": "For example runs/run-3.html. Visitors and links that use that address arrive at this page. A public page at that address keeps it."
+  "forwardAddHelp": "For example runs/run-3.html. Visitors and links that use that address arrive at this page. A public page at that address keeps it.",
+  "forwardPartLabel": "Part of this page",
+  "forwardPartTop": "Top of the page",
+  "forwardPartHelp": "Visitors arrive at that part, such as a record placed on the page. If it is removed later, they arrive at the top of the page."
 }

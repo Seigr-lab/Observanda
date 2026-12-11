@@ -86,12 +86,17 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   }
  }
  function open(){sync();render();void loadAddresses().catch(error=>notify(error.message,true));}
- // The page for missing addresses and the old addresses of moved pages, read once per revision.
+ // The page for missing addresses, the old addresses of moved pages and the parts of the open page
+ // an address can lead to, read once per revision and page.
  async function loadAddresses(){
   const current=site();if(!current)return;
-  if(addresses?.siteId===current.site.id&&addresses.revision===current.site.revision)return;
+  if(addresses?.siteId===current.site.id&&addresses.revision===current.site.revision&&addresses.path===current.path)return;
   let result;
-  try{result=await request('addresses/read',{siteId:current.site.id,expectedRevision:current.site.revision});}
+  try{
+   const pin={siteId:current.site.id,expectedRevision:current.site.revision};
+   const [read,parts]=await Promise.all([request('addresses/read',pin),request('addresses/parts',{...pin,path:current.path})]);
+   result={...read,parts:parts.parts,path:current.path};
+  }
   catch(error){
    // The site changed while they were read (a page was just moved, archived or deleted): they are
    // read again for the site as it is now, never reported as a conflict the author caused.
@@ -108,10 +113,13 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   const notFound='<h4>'+esc(tr('notFoundPageTitle'))+'</h4><p class="muted">'+esc(tr('notFoundPageHelp'))+'</p>'+
    (missing?'<p><button type="button" class="button" data-action="website-files-pages-open" data-saved-page="'+esc(missing.path)+'">'+esc(tr('notFoundPageOpen'))+'</button></p>'+(missing.state!=='public'?'<p class="hint">'+esc(tr('notFoundPagePrivate'))+'</p>':'')+(addresses.publicAddress?'':'<p class="hint">'+esc(tr('notFoundPageAddress'))+'</p>')
    :addNotFound?'<p>'+button('notFoundPageAdd','not-found')+'</p>':'');
-  const rows=addresses.forwards.map(row=>'<li><span><code>'+esc(row.from)+'</code> → '+(row.path?'<strong>'+esc(row.title||row.path)+'</strong> <code>'+esc(row.path)+'</code>':'')+(row.state!=='public'?' · '+esc(tr('forward_'+row.state)):'')+'</span><button type="button" class="button" data-action="website-files-pages-unforward" data-forward-from="'+esc(row.from)+'" aria-label="'+esc(tr('forwardStopLabel',{address:row.from}))+'">'+esc(tr('forwardStop'))+'</button></li>').join('');
+  const partName=row=>{const part=row.path===addresses.path&&addresses.parts?.find(item=>item.fragment===row.fragment);return part?' · '+esc(part.label):' <code>#'+esc(row.fragment)+'</code>';};
+  const rows=addresses.forwards.map(row=>'<li><span><code>'+esc(row.from)+'</code> → '+(row.path?'<strong>'+esc(row.title||row.path)+'</strong> <code>'+esc(row.path)+'</code>'+(row.fragment?partName(row):''):'')+(row.state!=='public'?' · '+esc(tr('forward_'+row.state)):'')+'</span><button type="button" class="button" data-action="website-files-pages-unforward" data-forward-from="'+esc(row.from)+'" aria-label="'+esc(tr('forwardStopLabel',{address:row.from}))+'">'+esc(tr('forwardStop'))+'</button></li>').join('');
   const forwards='<h4>'+esc(tr('forwardsTitle'))+'</h4><p class="muted">'+esc(tr('forwardsHelp'))+'</p>'+(rows?'<ul class="website-page-forwards">'+rows+'</ul>':'<p>'+esc(tr('forwardsNone'))+'</p>');
   // Any old address can lead to the page open here, such as the address of a page merged into it.
-  const add='<div class="website-page-forward-add"><label>'+esc(tr('forwardAddLabel'))+'<input id="website-page-forward-from" data-forward-from maxlength="240" autocomplete="off" spellcheck="false"></label><p class="hint">'+esc(tr('forwardAddHelp'))+'</p>'+button('forwardAdd','forward-add')+'</div>';
+  // It can lead to a part of the page: a record placed on it or a heading.
+  const parts=addresses.parts??[],part=parts.length?'<label>'+esc(tr('forwardPartLabel'))+'<select data-forward-part><option value="">'+esc(tr('forwardPartTop'))+'</option>'+parts.map(item=>'<option value="'+esc(item.fragment)+'">'+esc(item.label)+'</option>').join('')+'</select></label><p class="hint">'+esc(tr('forwardPartHelp'))+'</p>':'';
+  const add='<div class="website-page-forward-add"><label>'+esc(tr('forwardAddLabel'))+'<input id="website-page-forward-from" data-forward-from maxlength="240" autocomplete="off" spellcheck="false"></label><p class="hint">'+esc(tr('forwardAddHelp'))+'</p>'+part+button('forwardAdd','forward-add')+'</div>';
   return '<section class="website-page-addresses" aria-labelledby="website-page-addresses-title"><h3 id="website-page-addresses-title" tabindex="-1">'+esc(tr('pageAddresses'))+'</h3>'+notFound+forwards+add+'</section>';
  }
  const button=(key,id,disabled=false)=>'<button type="button" class="button" data-action="website-files-pages-'+id+'"'+(disabled?' disabled':'')+'>'+esc(tr(key))+'</button>';
@@ -224,8 +232,9 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   if(action==='not-found'&&addNotFound){await addNotFound();return true;}
   if(action==='forward-add'){
    const current=site(),field=document.querySelector('[data-forward-from]'),from=field?.value.trim();if(!current||!from){field?.focus();return true;}
-   const result=await request('addresses/add-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from,path:current.path});
-   revised(result.revision);addresses={...result,siteId:current.site.id};repaintAddresses();
+   const fragment=document.querySelector('[data-forward-part]')?.value||null;
+   const result=await request('addresses/add-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from,path:current.path,fragment});
+   revised(result.revision);addresses={...result,siteId:current.site.id,parts:addresses?.parts,path:addresses?.path};repaintAddresses();
    // The editor's controls are disabled while the request runs, so the field takes focus once they are back.
    requestAnimationFrame(()=>document.getElementById('website-page-forward-from')?.focus());
    return true;
@@ -233,7 +242,7 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   if(action==='unforward'){
    const current=site(),from=el.dataset.forwardFrom;if(!current||!from)return true;
    const result=await request('addresses/remove-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from});
-   revised(result.revision);addresses={...result,siteId:current.site.id};repaintAddresses();
+   revised(result.revision);addresses={...result,siteId:current.site.id,parts:addresses?.parts,path:addresses?.path};repaintAddresses();
    // The removed row is gone, so focus returns to the section's heading.
    document.getElementById('website-page-addresses-title')?.focus();
    return true;

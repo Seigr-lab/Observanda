@@ -2306,5 +2306,8 @@
   "recoveryEarlier": "Tidligere gjenopprettingskopier ({count})",
   "forwardAdd": "Legg til videresending",
   "forwardAddLabel": "Gammel adresse som fører til denne siden",
-  "forwardAddHelp": "For eksempel runs/run-3.html. Besøkende og lenker som bruker den adressen, kommer til denne siden. En offentlig side på den adressen beholder den."
+  "forwardAddHelp": "For eksempel runs/run-3.html. Besøkende og lenker som bruker den adressen, kommer til denne siden. En offentlig side på den adressen beholder den.",
+  "forwardPartLabel": "Del av denne siden",
+  "forwardPartTop": "Toppen av siden",
+  "forwardPartHelp": "Besøkende kommer til den delen, for eksempel en oppføring som er plassert på siden. Fjernes den senere, kommer de til toppen av siden."
 }

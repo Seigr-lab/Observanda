@@ -4,6 +4,8 @@ import {FileContent,contentSize,contentStream} from './file-content.js';
 import {websiteFileName} from './website-file-policy.js';
 import {websitePageIdentity} from './website-page-paths.js';
 import {imageCandidates} from './web/website-image-candidates.js';
+import {forwardFragment,forwardFragmentPattern,withForwardFragment} from './website-options.js';
+import {anchorPlacedRecords} from './website-record-links.js';
 
 // Addresses that keep working after a page moves, and the page shown for
 // addresses that do not exist.
@@ -15,6 +17,8 @@ import {imageCandidates} from './web/website-image-candidates.js';
 // site generators write for moved pages). A forward is never a page of its own;
 // it gives way when a page is made at its address, and it is left out while its
 // page is private or archived, so the old address then shows the not-found page.
+// A forward can lead to a part of its page (src/website-options.js), such as a
+// record placed on it; when the page no longer has that part, it leads to the page.
 export const notFoundPage='404.html';
 export const maxForwards=2000;
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
@@ -47,28 +51,35 @@ export function withoutForwardAt(manifest,path){
 const relative=(from,to)=>'../'.repeat(from.split('/').length-1)+to;
 function activeForwards(manifest,has){
  const pages=new Map(manifest.pages.filter(page=>!page.draft&&!page.archived).map(page=>[websitePageIdentity(manifest.id,page),page]));
- return (manifest.forwards??[]).map(row=>({from:row.from,page:pages.get(row.page)})).filter(row=>row.page&&has(row.page.path)&&!has(row.from));
+ return (manifest.forwards??[]).map(row=>({from:row.from,page:pages.get(row.page),fragment:forwardFragment(manifest,row)})).filter(row=>row.page&&has(row.page.path)&&!has(row.from));
 }
 // The forwarding file: it goes on at once, names the page for search engines
 // and asks not to be listed itself; its link serves anyone it does not send on.
-function forwardHTML(from,page){
- const href=escape(relative(from,page.path)),title=escape(page.title||page.path);
+function forwardHTML(from,page,fragment){
+ const href=escape(relative(from,page.path)+(fragment?'#'+fragment:'')),title=escape(page.title||page.path);
  return '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>'+title+'</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="'+href+'">\n<meta http-equiv="refresh" content="0; url='+href+'">\n</head>\n<body>\n<p><a href="'+href+'">'+title+'</a></p>\n</body>\n</html>\n';
 }
 export function forwardNames(manifest,existing){
  return activeForwards(manifest,name=>existing.has(name)).map(row=>row.from);
 }
-export function applyForwards(manifest,files){
- const written=[];
- for(const {from,page} of activeForwards(manifest,name=>files.has(name))){files.set(from,Buffer.from(forwardHTML(from,page)));written.push(from);}
+export async function applyForwards(manifest,files,{signal}={}){
+ const written=[],ids=new Map();
+ for(const {from,page,fragment} of activeForwards(manifest,name=>files.has(name))){
+  if(fragment&&!ids.has(page.path))ids.set(page.path,elementIds(parse(await text(files.get(page.path),signal))));
+  files.set(from,Buffer.from(forwardHTML(from,page,fragment&&ids.get(page.path).has(fragment)?fragment:null)));written.push(from);
+ }
  return written;
+}
+function elementIds(document){
+ const ids=new Set(),visit=node=>{const id=node.attrs?.find(a=>a.name==='id')?.value;if(id)ids.add(id);for(const child of node.childNodes??[])visit(child);if(node.content)visit(node.content);};
+ visit(document);return ids;
 }
 // The forwards for the page list: where each old address leads now.
 export function websiteAddresses(store,siteId,{expectedRevision,signal}){
  return store.scope(async()=>{
   const manifest=await store.current(siteId,expectedRevision);
   const pages=new Map(manifest.pages.map(page=>[websitePageIdentity(manifest.id,page),page]));
-  const forwards=(manifest.forwards??[]).map(row=>{const page=pages.get(row.page);return {from:row.from,path:page?.path??null,title:page?.title??'',state:!page?'missing':page.archived?'archived':page.draft?'private':'public'};});
+  const forwards=(manifest.forwards??[]).map(row=>{const page=pages.get(row.page);return {from:row.from,path:page?.path??null,title:page?.title??'',fragment:forwardFragment(manifest,row),state:!page?'missing':page.archived?'archived':page.draft?'private':'public'};});
   const missing=manifest.pages.find(page=>page.path===notFoundPage);
   signal?.throwIfAborted();
   return {revision:manifest.revision,forwards,notFound:missing?{path:missing.path,state:missing.archived?'archived':missing.draft?'private':'public'}:null,publicAddress:Boolean(manifest.discovery?.baseUrl)};
@@ -76,9 +87,12 @@ export function websiteAddresses(store,siteId,{expectedRevision,signal}){
 }
 // A forward the author sets: an old address that leads to a page of the site, kept like the
 // forwards a moved page leaves behind, and replacing any earlier forward from that address. An
-// address a public page uses shows that page, so it cannot forward.
-export function addForward(store,siteId,{expectedRevision,from,path,signal}){
+// address a public page uses shows that page, so it cannot forward. fragment, when given, is the
+// part of the page it leads to: an id from websitePageParts.
+export function addForward(store,siteId,{expectedRevision,from,path,fragment=null,signal}){
  if(!hex(expectedRevision)||typeof from!=='string'||typeof path!=='string')throw new AppError('INVALID');
+ if(fragment===''||fragment===undefined)fragment=null;
+ if(fragment!==null&&(typeof fragment!=='string'||!forwardFragmentPattern.test(fragment)))throw new AppError('INVALID',[{field:'fragment'}]);
  from=from.trim().replace(/^\/+/,'');
  if(!from.endsWith('.html')||from.includes('#'))throw new AppError('INVALID',[{field:'from'}]);
  try{websiteFileName(from);}catch{throw new AppError('INVALID',[{field:'from'}]);}
@@ -88,9 +102,40 @@ export function addForward(store,siteId,{expectedRevision,from,path,signal}){
   if(same(path)||manifest.pages.some(item=>!item.draft&&!item.archived&&same(item.path)))throw new AppError('INVALID',[{field:'from',reason:'page'}]);
   const kept=(manifest.forwards??[]).filter(row=>!same(row.from));
   if(kept.length>=maxForwards)throw new AppError('LIMIT');
-  const committed=await store.commit({...manifest,forwards:[...kept,{from,page:websitePageIdentity(manifest.id,page)}]},{signal});
+  const identity=websitePageIdentity(manifest.id,page);
+  const committed=await store.commit(withForwardFragment({...manifest,forwards:[...kept,{from,page:identity}]},from,identity,fragment),{signal});
   return websiteAddresses(store,siteId,{expectedRevision:committed.revision,signal});
  },{write:true,signal});
+}
+// The parts of a page an old address can lead to, in page order: each record placed on it, by the
+// anchor it carries on the published page, and each heading of the page's own text that has an id.
+const partLimit=200;
+export function websitePageParts(store,siteId,{expectedRevision,path,signal}){
+ if(!hex(expectedRevision)||typeof path!=='string')throw new AppError('INVALID');
+ return store.scope(async()=>{
+  const manifest=await store.current(siteId,expectedRevision),page=manifest.pages.find(item=>item.path===path&&!item.archived);
+  const file=page&&manifest.files.find(item=>item.name===path);if(!file)throw new AppError('NOT_FOUND');
+  const records=new Map(),titles=new Map();
+  for(const row of page.placements){
+   if(row.link||row.gallery||titles.has(row.id))continue;signal?.throwIfAborted();
+   const source=await store.source(row.id),owner=source?.provenance;
+   if(!source?.visible||source.target!=='website'||!owner?.workspaceId||!owner?.recordId)continue;
+   records.set(row.id,owner.workspaceId+'_'+owner.recordId);titles.set(row.id,source.title);
+  }
+  const {html}=anchorPlacedRecords(await store.readText(file,{signal}),records),parts=[],seen=new Set();
+  const words=node=>node.nodeName==='#text'?node.value:(node.childNodes??[]).map(words).join('');
+  const visit=(node,placed)=>{
+   if(parts.length>=partLimit)return;
+   const id=node.attrs?.find(a=>a.name==='id')?.value,source=node.attrs?.find(a=>a.name==='data-observanda-source')?.value;
+   if(source&&titles.has(source)&&id&&!seen.has(id)){seen.add(id);parts.push({fragment:id,label:titles.get(source),kind:'record'});}
+   else if(!placed&&/^h[1-4]$/.test(node.tagName??'')&&id&&forwardFragmentPattern.test(id)&&!seen.has(id)){
+    const label=words(node).replace(/\s+/g,' ').trim().slice(0,160);if(label){seen.add(id);parts.push({fragment:id,label,kind:'heading'});}
+   }
+   for(const child of node.childNodes??[])visit(child,placed||Boolean(source));
+  };
+  visit(parse(html),false);
+  return {revision:manifest.revision,path,parts};
+ },{signal});
 }
 export function removeForward(store,siteId,{expectedRevision,from,signal}){
  if(!hex(expectedRevision)||typeof from!=='string')throw new AppError('INVALID');

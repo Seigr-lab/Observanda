@@ -19,7 +19,7 @@ test('a page for missing addresses is added from the page list, and a moved page
  try{
   fixture=await encryptedFixture(directory,createNotebook('Addresses'));
   const store=new WebsiteFileStore(fixture.workspace),id=randomUUID();
-  await store.importFiles(id,{name:'Station atlas',files:new Map([['index.html',html('Station atlas','<h1>Stations</h1><a href="field.html">Field report</a>')],['field.html',html('Field report','<h1>Station observations</h1>')],['style.css','h1{color:navy}']])});
+  await store.importFiles(id,{name:'Station atlas',files:new Map([['index.html',html('Station atlas','<h1>Stations</h1><a href="field.html">Field report</a>')],['field.html',html('Field report','<h1 id="observations">Station observations</h1>')],['style.css','h1{color:navy}']])});
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push('failed '+r.url()));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
@@ -59,12 +59,15 @@ test('a page for missing addresses is added from the page list, and a moved page
   await expect(page.locator('#website-page-addresses-title')).toBeFocused();
   edition=await store.export(id);expect(edition.files.has('field.html')).toBe(false);
   // Any old address can lead to the page open here, such as that of a page merged into it.
+  // It can lead to a part of the page, such as a heading.
   await addresses.getByLabel('Old address that leads to this page',{exact:true}).fill('reports/field-report.html');
+  const part=addresses.getByRole('combobox',{name:'Part of this page',exact:true});await expect(part).toBeVisible();
+  await expect(part.locator('option')).toHaveText(['Top of the page','Station observations']);await part.selectOption({label:'Station observations'});
   await addresses.getByRole('button',{name:'Add forward',exact:true}).click();
   const added=addresses.getByRole('listitem').filter({hasText:'reports/field-report.html'});
-  await expect(added).toContainText('studies/field.html');await expect(addresses.getByLabel('Old address that leads to this page',{exact:true})).toBeFocused();
+  await expect(added).toContainText('studies/field.html');await expect(added).toContainText('Station observations');await expect(addresses.getByLabel('Old address that leads to this page',{exact:true})).toBeFocused();
   await page.screenshot({path:test.info().outputPath('addresses-author-forward.png')});
-  edition=await store.export(id);expect(edition.files.has('reports/field-report.html')).toBe(true);
+  edition=await store.export(id);expect(edition.files.get('reports/field-report.html').toString()).toContain('url=../studies/field.html#observations"');
   // The editor keeps the new revision: a later save does not conflict.
   await page.locator('[data-action="website-files-pages-close"]').click();
   await canvas.getByRole('heading',{name:'Station observations'}).click();await page.keyboard.press('End');await page.keyboard.type(' today');

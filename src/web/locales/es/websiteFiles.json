@@ -2306,5 +2306,8 @@
   "recoveryEarlier": "Copias de recuperación anteriores ({count})",
   "forwardAdd": "Añadir redirección",
   "forwardAddLabel": "Dirección antigua que lleva a esta página",
-  "forwardAddHelp": "Por ejemplo runs/run-3.html. Los visitantes y los enlaces que usan esa dirección llegan a esta página. Una página pública en esa dirección la conserva."
+  "forwardAddHelp": "Por ejemplo runs/run-3.html. Los visitantes y los enlaces que usan esa dirección llegan a esta página. Una página pública en esa dirección la conserva.",
+  "forwardPartLabel": "Parte de esta página",
+  "forwardPartTop": "Inicio de la página",
+  "forwardPartHelp": "Los visitantes llegan a esa parte, por ejemplo a un registro colocado en la página. Si después se quita, llegan al inicio de la página."
 }
