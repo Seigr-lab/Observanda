@@ -2253,8 +2253,8 @@
   "notFoundPageText": "No hi ha cap pàgina en aquesta adreça. Potser s’ha mogut o l’adreça està mal escrita.",
   "notFoundPageHome": "Ves a la pàgina d’inici",
   "forwardsTitle": "Adreces antigues",
-  "forwardsHelp": "Quan una pàgina es mou, la seva adreça antiga porta els visitants i els enllaços a la nova.",
-  "forwardsNone": "Encara no s’ha mogut cap pàgina.",
+  "forwardsHelp": "Quan una pàgina es mou, la seva adreça antiga porta els visitants i els enllaços a la nova. Qualsevol altra adreça antiga també pot portar a una pàgina.",
+  "forwardsNone": "Encara no hi ha cap adreça antiga que porti a una pàgina.",
   "forwardStop": "Deixa de redirigir",
   "forwardStopLabel": "Deixa de redirigir {address}",
   "forward_private": "no es redirigeix mentre la pàgina és privada",
@@ -2277,5 +2277,8 @@
   "previewLeaveShort": "Torna a editar",
   "saveBeforeMenu": "Vols desar primer els canvis? El menú del lloc web s’escriu a cada pàgina, així que parteix de les pàgines desades. Cancel·la per continuar editant la pàgina.",
   "saveBeforeContinue": "Vols desar primer els canvis? Aquest pas treballa amb el lloc web desat. Cancel·la per continuar editant la pàgina.",
-  "recoveryEarlier": "Còpies de recuperació anteriors ({count})"
+  "recoveryEarlier": "Còpies de recuperació anteriors ({count})",
+  "forwardAdd": "Afegeix la redirecció",
+  "forwardAddLabel": "Adreça antiga que porta a aquesta pàgina",
+  "forwardAddHelp": "Per exemple runs/run-3.html. Els visitants i els enllaços que fan servir aquesta adreça arriben a aquesta pàgina. Una pàgina pública en aquesta adreça la conserva."
 }

@@ -2253,8 +2253,8 @@
   "notFoundPageText": "No hay ninguna página en esta dirección. Puede que se haya movido o que la dirección esté mal escrita.",
   "notFoundPageHome": "Ir a la página de inicio",
   "forwardsTitle": "Direcciones antiguas",
-  "forwardsHelp": "Cuando una página se mueve, su dirección antigua lleva a los visitantes y los enlaces a la nueva.",
-  "forwardsNone": "Todavía no se ha movido ninguna página.",
+  "forwardsHelp": "Cuando una página se mueve, su dirección antigua lleva a los visitantes y los enlaces a la nueva. Cualquier otra dirección antigua también puede llevar a una página.",
+  "forwardsNone": "Todavía ninguna dirección antigua lleva a una página.",
   "forwardStop": "Dejar de redirigir",
   "forwardStopLabel": "Dejar de redirigir {address}",
   "forward_private": "no se redirige mientras la página es privada",
@@ -2277,5 +2277,8 @@
   "previewLeaveShort": "Volver a editar",
   "saveBeforeMenu": "¿Guardar primero los cambios? El menú del sitio web se escribe en cada página, así que parte de las páginas guardadas. Cancelar sigue editando la página.",
   "saveBeforeContinue": "¿Guardar primero los cambios? Este paso trabaja con el sitio web guardado. Cancelar sigue editando la página.",
-  "recoveryEarlier": "Copias de recuperación anteriores ({count})"
+  "recoveryEarlier": "Copias de recuperación anteriores ({count})",
+  "forwardAdd": "Añadir redirección",
+  "forwardAddLabel": "Dirección antigua que lleva a esta página",
+  "forwardAddHelp": "Por ejemplo runs/run-3.html. Los visitantes y los enlaces que usan esa dirección llegan a esta página. Una página pública en esa dirección la conserva."
 }

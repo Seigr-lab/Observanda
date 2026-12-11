@@ -390,6 +390,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation.startsWith('library/saved-searches/')){json(await savedWebsiteSearches(store,operation.slice('library/saved-searches/'.length),{...options,siteId,signal}));return true;}
   // Old addresses of moved pages, and the page shown for addresses that do not exist.
   if(operation==='addresses/read'){const {websiteAddresses}=await import('./website-page-forwards.js');json(await websiteAddresses(store,siteId,{expectedRevision,signal}));return true;}
+  if(operation==='addresses/add-forward'){const {addForward}=await import('./website-page-forwards.js');json(await addForward(store,siteId,{expectedRevision,from:options.from,path:options.path,signal}));return true;}
   if(operation==='addresses/remove-forward'){const {removeForward}=await import('./website-page-forwards.js');json(await removeForward(store,siteId,{expectedRevision,from:options.from,signal}));return true;}
   // The website's own pictures, for choosing one already in the site.
   if(operation==='pictures/list'){const {websitePictureLibrary}=await import('./website-picture-library.js');json(await websitePictureLibrary(store,siteId,{expectedRevision,offset:options.offset??0,signal}));return true;}

@@ -73,6 +73,24 @@ export function websiteAddresses(store,siteId,{expectedRevision,signal}){
   return {revision:manifest.revision,forwards,notFound:missing?{path:missing.path,state:missing.archived?'archived':missing.draft?'private':'public'}:null,publicAddress:Boolean(manifest.discovery?.baseUrl)};
  },{signal});
 }
+// A forward the author sets: an old address that leads to a page of the site, kept like the
+// forwards a moved page leaves behind, and replacing any earlier forward from that address. An
+// address a public page uses shows that page, so it cannot forward.
+export function addForward(store,siteId,{expectedRevision,from,path,signal}){
+ if(!hex(expectedRevision)||typeof from!=='string'||typeof path!=='string')throw new AppError('INVALID');
+ from=from.trim().replace(/^\/+/,'');
+ if(!from.endsWith('.html')||from.includes('#'))throw new AppError('INVALID',[{field:'from'}]);
+ try{websiteFileName(from);}catch{throw new AppError('INVALID',[{field:'from'}]);}
+ return store.scope(async()=>{
+  const manifest=await store.current(siteId,expectedRevision),same=value=>value.toLowerCase()===from.toLowerCase();
+  const page=manifest.pages.find(item=>item.path===path&&!item.archived);if(!page)throw new AppError('NOT_FOUND');
+  if(same(path)||manifest.pages.some(item=>!item.draft&&!item.archived&&same(item.path)))throw new AppError('INVALID',[{field:'from',reason:'page'}]);
+  const kept=(manifest.forwards??[]).filter(row=>!same(row.from));
+  if(kept.length>=maxForwards)throw new AppError('LIMIT');
+  const committed=await store.commit({...manifest,forwards:[...kept,{from,page:websitePageIdentity(manifest.id,page)}]},{signal});
+  return websiteAddresses(store,siteId,{expectedRevision:committed.revision,signal});
+ },{write:true,signal});
+}
 export function removeForward(store,siteId,{expectedRevision,from,signal}){
  if(!hex(expectedRevision)||typeof from!=='string')throw new AppError('INVALID');
  return store.scope(async()=>{

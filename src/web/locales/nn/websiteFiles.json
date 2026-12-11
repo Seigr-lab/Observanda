@@ -2253,8 +2253,8 @@
   "notFoundPageText": "Det finst inga side på denne adressa. Ho kan ha vorte flytt, eller adressa kan vere skriven feil.",
   "notFoundPageHome": "Gå til framsida",
   "forwardsTitle": "Gamle adresser",
-  "forwardsHelp": "Når ei side vert flytt, sender den gamle adressa besøkjande og lenkjer vidare til den nye.",
-  "forwardsNone": "Inga side er flytt enno.",
+  "forwardsHelp": "Når ei side vert flytt, sender den gamle adressa besøkjande og lenkjer vidare til den nye. Andre gamle adresser kan òg føre til ei side.",
+  "forwardsNone": "Inga gammal adresse fører til ei side enno.",
   "forwardStop": "Slutt å vidaresende",
   "forwardStopLabel": "Slutt å vidaresende {address}",
   "forward_private": "vert ikkje vidaresend medan sida er privat",
@@ -2277,5 +2277,8 @@
   "previewLeaveShort": "Tilbake til redigering",
   "saveBeforeMenu": "Lagre endringane først? Nettstadmenyen vert skriven inn på kvar side, så han tek utgangspunkt i dei lagra sidene. Avbryt for å halde fram med å redigere sida.",
   "saveBeforeContinue": "Lagre endringane først? Dette steget brukar den lagra nettstaden. Avbryt for å halde fram med å redigere sida.",
-  "recoveryEarlier": "Tidlegare gjenopprettingskopiar ({count})"
+  "recoveryEarlier": "Tidlegare gjenopprettingskopiar ({count})",
+  "forwardAdd": "Legg til vidaresending",
+  "forwardAddLabel": "Gammal adresse som fører til denne sida",
+  "forwardAddHelp": "Til dømes runs/run-3.html. Besøkjande og lenkjer som brukar den adressa, kjem til denne sida. Ei offentleg side på den adressa beheld ho."
 }

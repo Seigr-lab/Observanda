@@ -110,7 +110,9 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
    :addNotFound?'<p>'+button('notFoundPageAdd','not-found')+'</p>':'');
   const rows=addresses.forwards.map(row=>'<li><span><code>'+esc(row.from)+'</code> → '+(row.path?'<strong>'+esc(row.title||row.path)+'</strong> <code>'+esc(row.path)+'</code>':'')+(row.state!=='public'?' · '+esc(tr('forward_'+row.state)):'')+'</span><button type="button" class="button" data-action="website-files-pages-unforward" data-forward-from="'+esc(row.from)+'" aria-label="'+esc(tr('forwardStopLabel',{address:row.from}))+'">'+esc(tr('forwardStop'))+'</button></li>').join('');
   const forwards='<h4>'+esc(tr('forwardsTitle'))+'</h4><p class="muted">'+esc(tr('forwardsHelp'))+'</p>'+(rows?'<ul class="website-page-forwards">'+rows+'</ul>':'<p>'+esc(tr('forwardsNone'))+'</p>');
-  return '<section class="website-page-addresses" aria-labelledby="website-page-addresses-title"><h3 id="website-page-addresses-title" tabindex="-1">'+esc(tr('pageAddresses'))+'</h3>'+notFound+forwards+'</section>';
+  // Any old address can lead to the page open here, such as the address of a page merged into it.
+  const add='<div class="website-page-forward-add"><label>'+esc(tr('forwardAddLabel'))+'<input id="website-page-forward-from" data-forward-from maxlength="240" autocomplete="off" spellcheck="false"></label><p class="hint">'+esc(tr('forwardAddHelp'))+'</p>'+button('forwardAdd','forward-add')+'</div>';
+  return '<section class="website-page-addresses" aria-labelledby="website-page-addresses-title"><h3 id="website-page-addresses-title" tabindex="-1">'+esc(tr('pageAddresses'))+'</h3>'+notFound+forwards+add+'</section>';
  }
  const button=(key,id,disabled=false)=>'<button type="button" class="button" data-action="website-files-pages-'+id+'"'+(disabled?' disabled':'')+'>'+esc(tr(key))+'</button>';
  const differs=()=>['title','description','language'].some(k=>draft[k]!==base[k])||!sameLogos(draft.logos,base.logos);
@@ -220,6 +222,14 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
    await openPage(el.dataset.savedPage);return true;
   }
   if(action==='not-found'&&addNotFound){await addNotFound();return true;}
+  if(action==='forward-add'){
+   const current=site(),field=document.querySelector('[data-forward-from]'),from=field?.value.trim();if(!current||!from){field?.focus();return true;}
+   const result=await request('addresses/add-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from,path:current.path});
+   revised(result.revision);addresses={...result,siteId:current.site.id};repaintAddresses();
+   // The editor's controls are disabled while the request runs, so the field takes focus once they are back.
+   requestAnimationFrame(()=>document.getElementById('website-page-forward-from')?.focus());
+   return true;
+  }
   if(action==='unforward'){
    const current=site(),from=el.dataset.forwardFrom;if(!current||!from)return true;
    const result=await request('addresses/remove-forward',{siteId:current.site.id,expectedRevision:current.site.revision,from});

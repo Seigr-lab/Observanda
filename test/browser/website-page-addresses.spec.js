@@ -28,7 +28,7 @@ test('a page for missing addresses is added from the page list, and a moved page
   await expect(canvas.getByRole('heading',{name:'Stations'})).toBeVisible();
   // The page list shows what happens at addresses that do not exist, and that no page has moved.
   await button('Website pages').click();
-  await expect(addresses.getByText('No page has moved yet.',{exact:true})).toBeVisible();
+  await expect(addresses.getByText('No old address leads to a page yet.',{exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('addresses-empty.png')});
   // The page for missing addresses is made in one step, ready to edit, with the way home.
   await addresses.getByRole('button',{name:'Add a page for missing addresses',exact:true}).click();
@@ -55,9 +55,16 @@ test('a page for missing addresses is added from the page list, and a moved page
   let edition=await store.export(id);expect(edition.files.has('field.html')).toBe(true);
   // Forwarding stops on request; the page list says so without opening anything again.
   await addresses.getByRole('button',{name:'Stop forwarding field.html',exact:true}).click();
-  await expect(addresses.getByText('No page has moved yet.',{exact:true})).toBeVisible();
+  await expect(addresses.getByText('No old address leads to a page yet.',{exact:true})).toBeVisible();
   await expect(page.locator('#website-page-addresses-title')).toBeFocused();
   edition=await store.export(id);expect(edition.files.has('field.html')).toBe(false);
+  // Any old address can lead to the page open here, such as that of a page merged into it.
+  await addresses.getByLabel('Old address that leads to this page',{exact:true}).fill('reports/field-report.html');
+  await addresses.getByRole('button',{name:'Add forward',exact:true}).click();
+  const added=addresses.getByRole('listitem').filter({hasText:'reports/field-report.html'});
+  await expect(added).toContainText('studies/field.html');await expect(addresses.getByLabel('Old address that leads to this page',{exact:true})).toBeFocused();
+  await page.screenshot({path:test.info().outputPath('addresses-author-forward.png')});
+  edition=await store.export(id);expect(edition.files.has('reports/field-report.html')).toBe(true);
   // The editor keeps the new revision: a later save does not conflict.
   await page.locator('[data-action="website-files-pages-close"]').click();
   await canvas.getByRole('heading',{name:'Station observations'}).click();await page.keyboard.press('End');await page.keyboard.type(' today');

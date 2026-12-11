@@ -2253,8 +2253,8 @@
   "notFoundPageText": "There is no page at this address. It may have moved, or the address may be mistyped.",
   "notFoundPageHome": "Go to the home page",
   "forwardsTitle": "Old addresses",
-  "forwardsHelp": "When a page moves, its old address sends visitors and links on to the new one.",
-  "forwardsNone": "No page has moved yet.",
+  "forwardsHelp": "When a page moves, its old address sends visitors and links on to the new one. Any other old address can lead to a page too.",
+  "forwardsNone": "No old address leads to a page yet.",
   "forwardStop": "Stop forwarding",
   "forwardStopLabel": "Stop forwarding {address}",
   "forward_private": "not forwarded while the page is private",
@@ -2277,5 +2277,8 @@
   "previewLeaveShort": "Back to editing",
   "saveBeforeMenu": "Save your changes first? The website menu is written into every page, so it starts from the saved pages. Cancel keeps editing the page.",
   "saveBeforeContinue": "Save your changes first? This step works on the saved website. Cancel keeps editing the page.",
-  "recoveryEarlier": "Earlier recovery copies ({count})"
+  "recoveryEarlier": "Earlier recovery copies ({count})",
+  "forwardAdd": "Add forward",
+  "forwardAddLabel": "Old address that leads to this page",
+  "forwardAddHelp": "For example runs/run-3.html. Visitors and links that use that address arrive at this page. A public page at that address keeps it."
 }

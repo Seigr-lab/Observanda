@@ -7,7 +7,7 @@ import path from 'node:path';
 import {Workspace} from '../src/storage.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {websitePageLifecycle} from '../src/website-page-lifecycle.js';
-import {websiteAddresses,removeForward} from '../src/website-page-forwards.js';
+import {websiteAddresses,removeForward,addForward} from '../src/website-page-forwards.js';
 import {websiteDiscovery} from '../src/website-discovery-settings.js';
 import {pageInclusion} from '../src/website-page-inclusion.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
@@ -72,4 +72,27 @@ test('the not-found page links to full addresses once the public address is know
  assert.ok(page.includes('href="#top"'));assert.ok(page.includes('href="https://example.org/"'));
  assert.equal(page.match(/name="robots"/g).length,1);assert.ok(!page.includes('rel="canonical"'));assert.ok(!page.includes('og:url'));
  const sitemap=await text(edition.files.get('sitemap.xml'));assert.ok(sitemap.includes('https://example.net/atlas/'));assert.ok(!sitemap.includes('404'));
+});
+
+// An author can send any old address to a page, such as the address of a page merged into it.
+test('an old address the author chooses forwards to a page, follows it when it moves, and never hides a public page',async t=>{
+ const {store,id}=await fixture(t);
+ let saved=await store.importFiles(id,{name:'Atlas',files:new Map([['index.html',document('Home','<p>Home</p>')],['experiments/drying.html',document('Drying experiment','<p>Runs</p>')],['style.css','p{color:navy}']])});
+ const add=(from,path='experiments/drying.html')=>addForward(store,id,{expectedRevision:saved.site.revision,from,path});
+ let addresses=await add('/runs/run-3.html');saved={site:{revision:addresses.revision}};
+ assert.deepEqual(addresses.forwards,[{from:'runs/run-3.html',path:'experiments/drying.html',title:'Drying experiment',state:'public'}]);
+ let forward=await text((await store.export(id)).files.get('runs/run-3.html'));
+ assert.ok(forward.includes('<meta http-equiv="refresh" content="0; url=../experiments/drying.html">'),forward);
+ // An address that a public page uses, the page's own address, a part of a page and an unknown page are refused.
+ for(const from of ['index.html','experiments/drying.html','runs/run-3.html#part','runs/run-3.txt'])await assert.rejects(async()=>add(from),{code:'INVALID'},from);
+ await assert.rejects(add('runs/run-4.html','missing.html'),{code:'NOT_FOUND'});
+ // A forward from the same address is replaced; the forward follows its page when it moves.
+ addresses=await add('RUNS/run-3.html','index.html');saved={site:{revision:addresses.revision}};
+ assert.deepEqual(addresses.forwards.map(row=>[row.from,row.path]),[['RUNS/run-3.html','index.html']]);
+ addresses=await add('runs/run-5.html');saved={site:{revision:addresses.revision}};
+ saved=await move(store,id,saved.site.revision,'experiments/drying.html','studies/drying.html');
+ forward=await text((await store.export(id)).files.get('runs/run-5.html'));
+ assert.ok(forward.includes('url=../studies/drying.html"'),forward);
+ const removed=await removeForward(store,id,{expectedRevision:saved.site.revision,from:'runs/run-5.html'});
+ assert.deepEqual(removed.forwards.map(row=>row.from).sort(),['RUNS/run-3.html','experiments/drying.html'].sort());
 });
