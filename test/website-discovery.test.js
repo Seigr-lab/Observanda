@@ -36,6 +36,8 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  const authoredHome=(await store.open(siteId,{path:'index.html'})).html;
  // The site stylesheet was saved empty, so the published edition leaves it and the home page's link to it out;
  // the page ends with the Observanda credit.
+ // A published page with a picture brings the picture viewer, which opens it at full size.
+ const viewer=/<link rel="stylesheet" href="styles\/public-gallery\.css\?v=[0-9a-f]+"><script defer src="public-gallery\.js\?v=[0-9a-f]+"><\/script>/;
  const publishedHome=applyCredit(authoredHome.replace('<link rel="stylesheet" href="style.css">',''));assert.notEqual(publishedHome,authoredHome);
 
  // Settings are validated declarations; they never include remote resources.
@@ -56,7 +58,9 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  const {files}=await store.export(siteId,{expectedRevision:saved.site.revision});
  assert.ok(!files.has('draft.html'));assert.ok(!files.has('robots.txt'),'robots.txt is only meaningful at a host root');
  const published=await text(files.get('index.html'));
- assert.equal(published.replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),publishedHome,'Only a generated head block is added');
+ // The page's picture opens at full size, so the picture viewer comes with it.
+ assert.match(published,viewer);
+ assert.equal(published.replace(viewer,'').replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),publishedHome,'Only a generated head block is added');
  assert.match(published,/<link rel="canonical" href="https:\/\/example\.org\/atlas\/">/);
  assert.match(published,/<link rel="alternate" hreflang="ca" href="https:\/\/example\.org\/atlas\/ca\/">/);
  assert.match(published,/<link rel="alternate" hreflang="x-default" href="https:\/\/example\.org\/atlas\/">/);
@@ -88,7 +92,8 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  // A save that leaves the site icon out keeps it; clearing every setting names it too.
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}});assert.equal(saved.discovery.settings.siteIcon,picture);
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null}});
- assert.equal(await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html')),publishedHome);
+ const cleared=await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html'));
+ assert.match(cleared,viewer);assert.equal(cleared.replace(viewer,''),publishedHome);
 
  // Authored HTML policy is unchanged: absolute metadata links stay generated declarations.
  await assert.rejects(store.save(siteId,{expectedRevision:saved.site.revision,path:'index.html',html:authoredHome.replace('</head>','<link rel="canonical" href="https://elsewhere.example/">\n</head>'),css:''}),{code:'INVALID'});
