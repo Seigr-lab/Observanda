@@ -5,7 +5,10 @@ import {imageResourceURLs} from './website-image-candidates.js';
 
 const ownerNames=['data-observanda-source','data-observanda-link','data-website-source-gallery','data-website-feed','data-website-instance','data-website-region','data-website-menu-id','data-website-theme-sheet','data-website-appearance'];
 const htmlOf=node=>node?.outerHTML??(node?.nodeType===8?'<!--'+node.data+'-->':node?.data??null);
-const children=node=>[...(node.content??node).childNodes];
+// A template's children are in its content. Other elements may have a content property too, such as
+// the text of a <meta content="...">, so only a template is looked into this way.
+const inside=node=>node.localName==='template'&&node.content?node.content:node;
+const children=node=>[...inside(node).childNodes];
 const anchor=node=>node.nodeType===1&&(node.getAttribute('data-section-id')||node.id)||null;
 const kind=node=>node.namespaceURI+'/'+node.nodeName;
 const strings=(items,fn)=>{
@@ -58,7 +61,7 @@ function secureDocument(html,context,latest){
    if(latest)context.live.set(tag,el);
    el.replaceWith(comment);continue;
   }
-  const list=(el.content??el).children;
+  const list=inside(el).children;
   for(let i=list.length-1;i>=0;i--)pending.push(list[i]);
  }
  return doc;
@@ -128,7 +131,7 @@ export function websiteDocumentMerge(base,local,remote,choices,governed){
    for(const [attr,get] of valuesFor){
     const value=get();if(value===null)element.removeAttribute(attr);else if(value!==element.getAttribute(attr))element.setAttribute(attr,value);
    }
-   for(const node of assemble())if(node)(element.content??element).appendChild(node);
+   for(const node of assemble())if(node)inside(element).appendChild(node);
    return element;
   };
  }
@@ -142,7 +145,7 @@ export function websiteDocumentMerge(base,local,remote,choices,governed){
     const protectedNode=context.live.get(node.data);
     if(protectedNode&&!live.has(node.data)){live.add(node.data);node.replaceWith(clone(protectedNode));}
     else node.remove();
-   }else{const kids=(node.content??node).childNodes;for(let i=kids.length-1;i>=0;i--)pending.push(kids[i]);}
+   }else{const kids=inside(node).childNodes;for(let i=kids.length-1;i>=0;i--)pending.push(kids[i]);}
   }
   if(live.size!==context.live.size)return null;
   return serializeWebsiteHTML(doc);

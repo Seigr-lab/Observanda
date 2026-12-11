@@ -32,8 +32,13 @@ test('a reordered stable section, repeated unkeyed wording, CSS fallbacks and go
   const paragraphs=Array.from({length:3000},(_,i)=>keyed('plot-'+i,'Plot '+i)).join('');
   const heavy=websiteConflictReview(pageOf(paragraphs),pageOf(paragraphs.replace('>Plot 10<','>My reading<')),pageOf(paragraphs.replace('>Plot 2998<','>Peer reading<')));
   const report=heavy.result().html,measured={count:new DOMParser().parseFromString(report,'text/html').querySelectorAll('p').length,combined:report.includes('My reading')&&report.includes('Peer reading'),conflicts:heavy.rows.length};
-  return {reordered:reordered.result(),repeated:repeated.result(),repeatedRows,css:styles.result().css,protected:safe.result(),display,measured};
+  // Pages have a head with meta elements, whose content is text, not a template's content.
+  const headed=body=>({...pageOf(body),html:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Field notes"><title>Lab</title></head><body><main>'+body+'</main></body></html>'});
+  const metas=websiteConflictReview(headed(keyed('m','Start')+keyed('n','Other')),headed(keyed('m','Mine')+keyed('n','Other')),headed(keyed('m','Start')+keyed('n','Peer'))).result().html;
+  return {metas,reordered:reordered.result(),repeated:repeated.result(),repeatedRows,css:styles.result().css,protected:safe.result(),display,measured};
  });
+ expect(actual.metas).toMatch(/<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Field notes">/);
+ expect(actual.metas).toMatch(/Mine.*Peer/s);
  expect(actual.reordered.html).toMatch(/Second.*Revised/s);
  expect(actual.repeatedRows).toContain('structure');expect(actual.repeated.html).toContain('Mine');expect(actual.repeated.html).toContain('After');
  expect(actual.css).toBe('@media (min-width:40em){p{color:red;color:blue;}b{opacity:.5;}}');
