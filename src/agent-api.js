@@ -19,7 +19,7 @@ const UUID='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$';
 const id={type:'string',pattern:UUID},nullableId={type:['string','null'],pattern:UUID};
 const cursor={type:['string','null'],maxLength:4096,description:'Opaque cursor from the previous page, or null for the first page.'};
 const limit=max=>({type:'integer',minimum:1,maximum:max,description:'Items per page, at most '+max+'.'});
-const markdown={type:'string',maxLength:60000,description:'Text in a small Markdown: # to ### headings, paragraphs, - and 1. lists, > quotes, ``` code blocks, **bold**, *italic*, `code` and [label](address) links: web addresses, and record links (observanda://...) exactly as records/get returns them. HTML is kept as text.'};
+const markdown={type:'string',maxLength:60000,description:'Text in a small Markdown: # to ### headings, paragraphs, - and 1. lists, > quotes, ``` code blocks, **bold**, *italic*, `code` and [label](address) links: web addresses, and record links (observanda://...) exactly as records/get returns them. A table is a pipe table with a header row and a --- row, under a line "Table: <title>" (the title is required); cells are plain text, with \\| for a pipe and <br> for a line break. A picture of the record is placed on a line of its own with ![alternative text](figure:<mediaId>), mediaId from records/get attachments. Equations, citations and sketches read back as one [book ...] line each; leave that line as read to keep them. Tables and placements keep their ids when the text is changed. HTML is kept as text.'};
 const date={type:['string','null'],pattern:'^\\d{4}-\\d{2}-\\d{2}$',description:'The day the work happened (YYYY-MM-DD), or null when unknown.'};
 const sectionInput={type:'object',additionalProperties:false,required:['title'],properties:{id:{...id,description:'Keep an existing section by its id; omit for a new section.'},title:{type:'string',minLength:1,maxLength:160},text:markdown}};
 const recordFields={
@@ -299,13 +299,16 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   // A section sent back as it was read keeps its stored text, figures and tables included, and
   // everything else stored with it, such as whether it is private: agents change only its title and text.
   const stored=section.id?existing.find(item=>item.id===section.id):undefined;
-  return {...stored,id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored?.body)};
+  return {...stored,id:section.id??randomUUID(),title:section.title,body:agentRichText(section.text??'',stored?.body,figures)};
  });
+ // A placement shows one of the record's own figures or pictures.
+ let figures=new Set();
  const apply=(record,fields)=>{
+  figures=new Set([...(record.figures??[]).map(figure=>figure.id),...(record.attachments??[]).filter(item=>item.kind==='image').map(item=>item.id)]);
   const next={...record};
   for(const key of ['type','title','status','outcome','tags'])if(Object.hasOwn(fields,key))next[key]=fields[key];
   if(Object.hasOwn(fields,'occurredOn'))next.occurredOn=dateValue(fields.occurredOn);
-  if(Object.hasOwn(fields,'text'))next.body=agentRichText(fields.text,record.body);
+  if(Object.hasOwn(fields,'text'))next.body=agentRichText(fields.text,record.body,figures);
   if(Object.hasOwn(fields,'sections'))next.sections=sections(fields.sections,record.sections);
   return next;
  };

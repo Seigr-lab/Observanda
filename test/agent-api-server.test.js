@@ -78,6 +78,12 @@ test('agents learn the API from the app and work only through their key, scope a
  const reread=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));
  await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:reread.revision,changes:{sections:[{id:reread.sections[0].id,title:'Known issues',text:'Two: slow export, large files.'},{title:'Workarounds',text:'Export in parts.'}]}}}));
  assert.deepEqual((await storedRecord()).entry.sections.map(section=>[section.title,section.share,section.sharePdf]),[['Known issues',false,false],['Workarounds',undefined,undefined]]);
+ // A table is written and read back in Markdown; a placement shows only the record's own pictures and figures.
+ const tabled=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}})),table='Table: Export times\n| Size | Time |\n| --- | --- |\n| 1 GB | 40 s |';
+ const withTable=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:tabled.revision,changes:{sections:[...tabled.sections.slice(0,1),{...tabled.sections[1],text:'Export in parts.\n\n'+table}]}}}));
+ assert.equal((await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}))).sections[1].text,'Export in parts.\n\n'+table);
+ const placement=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:withTable.revision,changes:{text:'![A chart](figure:'+randomUUID()+')'}}}),422);
+ assert.equal(placement.code,'INVALID');assert.equal(placement.details[0].reason,'figure');
  // An agent creates a lab book without any password; it opens like the rest of the workspace.
  const added=await result(await f.agent('/api/v1/agent/lab-books/create',{key,data:{projectId:project.projectId,title:'Manager notes'}}));
  assert.equal(added.title,'Manager notes');
