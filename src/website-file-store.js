@@ -373,7 +373,7 @@ export class WebsiteFileStore{
  }
  async assertSources(manifest){
   for(const source of manifest.sources){
-   if(await this.control(ROOT+'/sources/'+source.id+'/pending.json',{missing:true}))throw new AppError('CONFLICT');
+   if(await this.control(ROOT+'/sources/'+source.id+'/pending.json',{missing:true}))throw new AppError('WEBSITE_SOURCES_UPDATING');
    const current=await this.control(ROOT+'/sources/'+source.id+'/head.json');if(current.target!=='website'||current.revision!==source.revision)throw new AppError('CONFLICT');
   }
  }
@@ -441,7 +441,7 @@ export class WebsiteFileStore{
   // A permission writer publishes this fence *before* changing research and
   // clears it only after every affected HTML/page manifest is committed. An
   // ordinary read checks one tiny file regardless of the number of sources.
-  if((manifest.sources.length||manifest.feeds?.length)&&await siteHasPendingSources(this,manifest,await this.pendingSources()))throw new AppError('CONFLICT');
+  if((manifest.sources.length||manifest.feeds?.length)&&await siteHasPendingSources(this,manifest,await this.pendingSources()))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(manifest.pages.some(p=>!p.pageId))return {...manifest,pages:manifest.pages.map(p=>p.pageId?p:{...p,pageId:websitePageIdentity(id,p)})};
   return manifest;
  }
@@ -752,7 +752,7 @@ export class WebsiteFileStore{
   if(media!==undefined&&(!Array.isArray(media)||media.some(n=>typeof n!=='string'||!n.startsWith('pictures/')&&!n.startsWith('recordings/'))))throw new AppError('INVALID');
   if(!changed&&!pending.size&&!media?.length)return head;
   const manifest=await this.revisionManifest(id,head.revision);
-  if(await siteHasPendingSources(this,manifest,pending))throw new AppError('CONFLICT');
+  if(await siteHasPendingSources(this,manifest,pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(!changed){
    if(!media?.length)return head;
    const page=manifest.pages.find(p=>p.path===path);
@@ -863,7 +863,7 @@ export class WebsiteFileStore{
  }
  async source(id,{pending=false}={}){
   if(!hex(id))throw new AppError('INVALID');const directory=ROOT+'/sources/'+id;
-  if(!pending&&(await this.pendingSources()).has(id))throw new AppError('CONFLICT');
+  if(!pending&&(await this.pendingSources()).has(id))throw new AppError('WEBSITE_SOURCES_UPDATING');
   const result=await this.control(directory+'/head.json',{missing:true});if(result&&(result.id!==id||!hex(result.revision)))throw new AppError('FORMAT');return result;
  }
  library(options={}){return this.scope(async()=>{const page=await this.names(ROOT+'/sources',options),items=[],pending=await this.pendingSources();for(const id of page.items){if(pending.has(id))continue;const source=await this.source(id,{pending:true});if(source?.visible&&source.target===(options.target??'website'))items.push({id,title:source.title,revision:source.revision,target:source.target??'website',...(source.provenance?{workspaceId:source.provenance.workspaceId,recordId:source.provenance.recordId,notebookId:source.provenance.notebookId}:{})});}return {items,next:page.next};},options);}

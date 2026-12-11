@@ -30,7 +30,7 @@ test('a reviewed batch of eligible entries is placed in order or leaves the save
  await assert.rejects(submit([first,{sourceId:second.sourceId}]),{code:'INVALID'});
  await assert.rejects(submit([first,{...second,sourceRevision:'f'.repeat(64)}]),{code:'CONFLICT'});
  const token=await store.beginSourceUpdate({sourceId:second.sourceId});
- await assert.rejects(submit([first,second]),{code:'CONFLICT'});
+ await assert.rejects(submit([first,second]),{code:'WEBSITE_SOURCES_UPDATING'});
  assert.equal((await store.open(id)).site.revision,pin);
  await store.cancelSourceUpdate({sourceId:second.sourceId,token});
  const source=store.source.bind(store);store.source=(key,options)=>{assert.notEqual(key,unselected.sourceId);return source(key,options);};
@@ -124,7 +124,7 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
   assert.equal(published,applyCredit(authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"')));
   await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'CONFLICT'});
-  const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'CONFLICT'});
+  const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});await assert.rejects(store.open(id),{code:'WEBSITE_SOURCES_UPDATING'});
   await assert.rejects(store.cancelSourceUpdate({sourceId,token:abandoned}),{code:'CONFLICT'});await assert.rejects(store.cancelSourceUpdate({sourceId,token:update}),{code:'CONFLICT'});
   await store.putSource({sourceId,title:'Observation',html:publicPart+newPart},{token:update});const reopened=await store.open(id);assert.match(reopened.html,/Website wording/);assert.match(reopened.html,/Released method/);assert.equal(reopened.css,'body{color:navy}');
   await assert.rejects(store.export(id,{expectedRevision:authored.site.revision}),{code:'CONFLICT'});await assert.rejects(store.file(id,assetPath),{code:'NOT_FOUND'});
@@ -171,13 +171,13 @@ test('version polling uses compact files and observes PDF fences, cancellation, 
   await assert.rejects(reader.siteVersion(randomUUID()),{code:'NOT_FOUND'});
   const provenance={workspaceId:vault.id,recordId:randomUUID(),notebookId:randomUUID(),target:'pdf'},sourceId=websiteSourceId(provenance);
   const first=await writer.beginSourceUpdate({sourceId,target:'pdf'}),pending=await reader.pdfVersion();
-  assert.ok(pending);await assert.rejects(reader.pdfSource(sourceId),{code:'CONFLICT'});
+  assert.ok(pending);await assert.rejects(reader.pdfSource(sourceId),{code:'WEBSITE_SOURCES_UPDATING'});
   await writer.cancelSourceUpdate({sourceId,token:first});
   const cancelled=await reader.pdfVersion();assert.notEqual(cancelled,pending);
   const second=await writer.beginSourceUpdate({sourceId,target:'pdf'}),retry=await reader.pdfVersion();
   assert.notEqual(retry,cancelled);
   await assert.rejects(writer.putSource({sourceId,provenance,target:'pdf',title:'Example',html:'<script>bad()</script>'},{token:second}),{code:'INVALID'});
-  assert.equal(await reader.pdfVersion(),retry);await assert.rejects(reader.pdfSource(sourceId),{code:'CONFLICT'});
+  assert.equal(await reader.pdfVersion(),retry);await assert.rejects(reader.pdfSource(sourceId),{code:'WEBSITE_SOURCES_UPDATING'});
   await writer.putSource({sourceId,provenance,target:'pdf',title:'Example',visible:false},{token:second});
   const settled=await reader.pdfVersion();assert.notEqual(settled,retry);
   const websiteId=websiteSourceId({...provenance,target:'website'}),webToken=await writer.beginSourceUpdate({sourceId:websiteId,target:'website'});
@@ -195,8 +195,8 @@ test('version polling uses compact files and observes PDF fences, cancellation, 
   assert.equal((await contentBuffer(content)).toString(),placed.css);
   assert.deepEqual(reads.map(file=>file.split('/').pop()),['head.json','pending.json']);
   const edit=await writer.beginSourceUpdate({sourceId:websiteId,target:'website'});
-  await assert.rejects(reader.siteVersion(id),{code:'CONFLICT'});
-  await assert.rejects(contentBuffer(content),{code:'CONFLICT'});
+  await assert.rejects(reader.siteVersion(id),{code:'WEBSITE_SOURCES_UPDATING'});
+  await assert.rejects(contentBuffer(content),{code:'WEBSITE_SOURCES_UPDATING'});
   await writer.cancelSourceUpdate({sourceId:websiteId,token:edit});
   assert.equal(await reader.siteVersion(id),placed.site.revision);assert.equal(await reader.pdfVersion(),settled);
   const unchanged=await writer.createPage(id,{expectedRevision:placed.site.revision,path:'methods.html',title:'Methods',inclusion:'included'});

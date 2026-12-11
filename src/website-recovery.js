@@ -66,7 +66,7 @@ async function removeIfUnused(store,old,next){
 }
 function checkPin(r,pin){if(!r||r.revision!==pin)fail('DRAFT_CHANGED');}
 async function admissibleManifest(store,site){
- try{return await store.current(site);}catch(error){if(error.code==='CONFLICT'||error.code==='NOT_FOUND')return null;throw error;}
+ try{return await store.current(site);}catch(error){if(['CONFLICT','WEBSITE_SOURCES_UPDATING','NOT_FOUND'].includes(error.code))return null;throw error;}
 }
 export function registerRecoveryWrite(store,site,path,id,signal){
  pageKey(site,path,id);if(!researchId(id))fail();

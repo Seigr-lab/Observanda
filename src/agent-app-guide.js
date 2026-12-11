@@ -37,7 +37,7 @@ export const AGENT_APP_GUIDE=Object.freeze([
   body:{name:'Lab results',html:'<!doctype html><html lang="en"><head><title>Lab results</title></head><body><main><h1>Lab results</h1></main></body></html>'},
   notes:'Optional keys: css (the site stylesheet), language, and starter (a ready-made design, then without html and css). The reply\'s site.id is the siteId and site.revision the siteRevision for the next change.'}),
  step({id:'website-list',method:'POST',command:'website-files/list',summary:'List the websites, one page at a time, with their pages and revisions.',body:{limit:25},
-  notes:'Pass the reply\'s next as after to read the following page; archived:true lists archived websites.'}),
+  notes:'Pass the reply\'s next as after to read the following page; archived:true lists archived websites. After records are shared or changed, a website that shows them takes in their new copies: until then it is listed with pending:true and no pages, and its commands answer WEBSITE_SOURCES_UPDATING (409, with Retry-After). List again until pending is gone, then retry.'}),
  step({id:'website-page-create',method:'POST',command:'website-files/page/create',summary:'Add a page to a website.',
   body:{siteId:'{siteId}',expectedRevision:'{siteRevision}',path:'results.html',title:'Results',language:'en',inclusion:'included'},
   notes:'siteRevision is site.revision from the latest website reply. inclusion is included (part of the published site) or private (a draft that is not published). Every website change answers with the new site.revision.'}),

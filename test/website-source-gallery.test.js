@@ -99,8 +99,8 @@ test('a saved mixed gallery exports only its ordered visual assets, follows chan
  // A lab book update keeps them too.
  assert.match(opened.html,/<figure class="gp-x-10 gp-r-m5 gp-filter-grey[^"]*" data-website-source-slot="[^"]+"[^>]*><a data-gallery-image>/);
  const fenced=await store.beginSourceUpdate({sourceId:a});
- await assert.rejects(openGalleryImage(store,a,srcA.revision,photoRow().key),{code:'CONFLICT'});
- await assert.rejects(contentBuffer(preview.content),{code:'CONFLICT'});await assert.rejects(store.export(site),{code:'CONFLICT'});
+ await assert.rejects(openGalleryImage(store,a,srcA.revision,photoRow().key),{code:'WEBSITE_SOURCES_UPDATING'});
+ await assert.rejects(contentBuffer(preview.content),{code:'WEBSITE_SOURCES_UPDATING'});await assert.rejects(store.export(site),{code:'WEBSITE_SOURCES_UPDATING'});
  srcA=await store.putSource({sourceId:a,title:'Record',html:first(false),assets:[other],visible:true},{token:fenced});
  opened=await store.open(site,{path:page});assert.doesNotMatch(opened.html,/Revised observation|Specialist field caption|Local perspective/);
  assert.ok(!opened.html.includes(imageId)&&!opened.html.includes(initial.items[0].slotId));

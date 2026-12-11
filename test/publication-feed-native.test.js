@@ -67,7 +67,7 @@ test('a content save answers after its research write while the website copy sta
  // The author's save returns while the website rebuild still waits.
  const saved=await value('title','During the storm',{publicationBackground:true});assert.equal(saved.saved,true);
  assert.equal((await workspace.read()).book.entries[0].title,'During the storm');assert.ok(await pending());
- await assert.rejects(async()=>store.save(created.site.id,{path:placed.path,expectedRevision:placed.site.revision,html:placed.html,css:placed.css}),{code:'CONFLICT'});
+ await assert.rejects(async()=>store.save(created.site.id,{path:placed.path,expectedRevision:placed.site.revision,html:placed.html,css:placed.css}),{code:'WEBSITE_SOURCES_UPDATING'});
  release();await conversion.settled();
  const rebuilt=await live();assert.notEqual(rebuilt.revision,before.revision);assert.match(await fragment(rebuilt),/During the storm/);assert.ok(!await pending());
  // A rebuild that stops after the research write keeps the copy fenced and is resumed with the committed record.

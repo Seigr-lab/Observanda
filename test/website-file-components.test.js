@@ -68,7 +68,7 @@ test('component capture and insertion refuse protected subtrees and copied conse
  }
  await assert.rejects(op('insert',pin,{component:main.id,position:'after',blockPath:'0/1/0'}),{code:'INVALID'});
  assert.equal(await store.siteVersion(id),pin);
- const withdraw=await store.beginSourceUpdate({sourceId});await assert.rejects(op('main',pin,{component:main.id}),{code:'CONFLICT'});
+ const withdraw=await store.beginSourceUpdate({sourceId});await assert.rejects(op('main',pin,{component:main.id}),{code:'WEBSITE_SOURCES_UPDATING'});
  await store.putSource({sourceId,title:'Withdrawn',visible:false},{token:withdraw});
  state=await store.open(id);assert.doesNotMatch(state.html,/Protected|img src=/);
  assert.equal((await op('list',state.site.revision)).items.length,1);assert.doesNotMatch((await op('main',state.site.revision,{component:main.id})).html,/Protected|assets\//);

@@ -112,7 +112,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   const saved=await target.read();if(!saved.destinationKey)return;
   // Placed records are known only while the delivered revision is still the saved one.
   const withdrawal=isWithdrawalRelease(transfer.releaseId),current=transfer.revision===expectedRevision;
-  const records=!withdrawal&&current?await placedReleaseRecords(store,siteId,transfer.revision,{signal}).catch(error=>{if(error.code==='CONFLICT')return null;throw error;}):null;
+  const records=!withdrawal&&current?await placedReleaseRecords(store,siteId,transfer.revision,{signal}).catch(error=>{if(['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(error.code))return null;throw error;}):null;
   await recordRelease(target.workspace,{releaseId:transfer.releaseId,revision:transfer.revision,version:current?version:null,edition:withdrawal?'withdrawal':'website',destination:{kind:saved.config.kind,key:saved.destinationKey},completedAt:transfer.receipt.at??transfer.updatedAt},{records});
  };
  try{

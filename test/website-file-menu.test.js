@@ -93,7 +93,7 @@ test('shared menu links to converted entry pages follow withdrawal and regrant w
  assert.doesNotMatch(newPage.html,/Permitted observation|href="entries\//);
  await source('Newly public');
  const restored=await store.open(id,{path:'another.html'});assert.match(restored.html,/Newly public/);assert.ok(restored.html.includes('href="'+target+'"'));
- const pending=await store.beginSourceUpdate({sourceId});await assert.rejects(store.menu(id,{expectedRevision:restored.site.revision}),{code:'CONFLICT'});await store.cancelSourceUpdate({sourceId,token:pending});
+ const pending=await store.beginSourceUpdate({sourceId});await assert.rejects(store.menu(id,{expectedRevision:restored.site.revision}),{code:'WEBSITE_SOURCES_UPDATING'});await store.cancelSourceUpdate({sourceId,token:pending});
 });
 
 test('public menu pictures are inherited on nested pages, retained in drafts and retired after their last use',async t=>{

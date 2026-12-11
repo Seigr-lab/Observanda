@@ -33,7 +33,7 @@ export function compareFeedMembers(a,b,criteria={}){
 export function enumerateFeedMembers(store,criteria,{signal,admittedRows}={}){
  const q=libraryQuery(normalizeFeedCriteria(criteria));
  return store.scope(async scope=>{
-  const stamp=await libraryStamp(store);if(await siteHasPendingSources(store,{sources:[],feeds:[{criteria,members:[]}]},stamp.pending))throw new AppError('CONFLICT');
+  const stamp=await libraryStamp(store);if(await siteHasPendingSources(store,{sources:[],feeds:[{criteria,members:[]}]},stamp.pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
   const writer=admittedRows&&researchId(stamp.generation)?store.writerToken():null,result=[];let prefix,overlay;
   for await(const row of scanEligibleWebsiteRows(store,scope,stamp,{signal})){
    operationAdvance(1,'feedScan');

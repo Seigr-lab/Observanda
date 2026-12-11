@@ -7,6 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "Ein oppføringsstraum går over grensa for éi HTML-side. Opne oppføringsstraumane på den aktuelle sida, og vel ei mindre utforming før publisering.",
   "WEBSITE_CHANGED": "Innhaldet på nettstaden eller tilgangane er endra. Last inn visinga på nytt før du held fram.",
   "WEBSITE_COPY_FAILED": "Endringa er lagra, men kopien til nettstader og PDF-ar kunne ikkje lagast, så posten er utelaten frå dei inntil vidare. Lagre posten på nytt for å prøve igjen.",
+  "WEBSITE_SOURCES_UPDATING": "Nylege endringar i postar i labboka blir framleis kopierte til nettstader og PDF-ar. Prøv att om ei stund.",
   "WEBSITE_COPY_PRIVATE": "Endringa er lagra, men ein del av posten ser ut som ein lokal filbane eller privat informasjon, så posten er utelaten frå nettstader og PDF-ar. Endra den delen og lagra posten på nytt.",
   "INSTALL_FILE_MISSING": "Ei installasjonsfil for Observanda manglar. Reparer eller installer Observanda på nytt.",
   "DATABASE_GUARD_STORAGE": "Databaselagringa kan ikkje sikre verifisert privat tilgang og vern av mapper. Eksisterande data er tekne vare på. Vel lagring med støtta tilgangskontrollar, eller be administratoren flytte databasen til ei verifisert privat mappe.",

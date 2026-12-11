@@ -35,7 +35,7 @@ test('file picker searches compact permitted summaries, falls back to earlier sa
  const token=await store.beginSourceUpdate({sourceId:b.id});
  assert.deepEqual((await visible()).accepted,[]);
  assert.equal((await store.searchLibrary({filter:'media'})).items.length,0);
- await assert.rejects(store.previewSource({sourceId:b.id,sourceRevision:b.revision}),{code:'CONFLICT'});await store.cancelSourceUpdate({sourceId:b.id,token});
+ await assert.rejects(store.previewSource({sourceId:b.id,sourceRevision:b.revision}),{code:'WEBSITE_SOURCES_UPDATING'});await store.cancelSourceUpdate({sourceId:b.id,token});
  await store.scope(()=>store.remove('.observanda/website-files/picker/'+b.id.slice(0,2)+'.json'),{write:true});
  const legacy=(await store.searchLibrary({filter:'media'})).items[0];assert.equal(legacy.id,b.id);assert.equal(legacy.preview,'Optical survey');
  assert.equal((await store.previewSource({sourceId:b.id,sourceRevision:b.revision})).preview,'Optical survey');

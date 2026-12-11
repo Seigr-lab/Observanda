@@ -79,7 +79,7 @@ export function exportWebsiteDesign(store,siteId,{expectedRevision,includeDrafts
    signal?.throwIfAborted();
    let portable;
    try{portable=await portablePageDesign(store,manifest,design,labels,signal);}
-   catch(error){if(['NOT_FOUND','CONFLICT'].includes(error.code)&&!design.template)continue;throw error;}
+   catch(error){if(['NOT_FOUND','CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(error.code)&&!design.template)continue;throw error;}
    const {template,css,pictures}=portable;
    if(researchMarkup.test(template.content)||template.components.some(id=>!kept.has(id))||!take(pictures,true)){omitted.push({kind:'design',name:design.name,reason:researchMarkup.test(template.content)?'research':'dependency'});continue;}
    const member='page-designs/'+design.id+'.css';texts.set(member,css);

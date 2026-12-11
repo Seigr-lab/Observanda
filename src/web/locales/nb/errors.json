@@ -7,6 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "En oppføringsstrøm overskrider grensen for én HTML-side. Åpne oppføringsstrømmene på den aktuelle siden, og velg en mindre utforming før publisering.",
   "WEBSITE_CHANGED": "Innholdet på nettstedet eller tilgangene er endret. Last inn visningen på nytt før du fortsetter.",
   "WEBSITE_COPY_FAILED": "Endringen er lagret, men kopien til nettsteder og PDF-er kunne ikke lages, så posten er utelatt fra dem inntil videre. Lagre posten på nytt for å prøve igjen.",
+  "WEBSITE_SOURCES_UPDATING": "Nylige endringer i poster i labboken kopieres fortsatt til nettsteder og PDF-er. Prøv igjen om et øyeblikk.",
   "WEBSITE_COPY_PRIVATE": "Endringen er lagret, men en del av posten ser ut som en lokal filbane eller privat informasjon, så posten er utelatt fra nettsteder og PDF-er. Endre den delen og lagre posten på nytt.",
   "INSTALL_FILE_MISSING": "En installasjonsfil for Observanda mangler. Reparer eller installer Observanda på nytt.",
   "DATABASE_GUARD_STORAGE": "Databaselagringen kan ikke sikre verifisert privat tilgang og beskyttelse av mapper. Eksisterende data er bevart. Velg lagring med støttede tilgangskontroller, eller be administratoren flytte databasen til en verifisert privat mappe.",

@@ -110,7 +110,7 @@ test('card and metadata templates share index and fence reads but still reject r
  const reopened=await new WebsiteFileStore(workspace).open(site);
  assert.equal(reopened.html.match(/Revised field survey/g)?.length,2);assert.match(reopened.html,/<li>high tide<\/li>/);assert.match(reopened.html,/2026-06-03/);
  assert.doesNotMatch(reopened.html,/Live tidal survey|low tide|2026-06-02|Rich content only/);
- const token=await begin();await assert.rejects(save({template:'card'}),{code:'CONFLICT'});await store.cancelSourceUpdate({sourceId,token});
+ const token=await begin();await assert.rejects(save({template:'card'}),{code:'WEBSITE_SOURCES_UPDATING'});await store.cancelSourceUpdate({sourceId,token});
 
  // A stale live binding cannot authorize the snapshot's older presentation.
  const shard='.observanda/website-files/feed-index/'+sourceId.slice(0,2)+'.json';

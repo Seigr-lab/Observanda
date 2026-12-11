@@ -12,7 +12,7 @@ export async function indexHistoricalSources(store,signal){
  if(await store.scope(()=>store.control(done,{missing:true,signal}),{signal}))return;
  await store.scope(async fs=>{
   if(await store.control(done,{missing:true,signal}))return;
-  const stamp=await libraryStamp(store);if(stamp.pending.size)throw new AppError('CONFLICT');
+  const stamp=await libraryStamp(store);if(stamp.pending.size)throw new AppError('WEBSITE_SOURCES_UPDATING');
   let prefix;const owners=new Map();
   async function flush(){
    for(const [id,rows] of owners)await store.writeControl(root+'/'+id+'/'+prefix+'.json',rows,{signal});

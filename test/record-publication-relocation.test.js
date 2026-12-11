@@ -69,13 +69,13 @@ test('interrupted owner transfer fences a placed source until retirement and kee
  await assert.rejects(engine().start(cancelled,{checkpoint:async stage=>{if(stage==='verified')throw Error('Stop before activation');}}),/Stop before activation/);
  await engine().cancel({id:cancelled.id,...record});assert.equal((await files.open(site.site.id)).html,placed.html);
  await assert.rejects(engine().start(command,{checkpoint:async stage=>{if(stage==='destination-published')throw Error('Stop before retirement');}}),/Stop before retirement/);
- await assert.rejects(files.open(site.site.id),{code:'CONFLICT'});
- await assert.rejects(WebsiteFilesCandidate.open(files,site.site.id,placed.site.revision),{code:'CONFLICT'});
+ await assert.rejects(files.open(site.site.id),{code:'WEBSITE_SOURCES_UPDATING'});
+ await assert.rejects(WebsiteFilesCandidate.open(files,site.site.id,placed.site.revision),{code:'WEBSITE_SOURCES_UPDATING'});
  const destination=new RecordValues(target);
  for(const field of ['share','sharePdf'])assert.equal((await destination.read({workspaceId:to.namespaceId,recordId:id,field})).value.value,false);
  await assert.rejects(engine().resume({id:command.id,...record},{checkpoint:async stage=>{if(stage==='source-retired')throw Error('Stop after retirement');}}),/Stop after retirement/);
  assert.equal((await engine().status({id:command.id,...record})).phase,'retiring');
- await assert.rejects(files.open(site.site.id),{code:'CONFLICT'});await assert.rejects(files.getSource(pdf.id,{target:'pdf'}),{code:'CONFLICT'});
+ await assert.rejects(files.open(site.site.id),{code:'WEBSITE_SOURCES_UPDATING'});await assert.rejects(files.getSource(pdf.id,{target:'pdf'}),{code:'WEBSITE_SOURCES_UPDATING'});
  const resumed=await engine().resume({id:command.id,...record});assert.equal(resumed.phase,'complete');
  const final=await files.open(site.site.id);assert.ok(final.html.includes('data-observanda-source="'+grant.id+'"'));assert.ok(!final.html.includes(from.before.book.entries[0].title));
  assert.equal((await files.sourceStatus(grant.id)).source.visible,false);assert.equal(await files.scope(async()=>(await files.pendingSources()).size),0);
@@ -93,7 +93,7 @@ test('a retried inline book relocation settles its original project grants after
  const apply=()=>new StructureCommands(f.workspace).execute('structure',change);
  const broken=new PublicationConversion(f.workspace);broken.capture=()=>{throw Error('Interrupted after research commit');};
  await assert.rejects(broken.mutate(f.workspace,{route:'/api/workspace/structure',data:change},apply),/Interrupted after research commit/);
- await assert.rejects(files.open(site.site.id),{code:'CONFLICT'});
+ await assert.rejects(files.open(site.site.id),{code:'WEBSITE_SOURCES_UPDATING'});
  await publication.mutate(f.workspace,{route:'/api/workspace/structure',data:change},apply);
  const current=await files.open(site.site.id);assert.ok(current.html.includes(prior.id));assert.ok(!current.html.includes(book.entries[0].title));assert.notEqual(placed.site.revision,current.site.revision);
  assert.equal((await files.sourceStatus(prior.id)).source.visible,false);assert.equal(await files.scope(async()=>(await files.pendingSources()).size),0);

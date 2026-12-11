@@ -72,7 +72,7 @@ test('reverse membership opens only sites for this source, paginates live placem
  const target=seen.find(s=>s.siteId===second.site.id),usage=await websiteSourceUsage(store,target.siteId,{...sourcePin,expectedRevision:target.revision});
  await changeWebsitePlacement(store,target.siteId,'remove',{...sourcePin,expectedRevision:target.revision,path:usage.items[0].path,ordinal:usage.items[0].ordinal});
  assert.deepEqual((await websitesUsingSource(store,sourcePin)).items.map(s=>s.siteId),[first.site.id]);
- const blocked=await store.beginSourceUpdate({sourceId:source.id,target:'website'});await assert.rejects(websitesUsingSource(store,sourcePin),{code:'CONFLICT'});
+ const blocked=await store.beginSourceUpdate({sourceId:source.id,target:'website'});await assert.rejects(websitesUsingSource(store,sourcePin),{code:'WEBSITE_SOURCES_UPDATING'});
  await store.putSource({sourceId:source.id,title:'Private',visible:false},{token:blocked});await assert.rejects(websitesUsingSource(store,sourcePin),{code:'NOT_FOUND'});
 });
 
@@ -98,7 +98,7 @@ test('pinned occurrence lookup and edits distinguish repeats and generated label
  const final=await changeWebsitePlacement(store,siteId,'remove',{...args(),ordinal:0});pin=final.site.revision;
  assert.doesNotMatch(final.html,/source-[a-f0-9]{64}\.css|data-observanda-source=/);assert.equal((await websiteSourceUsage(store,siteId,args())).onPage,0);
  const pending=await store.beginSourceUpdate({sourceId:id,target:'website'});
- await assert.rejects(websiteSourceUsage(store,siteId,args()),{code:'CONFLICT'});await assert.rejects(changeWebsitePlacement(store,siteId,'remove',{...args(),path:'notes.html',ordinal:0}),{code:'CONFLICT'});
+ await assert.rejects(websiteSourceUsage(store,siteId,args()),{code:'WEBSITE_SOURCES_UPDATING'});await assert.rejects(changeWebsitePlacement(store,siteId,'remove',{...args(),path:'notes.html',ordinal:0}),{code:'WEBSITE_SOURCES_UPDATING'});
  await store.putSource({sourceId:id,title:'Private entry',visible:false,target:'website'},{token:pending});
  await assert.rejects(websiteSourceUsage(store,siteId,{...args(),expectedRevision:(await store.open(siteId)).site.revision}),{code:'NOT_FOUND'});
 });

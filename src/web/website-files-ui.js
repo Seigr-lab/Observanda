@@ -537,7 +537,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   catch(reason){
    const listed=sites.find(site=>site.id===id);
-   if(reason.code==='CONFLICT'&&listed&&epoch===generation){
+   if(['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(reason.code)&&listed&&epoch===generation){
     opened={site:listed,path:'index.html'};openingAfterFence=true;hideUnverifiedPage(true);return;
    }
    if(reason.code!=='NOT_FOUND')throw reason;
@@ -1469,7 +1469,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
      const media=websiteHistoryMedia(prior.html,prior.css,base.path,base.site.cssPath,name=>gallery.hasPending(name)||recovery.held(name));
      let verified;
      try{verified=await request('version',{siteId:siteId(),path:base.path,expectedRevision:base.site.revision,...(media.length?{media,historyKey}:{})},{signal:controller.signal});}
-     catch(reason){if(reason.code!=='CONFLICT')throw reason;hideUnverifiedPage(true);return;}
+     catch(reason){if(!['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(reason.code))throw reason;hideUnverifiedPage(true);return;}
      if(base!==opened)return;
      if(verified.revision!==base.site.revision||prior.sourceStamp!==base.sourceStamp){hideUnverifiedPage(true);return;}
      if(verified.mediaAvailable===false){error=tr('historyMediaUnavailable',{operation:tr(operation)});paintStatus();return;}

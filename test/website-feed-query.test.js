@@ -27,5 +27,5 @@ test('a 10,000-entry rule reads each compact shard once and reads no research or
  const priorReads=[...reads];
  assert.equal(await feedMemberForSource(store,criteria,{visible:true,target:'website',feedRow:overrides[first.id].row}),null);
  assert.equal(await feedMemberForSource(store,criteria,{visible:false,target:'website'}),null);assert.deepEqual([...reads],priorReads);
- pending.add(first.id);await assert.rejects(enumerateFeedMembers(store,criteria),{code:'CONFLICT'});
+ pending.add(first.id);await assert.rejects(enumerateFeedMembers(store,criteria),{code:'WEBSITE_SOURCES_UPDATING'});
 });

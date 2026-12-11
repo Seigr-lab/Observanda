@@ -7,6 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "A lab book record list exceeds the HTML page limit. Open Lab book record lists on the affected page and choose a smaller item layout before publishing.",
   "WEBSITE_CHANGED": "The website content or its permissions changed. Reload the current view before continuing.",
   "WEBSITE_COPY_FAILED": "The change was saved, but its copy for websites and PDFs could not be made, so the record is left out of them for now. Save the record again to try once more.",
+  "WEBSITE_SOURCES_UPDATING": "Recent changes to lab book records are still being copied to websites and PDFs. Try again in a moment.",
   "WEBSITE_COPY_PRIVATE": "The change was saved, but part of the record looks like a local file path or private information, so the record is left out of websites and PDFs. Change that part and save the record again.",
   "INSTALL_FILE_MISSING": "An Observanda installation file is missing. Repair or reinstall Observanda.",
   "DATABASE_GUARD_STORAGE": "The database storage cannot provide verified private access and directory protection. Existing data has been preserved. Select storage with supported access controls, or ask your administrator to move the database into a verified private directory.",

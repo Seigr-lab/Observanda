@@ -7,6 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "Una lista de registros supera el límite de una página HTML. Abre las listas de registros del cuaderno en la página afectada y elige un diseño más pequeño antes de publicar.",
   "WEBSITE_CHANGED": "El contenido del sitio web o sus permisos han cambiado. Vuelve a cargar la vista actual antes de continuar.",
   "WEBSITE_COPY_FAILED": "El cambio se ha guardado, pero no se ha podido hacer su copia para sitios web y PDF, así que el registro queda fuera de ellos por ahora. Vuelve a guardar el registro para intentarlo de nuevo.",
+  "WEBSITE_SOURCES_UPDATING": "Los cambios recientes de los registros del cuaderno de laboratorio aún se están copiando a los sitios web y los PDF. Vuelve a intentarlo en un momento.",
   "WEBSITE_COPY_PRIVATE": "El cambio se ha guardado, pero una parte del registro parece una ruta de archivo local o información privada, así que el registro queda fuera de los sitios web y los PDF. Cambia esa parte y vuelve a guardar el registro.",
   "INSTALL_FILE_MISSING": "Falta un archivo de la instalación de Observanda. Repara o reinstala Observanda.",
   "DATABASE_GUARD_STORAGE": "El almacenamiento de la base de datos no puede garantizar el acceso privado verificado y la protección de los directorios. Los datos existentes se han conservado. Selecciona un almacenamiento con controles de acceso compatibles o pide al administrador que traslade la base de datos a un directorio privado verificado.",
