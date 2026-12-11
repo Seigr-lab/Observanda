@@ -44,6 +44,8 @@ test('JSON intake accounts for declared and chunked input before parsing and bou
  const chunked=request(),reading=jsonBody(chunked,{limit:100,retain:ticket.retain});chunked.write('{"a":"');chunked.write('x'.repeat(30));await assert.rejects(reading,{code:'WORKLOAD_BUSY'});assert.equal(chunked.isPaused(),true);assert.equal(chunked.listenerCount('data'),0);ticket.release();
  const stalled=request();await assert.rejects(jsonBody(stalled,{limit:100,idleMs:15,totalMs:30}),{code:'REQUEST_TIMEOUT'});assert.equal(stalled.listenerCount('data'),0);
  const valid=request(),parsed=jsonBody(valid,{limit:100});valid.end('{"text":"ok"}');assert.deepEqual(await parsed,{text:'ok'});
+ for(const type of ['application/json; charset=utf-8','Application/JSON;charset="UTF-8"']){const named=request({'content-type':type}),read=jsonBody(named,{limit:100});named.end('{"text":"ok"}');assert.deepEqual(await read,{text:'ok'});}
+ for(const type of ['application/json; charset=latin1','application/jsonx','text/plain',undefined])assert.throws(()=>jsonBody(request({'content-type':type}),{limit:100}),{code:'INVALID'});
 });
 test('writer queues enforce both aggregate and per-owner waiting limits and release expired tickets',async()=>{
  const pool=new WriterAdmission({perOwner:1,maxQueued:2,waitMs:40}),a=await pool.acquire('a'),b=await pool.acquire('b'),c=await pool.acquire('c');

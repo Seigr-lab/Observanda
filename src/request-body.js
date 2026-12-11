@@ -3,8 +3,11 @@ import {AppError} from './errors.js';
 // Receipt deadlines apply only while reading JSON, before a command can use
 // it. They never time out a commit. Streaming original uploads use their own
 // resumable intake protocol and do not pass through this JSON reader.
+// JSON is always UTF-8; many HTTP clients still name the charset, so that one parameter is accepted.
+const JSON_MEDIA=/^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*$/i;
+export const jsonMediaType=value=>typeof value==='string'&&JSON_MEDIA.test(value);
 export function jsonBody(req,{limit,retain=()=>{},admit=()=>{},idleMs=15000,totalMs=120000}={}){
- if(req.headers['content-type']!=='application/json')throw new AppError('INVALID');
+ if(!jsonMediaType(req.headers['content-type']))throw new AppError('INVALID');
  const declared=req.headers['content-length']===undefined?null:Number(req.headers['content-length']);
  if(declared!==null&&(!Number.isSafeInteger(declared)||declared<0))throw new AppError('INVALID');
  if(declared!==null){admit(declared);if(declared>limit)throw new AppError('LIMIT');retain(declared);}
