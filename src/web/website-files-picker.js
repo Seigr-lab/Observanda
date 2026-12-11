@@ -320,7 +320,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    return true;
   }
   if(op.startsWith('saved-')){await saved.action(op.slice(6),el);return true;}
-  if(s.galleryOnly&&['insert','insert-group','select-page','remove-placement','show-uses','sites-open','jump'].includes(op))return true;
+  if(s.galleryOnly&&['insert','insert-group','insert-with-runs','select-page','remove-placement','show-uses','sites-open','jump'].includes(op))return true;
   if(owner){await actFacet(owner[1],owner[2],el);return true;}
   if(op==='filter-tag'){
    const row=s.rows.find(row=>row.id===el.dataset.source)??(s.item?.id===el.dataset.source?s.item:null);
@@ -362,10 +362,14 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    else{const entries=[...s.queue.entries()],i=entries.findIndex(([key])=>key===id),dest=i+(op==='queue-up'?-1:1);
     if(i>=0&&dest>=0&&dest<entries.length){entries.splice(dest,0,...entries.splice(i,1));s.queue=new Map(entries);}}
    if(!s.queue.size)s.pane='detail';paint();
-  }else if(op==='insert'||op==='insert-group'){
+  }else if(op==='insert'||op==='insert-group'||op==='insert-with-runs'){
    const list=op==='insert-group'?[...s.queue.values()]:s.item?[s.item]:[];if(!list.length)return true;
    const sources=list.map(row=>({sourceId:row.id,sourceRevision:row.revision})),where=position(),pin=epoch;
-   try{if(op==='insert')await insert({...sources[0],position:where});else await insertMany({sources,position:where,presentation:s.batchPresentation??'full'});}
+   try{
+    if(op==='insert')await insert({...sources[0],position:where});
+    else if(op==='insert-with-runs')await insertMany({sources,position:where,presentation:'full',withRuns:true});
+    else await insertMany({sources,position:where,presentation:s.batchPresentation??'full'});
+   }
    catch(error){if(pin===epoch)failHidden(error);throw error;}
    if(!s.open)return true;
    s.queue.clear();s.pane='detail';s.siteList=s.usageSite=null;if(s.item)await details(s.item);s.status=msg('pickerInserted',{count:sources.length});paint();

@@ -97,6 +97,8 @@ export function websitePickerView(state,{msg,esc,blocks,destination,owner,types,
  const review=queue.size&&state.pane!=='queue'?button('pickerReviewSelection','review-queue','',{count:queue.size}):'';
  const ready=item&&!queue.size?label('pickerReadyEntry',{title:item.title}):label('pickerSelectedCount',{count:queue.size})+(queue.size?' · '+label(state.batchPresentation==='card'?'placementCard':'placementFull'):'');
  const footer=galleryOnly?'<footer class="website-picker-footer"><div>'+(item?esc(item.title):label('pickerChooseEntry'))+'</div>'+button('galleryChooseFigures','gallery',item&&detail?'':'disabled')+'</footer>':'<footer class="website-picker-footer"><div><strong>'+label('pickerToPage',{site:destination.site.name,page:destination.path})+'</strong><small>'+ready+'</small></div>'+position()+review+
+  // An experiment can bring its shared runs, which follow it on the page as they are shared.
+  (!queue.size&&item?.recordType==='experiment'?button('pickerInsertWithRuns','insert-with-runs'):'')+
   (queue.size?button('pickerInsertGroup','insert-group','',{count:queue.size}):button(placements?.total&&!state.usageSite?'pickerInsertAgain':'pickerInsert','insert',item?'':'disabled'))+'</footer>';
  return '<header><div><h2 id="website-picker-title">'+label('pickerLibraryTitle')+'</h2>'+
  '<strong data-picker-total>'+(Number.isSafeInteger(state.totalEntries)?label('pickerEligibleCount',{count:count(state.totalEntries)}):'')+'</strong></div><div class="website-picker-commands">'+(galleryOnly?'':'<button type="button" class="button" data-picker-dock>'+label('pickerDock')+'</button>')+button('pickerClose','close')+'</div></header><div class="website-picker-intro"><p>'+label('pickerPermissionHelp')+'</p>'+

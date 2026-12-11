@@ -63,12 +63,23 @@ function withEntry(manifest,name,key,known){
 }
 export const withFeedOptions=(manifest,feedId,value)=>withEntry(manifest,'feeds',feedId,value);
 
-// Entries whose list, page or forward is gone are dropped when this version saves the website.
-// Sections this version does not know are kept as they are.
-export function prunedWebsiteOptions(manifest,pageIdentities){
+// The experiments a page shows with their runs: each one's shared runs follow it on the page, and a
+// run shared later joins them (src/website-file-store.js). Keyed by the page's lasting identity.
+const sourceKey=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+export function pageRunExperiments(manifest,pageIdentity){
+ const entry=section(manifest,'runs')[pageIdentity];
+ return object(entry)&&Array.isArray(entry.experiments)?entry.experiments.filter(sourceKey):[];
+}
+export const withPageRunExperiments=(manifest,pageIdentity,experiments)=>withEntry(manifest,'runs',pageIdentity,{experiments:[...new Set(experiments)]});
+
+// Entries whose list, page or forward is gone are dropped when this version saves the website, and so
+// are experiments no longer placed on their page. Sections this version does not know are kept as they are.
+// pageIdentity gives a page's lasting identity.
+export function prunedWebsiteOptions(manifest,pageIdentity){
  if(manifest.options===undefined)return manifest;
  if(!object(manifest.options)){const {options,...rest}=manifest;return rest;}
- const live={feeds:new Set((manifest.feeds??[]).map(feed=>feed.id)),runs:pageIdentities,forwards:new Set((manifest.forwards??[]).map(row=>row.from))};
+ const pages=new Map(manifest.pages.map(page=>[pageIdentity(page),page]));
+ const live={feeds:new Set((manifest.feeds??[]).map(feed=>feed.id)),runs:new Set(pages.keys()),forwards:new Set((manifest.forwards??[]).map(row=>row.from))};
  const options={...manifest.options};
  for(const [name,keys] of Object.entries(live)){
   if(options[name]===undefined)continue;
@@ -76,6 +87,11 @@ export function prunedWebsiteOptions(manifest,pageIdentities){
   const entries=Object.fromEntries(Object.entries(options[name]).filter(([key])=>keys.has(key)));
   if(Object.keys(entries).length)options[name]=entries;else delete options[name];
  }
- const result={...manifest,options};if(!Object.keys(options).length)delete result.options;
+ let result={...manifest,options};if(!Object.keys(options).length)delete result.options;
+ for(const [key,page] of pages){
+  const experiments=pageRunExperiments(result,key);if(!experiments.length)continue;
+  const placed=experiments.filter(id=>page.placements.some(row=>row.id===id));
+  if(placed.length!==experiments.length)result=withPageRunExperiments(result,key,placed);
+ }
  return result;
 }

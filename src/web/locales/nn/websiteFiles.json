@@ -1010,6 +1010,7 @@
   "pickerSections": "Tillatne delar",
   "pickerNoSections": "Ingen delar med eigen merkelapp.",
   "pickerInsertAgain": "Set inn ein kopi til",
+  "pickerInsertWithRuns": "Set inn med køyringane",
   "pickerEntries": "Oppføringar",
   "pickerSelectPage": "Vel denne resultatsida ({count})",
   "pickerSelectEntry": "Vel {title}",

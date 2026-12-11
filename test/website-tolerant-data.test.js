@@ -68,7 +68,7 @@ test('a list\'s options are read value by value, keep what this version does not
  assert.deepEqual(feedOptions({},'list-1'),{include:[],exclude:[],withoutRuns:false,cardFields:null,itemHTML:null},'a website without options reads as before');
  const written=withFeedOptions(manifest,'list-1',{include:[],exclude:[{typeLabel:'Label release'}],withoutRuns:false});
  assert.deepEqual(written.options.feeds['list-1'],{laterOption:7,exclude:[{typeLabel:'Label release'}]});
- const pruned=prunedWebsiteOptions(written,new Set());
+ const pruned=prunedWebsiteOptions(written,page=>page.path);
  assert.deepEqual(Object.keys(pruned.options.feeds),['list-1'],'the options of a removed list go with it');
  assert.deepEqual(pruned.options.laterSection,{});
  assert.throws(()=>checkedFeedOptions({include:[{recordType:'run'}],exclude:[{recordType:'run'}]}),{code:'INVALID'});

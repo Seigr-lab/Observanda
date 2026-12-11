@@ -162,12 +162,20 @@ export function websiteInsertionOffset(document,position){
  for(let parent=container;parent;parent=parent.parentNode)if(parent.attrs?.some(a=>a.name.startsWith('data-observanda-')||['data-website-instance','data-website-menu','hidden'].includes(a.name))||['nav','header','footer','template'].includes(parent.tagName))throw new AppError('CONFLICT');
  return at;
 }
+const placementMarkup=sources=>sources.map(({id,revision,html:content,title,display})=>display?
+ renderEntryPlacement({attrs:[]},{id,revision,title,visible:true,display}):
+ '<section data-observanda-source="'+id+'" data-observanda-source-revision="'+revision+'">'+content+'</section>').join('');
 export function insertWebsiteSources(html,sources,position='end'){
  const at=websiteInsertionOffset(parse(html,{sourceCodeLocationInfo:true}),position);
- const fragment=sources.map(({id,revision,html:content,title,display})=>display?
-  renderEntryPlacement({attrs:[]},{id,revision,title,visible:true,display}):
-  '<section data-observanda-source="'+id+'" data-observanda-source-revision="'+revision+'">'+content+'</section>').join('');
- return html.slice(0,at)+fragment+html.slice(at);
+ return html.slice(0,at)+placementMarkup(sources)+html.slice(at);
+}
+// Places records right after the last placement of any of the given records, where a group of them
+// (an experiment and its runs) ends; at the end of the page when none of them is placed.
+export function insertWebsiteSourcesAfter(html,ids,sources){
+ const wanted=new Set(ids);let last=null;
+ for(const node of descendants(parse(html,{sourceCodeLocationInfo:true})))if(wanted.has(node.attrs?.find(row=>row.name==='data-observanda-source')?.value))last=node;
+ const at=last?.sourceCodeLocation?.endTag?.endOffset;
+ return Number.isInteger(at)?html.slice(0,at)+placementMarkup(sources)+html.slice(at):insertWebsiteSources(html,sources,'end');
 }
 
 export function websiteDocumentTitle(html,fallback='Page'){

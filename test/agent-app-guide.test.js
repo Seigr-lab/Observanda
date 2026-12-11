@@ -84,6 +84,8 @@ test('every command in the published agent guide works as documented, in order, 
    assert.deepEqual(reply.feeds.map(feed=>[feed.id,feed.heading,feed.template,feed.layout,feed.pageSize]),[[values.feedId,'Experiments','full','list',12]]);
    assert.deepEqual(reply.feeds[0].criteria,{recordType:'experiment',sort:'title-asc'});
   },
+  'website-library-search':reply=>{const item=reply.items.find(row=>row.title==='Coil test');assert.ok(item);assert.equal(item.recordType,'experiment');values.sourceId=item.id;values.sourceRevision=item.revision;},
+  'website-insert-records':reply=>{assert.match(reply.html,/Coil test/);assert.notEqual(reply.site.revision,values.siteRevision);site(reply);},
   'website-saved-search-save':reply=>{assert.equal(reply.id,values.newId);assert.equal(reply.name,'Experiments');assert.equal(reply.criteria.recordType,'experiment');},
   'website-saved-search-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.newId,'Experiments']]);assert.equal(reply.next,null);},
   'website-pictures-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.total,0);assert.equal(reply.next,null);assert.equal(reply.revision,values.siteRevision);},

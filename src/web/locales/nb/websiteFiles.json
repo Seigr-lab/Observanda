@@ -1010,6 +1010,7 @@
   "pickerSections": "Tillatte deler",
   "pickerNoSections": "Ingen deler med egen etikett.",
   "pickerInsertAgain": "Sett inn en kopi til",
+  "pickerInsertWithRuns": "Sett inn med kjøringene",
   "pickerEntries": "Oppføringer",
   "pickerSelectPage": "Velg denne resultatsiden ({count})",
   "pickerSelectEntry": "Velg {title}",

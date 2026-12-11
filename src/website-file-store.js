@@ -1,6 +1,6 @@
 import {WEBSITE_WRITER_LEASE} from './website-upgrade-lease.js';
 import path from 'node:path';
-import {parse} from 'parse5';
+import {parse,parseFragment} from 'parse5';
 import {starterPage,starterStyles} from './web/website-file-starter.js';
 import {inheritPageChrome} from './website-page-chrome.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -43,9 +43,10 @@ import {REGION_SCRIPT} from './website-region-markup.js';
 import {checkRegions} from './website-region-model.js';
 import {STARTER_IDS,applyStarter,starterFiles,starterText} from './website-starters.js';
 import {websiteSiteLifecycle} from './website-site-lifecycle.js';
-import {escapeWebsiteText,websiteDocumentTitle,websiteSourcePlacements,websiteMarkerShape,insertWebsiteSources,updateWebsiteSource} from './website-file-html.js';
+import {escapeWebsiteText,websiteDocumentTitle,websiteSourcePlacements,websiteMarkerShape,insertWebsiteSources,insertWebsiteSourcesAfter,updateWebsiteSource} from './website-file-html.js';
 import {assertPageDestination,websitePageIdentity} from './website-page-paths.js';
-import {prunedWebsiteOptions} from './website-options.js';
+import {prunedWebsiteOptions,pageRunExperiments,withPageRunExperiments} from './website-options.js';
+import {websiteSearchFields} from './website-file-library-fields.js';
 import {indexWebsiteSource,searchWebsiteLibrary,previewWebsiteSource} from './website-file-library.js';
 import {checkComponentManifest,checkSavedComponents,retainComponentAssets} from './website-component-storage.js';
 import {syncComponentStyles} from './website-component-styles.js';
@@ -462,7 +463,7 @@ export class WebsiteFileStore{
   }
   manifest=await syncEntryStyles(this,manifest,signal);
   manifest=await syncFeedShells(this,manifest,signal,reflowFeedShell);
-  manifest=prunedWebsiteOptions(manifest,new Set(manifest.pages.map(page=>websitePageIdentity(manifest.id,page))));
+  manifest=prunedWebsiteOptions(manifest,page=>websitePageIdentity(manifest.id,page));
   manifest=await syncPopupsScript(this,manifest,signal);
   manifest=await syncSavedAppearance(this,manifest,signal);
   manifest=await syncWebsiteThemes(this,manifest,signal);
@@ -1009,7 +1010,10 @@ export class WebsiteFileStore{
     else if(descriptor.sourceId!==sourceId)nextFiles.push(descriptor);
    }
    const nextPages=[...pages.values()],sources=[...new Map(nextPages.flatMap(page=>page.placements.map(({id,revision})=>[id,{id,revision}]))).values()];
-   await this.commit({...manifest,pages:nextPages,files:await this.siteAssets(nextFiles,sources,nextPages,{previous:manifest}),sources},{signal});
+   let saved=await this.commit({...manifest,pages:nextPages,files:await this.siteAssets(nextFiles,sources,nextPages,{previous:manifest}),sources},{signal});
+   // An experiment shown with its runs takes in a run shared since: the run's copy is written before
+   // its experiment's (src/publication-conversion.js, refreshDependentCopies).
+   if(visible)for(const page of nextPages)if(pageRunExperiments(saved,websitePageIdentity(saved.id,page)).includes(sourceId))saved=await this.#placeRuns(saved,page.path,sourceId,html,signal);
   }after=sites.next;}while(after!==null);
   await refreshFeedSubscriptions(this,live,{signal});
   // The previous copy's files go once the lists that showed it are refreshed.
@@ -1020,7 +1024,9 @@ export class WebsiteFileStore{
   await this.finishSourceUpdate(sourceId,target,signal,pending.seed);return {id:sourceId,title:source.title,revision:source.revision,visible,target};
  }
  insertSource(id,{sourceId,sourceRevision,...options}={}){return this.insertSources(id,{...options,sources:[{sourceId,sourceRevision}]},{requirePins:false});}
- insertSources(id,{expectedRevision,path:page='index.html',sources,position='end',presentation='full',signal}={}, {requirePins=true}={}){return this.scope(async()=>{
+ insertSources(id,{expectedRevision,path:page='index.html',sources,position='end',presentation='full',withRuns=false,signal}={}, {requirePins=true}={}){return this.scope(async()=>{
+  // withRuns: each record placed brings its shared runs after it, and runs shared later join them.
+  if(typeof withRuns!=='boolean'||withRuns&&presentation!=='full')throw new AppError('INVALID');
   if(!['full','card'].includes(presentation)||!hex(expectedRevision)||!Array.isArray(sources)||!sources.length||sources.length>40||sources.some(row=>!hex(row?.sourceId)||(requirePins||row.sourceRevision!==undefined)&&!hex(row.sourceRevision))||new Set(sources.map(row=>row.sourceId)).size!==sources.length)throw new AppError('INVALID');
   const manifest=await this.current(id,expectedRevision),destination=manifest.pages.find(row=>row.path===page);
   if(!destination)throw new AppError('NOT_FOUND');
@@ -1044,9 +1050,41 @@ export class WebsiteFileStore{
   if(Buffer.byteLength(html)>TEXT_LIMIT)throw new AppError('LIMIT');
   const pages=manifest.pages.map(row=>row===destination?{...row,placements:websiteSourcePlacements(html,row.placements),...(presentation==='card'?{entryDisplays:entries}:{})}:row);
   files.set(page,await this.siteFile(id,page,html,{signal,draft:destination.draft}));
-  const saved=await this.commit({...manifest,files:[...files.values()],sources:[...placements.values()],pages},{signal});
+  let next={...manifest,files:[...files.values()],sources:[...placements.values()],pages};
+  if(withRuns){const key=websitePageIdentity(manifest.id,destination);next=withPageRunExperiments(next,key,[...pageRunExperiments(manifest,key),...sources.map(row=>row.sourceId)]);}
+  let saved=await this.commit(next,{signal});
+  if(withRuns)for(const {sourceId} of sources)saved=await this.#placeRuns(saved,page,sourceId,null,signal);
   return this.present(saved,page,{signal});
  },{write:true,signal});}
+ // Places on a page the shared runs of an experiment that the page does not show yet, each after the
+ // run before it in run order, or after the experiment. html is the experiment's copy when known.
+ async #placeRuns(manifest,page,experimentId,html,signal){
+  const destination=manifest.pages.find(row=>row.path===page);if(!destination)return manifest;
+  if(html===null){const experiment=await this.source(experimentId);if(!experiment?.visible||experiment.target!=='website')return manifest;html=await this.readText(experiment.html,{signal});}
+  const runs=[];
+  for(const key of websiteSearchFields(parseFragment(html)).runs){
+   const [workspaceId,recordId]=key.split('_'),index=await this.control(recordIndex(workspaceId,recordId,'website'),{missing:true});
+   if(hex(index?.sourceId)&&!runs.includes(index.sourceId))runs.push(index.sourceId);
+  }
+  const placed=new Set(destination.placements.map(row=>row.id)),files=new Map(manifest.files.map(file=>[file.name,file])),fragments=[],styles=[];
+  const body=await this.readText(files.get(page),{signal});let bytes=Buffer.byteLength(body),output=body,anchor=experimentId;
+  for(const runId of runs){
+   if(placed.has(runId)){anchor=runId;continue;}
+   const source=await this.source(runId);if(!source?.visible||source.target!=='website')continue;
+   bytes+=source.html.size;if(bytes>TEXT_LIMIT)throw new AppError('LIMIT');
+   const fragment={id:runId,revision:source.revision,html:atPage(await this.readText(source.html,{signal}),page)};
+   output=insertWebsiteSourcesAfter(output,[anchor],[fragment]);fragments.push(fragment);placed.add(runId);anchor=runId;
+   for(const asset of sourceFiles(source))includeAsset(files,source,asset,Boolean(destination.draft));
+   const href=sourceURL(page,styleName(runId));if(!body.includes('href="'+href+'"')&&!styles.includes(href))styles.push(href);
+  }
+  if(!fragments.length)return manifest;
+  if(styles.length)output=output.replace(/<\/head\s*>/i,styles.map(href=>'<link rel="stylesheet" href="'+href+'">').join('')+'</head>');
+  if(Buffer.byteLength(output)>TEXT_LIMIT)throw new AppError('LIMIT');
+  const sources=new Map(manifest.sources.map(row=>[row.id,row]));for(const {id,revision} of fragments)sources.set(id,{id,revision});
+  const pages=manifest.pages.map(row=>row===destination?{...row,placements:websiteSourcePlacements(output,row.placements)}:row);
+  files.set(page,await this.siteFile(manifest.id,page,output,{signal,draft:destination.draft}));
+  return this.commit({...manifest,files:[...files.values()],sources:[...sources.values()],pages},{signal});
+ }
  publicationWorkspace(id){
   siteName(id);const store=this,base=this.workspace,prefix=ROOT+'/sites/'+siteName(id)+'/publication';
   const relative=name=>{if(typeof name!=='string'||!name.startsWith('.observanda/'))throw new AppError('UNSAFE');websiteFileName(name.slice(12));return prefix+'/'+name.slice(12);};

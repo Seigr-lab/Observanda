@@ -1010,6 +1010,7 @@
   "pickerSections": "Permitted sections",
   "pickerNoSections": "No separately labelled sections.",
   "pickerInsertAgain": "Insert another copy",
+  "pickerInsertWithRuns": "Insert with its runs",
   "pickerEntries": "Records",
   "pickerSelectPage": "Select this results page ({count})",
   "pickerSelectEntry": "Select {title}",

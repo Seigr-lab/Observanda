@@ -1010,6 +1010,7 @@
   "pickerSections": "Secciones permitidas",
   "pickerNoSections": "No hay secciones con una etiqueta propia.",
   "pickerInsertAgain": "Insertar otra copia",
+  "pickerInsertWithRuns": "Insertar con sus ejecuciones",
   "pickerEntries": "Registros",
   "pickerSelectPage": "Seleccionar esta página de resultados ({count})",
   "pickerSelectEntry": "Seleccionar {title}",
