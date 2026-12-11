@@ -29,7 +29,7 @@ import {applyDiscovery,discoveryNames} from './website-discovery-output.js';
 import {applyForwards,applyNotFoundPage,forwardNames,validateForwards,withoutForwardAt} from './website-page-forwards.js';
 import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.js';
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
-import {applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
+import {anchorPlacedRecords,applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {applyPictureViewer,linkPictureViewer,pictureViewerText,VIEWER_SCRIPT,VIEWER_STYLESHEET} from './website-picture-viewer.js';
@@ -804,7 +804,10 @@ export class WebsiteFileStore{
    if(original?.feedPage)output=feedPageOutline(output,original.feedPage);
    if(editor!==true){
     const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
-    output=logos.includes('#observanda-record-')?applyRecordLinks(logos,name,await websiteRecordPages(this,manifest,{signal})):logos;
+    // Records placed on this page get their anchors; links to records lead to them.
+    const linked=logos.includes('#observanda-record-'),records=linked||placed?await websiteRecordPages(this,manifest,{signal}):null;
+    const anchored=placed?anchorPlacedRecords(logos,records.records):{html:logos,places:new Map()};
+    output=linked?applyRecordLinks(anchored.html,name,records,null,new Map([[name,anchored.places]])):anchored.html;
     if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal}));
     output=applyCredit(output);
     output=linkPictureViewer(output,name).html;

@@ -50,11 +50,13 @@ test('a published website links a record copy to another shared record placed on
  site=(await files.createPage(site.id,{path:'records/experiment.html',title:'Experiment',inclusion:'included',expectedRevision:site.revision})).site;
  site=(await files.insertSource(site.id,{expectedRevision:site.revision,path:'records/experiment.html',sourceId:source(second)})).site;
  pages=await published(site);home=pages.get('index.html');
- assert.match(home,/<a href="records\/experiment\.html"[^>]*>Private research reference<\/a> with Private research reference\./);
+ // The link leads to the place of the record on that page, not to the top of the page.
+ assert.match(home,new RegExp('<a href="records/experiment\\.html#record-'+second.id+'"[^>]*>Private research reference</a> with Private research reference\\.'));
+ assert.match(pages.get('records/experiment.html'),new RegExp('<section data-observanda-source="[^"]+" data-observanda-source-revision="[^"]+" id="record-'+second.id+'">'));
  // Updated from the lab book now that the linked record is shared, the link keeps its words.
  await conversion.refreshRecord(workspace,{workspaceId:book.id,notebookId:first.notebookId,recordId:first.id});
  site=(await files.open(site.id)).site;pages=await published(site);home=pages.get('index.html');
- assert.match(home,/Compare <a href="records\/experiment\.html"[^>]*>Shared experiment<\/a> with Private research reference\./);
+ assert.match(home,new RegExp('Compare <a href="records/experiment\\.html#record-'+second.id+'"[^>]*>Shared experiment</a> with Private research reference\\.'));
  assert.doesNotMatch(home,/observanda-record-|Hidden pilot/);assert.ok(![...pages.values()].some(html=>html.includes(third.id)));
 });
 
