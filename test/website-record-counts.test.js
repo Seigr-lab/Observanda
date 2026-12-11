@@ -10,6 +10,7 @@ import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {saveWebsiteFeed} from '../src/website-dynamic-feeds.js';
 import {savedWebsiteSearches} from '../src/website-saved-searches.js';
 import {recordCountChoices,recordCountOf} from '../src/website-record-counts.js';
+import {agentAppCommand} from '../src/agent-app-commands.js';
 import {contentBuffer} from '../src/file-content.js';
 
 // A page shows how many records a list or a saved search holds: the preview and the published
@@ -53,4 +54,8 @@ test('a page shows the current number of records of a list and of a saved search
  assert.deepEqual(shown(await preview()),['4','3','7','<b>1</b>']);
  const revision=await store.siteVersion(site),{files}=await store.export(site,{expectedRevision:revision});
  assert.deepEqual(shown((await contentBuffer(files.get('index.html'),{maxBytes:4*1024*1024})).toString('utf8')),['4','3','7','<b>1</b>']);
+});
+
+test('agent keys that only read can read the number of records',()=>{
+ for(const name of ['record-counts/choices','record-counts/count'])assert.equal(agentAppCommand('POST','/api/v1/agent/app/website-files/'+name).write,false,name);
 });

@@ -9,6 +9,7 @@ import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {saveWebsiteFeed} from '../src/website-dynamic-feeds.js';
 import {readListingSummary,saveListingSummary} from '../src/website-listing-summaries.js';
+import {agentAppCommand} from '../src/agent-app-commands.js';
 
 // A website can give a record a short summary for its lists, shown in place of the cut start of the
 // record's own summary: on cards, in a design's excerpt field and in the list's search. It is the
@@ -70,4 +71,9 @@ test('a record\'s summary in a website\'s lists replaces the start of its summar
  const many=Object.fromEntries(Array.from({length:2000},(_,i)=>[i.toString(16).padStart(64,'0'),{summary:'S'}]));
  await store.scope(()=>store.commit({...manifest,options:{...manifest.options,listings:many}}),{write:true});
  await assert.rejects(saveListingSummary(store,site,{expectedRevision:(await stored()).revision,sourceId:first,summary:'One more.'}),{code:'LIMIT'});
+});
+
+test('agent keys that only read can read a listing summary, and saving one is a write',()=>{
+ const command=name=>agentAppCommand('POST','/api/v1/agent/app/website-files/'+name);
+ assert.equal(command('listing-summary/read').write,false);assert.equal(command('listing-summary/save').write,true);
 });
