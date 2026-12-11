@@ -363,6 +363,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    if(!agentAppInScope(key,command)||command.write&&key.access!=='write')throw new AppError('AGENT_KEY_SCOPE');
    url.pathname=command.route;req.url=command.route+url.search;
    req.headers['x-observanda-session']=owner.id;req.headers['x-observanda-workspace']=context.id;
+   // A program may stop waiting before a long operation ends; the operation finishes on its own.
+   req.agentCommand=true;
    // The owner sees every change an agent made, under the key's name.
    // It is recorded before the reply ends, so the change is listed once the agent hears it is done.
    if(command.write){

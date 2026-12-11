@@ -32,6 +32,17 @@ export function validRemoteFiles(value){
 }
 const parents=name=>{const result=[];let parent=path.posix.dirname(name);while(parent!=='.'){result.unshift(parent);parent=path.posix.dirname(parent);}return result;};
 const join=(root,name)=>root==='/'?'/'+name:root+'/'+name;
+// Reading a website file for upload can fail for a passing reason; it is tried again after a pause.
+const RETRY_READ=new Set(['STORAGE_INTERRUPTED','MEDIA_INVALID']),READ_RETRIES=3;
+const retryPause=(attempt,signal)=>new Promise((resolve,reject)=>{
+ const timer=setTimeout(done,2000*2**attempt);function done(){signal?.removeEventListener('abort',stop);resolve();}
+ function stop(){clearTimeout(timer);reject(signal.reason);}signal?.addEventListener('abort',stop,{once:true});
+});
+// A refused upload names the website file it stopped at and how many files the server already holds.
+function stoppedAt(error,file,uploaded,total){
+ if(!(error instanceof AppError))return error;
+ error.details=[...(Array.isArray(error.details)?error.details:[]),{file,uploaded,total}];return error;
+}
 
 export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={},save=async()=>{},guard=async()=>{},progress=async()=>{},signal,uploads,previousFiles=null,allowExisting=false,indexedFiles=true}={}){
  await verifyPublicationCandidate(candidate,{signal,remoteProgress:!!uploads});
@@ -75,7 +86,20 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
     const directories=[upload,...new Set(batch.flatMap(([name])=>parents(name).map(parent=>join(upload,parent))))].filter(directory=>!made.has(directory));
     await step();if(directories.length){await session.ensureDirectories(directories);for(const directory of directories)made.add(directory);}
     const items=batch.filter(([name,content])=>!unchanged(name,content));
-    await step();if(items.length)await session.upload(items.map(([name,content])=>({content,target:join(upload,name)})),{signal});
+    await step();
+    // Files go up one at a time, so a refusal names its file. A file that could not be read for a
+    // passing reason (the workspace drive stopped answering, or it changed while it was read) is
+    // read again a few times; uploading the same name again replaces any partial copy.
+    for(const [index,[name,content]] of items.entries()){
+     for(let attempt=0;;attempt++){
+      try{await session.upload([{content,target:join(upload,name)}],{signal});break;}
+      catch(error){
+       signal?.throwIfAborted();
+       if(RETRY_READ.has(error?.code)&&attempt<READ_RETRIES){await retryPause(attempt,signal);continue;}
+       throw stoppedAt(error,name,journal.uploadedCount+batch.indexOf(items[index]),candidate.files.size);
+      }
+     }
+    }
     journal.uploadedCount+=batch.length;await checkpoint();
     uploads?.confirmed(batch.length,items.reduce((bytes,[,content])=>bytes+contentSize(content),0));batch=[];
    };

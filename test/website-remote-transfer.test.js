@@ -201,3 +201,29 @@ test('an FTP attempt left unfinished is not offered for resuming once the login 
  assert.equal(placed[0],0);assert.equal(placed.at(-1),result.transfer.total);assert.ok(placed.every((value,index)=>index===0||value-placed[index-1]<=10),String(placed));assert.ok(host.files.has('/public_html/index.html'));
  assert.equal((await call('destination')).transfer.destinationChanged,false);
 });
+
+test('an FTP publication an agent started continues when the agent stops waiting, and one started in the window stops',async t=>{
+ const computer=await mkdtemp(path.join(os.tmpdir(),'observanda-host-credentials-'));t.after(()=>rm(computer,{recursive:true,force:true}));
+ const host=memoryHost(),credentials=new HostCredentials({file:path.join(computer,'host-credentials.json'),deviceStore:{available:()=>false}});
+ // The caller goes away while the first file is being sent.
+ let leave=null;
+ const transport={open:async()=>{const session=await host.transport.open();return {...session,async upload(items,options){leave?.();leave=null;return session.upload(items,options);}};}};
+ const options={ftp:transport,hostCredentials:credentials},{page,workspace,call}=await fixture(t,options,{serverLogins:true});
+ const logins=new ServerLogins(workspace),{logins:[login]}=await logins.save({name:'Hosting',protocol:'ftp',host:'shared.example',port:21,user:'site',security:'explicit'},'new');
+ await serverLoginRequest('password',{id:login.id,password:'host secret'},{workspace,hostCredentials:credentials});
+ const cfg=defaultPublishing();cfg.kind='ftp';cfg.ftp={login:login.id,directory:'/public_html',allowExisting:false};
+ const config=await call('destination/save',{config:cfg,etag:'new'});
+ const publish=async agentCommand=>{
+  const plan=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),res=new EventEmitter();
+  leave=()=>{res.destroyed=true;res.emit('close');};
+  let answer;
+  const req=Object.assign({method:'POST',headers:{}},agentCommand?{agentCommand:true}:{});
+  await websiteFilesHttp(req,res,{workspace,url:new URL('/api/website-files/publish','http://localhost'),body:async()=>({siteId:page.site.id,...confirmation(plan,page.site,config)}),check:async()=>{},json:value=>{answer=value;},publisherOptions:options});
+  return answer;
+ };
+ await assert.rejects(publish(false));assert.equal(host.files.has('/public_html/index.html'),false,'a window that closes stops its publication');
+ await call('publish/settle',{expectedRevision:page.site.revision,configEtag:config.etag,id:(await call('destination')).transfer.id});
+ const result=await publish(true);
+ assert.equal(result.receipt.status,'uploaded-remote');assert.ok(host.files.has('/public_html/index.html'));
+ const transfer=(await call('destination')).transfer;assert.equal(transfer.uncertain,false);assert.equal(transfer.uploaded,transfer.total);
+});

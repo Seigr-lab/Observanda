@@ -341,6 +341,7 @@
   "remoteUnknown": "The destination has not confirmed the final result. Resume the approved transfer or check its outcome before starting another.",
   "remoteIncomplete": "The transfer did not finish. You can retry the same reviewed version.",
   "remoteProgress": "Uploaded {done} of {total} items.",
+  "remoteStoppedAt": "Stopped at {file}, after {uploaded} of {total} files were sent. The live website has not changed yet; resume to send the rest.",
   "remoteChanged": "The saved website or destination has changed. Check the previous outcome before reviewing the new version.",
   "remoteResume": "Resume reviewed transfer",
   "remoteSettle": "Check outcome and close attempt",

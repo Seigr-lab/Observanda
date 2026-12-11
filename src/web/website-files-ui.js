@@ -1375,6 +1375,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     await remoteRequest('publish/verify',{...data,commit:destination.receipt.commit},{signal});if(active())await refresh();
    }
   }catch(reason){
+   // A refused upload names the file it stopped at and how far it went.
+   const stopped=Array.isArray(reason?.details)?reason.details.find(item=>typeof item?.file==='string'&&Number.isSafeInteger(item.uploaded)&&Number.isSafeInteger(item.total)):null;
+   if(stopped)reason.message=[reason.message,tr('remoteStoppedAt',{file:stopped.file,uploaded:stopped.uploaded,total:stopped.total})].filter(Boolean).join(' ');
    if(active()&&!['ACCESS_LOCKED','AUTH','CONFLICT','WEBSITE_CHANGED','PUBLICATION_PERMISSIONS_CHANGED'].includes(reason.code)){
     try{await refresh();}catch{/* Retain the last authenticated destination if disconnected. */}
    }

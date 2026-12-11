@@ -341,6 +341,7 @@
   "remoteUnknown": "Målet har ikkje stadfesta sluttresultatet. Hald fram med den godkjende overføringa eller sjekk resultatet før du startar ei ny.",
   "remoteIncomplete": "Overføringa vart ikkje fullført. Du kan prøve den same gjennomgåtte versjonen på nytt.",
   "remoteProgress": "Lasta opp {done} av {total} element.",
+  "remoteStoppedAt": "Stoppa ved {file} etter at {uploaded} av {total} filer var sende. Den publiserte nettstaden er ikkje endra enno; hald fram for å sende resten.",
   "remoteChanged": "Den lagra nettstaden eller målet er endra. Sjekk det førre resultatet før du går gjennom den nye versjonen.",
   "remoteResume": "Hald fram med gjennomgått overføring",
   "remoteSettle": "Sjekk resultatet og avslutt forsøket",

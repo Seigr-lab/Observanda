@@ -341,6 +341,7 @@
   "remoteUnknown": "El destino aún no ha confirmado el resultado final. Reanuda la transferencia aprobada o comprueba su resultado antes de iniciar otra.",
   "remoteIncomplete": "La transferencia no terminó. Puedes volver a intentarlo con la misma versión revisada.",
   "remoteProgress": "Se han subido {done} de {total} elementos.",
+  "remoteStoppedAt": "Se ha detenido en {file}, después de enviar {uploaded} de {total} archivos. El sitio web publicado aún no ha cambiado; reanuda para enviar el resto.",
   "remoteChanged": "El sitio web guardado o el destino han cambiado. Comprueba el resultado anterior antes de revisar la nueva versión.",
   "remoteResume": "Reanudar la transferencia revisada",
   "remoteSettle": "Comprobar el resultado y cerrar el intento",

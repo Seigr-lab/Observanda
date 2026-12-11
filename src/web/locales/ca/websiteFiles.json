@@ -341,6 +341,7 @@
   "remoteUnknown": "La destinació encara no ha confirmat el resultat final. Reprèn la transferència aprovada o comprova’n el resultat abans de començar-ne una altra.",
   "remoteIncomplete": "La transferència no ha acabat. Pots tornar a intentar-ho amb la mateixa versió revisada.",
   "remoteProgress": "S’han pujat {done} de {total} elements.",
+  "remoteStoppedAt": "S’ha aturat a {file}, després d’enviar {uploaded} de {total} fitxers. El lloc web publicat encara no ha canviat; reprèn per enviar la resta.",
   "remoteChanged": "El lloc web desat o la destinació han canviat. Comprova el resultat anterior abans de revisar la versió nova.",
   "remoteResume": "Reprèn la transferència revisada",
   "remoteSettle": "Comprova el resultat i tanca l’intent",
