@@ -222,6 +222,12 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='library'){json(await store.library(data));return true;}
   if(operation==='library/search'){json(await store.searchLibrary({...data,signal}));return true;}
   if(operation==='library/facets'){json(await store.scope(scope=>websiteLibraryFacets(store,scope,{...data,signal}),{signal}));return true;}
+  // The lists and saved searches a page can show the number of records of.
+  if(operation==='record-counts/choices'||operation==='record-counts/count'){
+   const {recordCountChoices,recordCountOf}=await import('./website-record-counts.js');
+   if(!researchId(data.siteId))throw new AppError('INVALID');
+   json(operation==='record-counts/choices'?await recordCountChoices(store,data.siteId,{signal}):await recordCountOf(store,data.siteId,{key:data.key,signal}));return true;
+  }
   if(operation==='library/sites'){json(await websitesUsingSource(store,{...data,signal}));return true;}
   if(operation==='library/validate'){json(await store.scope(()=>validateWebsiteLibraryRows(store,{...data,signal}),{signal}));return true;}
   if(operation==='library/preview'){json(await store.previewSource({...data,signal}));return true;}

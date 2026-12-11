@@ -24,6 +24,7 @@ import {websiteFilesGallery} from './website-files-gallery.js';
 import {buttonCSS,editActionLink,editLogos,editEmbed} from './website-files-dialogs.js';
 import {createForm,outgoingCSS} from './website-forms-embeds.js';
 import {openDownloadDialog} from './website-files-downloads.js';
+import {openRecordCountDialog} from './website-record-count-dialog.js';
 import {showPageAccessibility} from './website-access-review.js';
 import {applyAccessRepair} from './website-access-repairs.js';
 import {editWebsiteEquation} from './website-files-equation.js';
@@ -710,6 +711,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     await recovery.forget({saved:true});checkpoint(true);adopt(result,{savedCheckpoint:true});render();
    }});
  }
+ // The number of records of a list or saved search, kept current in the preview and the published website.
+ function recordCountDialog(place=null){
+  flushCanvas();const doc=websiteHTML(html),site=opened,original=html;
+  const current=()=>opened===site&&html===original&&!stale;
+  openRecordCountDialog({doc,at:place?null:blockAt(doc,selected),place:place&&(node=>place(doc,node)),t:tr,site:site.site,request,
+   apply:value=>{if(!current()){notify(tr('changed'),true);return;}checkpoint(true);html=authoredHTML(value);changed();render();}});
+ }
  // place, when given, puts a new element at the spot it was dropped (see addElement).
  // A dialog works on the page as it is now: edits still on their way from the canvas are written first.
  function blockDialog(edit,style='',place=null){
@@ -1104,6 +1112,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // Images and graphs chosen from lab book records, kept up to date with them.
   if(type==='labBookFigures'){await startFigures(null);return;}
   if(type==='download'){downloadDialog(place);return;}
+  if(type==='recordCount'){recordCountDialog(place);return;}
   if(type==='actionLink'){blockDialog(editActionLink,buttonCSS,place);return;}
   // A video or map from another website, loaded on published pages only when a visitor asks.
   if(type==='embed'){blockDialog(editEmbed,outgoingCSS,place);return;}

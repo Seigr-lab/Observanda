@@ -33,7 +33,8 @@ const icons={
  form:icon('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/>'),
  logos:icon('<rect x="3" y="6" width="7" height="7" rx="1.5"/><circle cx="17" cy="9.5" r="3.5"/><path d="M3 18h18"/>'),
  labBookFigures:icon('<rect x="3" y="4" width="11" height="9" rx="1"/><path d="M4 12l3-3 3 3 2-2 2 2"/><path d="M16 8h5M16 12h5M5 17h16M5 20h11"/>'),
- feed:icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')
+ feed:icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>'),
+ recordCount:icon('<path d="M10 4L8 20M16 4l-2 16M4 9h16M3 15h16"/>')
 };
 export const elementGroups=[
  ['sections',['heroSection','featuresSection','ctaSection','quoteSection','stepsSection','contactSection']],
@@ -41,7 +42,7 @@ export const elementGroups=[
  ['layout',['section','columns','divider']],
  ['media',['image','gallery','video','embed','logos']],
  ['actions',['actionLink','popupButton','copyText','form','download']],
- ['labBook',['feed','labBookFigures']]
+ ['labBook',['feed','labBookFigures','recordCount']]
 ];
 
 export function websiteElementLibrary({t,esc}){

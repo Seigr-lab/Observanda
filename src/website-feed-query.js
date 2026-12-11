@@ -47,7 +47,11 @@ export function compareFeedMembers(a,b,criteria={}){
 // the runs that a shared experiment shows with it.
 // A refresh lists a list again while the copies it was called for are still being written: `sources`
 // are those copies, read from what they are becoming instead of from the library.
-export function enumerateFeedMembers(store,criteria,{signal,admittedRows,options=null,sources=null}={}){
+// reading: only counting the members (a page's number of records, src/website-record-counts.js),
+// which works inside a preview or an export: no writer is held, and a library change during the
+// scan is still refused by the stamp check.
+export function enumerateFeedMembers(store,criteria,{signal,admittedRows,options=null,sources=null,reading=false}={}){
+ if(reading&&admittedRows)throw new AppError('INVALID');
  const q=libraryQuery(normalizeFeedCriteria(criteria,{stored:true}));
  return store.scope(async scope=>{
   const stamp=await libraryStamp(store),updating=new Map([...(sources??[])].map(source=>[source.id,source]));
@@ -81,7 +85,7 @@ export function enumerateFeedMembers(store,criteria,{signal,admittedRows,options
   await checkLibraryStamp(store,stamp);
   const kept=options?.withoutRuns?result.filter(row=>!runs.has(keys.get(row))):result;
   return kept.sort((a,b)=>compareLibraryRows(a,b,q.sort,q.locale));
- },{write:true,signal});
+ },{write:!reading,signal});
 }
 // A list that leaves out runs depends on other records too, so its caller enumerates it again.
 export async function feedMemberForSource(store,criteria,source,{signal,options=null}={}){

@@ -13,11 +13,13 @@ function definition(value){
 // An explicit author preference, sealed with the site owner's workspace key.
 // The publication manifest never lists this file. Store criteria only, so
 // recalling a search resolves against the current grants and current entries.
+// A website's saved searches, kept beside its files.
+export const savedSearchFile=siteId=>'.observanda/website-files/sites/'+siteId+'/saved-searches.json';
 export async function savedWebsiteSearches(store,operation,{siteId,name='',criteria,id,revision,after='',query='',signal}={}){
  if(!researchId(siteId)||!['list','save','remove'].includes(operation))throw new AppError('INVALID');
  return store.scope(async()=>{
   await store.siteVersion(siteId,{signal});
-  const file='.observanda/website-files/sites/'+siteId+'/saved-searches.json';
+  const file=savedSearchFile(siteId);
   const entries=(await store.control(file,{missing:true}))??[];
   if(!Array.isArray(entries))throw new AppError('FORMAT');
   if(operation==='list'){
