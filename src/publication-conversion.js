@@ -490,7 +490,19 @@ export class PublicationConversion{
  }
  async mutate(storage,{route,data},operation,{background=false,failAfterAnswer}={}){
   const targets=commandTargets(route,data);if(!targets)return operation();
-  if(!background||!deferredRoutes.has(route))return this.withProducer(storage,()=>this.mutateTargets(storage,{route,data},targets,operation));
+  if(!background||!deferredRoutes.has(route)){
+   // The answer states what was stored. Once the change is committed, a failure while its copies are
+   // rebuilt (a network share that stopped answering, a site changed meanwhile) leaves those copies
+   // held for update and is retried after the answer; the "saved, but" refusals still reach the author.
+   let committed=false,saved;
+   try{return await this.withProducer(storage,()=>this.mutateTargets(storage,{route,data},targets,operation,{committed:result=>{committed=true;saved=result;}}));}
+   catch(error){
+    if(!committed||['WEBSITE_COPY_FAILED','WEBSITE_COPY_PRIVATE'].includes(error?.code))throw error;
+    const rebuild=this.recover(storage,{route,data})?.catch(failure=>failAfterAnswer?.(failure)).finally(()=>this.rebuilds.delete(rebuild));
+    if(rebuild)this.rebuilds.add(rebuild);
+    return saved;
+   }
+  }
   // The producer lease is held until the rebuild finishes, so the next edit
   // of this owner waits for it; the author's request returns at the commit.
   let committed=false,answer;const answered=new Promise(resolve=>answer=resolve);
@@ -598,7 +610,9 @@ export class PublicationConversion{
    if(prior.source?.visible&&next.visible&&samePermissions&&(!prior.pending||recover||targets.tagsOnly&&prior.pending.tagsOnly)){
     // The record's readable content changed: every page and list that shows it takes the new
     // copy, so a website draft always shows the record as it is now (pages keep their own edits).
-    if(liveChanged)return {next,run:'capture'};
+    // A resumed full update cannot tell what changed since its copy was made (the change it held is
+    // already in the state read now), so it takes the whole copy again.
+    if(liveChanged||prior.pending&&!prior.pending.liveOnly&&!prior.pending.tagsOnly&&!targets.tagsOnly)return {next,run:'capture'};
     const retryTags=prior.pending?.tagsOnly||prior.pending?.policySignature===next.signature&&prior.pending.tagsRevision!==next.tagsRevision;
     if(next.tagsRevision&&(tagsChanged||retryTags))return {next,run:'tags',refreshLive:liveChanged||!!recover&&!targets.tagsOnly};
     return {next,run:next.provenance.target==='website'?'live':'capture'};

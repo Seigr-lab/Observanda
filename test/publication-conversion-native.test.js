@@ -78,7 +78,9 @@ test('a whole-record save takes edited text into the website copy and only the t
  await saveTags([]);for(const {id,target} of sources)assert.doesNotMatch((await files.getSource(id,{target})).html,/data-observanda-part="tags"/);
  const header=await new RecordContent(workspace).read({...identity,pagedHeader:true}),operation={...identity,id:randomUUID(),action:'add',position:null,tag:'Replayed measurement',expectedRevision:header.collections.tags.revision};
  const update=files.updateSourceTags;files.updateSourceTags=async()=>{throw Error('Interrupted tag update');};
- await assert.rejects(cmd('tags',operation),/Interrupted tag update/);files.updateSourceTags=update;
+ // The tag is stored, so the save is answered as saved; the copies stay held, and the retry made
+ // after the answer is interrupted too.
+ await cmd('tags',operation);await publicationConversion.settled();files.updateSourceTags=update;
  assert.equal((await files.sourceStatus(sources[0].id)).pending.tagsOnly,true);
  await cmd('tags',operation);
  for(const {id,target} of sources){const saved=await files.getSource(id,{target});assert.match(saved.html,/Replayed measurement/);assert.match(saved.html,target==='website'?/Research text edited after conversion/:/The composed text/);}
