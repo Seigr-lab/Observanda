@@ -73,6 +73,18 @@ export function forwardFragment(manifest,row){
  return object(entry)&&entry.page===row.page&&typeof entry.fragment==='string'&&forwardFragmentPattern.test(entry.fragment)?entry.fragment:null;
 }
 export const withForwardFragment=(manifest,from,page,fragment)=>withEntry(manifest,'forwards',from,{page:fragment?page:null,fragment:fragment||null});
+// A record's summary in this website's lists, in place of the cut start of its own summary: how the
+// website presents the record, keyed by its website copy (src/website-listing-summaries.js).
+export const listingSummaryLimit=300,maxListingSummaries=2000;
+const summaryText=value=>typeof value==='string'&&Boolean(value.trim())&&value.length<=listingSummaryLimit;
+export function listingSummaries(manifest){
+ const summaries=new Map();
+ for(const [sourceId,entry] of Object.entries(section(manifest,'listings')))if(/^[a-f0-9]{64}$/.test(sourceId)&&object(entry)&&summaryText(entry.summary))summaries.set(sourceId,entry.summary.trim());
+ return summaries;
+}
+export const withListingSummary=(manifest,sourceId,summary)=>withEntry(manifest,'listings',sourceId,{summary:summary||null});
+export const listingEntries=manifest=>Object.keys(section(manifest,'listings')).length;
+
 // The experiments a page shows with their runs: each one's shared runs follow it on the page, and a
 // run shared later joins them (src/website-file-store.js). Keyed by the page's lasting identity.
 const sourceKey=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);

@@ -181,6 +181,8 @@ export function makeFeedRenderer(feed,pending,siteId,draft,shared){
   const html=readsHTML?shared?.html??await store.readText(source.html,{signal}):'';
   if(readsHTML&&shared)shared.html=html;
   if(copyFields){const fields=websiteSearchFields(parseFragment(html));row={...row,outcome:fields.outcome,runs:fields.runs};}
+  // The website's own summary of the record for its lists replaces the start of the record's summary.
+  const summary=feed.listings?.get(member.id);if(summary)row={...row,preview:summary};
   let markup=custom?custom.render({row,html,page,instance,maxBytes:maxPageBytes}):feed.template==='gallery'?galleryItem({row,html,page,instance,sections:feed.cardSections??[]}):feed.template==='full'?feedContentAtPage(html,page,instance):'<h3>'+feedTitleLink(row,esc(row.title))+'</h3>'+cardDetails(feed,row);
   if(Buffer.byteLength(markup)>maxPageBytes)throw new AppError('WEBSITE_FEED_CAPACITY');
   let used=new Map(),style=null,styleKey='';

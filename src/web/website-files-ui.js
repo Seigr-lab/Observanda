@@ -326,6 +326,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   libraryStatus:async()=> (await request('preparation',undefined,{signal:controller?.signal})).preparation?.library,
   insert:selection=>insertContent('insert-source',selection),
   insertMany:selection=>insertContent('insert-sources',selection),
+  saveListing:summary=>insertContent('listing-summary/save',summary),
   mutatePlacement:changePlacement,
   async jumpPlacement({siteId:targetSite=siteId(),path,blockPath,expectedRevision,sourceId,kind,feedId,ownerPage}){
    if(targetSite===siteId())await checkPlacementRevision(expectedRevision);

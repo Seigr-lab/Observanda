@@ -16,7 +16,7 @@ import {PUBLIC_LISTS_SCRIPT} from './publication-lists.js';
 import {continuationShell} from './website-feed-shell.js';
 import {styledPageHTML} from './website-entry-styles.js';
 import {compileWebsiteFeedTemplate,withoutLaterSlots} from './website-feed-template.js';
-import {feedOptions,checkedFeedOptions,withFeedOptions,optionCardFields,usesRuns} from './website-options.js';
+import {feedOptions,checkedFeedOptions,withFeedOptions,optionCardFields,usesRuns,listingSummaries} from './website-options.js';
 
 const registry='.observanda/website-files/feed-sites',hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const scopeFile=id=>registry+'/'+id+'.json';
@@ -38,10 +38,15 @@ function selectedFeed(manifest,id,path){
 // The list as an earlier version reads it, with what it can draw; the rest of what the caller chose
 // is kept in the website's options, which that version keeps without reading.
 export function drawnFeed(manifest,feed){
- const settings=feedOptions(manifest,feed.id);
- return {...feed,...(feed.template==='card'&&settings.cardFields?{cardFields:settings.cardFields}:{}),...(feed.template==='custom'&&settings.itemHTML?{itemHTML:settings.itemHTML}:{})};
+ const settings=feedOptions(manifest,feed.id),listings=listingSummaries(manifest);
+ return {...feed,...(listings.size?{listings}:{}),...(feed.template==='card'&&settings.cardFields?{cardFields:settings.cardFields}:{}),...(feed.template==='custom'&&settings.itemHTML?{itemHTML:settings.itemHTML}:{})};
 }
-const drawingPin=(manifest,feed)=>{const {cardFields,itemHTML}=feedOptions(manifest,feed.id);return cardFields||itemHTML?digest(JSON.stringify([cardFields,itemHTML])):null;};
+// A list without options keeps no pin; summaries count only for the records it holds.
+const drawingPin=(manifest,feed)=>{
+ const {cardFields,itemHTML}=feedOptions(manifest,feed.id),summaries=listingSummaries(manifest);
+ const listed=summaries.size?(feed.members??[]).flatMap(member=>summaries.has(member.id)?[[member.id,summaries.get(member.id)]]:[]):[];
+ return cardFields||itemHTML||listed.length?digest(JSON.stringify(listed.length?[cardFields,itemHTML,listed]:[cardFields,itemHTML])):null;
+};
 function feedDefinition(options,id){
  const {path,heading,criteria={},template='full',layout='list',pageSize=12,itemHTML,cardFields=[],cardSections=[],visitorControls=[],visitorFields=[]}=options;
  const settings=checkedFeedOptions(options);
@@ -317,6 +322,14 @@ export async function reflowFeedShell(store,manifest,feed,key,signal){
 }
 // A page that becomes private or published renders its lists again, so their pages and styles are
 // stored with the page's new privacy instead of keeping files stored for the old one.
+// The lists that hold a record draw again, after its summary in the website's lists changed.
+export async function renderFeedsHolding(store,manifest,sourceId,signal){
+ for(const feed of (manifest.feeds??[]).filter(row=>row.members.some(member=>member.id===sourceId))){
+  const groups=feed.groups.map(group=>({key:group.key,ids:[...group.ids]}));
+  manifest=await materializeUpdate(store,manifest,feed,feed,groups,signal,{});
+ }
+ return manifest;
+}
 export async function renderPageFeedsAgain(store,manifest,path,signal){
  for(const feed of (manifest.feeds??[]).filter(row=>row.path===path)){
   // No earlier rendering is reused: each item is rendered again with the page's new privacy.

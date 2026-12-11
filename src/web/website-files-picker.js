@@ -8,7 +8,7 @@ const defaults=()=>({search:'',searchField:'all',filter:'all',dateFrom:'',dateTo
 const initial=()=>({open:false,galleryOnly:false,filtersShown:true,fields:defaults(),criteria:defaults(),tags:[],owners:{project:facet(),book:facet(),tag:facet(),type:facet()},rows:[],page:0,pages:[null],next:null,
  queue:new Map(),item:null,detail:null,placements:null,tagOffset:0,sectionOffset:0,sectionPages:[0],placeOffset:0,placePages:[0],position:'end',block:1,confirm:null,
  status:'',loading:false,generation:null,token:null,totalEntries:null,preparation:null,pane:'detail',siteList:null,sitePage:0,sitePages:[null],usageSite:null});
-export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mutatePlacement,jumpPlacement,libraryStatus,onSourceGallery,choosingGallerySource,onPickerPaint,onPickerClose,workspaceOwners=null}){
+export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,saveListing,mutatePlacement,jumpPlacement,libraryStatus,onSourceGallery,choosingGallerySource,onPickerPaint,onPickerClose,workspaceOwners=null}){
  const msg=(key,args)=>t('websiteFiles',key,args);
  let s=initial(),epoch=0,controller=null,validating=false,types=null;
  const ownerRequests=new Map();
@@ -20,7 +20,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
  }
  function cancelOwners(){for(const request of ownerRequests.values())request.abort();ownerRequests.clear();}
  function reset(){epoch++;controller?.abort();controller=null;cancelOwners();saved.reset();onPickerClose?.();dialog()?.close();s=initial();}
- function forgetDetails(){s.item=s.detail=s.placements=s.siteList=s.usageSite=null;s.confirm=null;s.tagOffset=s.sectionOffset=s.placeOffset=s.sitePage=0;s.sectionPages=[0];s.placePages=[0];s.sitePages=[null];}
+ function forgetDetails(){s.item=s.detail=s.placements=s.siteList=s.usageSite=s.listing=null;s.confirm=null;s.tagOffset=s.sectionOffset=s.placeOffset=s.sitePage=0;s.sectionPages=[0];s.placePages=[0];s.sitePages=[null];}
  const criteria=()=>({...s.criteria,locale:language(),projectId:s.owners.project.chosen?.id??null,notebookId:s.owners.book.chosen?.id??null,typeLabel:s.owners.type.chosen?.id??null,tags:s.tags});
  const statusLabel=value=>value?t('recordViews','statusValues.'+value.replaceAll(' ','-')):'';
  const saved=websitePickerSaved({request,site,msg,esc,criteria:()=>{const {locale,...query}=criteria();return query;},paint,recall:async value=>{
@@ -213,9 +213,12 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
   const job=start(),args={sourceId:row.id,sourceRevision:row.revision};
   const changedEntry=s.item?.id!==row.id;if(changedEntry)forgetDetails();
   try{
-   const [preview,locations]=await Promise.all([
+   // The record's summary in this website's lists is the website's own; it is read with the record.
+   const listingRead=part==='sections'||s.galleryOnly?null:request('listing-summary/read',{siteId:site().site.id,sourceId:row.id},{signal:job.signal});
+   const [preview,locations,listing]=await Promise.all([
     part==='places'?null:request('library/preview',{...args,sectionAfter:sectionOffset},{signal:job.signal}),
-    part==='sections'||s.galleryOnly?null:request('library/placements',{...(s.usageSite?{siteId:s.usageSite.siteId,expectedRevision:s.usageSite.revision}:{...siteArgs(),path:site().path}),...args,offset:placeOffset,limit:pageSize},{signal:job.signal})
+    part==='sections'||s.galleryOnly?null:request('library/placements',{...(s.usageSite?{siteId:s.usageSite.siteId,expectedRevision:s.usageSite.revision}:{...siteArgs(),path:site().path}),...args,offset:placeOffset,limit:pageSize},{signal:job.signal}),
+    listingRead
    ]);
    if(preview?.metadata?.recordType){
     const {recordTypeLabel}=await import('./record-type-presentation.js');
@@ -223,7 +226,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    }else if(preview?.metadata?.typeLabel)preview.displayType=preview.metadata.typeLabel;
    if(preview?.metadata?.status)preview.displayStatus=statusLabel(preview.metadata.status);
    if(job.number!==epoch)return;
-   if(preview)s.detail=guarded(preview);if(locations)s.placements=guarded(locations);
+   if(preview)s.detail=guarded(preview);if(locations)s.placements=guarded(locations);if(listing)s.listing=listing;
    s.item=row;s.confirm=null;s.sectionOffset=sectionOffset;s.placeOffset=placeOffset;s.status='';paint(focus);
    if(changedEntry)dialog()?.querySelector('.website-picker-detail')?.scrollTo(0,0);
   }catch(error){if(job.number===epoch)failHidden(error);if(error.name!=='AbortError')throw error;}
@@ -362,6 +365,12 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,mu
    else{const entries=[...s.queue.entries()],i=entries.findIndex(([key])=>key===id),dest=i+(op==='queue-up'?-1:1);
     if(i>=0&&dest>=0&&dest<entries.length){entries.splice(dest,0,...entries.splice(i,1));s.queue=new Map(entries);}}
    if(!s.queue.size)s.pane='detail';paint();
+  }else if(op==='listing-save'&&s.item&&s.listing){
+   const field=dialog()?.querySelector('[data-picker-listing-text]'),item=s.item;
+   await saveListing({sourceId:item.id,summary:field?.value??''});
+   if(s.item?.id!==item.id)return true;
+   s.listing=await request('listing-summary/read',{siteId:site().site.id,sourceId:item.id});
+   s.status=msg('pickerListingSaved');paint('[data-picker-listing-text]');
   }else if(op==='insert'||op==='insert-group'||op==='insert-with-runs'){
    const list=op==='insert-group'?[...s.queue.values()]:s.item?[s.item]:[];if(!list.length)return true;
    const sources=list.map(row=>({sourceId:row.id,sourceRevision:row.revision})),where=position(),pin=epoch;

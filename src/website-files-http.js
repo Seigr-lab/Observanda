@@ -60,7 +60,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -396,6 +396,11 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation.startsWith('library/saved-searches/')){json(await savedWebsiteSearches(store,operation.slice('library/saved-searches/'.length),{...options,siteId,signal}));return true;}
   // Old addresses of moved pages, and the page shown for addresses that do not exist.
   if(operation==='addresses/read'){const {websiteAddresses}=await import('./website-page-forwards.js');json(await websiteAddresses(store,siteId,{expectedRevision,signal}));return true;}
+  // A record's summary in this website's lists.
+  if(operation==='listing-summary/read'||operation==='listing-summary/save'){
+   const {readListingSummary,saveListingSummary}=await import('./website-listing-summaries.js');
+   json(operation==='listing-summary/read'?await readListingSummary(store,siteId,{sourceId:options.sourceId,signal}):await saveListingSummary(store,siteId,{expectedRevision,path:options.path,sourceId:options.sourceId,summary:options.summary,signal}));return true;
+  }
   if(operation==='addresses/parts'){const {websitePageParts}=await import('./website-page-forwards.js');json(await websitePageParts(store,siteId,{expectedRevision,path:options.path,signal}));return true;}
   if(operation==='addresses/add-forward'){const {addForward}=await import('./website-page-forwards.js');json(await addForward(store,siteId,{expectedRevision,from:options.from,path:options.path,fragment:options.fragment,signal}));return true;}
   if(operation==='addresses/remove-forward'){const {removeForward}=await import('./website-page-forwards.js');json(await removeForward(store,siteId,{expectedRevision,from:options.from,signal}));return true;}

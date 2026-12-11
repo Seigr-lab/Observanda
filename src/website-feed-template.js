@@ -151,7 +151,7 @@ export function compileWebsiteFeedTemplate(itemHTML,{stored=false}={}){
    }
    if(part.field==='tags')return (row.tags??[]).map(tag=>part.list?'<li>'+escapeWebsiteText(tag)+'</li>':'<span class="website-feed-tag">'+escapeWebsiteText(tag)+'</span>').join(part.list?'':' ');
    if(part.field==='runs')return row.runs?.length?runCountHTML(row.runs.length):'';
-   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:part.field==='status'?row.status:part.field==='outcome'?row.outcome:row.recordType??row.typeLabel;
+   const value=part.field==='title'?row.title:part.field==='date'?row.displayDate:part.field==='status'?row.status:part.field==='outcome'?row.outcome:part.field==='excerpt'?row.preview:row.recordType??row.typeLabel;
    // A title leads to the record's own page on the website, unless the layout already links it.
    if(part.field==='title'&&!part.linked)return feedTitleLink(row,escapeWebsiteText(value??''));
    return escapeWebsiteText(value??'');

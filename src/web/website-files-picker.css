@@ -90,6 +90,11 @@
 .website-picker-facts { display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin:.55rem 0 }
 .website-picker-facts dt { color:var(--muted); font-size:.85em }
 .website-picker-facts dd { margin:0 }
+.website-picker-listing { display:grid; gap:.35rem; margin:.55rem 0 }
+.website-picker-listing label { display:grid; gap:.25rem }
+.website-picker-listing textarea { width:100%; box-sizing:border-box; resize:vertical; font:inherit }
+.website-picker-listing .hint { margin:0 }
+.website-picker-listing .button { justify-self:start }
 .website-picker-footer { border-top:1px solid var(--library-line); padding:.6rem 1.25rem; align-items:end;background:var(--library-tint) }
 .website-picker-footer>div { flex:1 1 12rem; overflow-wrap:anywhere }
 .website-picker-footer input { width:5rem }
