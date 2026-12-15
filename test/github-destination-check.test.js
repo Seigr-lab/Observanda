@@ -167,3 +167,16 @@ test('whether GitHub Actions may run is read when GitHub allows it, and unknown 
  const {publisher}=github(()=>({status:403}));
  assert.equal(await githubActionsEnabled(route=>publisher.github('/repos/Example-lab/SiteNet'+route,'GET',undefined,true)),null);
 });
+
+test('a malformed GitHub answer or a refusal while listing owners is reported, never hidden',async()=>{
+ // A page that is not a list, or an account without a valid name, gives no owners to choose from.
+ for(const orgs of [{},'not a list'])await assert.rejects(githubOwners(github(route=>route==='/user'?{body:{login:'researcher'}}:{body:orgs}).publisher),{code:'PUBLISH_REMOTE'});
+ await assert.rejects(githubOwners(github(route=>route==='/user'?{body:{login:'../../invalid'}}:{body:[]}).publisher),{code:'PUBLISH_REMOTE'});
+ // An organization's single sign-on, the rate limit and a lost sign-in are passed on, not bypassed.
+ const sso=github(route=>route==='/user'?{body:{login:'researcher'}}:{status:403,headers:{'X-GitHub-SSO':'required; url=https://github.com/orgs/Example-lab/sso'}});
+ await assert.rejects(githubOwners(sso.publisher),{code:'GITHUB_ORGANIZATION_AUTH'});
+ const limited=github(()=>({status:403,headers:{'X-RateLimit-Remaining':'0'}}));
+ await assert.rejects(githubOwners(limited.publisher),{code:'GITHUB_RATE_LIMIT'});
+ // The connection status is read as a control request, like the live check.
+ assert.equal(projectPublicationRequest('/api/github-connection/status','POST').admission,'control');
+});
