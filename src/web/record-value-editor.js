@@ -10,12 +10,16 @@ import {ux} from './experience-ui.js';
 export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,adapter}){
  const text=key=>t(adapter.messages,key);
  const dialog=document.createElement('dialog');dialog.className='record-writing';dialog.dataset.fieldKind=adapter.route==='writing'?'writing':'value';dialog.setAttribute('aria-labelledby',adapter.route+'-value-title');document.body.append(dialog);
- let owner=null,editorEpoch=0,base=null,value=null,writer=null,dirty=false,busy=false,loading=false,checkpointError=false,error='',status='',conflict=null,timer=null,queue=Promise.resolve(),pending=null,last='',resolveClose=null,focusBefore=null,draftMutation=null,openingInput=null,lastDraftMutation=null;
+ // A value opened without a kept draft remembers how it opened, so closing it unchanged leaves no draft behind.
+ let opened=null,mutated=false,owner=null,editorEpoch=0,base=null,value=null,writer=null,dirty=false,busy=false,loading=false,checkpointError=false,error='',status='',conflict=null,timer=null,queue=Promise.resolve(),pending=null,last='',resolveClose=null,focusBefore=null,draftMutation=null,openingInput=null,lastDraftMutation=null;
  const context=()=>state.access?.locked?null:JSON.stringify([state.storage?.contextId,state.book?.id]);
  const view=adapter.view({context:()=>owner?owner.id+':'+editorEpoch:null,refresh:()=>paint(),draftRead,draftChange,draftState:()=>writer?{id:writer.id,revision:writer.revision}:null,close:async()=>{if(busy||loading)return false;await close();return !dialog.open;},keep:()=>keep()});
  const target=base=>({workspaceId:base.workspaceId,recordId:base.recordId,...adapter.target(base)});
  // A saved record's value is based on a stored version; a new record's on its draft at one edit.
  const selection=base=>({...adapter.target(base),revision:base.revision,...(base.recordDraft?{recordDraft:base.recordDraft}:{storageRevision:base.storageRevision})});
+ const snapshot=()=>JSON.stringify({selected:selection(base),value});
+ // Only the draft the opening itself started, and the value exactly as it opened.
+ const unchanged=()=>opened!==null&&!mutated&&Boolean(base)&&snapshot()===opened;
  const validBase=value=>value?.recordDraft?revisionId(value.recordDraft.id)&&(value.recordDraft.edit===null||revisionId(value.recordDraft.edit)):revisionId(value?.storageRevision);
  const button=(label,action,primary=false)=>'<button type="button" class="button'+(primary?' primary':'')+'" data-writing="'+action+'">'+esc(text(label))+'</button>';
  const validContext=()=>owner?.context===context();
@@ -37,7 +41,7 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
   if(mutationId&&lastDraftMutation?.mutationId===mutationId){if(lastDraftMutation.intent!==intent)throw Error(text('invalidCheckpoint'));return lastDraftMutation.result;}
   if(draftMutation&&(draftMutation.intent!==intent||mutationId&&draftMutation.mutationId!==mutationId))throw Error(text('checkpointFailed'));
   draftMutation??={intent,path,action,mutationId,body:structuredClone(body),request:{...structuredClone(body),id:currentWriter.id,workspaceId:base.workspaceId,recordId:base.recordId,selection:selection(base),expectedRevision:currentWriter.revision,operationId:mutationId??crypto.randomUUID()}};
-  const operation=draftMutation;dirty=true;
+  const operation=draftMutation;dirty=true;if(action!=='start'||!loading)mutated=true;
   try{
    const result=await api(operation.path,operation.request,{...options,adopt:false});
    if(!revisionId(result?.revision)||!result.value||typeof result.value!=='object'||Array.isArray(result.value)||!Object.hasOwn(result.value,'value'))throw Error(text('invalidCheckpoint'));
@@ -69,7 +73,7 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
   navigation?.busy(busy||loading||Boolean(conflict));
   for(const control of dialog.querySelectorAll('[data-writing]'))control.disabled=busy||loading;
   const save=dialog.querySelector('[data-writing="save"]');if(save)save.disabled=busy||loading||!dirty||Boolean(conflict)||Boolean(view.busy?.());
-  const close=dialog.querySelector('[data-writing="close"]');if(close)close.textContent=text(dirty?'keepDraft':'close');
+  const close=dialog.querySelector('[data-writing="close"]');if(close)close.textContent=text(dirty&&!unchanged()?'keepDraft':'close');
   const retry=dialog.querySelector('[data-writing="retry"]');if(retry)retry.hidden=!checkpointError;
   const discard=dialog.querySelector('[data-writing="discard"]');if(discard)discard.hidden=!dirty&&!writer?.revision;
  }
@@ -121,7 +125,7 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
  }
  function finish(){
   clearTimeout(timer);timer=null;navigation?.stop();dialog.classList.remove('record-writing-focused');dialog.close();owner=null;view.release?.();dialog.innerHTML='';
-  base=value=writer=pending=conflict=draftMutation=openingInput=lastDraftMutation=null;dirty=busy=loading=checkpointError=false;last=error=status='';
+  base=value=writer=pending=conflict=draftMutation=openingInput=lastDraftMutation=opened=null;mutated=false;dirty=busy=loading=checkpointError=false;last=error=status='';
   requestFocusRestore(focusBefore);resolveClose?.();resolveClose=null;void onClosed?.();
  }
  async function save(){
@@ -172,7 +176,10 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
   if(view.reviewPaste?.())return;
   const closingOwner=owner;
   if(dirty){busy=true;paint();try{await flush();}catch{if(owner===closingOwner){busy=false;paint();}return;}}
-  if(owner===closingOwner){navigation?.remember(base,writer,view.editorState?.());finish();}
+  if(owner!==closingOwner)return;
+  // Waiting edits are sent first; a value still exactly as it opened has nothing to recover.
+  if(writer?.revision&&unchanged()){try{await removeCheckpoint();}catch{}if(owner===closingOwner)finish();return;}
+  navigation?.remember(base,writer,view.editorState?.());finish();
  }
  // Close while keeping the checkpoint, and name the kept draft so it can be reopened exactly.
  async function keep(){
@@ -236,7 +243,7 @@ export function recordValueEditor({state,api,esc,notify,onOpen,onSaved,onClosed,
    const expected=retained?{workspaceId:retained.draft.workspaceId,recordId:retained.draft.base.recordId,...adapter.target(retained.draft[adapter.baseName])}:{workspaceId:state.book.id,recordId:input.recordId,...adapter.target(input)};
    const receipt=retained?{id:retained.draft.id,revision:retained.revision}:navigation?.draft(input.sectionId);
    const field=await loadField(expected,receipt);if(owner!==loadingOwner)return;
-   if(!validContext())throw Error(text('changedWorkspace'));adoptField(field);await view.prepare?.(base,value,input);if(owner!==loadingOwner||!validContext())return;loading=false;if(!receipt)view.initialize?.(base,value,input,changed);openingInput=null;draw();dialog.querySelector(view.focus)?.focus();
+   if(!validContext())throw Error(text('changedWorkspace'));adoptField(field);await view.prepare?.(base,value,input);if(owner!==loadingOwner||!validContext())return;loading=false;if(!receipt)view.initialize?.(base,value,input,changed);openingInput=null;opened=receipt?null:snapshot();mutated=false;draw();dialog.querySelector(view.focus)?.focus();
   }catch(failure){if(owner!==loadingOwner)return;loading=false;error=failure.message||text('failed');status='';paint();}
   return new Promise(resolve=>{resolveClose=resolve;});
  }
