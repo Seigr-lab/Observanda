@@ -81,6 +81,9 @@ test('agents see pages through the desktop app, only within their key\'s scope, 
  probe=async input=>{
   const opened=await claim(input.launch);captureSession=opened.session;
   const page=await as(captureSession,input.path);assert.equal(page.status,200);assert.match(await page.text(),/<h1>Bench<\/h1>|Notes/);
+  // The website editor lists a page's recovery copies as it opens: a read; saving one is a change.
+  assert.deepEqual((await result(await as(captureSession,'/api/website-files/recovery/page',{siteId:site.id,path:'index.html',limit:8}))).items,[]);
+  assert.equal((await result(await as(captureSession,'/api/website-files/recovery/discard',{siteId:site.id,path:'index.html',id:randomUUID(),revision:'a'.repeat(64)}),403)).code,'AGENT_KEY_SCOPE');
   assert.equal((await result(await as(captureSession,'/api/website-files/save',{siteId:site.id,expectedRevision:draft.revision,path:'index.html',html:'<!doctype html><html><head><title>X</title></head><body></body></html>',css:''}),403)).code,'AGENT_KEY_SCOPE');
  };
  assert.equal((await view(workspaceKey,{target:{kind:'website-page',websiteId:site.id,path:'index.html'},fullPage:true})).status,200);

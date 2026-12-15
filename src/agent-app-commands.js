@@ -13,7 +13,8 @@ const workspaceReads=new Set(['version','start'].map(name=>'/api/workspace/read/
 const websiteReads=new Set(['session','list','open','version','starters/preview','page/review-lifecycle','page/review-inclusion','page/delivery','page/archive-list','site/review-lifecycle',
  'styles/read','themes/read','breakpoints/review','appearance/read','menu','regions','regions/adopt-review','source/check','source/locate','feed/read','downloads/list','pictures/list','outgoing','addresses/read','addresses/parts','listing-summary/read','record-counts/choices','record-counts/count','media/library','gallery/source-read',
  'library','library/search','library/facets','library/sites','library/validate','library/preview','library/gallery-items','library/saved-searches/list','library/placements',
- 'library/presentation-options','library/presentation-preview','publish-target','destination','destination/owners','destination/repositories','destination/check','release/overview','release/pending','review/catalogue','discovery/read','preparation','export/check','sandbox-preview','plan/page']);
+ 'library/presentation-options','library/presentation-preview','publish-target','destination','destination/owners','destination/repositories','destination/check','release/overview','release/pending','review/catalogue','discovery/read','preparation','export/check','sandbox-preview','plan/page',
+ 'recovery/page','recovery/list','recovery/read','recovery/compare','recovery/validate']);
 const websiteGets=/^(preview|edition|gallery\/image)\/|^export$|^designs\/export$/;
 // Reaching other workspaces' or lab books' credentials is the owner's alone.
 const credentials=/(^|\/)access\/|^\/api\/projects\/move\/target\/unlock$/;
