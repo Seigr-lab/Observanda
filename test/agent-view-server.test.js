@@ -26,17 +26,22 @@ test('agents see pages through the desktop app, only within their key\'s scope, 
  // Agents find the operation, and that it answers with a picture.
  const description=await result(await f.agent('/api/v1/openapi.json'));
  const operation=description.paths['/api/v1/agent/view'].post;
- assert.ok(operation.responses[200].content['image/png']);assert.deepEqual(operation.requestBody.content['application/json'].schema.properties.target.properties.kind.enum,['record','website-page','pdf']);
+ assert.ok(operation.responses[200].content['image/png']);assert.deepEqual(operation.requestBody.content['application/json'].schema.properties.target.properties.kind.enum,['record','screen','website-page','pdf']);
  // Without the desktop app (here the service runs alone) the answer is a clear refusal, never a wait.
  assert.equal((await result(await view(workspaceKey,{target:recordTarget}),422)).code,'VIEW_DESKTOP');
  // Each kind of target takes exactly its own fields, and sizes stay within bounds.
- for(const data of [{},{target:{kind:'record',...place}},{target:{...recordTarget,websiteId:randomUUID()}},{target:{kind:'map'}},{target:recordTarget,width:100},{target:recordTarget,height:99999},{target:recordTarget,colorScheme:'sepia'},{target:{kind:'pdf',documentId:randomUUID(),revision:'x'}},{target:{kind:'website-page',websiteId:randomUUID(),path:'notes.txt'}}])
+ for(const data of [{},{target:{kind:'record',...place}},{target:{...recordTarget,websiteId:randomUUID()}},{target:{kind:'map'}},{target:recordTarget,width:100},{target:recordTarget,height:99999},{target:recordTarget,colorScheme:'sepia'},{target:{kind:'pdf',documentId:randomUUID(),revision:'x'}},{target:{kind:'website-page',websiteId:randomUUID(),path:'notes.txt'}},
+  // A screen takes exactly the ids it needs, and only sections without secrets; clip is for records and screens.
+  {target:{kind:'screen'}},{target:{kind:'screen',screen:'project'}},{target:{kind:'screen',screen:'tools',projectId:project.projectId}},{target:{kind:'screen',screen:'lab-book',projectId:project.projectId}},{target:{kind:'screen',screen:'preferences',section:'agents'}},{target:{kind:'screen',screen:'preferences'}},{target:{kind:'screen',screen:'storage'}},{target:{kind:'website-page',websiteId:randomUUID(),path:'index.html'},clip:'main'},{target:recordTarget,clip:'frame'}])
   assert.equal((await result(await view(workspaceKey,data),422)).code,'INVALID',JSON.stringify(data));
  // A key sees only what it reaches: its own lab book, and websites and PDFs with workspace keys.
  assert.equal((await result(await view(bookKey,{target:{...recordTarget,labBookId:other.labBookId}}),403)).code,'AGENT_KEY_SCOPE');
  assert.equal((await result(await view(bookKey,{target:{kind:'website-page',websiteId:randomUUID(),path:'index.html'}}),403)).code,'AGENT_KEY_SCOPE');
  assert.equal((await result(await view(bookKey,{target:{kind:'pdf',documentId:randomUUID(),revision:'a'.repeat(64)}}),403)).code,'AGENT_KEY_SCOPE');
  assert.equal((await result(await view(bookKey,{target:{...recordTarget,recordId:randomUUID()}}),404)).code,'NOT_FOUND');
+ // App screens show the whole workspace: only a workspace key sees them.
+ assert.equal((await result(await view(bookKey,{target:{kind:'screen',screen:'lab-book',...place}}),403)).code,'AGENT_KEY_SCOPE');
+ assert.equal((await result(await view(bookKey,{target:{kind:'screen',screen:'tools'},clip:'main'}),403)).code,'AGENT_KEY_SCOPE');
 
  // A stand-in for the desktop app: it opens the launch as the capture window does and tries what a page could ask.
  const requests=[];let probe=async()=>{};
@@ -73,6 +78,20 @@ test('agents see pages through the desktop app, only within their key\'s scope, 
  // A workspace key's picture of a record shows the whole window.
  probe=async()=>{};
  assert.equal((await view(workspaceKey,{target:recordTarget})).status,200);assert.equal(requests.at(-1).clip,'window');assert.equal(requests.at(-1).width,1440);
+ // Any key may narrow a picture to the page's main area; a narrower key never widens it.
+ assert.equal((await view(workspaceKey,{target:recordTarget,clip:'main'})).status,200);assert.equal(requests.at(-1).clip,'main');
+ assert.equal((await view(bookKey,{target:recordTarget,clip:'window'})).status,200);assert.equal(requests.at(-1).clip,'main');
+ // A screen opens at the app's own address for it.
+ const screen=async(target,clip)=>{const response=await view(workspaceKey,{target:{kind:'screen',...target},...(clip?{clip}:{})});assert.equal(response.status,200,await response.clone().text());const {launch,...asked}=requests.at(-1);assert.match(launch,/^[a-f0-9]{64}$/);return asked;};
+ assert.deepEqual(await screen({screen:'lab-book',...place}),{version:1,width:1440,height:900,fullPage:false,kind:'screen',route:'#/owners/'+project.projectId+'/books/'+book.labBookId+'/notebooks/'+book.labBookId,clip:'window'});
+ assert.equal((await screen({screen:'project',projectId:project.projectId},'main')).route,'#/owners/'+project.projectId+'/projects/'+project.projectId);assert.equal(requests.at(-1).clip,'main');
+ for(const [target,route] of [[{screen:'dashboard'},'#/workspace'],[{screen:'all-records'},'#/records'],[{screen:'projects'},'#/projects'],[{screen:'tools'},'#/tools'],[{screen:'publishing'},'#/publishing'],[{screen:'pdf-editor'},'#/modules/pdf-editor'],[{screen:'preferences',section:'interface'},'#/preferences/interface'],[{screen:'preferences',section:'templates'},'#/preferences/templates']])
+  assert.equal((await screen(target)).route,route);
+ // A lab book or project that is not there is not found, and nothing is drawn.
+ const drawn=requests.length;
+ assert.equal((await result(await view(workspaceKey,{target:{kind:'screen',screen:'lab-book',projectId:project.projectId,labBookId:randomUUID()}}),404)).code,'NOT_FOUND');
+ assert.equal((await result(await view(workspaceKey,{target:{kind:'screen',screen:'website-editor',websiteId:randomUUID()}}),404)).code,'NOT_FOUND');
+ assert.equal(requests.length,drawn);
 
  // A website page is drawn from the editor's preview (draft) or the published files of its current revision.
  const app=(command,data)=>f.agent('/api/v1/agent/app/'+command,{key:workspaceKey,data});
@@ -90,6 +109,8 @@ test('agents see pages through the desktop app, only within their key\'s scope, 
  assert.equal(requests.at(-1).path,'/api/website-files/preview/'+site.id+'/'+draft.revision+'/index.html');assert.equal(requests.at(-1).fullPage,true);
  assert.equal((await view(workspaceKey,{target:{kind:'website-page',websiteId:site.id,path:'index.html',edition:'published'}})).status,200);
  assert.equal(requests.at(-1).path,'/api/website-files/edition/'+site.id+'/'+draft.revision+'/index.html');
+ probe=async()=>{};
+ assert.equal((await screen({screen:'website-editor',websiteId:site.id})).route,'#/websites/'+site.id+'/editor');
  probe=async()=>{};
  // A page that is not part of the published site, or no page at all, is not found.
  assert.equal((await result(await view(workspaceKey,{target:{kind:'website-page',websiteId:site.id,path:'notes.html',edition:'published'}}),404)).code,'NOT_FOUND');

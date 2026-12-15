@@ -13,6 +13,7 @@ import {WORKFLOW_ROLES,workflowRole} from './web/record-workflow.js';
 import {markdownRichText,richTextForAgents,agentRichText} from './agent-markdown.js';
 import {AGENT_APP_GUIDE} from './agent-app-guide.js';
 import {LOCAL_PICTURE_EXTENSIONS,localPicturePath} from './media-import-local.js';
+import {VIEW_SCREENS,VIEW_PREFERENCE_SECTIONS,VIEW_SCREEN_FIELDS} from './view-screens.js';
 
 export const AGENT_API_VERSION='1.0.0';
 const UUID='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$';
@@ -108,17 +109,21 @@ export const AGENT_OPERATIONS=Object.freeze([
    caption:{type:'string',maxLength:1500,description:'Shown with the picture. Defaults to empty.'},alternativeText:{type:'string',maxLength:1500,description:'Describes the picture for people who cannot see it. Defaults to empty.'},
    website:{type:'boolean',description:'Let websites show the picture when the record is shared. Defaults to false.'},pdf:{type:'boolean',description:'Let PDFs show the picture when the record is shared. Defaults to false.'}}},
   output:{type:'object',properties:{id,revision:{type:'string'},title:{type:'string'},mediaId:id,state:{type:'string',enum:['preparing','completed']}}}},
- {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, a website page or a PDF page, as a PNG picture.',
+ {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, an app screen, a website page or a PDF page, as a PNG picture.',
   description:'The desktop app draws the page in a hidden window with the app\'s own rendering and answers with the picture (Content-Type image/png); refusals are JSON, as for every operation. '+
    'A record page is the record\'s reading view in the app window; with a project or lab book key the picture shows only the page itself, without the app\'s navigation. '+
+   'A screen is one of the app\'s own screens, such as the dashboard, a lab book\'s list of records, Tools, the website editor or a Preferences section, as the owner sees it; screens need a workspace key, and the capture window only reads, so a screen shows what is saved, never a change. '+
+   'clip main narrows a record page or a screen to its main area, without the app\'s navigation, which lists the workspace\'s projects. '+
    'A website page is drawn exactly as the website editor previews it: edition draft is the page as it is now in the editor, published is the page as the published files show it (only pages included in the published site). '+
    'A PDF page is drawn from the PDF the app makes of that saved document revision, as the PDF editor previews its pages. Website and PDF pictures need a workspace key. '+
    'One picture is taken at a time (VIEW_BUSY). Without the desktop app, for example when Observanda runs from the command line, the answer is VIEW_DESKTOP.',
   input:{type:'object',additionalProperties:false,required:['target'],properties:{
-   target:{type:'object',additionalProperties:false,required:['kind'],description:'What to see. record: projectId, labBookId and recordId. website-page: websiteId, path and optionally edition. pdf: documentId, revision and optionally page.',properties:{
-    kind:{type:'string',enum:['record','website-page','pdf']},
-    projectId:{...id,description:'record: the record\'s project.'},labBookId:{...id,description:'record: the record\'s lab book.'},recordId:{...id,description:'record: the record.'},
-    websiteId:{...id,description:'website-page: the website, site.id from the website-files/list command.'},
+   target:{type:'object',additionalProperties:false,required:['kind'],description:'What to see. record: projectId, labBookId and recordId. screen: screen and the ids that screen needs. website-page: websiteId, path and optionally edition. pdf: documentId, revision and optionally page.',properties:{
+    kind:{type:'string',enum:['record','screen','website-page','pdf']},
+    screen:{type:'string',enum:Object.keys(VIEW_SCREENS),description:'screen: which screen. project needs projectId; lab-book needs projectId and labBookId (its list of records); website-editor needs websiteId; preferences needs section; the others need nothing more.'},
+    section:{type:'string',enum:VIEW_PREFERENCE_SECTIONS,description:'screen preferences: the section to show.'},
+    projectId:{...id,description:'record: the record\'s project. screen: the project of a project or lab-book screen.'},labBookId:{...id,description:'record: the record\'s lab book. screen: the lab book of a lab-book screen.'},recordId:{...id,description:'record: the record.'},
+    websiteId:{...id,description:'website-page and the website-editor screen: the website, site.id from the website-files/list command.'},
     path:{type:'string',minLength:6,maxLength:512,pattern:'\\.html$',description:'website-page: the page, for example index.html or results.html.'},
     edition:{type:'string',enum:['draft','published'],description:'website-page: draft (the default) or published.'},
     documentId:{...id,description:'pdf: the PDF document, from the pdf/list command.'},
@@ -126,7 +131,8 @@ export const AGENT_OPERATIONS=Object.freeze([
     page:{type:'integer',minimum:1,maximum:100000,description:'pdf: the page number, from 1 (the default).'}}},
    width:viewSize('width','The window width; for a PDF page, the width of the drawn page.'),
    height:viewSize('height','The window height; not used for a PDF page.'),
-   fullPage:{type:'boolean',description:'Draw the whole length of a record or website page instead of one window height, up to '+AGENT_VIEW_SIZE.fullHeight+' pixels. Defaults to false.'}}},
+   clip:{type:'string',enum:['window','main'],description:'record and screen: window (the default for a workspace key) is the whole app window; main is only the page\'s main area. Other keys always get main.'},
+   fullPage:{type:'boolean',description:'Draw the whole length of a record page, a screen or a website page instead of one window height, up to '+AGENT_VIEW_SIZE.fullHeight+' pixels. Defaults to false.'}}},
   output:{type:'string',format:'binary',description:'A PNG picture.'}}
 ]);
 const byName=new Map(AGENT_OPERATIONS.map(operation=>[operation.name,operation]));
@@ -209,19 +215,30 @@ async function overview(input,{key,run}){
 // A picture of one page. Each kind of target takes exactly its own fields; the page
 // must be one the key reaches, and the server checks that it exists before the
 // desktop app draws it.
-const VIEW_TARGETS={record:{required:['projectId','labBookId','recordId'],optional:[]},'website-page':{required:['websiteId','path'],optional:['edition']},pdf:{required:['documentId','revision'],optional:['page']}};
+const VIEW_TARGETS={record:{required:['projectId','labBookId','recordId'],optional:[]},screen:{required:['screen'],optional:VIEW_SCREEN_FIELDS},'website-page':{required:['websiteId','path'],optional:['edition']},pdf:{required:['documentId','revision'],optional:['page']}};
 async function viewPage(input,{key,run,view}){
  const target=input.target,fields=VIEW_TARGETS[target.kind];
  for(const name of Object.keys(target))if(name!=='kind'&&!fields.required.includes(name)&&!fields.optional.includes(name))throw new AppError('INVALID',[{field:'input.target.'+name}]);
  for(const name of fields.required)if(!Object.hasOwn(target,name))throw new AppError('INVALID',[{field:'input.target.'+name}]);
+ if(input.clip!==undefined&&!['record','screen'].includes(target.kind))throw new AppError('INVALID',[{field:'input.clip'}]);
  const picture={width:input.width??AGENT_VIEW_SIZE.width.default,height:input.height??AGENT_VIEW_SIZE.height.default,fullPage:input.fullPage??false};
+ if(target.kind==='screen'){
+  // Each screen takes exactly the ids it needs.
+  const needs=VIEW_SCREENS[target.screen];
+  for(const name of VIEW_SCREEN_FIELDS)if(Object.hasOwn(target,name)!==needs.includes(name))throw new AppError('INVALID',[{field:'input.target.'+name}]);
+  if(key.scope.kind!=='workspace')forbidden();
+  if(target.screen==='lab-book')await run('/api/projects/'+target.projectId+'/lab-books/'+target.labBookId+'/workspace/read/start',{});
+  else if(target.screen==='project')await run('/api/projects/'+target.projectId+'/lab-books/list',{after:null,limit:1,revision:null});
+  const ids=Object.fromEntries(needs.map(name=>[name,target[name]]));
+  return view({...picture,kind:'screen',screen:target.screen,...ids,clip:input.clip??'window'});
+ }
  if(target.kind==='record'){
   if(!inScope(key,{projectId:target.projectId,labBookId:target.labBookId}))forbidden();
   const prefix='/api/projects/'+target.projectId+'/lab-books/'+target.labBookId,start=await run(prefix+'/workspace/read/start',{});
   const selected=await run(prefix+'/workspace/read/selection',{workspaceId:start.metadata.id,ids:[target.recordId]});
   if(!selected.book?.entries?.some(entry=>entry.id===target.recordId))throw new AppError('NOT_FOUND');
   // The app's navigation lists the workspace's projects: only a workspace key sees it.
-  return view({...picture,kind:'record',projectId:target.projectId,labBookId:target.labBookId,recordId:target.recordId,clip:key.scope.kind==='workspace'?'window':'main'});
+  return view({...picture,kind:'record',projectId:target.projectId,labBookId:target.labBookId,recordId:target.recordId,clip:key.scope.kind==='workspace'?input.clip??'window':'main'});
  }
  // Websites and the workspace's PDFs belong to the workspace, as their commands do.
  if(key.scope.kind!=='workspace')forbidden();

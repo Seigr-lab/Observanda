@@ -160,6 +160,7 @@ import {MAX_RECORD_COMMAND_BYTES} from './web/research-capacity.js';
 import {agentRoute,runAgentOperation,agentOpenApi,AGENT_API_VERSION} from './agent-api.js';
 import {AGENT_APP_PREFIX,agentAppCommand,agentAppInScope} from './agent-app-commands.js';
 import {viewCaptureRequest} from './view-capture-access.js';
+import {viewScreenRoute} from './view-screens.js';
 import {viewCaptureAvailable,captureView} from './view-capture-service.js';
 import {sandboxPreviewPath,serveSandboxPreview} from './website-sandbox-previews.js';
 import {AgentKeyStore} from './security/agent-keys.js';
@@ -377,7 +378,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    }
   };
   // A picture of a page for an agent (the view operation), drawn by the desktop app in a hidden
-  // window. A record or website page is the app itself: the window opens it with a one-use launch,
+  // window. A record page, an app screen or a website page is the app itself: the window opens it with a one-use launch,
   // issued here and handed to the desktop process only, for a capture session that reads, only
   // within the key's scope (view-capture-access.js), and is forgotten once the picture is taken.
   // A PDF page is drawn from the PDF the app makes of that saved revision; it needs no session.
@@ -396,6 +397,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
     await check();return captureView({...picture,kind:'pdf',pdf:Buffer.from(exported.content).toString('base64'),page:request.page});
    }
    let page;
+   if(request.kind==='screen'&&request.screen==='website-editor')await reading(()=>{const store=new WebsiteFileStore(workspace);return store.scope(()=>store.current(request.websiteId));});
    if(request.kind==='website-page'){
     const store=new WebsiteFileStore(workspace),site=await reading(()=>store.scope(()=>store.current(request.websiteId)));
     const selected=site.pages.find(item=>item.path===request.path&&!item.archived);
@@ -405,7 +407,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    const capture={key,owner:owner.id,contextId:selectedContext.id,expires:Date.now()+VIEW_SESSION_LIFETIME,session:null,closed:false},launch=launches.issue(capture);
    try{
     await check();
-    return await captureView({...picture,kind:request.kind,launch,...(page?{path:page}:{route:'#/owners/'+request.projectId+'/books/'+request.labBookId+'/records/'+request.recordId+'/read',clip:request.clip})});
+    return await captureView({...picture,kind:request.kind,launch,...(page?{path:page}:{route:request.kind==='screen'?viewScreenRoute(request):'#/owners/'+request.projectId+'/books/'+request.labBookId+'/records/'+request.recordId+'/read',clip:request.clip})});
    }finally{capture.closed=true;launches.revoke(launch);if(capture.session)forgetSession(capture.session);}
   };
   const agentHttp=async(req,res,operation,json)=>{

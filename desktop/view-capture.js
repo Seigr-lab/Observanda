@@ -1,6 +1,6 @@
 // Pictures of pages for agents (POST /api/v1/agent/view), drawn with the app's own
 // rendering in a hidden, off-screen window that is never shown:
-// - a record page or a website page is the app itself, opened with a one-use launch
+// - a record page, an app screen or a website page is the app itself, opened with a one-use launch
 //   the service issued for this picture. Its session only reads, within the agent
 //   key's scope, and ends with the picture (src/view-capture-access.js);
 // - a PDF page is the PDF the app made, drawn with PDF.js as the PDF editor previews
@@ -17,6 +17,8 @@ const fail=code=>Object.assign(new Error(code),{code});
 const serviceModule=name=>import(app.isPackaged?pathToFileURL(path.join(process.resourcesPath,'service','src',...name.split('/'))).href:new URL('../src/'+name,import.meta.url).href);
 const uuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const recordRoute=new RegExp('^#/owners/'+uuid+'/books/'+uuid+'/records/('+uuid+')/read$');
+// The app screens an agent may see (src/view-screens.js); no other address opens.
+const screenRoute=new RegExp('^#/(?:workspace|records|projects|tools|publishing|modules/pdf-editor|owners/('+uuid+')/projects/\\1|owners/'+uuid+'/books/('+uuid+')/notebooks/\\2|websites/'+uuid+'/editor|preferences/(?:general|interface|dashboard|templates|fonts))$');
 const websitePage=new RegExp('^/api/website-files/(?:preview|edition)/'+uuid+'/[a-f0-9]{64}/[^?#]+$');
 // The tallest picture, in page pixels (AGENT_VIEW_SIZE.fullHeight in src/agent-api.js).
 const FULL_HEIGHT=16384,documentURL='https://view.invalid/';
@@ -24,12 +26,13 @@ const codes=['VIEW_BUSY','VIEW_TIMEOUT','VIEW_PAGE','VIEW_FAILED','ACCESS_LOCKED
 let active=false,partition;
 
 function validInput(input){
- if(input?.version!==1||!['record','website-page','pdf'].includes(input.kind))return false;
+ if(input?.version!==1||!['record','screen','website-page','pdf'].includes(input.kind))return false;
  if(!Number.isSafeInteger(input.width)||input.width<320||input.width>3840||!Number.isSafeInteger(input.height)||input.height<240||input.height>4320)return false;
  if(typeof input.fullPage!=='boolean')return false;
  if(input.kind==='pdf')return typeof input.pdf==='string'&&input.pdf.length<=4*Math.ceil(64*1024*1024/3)&&Number.isSafeInteger(input.page)&&input.page>=1&&input.page<=100000;
  if(typeof input.launch!=='string'||!/^[a-f0-9]{64}$/.test(input.launch))return false;
- return input.kind==='record'?typeof input.route==='string'&&recordRoute.test(input.route)&&['window','main'].includes(input.clip):typeof input.path==='string'&&websitePage.test(input.path);
+ if(input.kind==='record'||input.kind==='screen')return typeof input.route==='string'&&(input.kind==='record'?recordRoute:screenRoute).test(input.route)&&['window','main'].includes(input.clip);
+ return typeof input.path==='string'&&websitePage.test(input.path);
 }
 const pause=(ms,signal)=>new Promise((resolve,reject)=>{const done=()=>{signal.removeEventListener('abort',stop);resolve();},stop=()=>{clearTimeout(timer);reject(signal.reason);},timer=setTimeout(done,ms);signal.addEventListener('abort',stop,{once:true});});
 
@@ -96,6 +99,11 @@ async function draw(win,input,{origin,signal,quiet}){
   const open=()=>page('if(location.hash!=='+JSON.stringify(input.route)+')location.hash='+JSON.stringify(input.route));
   ready=recordState(recordId);
   await open();await until(page,ready,signal,{stable:true,again:open,quiet});
+ }else if(input.kind==='screen'){
+  // A screen opens as the app's own links open it.
+  const open=()=>page('if(location.hash!=='+JSON.stringify(input.route)+')location.hash='+JSON.stringify(input.route));
+  ready=screenState(input.route);
+  await open();await until(page,ready,signal,{stable:true,again:open,quiet});
  }else{
   const navigated=(_event,_url,code)=>{status=code;};contents.on('did-navigate',navigated);
   try{await contents.loadURL(origin+input.path);}finally{contents.off('did-navigate',navigated);}
@@ -140,6 +148,10 @@ const loaded=`(()=>{for(const image of document.images)if(image.loading==='lazy'
 const recordState=recordId=>`(()=>{if(document.getElementById('startup-reload'))return {state:'failed'};if(document.documentElement.dataset.appMode==='access')return {state:'locked'};
  const main=document.getElementById('main'),reader=main?.querySelector('article.record-reader[aria-busy="false"]');
  if(!location.hash.includes(${JSON.stringify(recordId)})||!reader||main.inert||main.getAttribute('aria-busy')==='true'||!(${loaded}))return {state:'waiting'};
+ return {state:'ready',size:main.innerHTML.length+':'+document.documentElement.scrollHeight};})()`;
+const screenState=route=>`(()=>{if(document.getElementById('startup-reload'))return {state:'failed'};if(document.documentElement.dataset.appMode==='access')return {state:'locked'};
+ const main=document.getElementById('main');
+ if(location.hash!==${JSON.stringify(route)}||!main||main.classList.contains('loading')||main.inert||main.getAttribute('aria-busy')==='true'||main.querySelector('[aria-busy="true"]')||!(${loaded}))return {state:'waiting'};
  return {state:'ready',size:main.innerHTML.length+':'+document.documentElement.scrollHeight};})()`;
 const documentState=`(()=>(${loaded})?{state:'ready',size:document.documentElement.innerHTML.length+':'+document.documentElement.scrollHeight}:{state:'waiting'})()`;
 // The page's length (the app scrolls its main area, a website its document) and the main area's place.

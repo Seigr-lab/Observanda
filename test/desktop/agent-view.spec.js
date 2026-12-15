@@ -41,6 +41,16 @@ test('agents see the record and website pages they made, drawn by the desktop ap
   expect(site.status).toBe(200);const siteId=(await site.json()).site.id;
   const website=await picture(setup.workspaceKey,{target:{kind:'website-page',websiteId:siteId,path:'index.html'}});
   expect(website).toMatchObject({width:1440,height:900});expect(website.bytes.length).toBeGreaterThan(3000);
+  // The app's own screens: a lab book's records, cut to the main area; the website editor; a Preferences section; the dashboard.
+  const books=await picture(setup.workspaceKey,{target:{kind:'screen',screen:'lab-book',projectId:setup.projectId,labBookId:setup.labBookId},clip:'main',width:1280,height:800});
+  expect(books.width).toBeLessThan(1280);expect(books.width).toBeGreaterThan(600);expect(books.bytes.length).toBeGreaterThan(4000);
+  for(const target of [{screen:'website-editor',websiteId:siteId},{screen:'preferences',section:'interface'},{screen:'dashboard'}]){
+   const shown=await picture(setup.workspaceKey,{target:{kind:'screen',...target},width:1280,height:800});
+   expect(shown,JSON.stringify(target)).toMatchObject({width:1280,height:800});expect(shown.bytes.length).toBeGreaterThan(8000);
+  }
+  // A lab book key sees no screen.
+  const noScreen=await agent('/api/v1/agent/view',setup.bookKey,{target:{kind:'screen',screen:'tools'}});
+  expect(noScreen.status).toBe(403);
   // A lab book key cannot see websites.
   const refused=await agent('/api/v1/agent/view',setup.bookKey,{target:{kind:'website-page',websiteId:siteId,path:'index.html'}});
   expect(refused.status).toBe(403);expect((await refused.json()).code).toBe('AGENT_KEY_SCOPE');
