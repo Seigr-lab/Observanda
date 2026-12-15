@@ -103,7 +103,6 @@ import {contextualHelp} from './help/context-ui.js';
 import {accessHelpUI} from './help/access-ui.js';
 import {languageUI} from './i18n/language-ui.js';
 import {preferencePage,preferencesFrame} from './preferences-ui.js';
-import {publishingOverview} from './publishing-overview-ui.js';
 import {userProfileUI} from './user-profile-ui.js';
 import {setupUI} from './setup-ui.js';
 import {unsavedChanges,formDrafts} from './unsaved-changes.js';
@@ -488,7 +487,9 @@ const recordViews=recordViewsUI({state,api,esc,field,showDialog,notify,snapshot:
 const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
 const labUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'laboratory'),handles:name=>name==='laboratory-samples'||name.startsWith('lab-'),load:()=>import('./laboratory-ui.js').then(m=>m.laboratoryUI({state,api,esc,field,option,showDialog,render,notify,access:operation=>withProjectAccess(operation)}))});
 // Publishing: every website and PDF document with where and when it was published.
-const publishingPage=publishingOverview({api,esc,render:()=>render(),active:()=>state.page==='publishing'&&!state.filesMode,workspaceId:()=>state.book?.id});
+// The Publishing page and its texts load the first time it is shown.
+const publishingPage=lazyFeatureUI({enabled:()=>true,handles:()=>false,load:()=>import('./publishing-overview-ui.js').then(m=>m.publishingOverview({api,esc,render:()=>render(),active:()=>state.page==='publishing'&&!state.filesMode,workspaceId:()=>state.book?.id}))});
+let publishingLoaded=false;
 const publishUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'publishing'),handles:name=>name.startsWith('github-')||name.startsWith('server-login')||name==='publish-disconnect',load:()=>import('./integrations-ui.js').then(m=>m.integrationsUI({state,api,esc,field,option,render,notify}))});
 const help=helpUI({state,esc,render}),taskHelp=contextualHelp({esc});
 let toolOrigin=null;
@@ -788,7 +789,7 @@ function renderPage(){
  case 'fonts':content=fontLibrary.view();break;
  case 'workspaces':content=storageControls.workspacesView();break;
  case 'integrations':content=publishUI.view();break;
- case 'publishing':content=publishingPage.view();break;
+ case 'publishing':content=publishingPage.view();if(!publishingLoaded)publishingPage.ready().then(()=>{if(publishingLoaded)return;publishingLoaded=true;render();},report);break;
  case 'agents':content=storageControls.agents.view();break;
  case 'storage':content=storageControls.view()+renderMediaPolicy();break;
  case 'project':content=structureUI.projectView();break;

@@ -1,6 +1,6 @@
 import './i18n/catalogues/publishingOverview.js';
 import {t,language} from './i18n/index.js';
-import {remoteAddress} from './website-remote-receipt.js';
+import {remoteAddress} from './website-remote-address.js';
 
 // The Publishing page: every website and PDF document of the workspace, where each one is
 // published, when, and whether it has changed since, with the step that publishes it. It only

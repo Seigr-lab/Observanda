@@ -2,6 +2,7 @@ import './i18n/catalogues/websiteAuthoring.js';
 import {operationProgress} from './operation-progress-ui.js';
 import {progressUnit} from './progress-units.js';
 import {liveIssueText} from './publication-error-view.js';
+export {remoteAddress,serverAccount} from './website-remote-address.js';
 
 // The last live check's result; a failed check names the first file that did not match and why.
 export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remoteLiveFailedAt',{path:live.issue.path,reason:liveIssueText(live.issue)}):tr('remoteLiveFailed'):t('publication',live.hostAdded?'liveVerifiedHostAdded':'liveVerified',{count:live.files,removed:live.removed??0,pages:live.hostAdded});
@@ -21,16 +22,6 @@ export async function remoteProgressRequest(request,operation,data,{signal,t,tr}
 
 // A login's account on its server, written user@host; a user name that is itself an
 // address (account@example.org, as many hosting companies name FTP accounts) is set apart.
-export const serverAccount=login=>(login.user?login.user+(login.user.includes('@')?' · ':'@'):'')+login.host;
-// A server destination shows its shared login and this website's folder.
-export function remoteAddress(config,server=null){
- if(config.kind==='github'){
-  const {owner,repository,branch,directory}=config.github;
-  return [owner+'/'+repository,branch,directory].filter(Boolean).join(' / ');
- }
- const v=config[config.kind],login=server&&!server.missing?server:null;
- return (login?login.name+' · '+serverAccount(login)+(login.port&&login.port!==(config.kind==='ftp'?21:22)?':'+login.port:''):'')+':'+v.directory+(config.kind==='ssh'?'/current':'');
-}
 export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  if(!destination)return '';
  const {transfer,receipt,config}=destination;
