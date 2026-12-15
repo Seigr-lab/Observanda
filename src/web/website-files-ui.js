@@ -894,7 +894,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  // Every publishing step in one docked panel, in the order they are taken.
  // Whether the open website has changes its last publication does not show. Saving a lab book record
- // changes the website's draft by itself, so the author is told here, on the Publish button and in the
+ // changes the website's draft by itself, so the author is told here, beside Save, on the Publish button and in the
  // list of websites. Read again whenever the saved website changes.
  function publicationState(){
   const site=opened?.site;if(!site)return null;
@@ -908,18 +908,27 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   return publication;
  }
+ // The publication state in words: the full sentence for the Publish panel, or a few words for the editor bar.
+ function publicationText(state,brief=false){
+  const date=state.publishedAt?new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(state.publishedAt)):'';
+  const [full,short]=state.withdrawn?['publicationWithdrawn','publicationBarWithdrawn']:!state.published?['publicationNever','publicationBarNever']:state.pending?['publicationPending','publicationBarPending']:['publicationCurrent','publicationBarCurrent'];
+  return tr(brief?short:full,{date}).trim();
+ }
  function publicationNotice(){
   const state=publicationState();if(!state)return '';
-  const date=state.publishedAt?new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(state.publishedAt)):'';
-  const text=state.withdrawn?tr('publicationWithdrawn',{date}):!state.published?tr('publicationNever'):state.pending?tr('publicationPending',{date}):tr('publicationCurrent',{date});
   const records=state.pending&&state.records?'<p>'+esc(tr('publicationPendingRecords',{count:state.records}))+'</p>':'';
-  return '<div class="website-publication-state" role="status"'+(state.pending?' data-pending':'')+'><p>'+esc(text)+'</p>'+records+'</div>';
+  return '<div class="website-publication-state" role="status"'+(state.pending?' data-pending':'')+'><p>'+esc(publicationText(state))+'</p>'+records+'</div>';
+ }
+ // Beside the save state, the editor bar always says whether the saved website is published and whether the
+ // published copy shows it, so a published website never looks unpublished. The full sentence is its tooltip.
+ function publicationStatus(){
+  const state=publicationState();if(!state)return '';
+  return '<p class="website-publication-status" id="website-publication-status" data-website-publication-status'+(state.pending?' data-pending':'')+' title="'+esc(publicationText(state))+'">'+esc(publicationText(state,true))+'</p>';
  }
  function publishButton(){
-  const pending=publicationState()?.pending;
-  // The button keeps its name; the waiting changes are its description.
-  return '<button type="button" class="button" data-action="website-files-publish-panel" aria-pressed="'+(mode==='publish')+'"'+(pending?' data-publication-pending aria-describedby="website-publication-pending"':'')+'>'+esc(tr('publishOpen'))+'</button>'+
-   (pending?'<span id="website-publication-pending" hidden>'+esc(tr('publicationPendingShort'))+'</span>':'');
+  const state=publicationState();
+  // The button keeps its name; the publication state shown beside Save is its description.
+  return '<button type="button" class="button" data-action="website-files-publish-panel" aria-pressed="'+(mode==='publish')+'"'+(state?.pending?' data-publication-pending':'')+(state?' aria-describedby="website-publication-status"':'')+'>'+esc(tr('publishOpen'))+'</button>';
  }
  function publishPanelView(){
   const step=(key,operation,text,extra='')=>'<li>'+button(key,operation,extra)+'<p class="hint">'+esc(tr(text))+'</p></li>';
@@ -978,7 +987,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // With no website open the editor is an ordinary page: the application's page frame and title, and
   // no task label repeating that title. The editor's own full-width frame begins once a website is open.
   const unopened=!opened&&!stale,label=unopened&&currentTask==='title'?'':'<span class="website-task-label">'+esc(tr(currentTask))+'</span>';
-  return (unopened?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(unopened?' data-website-unopened':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p><p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
+  return (unopened?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(unopened?' data-website-unopened':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring?publicationStatus():'')+'<p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+
@@ -1395,7 +1404,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     try{await refresh();}catch{/* Retain the last authenticated destination if disconnected. */}
    }
    throw reason;
-  }finally{if(active()){plan=null;render();}}
+  }finally{
+   // A publication changes the release record, not the website's revision: read its state again.
+   if(active()){plan=null;publicationKey='';render();}
+  }
  }
  async function releaseAction(operation,element){
   if(operation==='close'){releases.reset();mode='visual';render();return;}
@@ -1636,7 +1648,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     });
    }
    else if(operation==='folder'){await save();folder.reset();mode='folder';render();await folder.loadChooser();}
-   else if(operation.startsWith('folder-'))await folder.action(operation.slice(7));
+   else if(operation.startsWith('folder-')){
+    // Writing a reviewed edition to a folder records a publication (or a withdrawal); the bar reads it again.
+    try{await folder.action(operation.slice(7));}finally{if(operation==='folder-apply')publicationKey='';}
+   }
    else if(operation==='analysis-check')await analysis.check();
    else if(operation==='outgoing-check')await outgoing.check();
    else if(operation==='record-updates-check')await recordUpdates.check();

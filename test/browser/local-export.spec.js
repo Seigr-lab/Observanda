@@ -46,6 +46,9 @@ test('Publishing exports through folder review, preserves existing pages, and in
   // After a reload, publishing the update returns to the recorded folder, whose
   // receipt now matches every reviewed file.
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();await expect(panel).toHaveCount(0);
+  // Back in the editor, the bar beside Save says at once that the website is published, without a reload.
+  const barStatus=page.locator('.website-editor-bar [data-website-publication-status]');
+  await expect(barStatus).toHaveText(/^Published \S/,{timeout:60000});await expect(barStatus).toHaveAttribute('title',/^The published website shows the current saved draft\. Last published: \S/);
   await page.setViewportSize({width:1280,height:720});await page.evaluate(()=>document.documentElement.style.fontSize='');await page.reload();
   await expect(page.getByRole('button',{name:'Publish',exact:true})).toBeVisible({timeout:60000});await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await expect(folder).toHaveValue(destination,{timeout:60000});
   await expect(panel.getByText('Conflicts: 0',{exact:true})).toBeVisible({timeout:60000});await expect(panel.getByText(/^Unchanged: \d+$/)).toBeVisible();await expect(panel.getByText(/^Add: \d+$/)).toHaveCount(0);await expect(panel.getByText('No completed publication recorded',{exact:true})).toHaveCount(0);
@@ -54,14 +57,24 @@ test('Publishing exports through folder review, preserves existing pages, and in
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();
   const publish=page.getByRole('button',{name:'Publish',exact:true});
   await expect((await publishPanel(page)).getByRole('status').filter({hasText:'The published website shows the current saved draft.'})).toBeVisible({timeout:60000});
-  await expect(publish).not.toHaveAttribute('data-publication-pending');
-  // A change saved after publishing marks the Publish button, which keeps its name, and the panel says so.
+  await expect(publish).not.toHaveAttribute('data-publication-pending');await expect(publish).toHaveAccessibleDescription(/^Published \S/);
+  // A change saved after publishing marks the Publish button, which keeps its name, and the panel and the bar say so.
   const store=new WebsiteFileStore(f.workspace),[site]=(await store.list({limit:1})).items,current=await store.open(site.id);
   await store.save(site.id,{path:current.path,html:current.html,css:current.css+' p{letter-spacing:0}',expectedRevision:current.site.revision});
   await page.reload();
-  await expect(publish).toHaveAttribute('data-publication-pending','',{timeout:60000});await expect(publish).toHaveAccessibleDescription('changes not published');
+  await expect(publish).toHaveAttribute('data-publication-pending','',{timeout:60000});
+  await expect(barStatus).toHaveText('Changes not published');await expect(barStatus).toHaveAttribute('data-pending','');
+  await expect(publish).toHaveAccessibleDescription('Changes not published');
   await expect((await publishPanel(page)).getByText(/^This website has changes that are not published yet\. Last published: /)).toBeVisible();
+  // In a 1366 px window the longest state stays one line and the bar does not overflow.
+  await page.setViewportSize({width:1366,height:720});await expect(barStatus).toBeVisible();
+  expect(await barStatus.evaluate(node=>node.getBoundingClientRect().height<=parseFloat(getComputedStyle(node).fontSize)*2)).toBe(true);
+  expect(await page.locator('.website-editor-bar').evaluate(bar=>bar.scrollWidth<=bar.clientWidth+1)).toBe(true);
   await page.screenshot({path:test.info().outputPath('publication-pending.png')});
+  // A withdrawn publication is named as such in the bar.
+  await page.context().route('**/api/website-files/release/pending',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({published:false,withdrawn:true,pending:false,publishedAt:new Date().toISOString(),records:null})}));
+  await page.reload();await expect(barStatus).toHaveText(/^Publication withdrawn \S/,{timeout:60000});await expect(publish).not.toHaveAttribute('data-publication-pending');
+  await page.context().unroute('**/api/website-files/release/pending');
  }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });
 
@@ -114,6 +127,9 @@ test('a delayed file review holds the editor until it arrives and a later review
   release();await expect(confirm(panel)).toBeEnabled({timeout:60000});await expect(confirm(panel)).not.toBeChecked();await expect(control(panel,'Write reviewed files')).toBeDisabled();await expect(panel.getByLabel('Destination folder',{exact:true})).toHaveValue(destination);
   await page.context().unroute('**/api/website-files/folder/plan');
   await page.getByRole('button',{name:'Back to the page',exact:true}).click();await expect(panel).toHaveCount(0);
+  // Nothing was written, so the bar beside Save still says the website was never published.
+  await expect(page.locator('.website-editor-bar [data-website-publication-status]')).toHaveText('Not published yet');
+  await expect(page.getByRole('button',{name:'Publish',exact:true})).toHaveAccessibleDescription('Not published yet');
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();panel=page.locator('[data-folder-review-panel]');await panel.getByLabel('Destination folder',{exact:true}).fill(destination);
   await control(panel,'Review file changes').click();await expect(control(panel,'Write reviewed files')).toBeDisabled({timeout:60000});await expect(confirm(panel)).not.toBeChecked();await expect(panel.getByLabel('Destination folder',{exact:true})).toHaveValue(destination);
  }finally{release();await app.close();await f.close();await rm(directory,{recursive:true,force:true});}

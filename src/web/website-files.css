@@ -121,7 +121,14 @@
 /* The save state takes the room left in the row; a long message ends in an ellipsis and shows whole as a
    tooltip, and with too little room it shows only as the tooltip. An error takes a row of its own. */
 .website-editor-bar>.website-status-slot { order:3; flex:1 1 0; min-width:0; container-type:inline-size }
-@container (max-width:5.5rem) { .website-status-slot .website-files-status:not(.website-files-error) { visibility:hidden } }
+@container (max-width:5.5rem) { .website-status-slot .website-files-status:not(.website-files-error),.website-status-slot .website-publication-status { visibility:hidden } }
+/* Under the save state, one short line says whether the saved website is published; changes waiting for
+   publication read in the text colour, as the Publish button's mark says the same. */
+.website-editor-bar .website-publication-status { margin:0; max-width:100%; font-size:.8rem; text-align:end; color:var(--ui-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.website-editor-bar .website-publication-status[data-pending] { color:var(--ui-text); font-weight:600 }
+/* The publication state must stay readable: rather than shrink until it hides, the slot moves to the
+   row of Save, Preview and Publish when the bar is crowded (a 1366 px window). */
+.website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:min(17rem,100%) }
 .website-editor-bar .website-files-status { margin:0; font-size:.8rem; text-align:end; color:var(--muted,var(--ui-muted)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .website-editor-bar .website-authoring-tools { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; border:0; padding:0; min-width:0 }
 .website-editor-bar .website-canvas-tools { margin:0 }
