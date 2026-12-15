@@ -133,7 +133,7 @@ const state = { book: null, etag: null, websitePin: null, websiteId: null, page:
 // Addresses of the website editor. #/publishing on its own is the Publishing page, an ordinary page of the app.
 const fileEditorHash=hash=>/^#\/(?:website|websites)$/.test(hash)||/^#\/websites\/(?:default|[a-f0-9-]{36})\/(?:editor|website|publishing)$/.test(projectRoute(hash).hash);
 // Where the author was when the website editor opened, so Back returns there.
-let websiteFiles=null,fileEditorEpoch=0,replaceNextRoute=false,websiteAddress=null,websiteLeaving=null,websiteEntries=0,websiteScreenTrail=new Map(),restoringWebsiteScreen=false;
+let websiteFiles=null,fileEditorEpoch=0,replaceNextRoute=false,websiteAddress=null,websiteLeaving=null,websiteEntries=0,websiteScreenTrail=new Map(),restoringWebsiteScreen=false,websiteOpening=0;
 let ownerSwitch=null;
 const recoveryHub=recoveryCenter({state,api,esc,notify,
  showRecords:()=>recordDrafts.show(),
@@ -1152,8 +1152,9 @@ function recordWebsiteScreen(){
   }
   // The first screen takes the current entry, and so does the screen after a form or after
   // the empty website list: a submitted form, or a list that only exists until a website
-  // does, is not a place to return to.
-  const push=Boolean(recorded)&&!['form','sites'].includes(recorded);
+  // does, is not a place to return to. Nor is a screen shown only while the editor opens,
+  // such as the page before a website opens at its publish steps.
+  const push=Boolean(recorded)&&!['form','sites'].includes(recorded)&&!websiteOpening;
   if(push)routeIndex++;
   history[push?'pushState':'replaceState']({...history.state,observandaIndex:routeIndex,websiteScreen:screen},'',hash);
   websiteScreenTrail.set(routeIndex,{hash,screen});appShell.paintBack();
@@ -1170,8 +1171,10 @@ async function enterWebsiteFiles({hash='#/website',replace=false}={}){
   document.querySelector('#dialog')?.close();workspaceLive.bind();recordList.stop();recordActivity.stop();workflow.stop();dashboard.bind();operationsLive.bind();
   if(!websiteFiles){const {websiteFilesUI}=await import('./website-files-ui.js');if(epoch!==fileEditorEpoch)return;websiteFiles=websiteFilesUI({api,esc,state,field,address:hash=>{websiteAddress=hash;},access:operation=>withProjectAccess(operation),render:()=>{if(state.filesMode)renderWebsiteFiles();},notify,onSession:session=>{if(!state.filesMode)return;if(!session.contextId)throw Error(t('websiteFiles','failed'));state.storage={...state.storage,contextId:session.contextId};},onDirty:value=>{if(state.filesMode)state.dirty=value;}});}
   websiteFiles.clear();renderWebsiteFiles();
+  websiteOpening++;
   try{await websiteFiles.load({id,publishing:hash.endsWith('/publishing')});if(epoch!==fileEditorEpoch)return;const session=websiteFiles.session();if(!state.storage&&session?.contextId)state.storage={contextId:session.contextId};}
   catch(error){if(epoch!==fileEditorEpoch||error.name==='AbortError')return;if(error.code==='ACCESS_LOCKED'){state.filesMode=false;state.access={...state.access,locked:true};render();return;}state.fileError=error.message??t('websiteFiles','failed');renderWebsiteFiles();}
+  finally{websiteOpening--;}
 }
 async function leaveWebsiteFiles({hash='#/workspace',replace=false}={}){
   fileEditorEpoch++;websiteFiles?.clear();websiteScreenTrail.clear();state.filesMode=false;state.fileError=null;state.dirty=false;

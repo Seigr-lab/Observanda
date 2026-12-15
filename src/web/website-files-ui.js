@@ -790,7 +790,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // A step that needs the saved pages (the website menu, written into every page) asks to save first, in its own words.
  // A step inside the editor (another page, a site tool) continues after saving; only leaving the editor leaves.
  async function beforeLeave(fromAction=false,{question=fromAction?'saveBeforeContinue':'saveBeforeLeave',action=fromAction?'saveFirst':'save'}={}){
-  if(busy&&!fromAction)return false;
+  // Back waits for a change being made, but not for a screen that is only loading: leaving stops it.
+  if(busy&&busy!=='loading'&&!fromAction)return false;
   if(recordings.dirty()){if(!await confirmAction(tr('recordingDiscard'),{action:'discard'}))return false;await recovery.forget();recordings.reset();}
   if(figures.dirty()&&!figures.canSave()){if(!await confirmAction(tr('discardConfirm'),{action:'discard'}))return false;figures.reset();onDirty(dirty);}
   if(!dirty&&!destinationDirty&&!menu.dirty()&&!pagesPanel.dirty()&&!figures.dirty())return true;
