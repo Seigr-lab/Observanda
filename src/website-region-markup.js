@@ -7,8 +7,9 @@ import {REGION_SLOTS,regionElement} from './website-region-model.js';
 import {renderComponentInstance} from './website-file-component.js';
 
 // Region wrappers are body children the site owns. Each holds exactly one
-// component instance. A region that collapses on phones is an open disclosure:
-// it reads complete without scripts, and public-regions.js closes it on phones.
+// component instance. A region that collapses on phones is a disclosure that starts
+// closed; public-regions.js opens it on wider screens. Publishing, the preview and
+// pictures of pages draw regions again from the current engine (website-current-regions.js).
 export const REGION_STYLESHEET='website-regions.css';
 export const REGION_SCRIPT='public-regions.js';
 export const regionMarker='data-website-region';

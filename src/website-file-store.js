@@ -42,6 +42,7 @@ import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
 import {REGION_SCRIPT} from './website-region-markup.js';
 import {checkRegions} from './website-region-model.js';
+import {applyCurrentRegions,currentRegionPage,isRegionFile,regionFileText} from './website-current-regions.js';
 import {STARTER_IDS,applyStarter,starterFiles,starterText} from './website-starters.js';
 import {websiteSiteLifecycle} from './website-site-lifecycle.js';
 import {escapeWebsiteText,websiteDocumentTitle,websiteSourcePlacements,websiteMarkerShape,insertWebsiteSources,insertWebsiteSourcesAfter,updateWebsiteSource} from './website-file-html.js';
@@ -800,6 +801,8 @@ export class WebsiteFileStore{
    const content=Buffer.from(await pictureViewerText(name));
    return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};
   }
+  // Region wrappers, their stylesheet and phone script leave in the current engine's version.
+  if(editor!==true&&isRegionFile(name)&&descriptor&&!descriptor.draft){const content=Buffer.from(regionFileText(manifest,name));return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   // The logos stylesheet is a published file no page stores.
   if(!descriptor&&editor!==true&&name===LOGOS_STYLESHEET){const content=Buffer.from(LOGOS_CSS);return {content,contentType:'text/css; charset=utf-8',revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   if(!descriptor||editor!==true&&(descriptor.draft||descriptor.picture&&!publicPictureNames(manifest).has(name)||descriptor.recording&&!publicRecordingNames(manifest).has(name)))throw new AppError('NOT_FOUND');
@@ -809,7 +812,8 @@ export class WebsiteFileStore{
   const placed=name.endsWith('.html')&&manifest.pages.some(p=>p.path===name&&p.placements.some(row=>!row.link));
   if(editor!==true&&name.endsWith('.html')||placed||original?.feedPage){
    const html=(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8');
-   let output=placed?fitRecordOutlines(html):html;
+   let output=editor!==true?currentRegionPage(manifest,html,name,editor?null:privateWebsiteNames(manifest)):html;
+   output=placed?fitRecordOutlines(output):output;
    if(original?.feedPage)output=feedPageOutline(output,original.feedPage);
    if(editor!==true){
     const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
@@ -837,6 +841,7 @@ export class WebsiteFileStore{
    const blocked=privateWebsiteNames(manifest);
    if(blocked.size)for(const [name,file] of descriptors)if(/\.(?:html|css)$/.test(name))files.set(name,await RenderedWebsiteFile.open(this,manifest,file,signal,blocked));
   }
+  await applyCurrentRegions(manifest,files,{blocked:privateWebsiteNames(manifest),signal});
   await applyRecordOutlines(manifest,files,{signal});
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});

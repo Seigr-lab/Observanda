@@ -143,6 +143,37 @@ test('folder and page overrides, collapsed phone regions and sidebars around the
  await assert.rejects(region('assign',state.site.revision,{slot:'header',component:aside.id,settings:{width:9}}),{code:'INVALID'});
 });
 
+test('a site saved with an earlier engine publishes and previews its regions as the current engine draws them',async t=>{
+ const {store,id,opened,component,region}=await fixture(t);
+ let state=await component('create',opened.site.revision,{blockPath:'0/0',name:'Aside'});
+ const aside=(await component('list',state.site.revision)).items[0];
+ state=await component('detach',state.site.revision,{instance:instanceId(state.html)});
+ state=await region('assign',state.site.revision,{slot:'sidebar',component:aside.id,settings:{mobile:'collapsed',mobileTitle:'Contents'}});
+ const instance=instanceId(await html(store,id,'index.html'));
+ // Store what an earlier engine wrote: a toggle that starts open, an older stylesheet and phone script.
+ const stored=await store.scope(async()=>{
+  const manifest=await store.current(id,state.site.revision),files=new Map(manifest.files.map(file=>[file.name,file]));
+  const text=await store.readText(files.get('index.html'));
+  files.set('index.html',await store.siteFile(id,'index.html',text.replace('<details data-website-region-toggle="">','<details data-website-region-toggle="" open="">')));
+  files.set('website-regions.css',await store.siteFile(id,'website-regions.css','body { color: red; }\n'));
+  files.set('public-regions.js',await store.siteFile(id,'public-regions.js','"earlier";\n'));
+  return store.commit({...manifest,files:[...files.values()]});
+ },{write:true});
+ assert.match(await html(store,id,'index.html'),/<details data-website-region-toggle="" open="">/);
+ const current=regionStylesheet({sidebar:{settings:(await region('list',stored.revision)).slots.find(row=>row.slot==='sidebar').settings}});
+ const exported=await store.export(id,{expectedRevision:stored.revision});
+ const page=(await contentBuffer(exported.files.get('index.html'))).toString();
+ assert.match(page,/<details data-website-region-toggle=""><summary>Contents<\/summary>/);
+ assert.ok(page.includes('data-website-instance="'+instance+'"'),'the saved instance keeps its id');
+ assert.equal((await contentBuffer(exported.files.get('styles/website-regions.css'))).toString(),current);
+ assert.equal((await contentBuffer(exported.files.get('public-regions.js'))).toString(),PUBLIC_REGIONS_SCRIPT);
+ // The preview and pictures of pages read the same files.
+ const served=async name=>(await contentBuffer((await store.file(id,name,{revision:stored.revision})).content)).toString();
+ assert.match(await served('index.html'),/<details data-website-region-toggle=""><summary>Contents<\/summary>/);
+ assert.equal(await served('website-regions.css'),current);
+ assert.equal(await served('public-regions.js'),PUBLIC_REGIONS_SCRIPT);
+});
+
 test('a draft component cannot fill a region shown on a public page',async t=>{
  const {store,id,opened,component,region}=await fixture(t);
  let state=await component('create',opened.site.revision,{path:'private.html',blockPath:'0/0',name:'Private'});
