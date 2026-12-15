@@ -3,7 +3,7 @@ export const sha=(type,bytes)=>createHash('sha1').update(`${type} ${bytes.length
 const streamedBodies=new WeakMap();
 const requestData=async options=>{if(!options.body)return;if(typeof options.body==='string')return JSON.parse(options.body);if(!streamedBodies.has(options))streamedBodies.set(options,Array.fromAsync(options.body).then(chunks=>JSON.parse(chunks.join(''))));return streamedBodies.get(options);};
 export function githubFixture({branch='observanda-site',initialFiles=null,initialPages=null,repository='notebook'}={}){
- const calls=[],blobs=new Map(),trees=new Map(),commits=new Map(),served=new Map(),branches=new Map();let head=null,pages=initialPages,hook=null,manifest=null;
+ const calls=[],blobs=new Map(),trees=new Map(),commits=new Map(),served=new Map(),branches=new Map();let head=null,pages=initialPages,hook=null,manifest=null,actions=true;
  const seed=(files,{message='',parents=[]}={})=>{const entries=Object.entries(files).map(([path,content])=>{const bytes=Buffer.from(content),hash=sha('blob',bytes);blobs.set(hash,bytes);return {path,type:'blob',mode:'100644',sha:hash};}),tree=sha('tree',Buffer.from(JSON.stringify(entries)));trees.set(tree,entries);head='a'.repeat(40);commits.set(head,{tree,parents,message});return head;};
  if(initialFiles)seed(initialFiles);
  const request=async(url,options={})=>{
@@ -22,6 +22,8 @@ export function githubFixture({branch='observanda-site',initialFiles=null,initia
   else if(route.endsWith('/git/ref/heads/'+branch))response=head?ok({object:{sha:head}}):new Response('',{status:404});
   else if(route.endsWith('/git/ref/heads/main'))response=ok({object:{sha:'b'.repeat(40)}});
   else if(route.includes('/git/ref/heads/')){const ref=branches.get(route.split('/git/ref/heads/')[1]);response=ref?ok({object:{sha:ref}}):new Response('',{status:404});}
+  else if(route.endsWith('/pages/builds')&&method==='POST')response=pages?ok({status:'queued'}):new Response('',{status:404});
+  else if(route.endsWith('/actions/permissions'))response=ok({enabled:actions});
   else if(route.endsWith('/pages')){if(['POST','PUT'].includes(method))pages={...pages,...data};response=pages?ok(pages):new Response('',{status:404});}
   else if(route.endsWith('/git/blobs')){const bytes=Buffer.from(data.content,'base64'),hash=sha('blob',bytes);blobs.set(hash,bytes);response=ok({sha:hash});}
   else if(route.endsWith('/git/trees')){const entries=new Map((data.base_tree?trees.get(data.base_tree):[]).map(e=>[e.path,e]));for(const entry of data.tree){if(entry.sha===null)entries.delete(entry.path);else entries.set(entry.path,entry);}const result=[...entries.values()],hash=sha('tree',Buffer.from(JSON.stringify(result)));trees.set(hash,result);response=ok({sha:hash});}
@@ -35,7 +37,7 @@ export function githubFixture({branch='observanda-site',initialFiles=null,initia
   }else throw Error('Unexpected mock route: '+route);
   await hook?.(call,'after',options.signal);return response;
  };
- return {request,calls,blobs,trees,commits,seed,branches,get pages(){return pages;},setPages(value){pages=value;},get head(){return head;},setHead(value){head=value;},setHook(value){hook=value;},setManifest(value){manifest=value;},setServed(path,value){served.set(path,value);}};
+ return {request,calls,blobs,trees,commits,seed,branches,get pages(){return pages;},setPages(value){pages=value;},setActions(value){actions=value;},get head(){return head;},setHead(value){head=value;},setHook(value){hook=value;},setManifest(value){manifest=value;},setServed(path,value){served.set(path,value);}};
 }
 
 export function repositoryFixture({exists=false,defaultBranch='main',ownerType='User',repositoryId=123}={}){

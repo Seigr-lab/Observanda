@@ -52,6 +52,13 @@ export async function githubRepositories(publisher,{owner,query=''}={}){
  return {owner,kind:own?'user':organization?'organization':'user',repositories,complete:listing.complete};
 }
 
+// GitHub Pages builds a published branch with GitHub Actions: while Actions is off
+// for the repository, nothing is built and the site never appears. Reading the
+// setting needs administration rights; without them the answer is unknown (null).
+export async function githubActionsEnabled(read){
+ try{const value=await read('/actions/permissions');return typeof value?.enabled==='boolean'?value.enabled:null;}
+ catch(error){if(error instanceof AppError&&REPORTED.has(error.code))return null;throw error;}
+}
 async function pages(publisher,base,enabled){
  if(!enabled)return {enabled:false,source:null,branch:null,path:null,cname:null,url:null};
  try{
@@ -86,7 +93,8 @@ export async function checkGithubDestination(publisher,{owner='',repository=''}=
   if(!Number.isSafeInteger(repo.id)||typeof repo.full_name!=='string'||!name(repo.owner?.login??owner))throw new AppError('PUBLISH_REMOTE');
   const push=repo.permissions?.push===true,archived=repo.archived===true;
   return {...result,owner:{login:repo.owner?.login??owner,kind:repo.owner?.type==='Organization'?'organization':'user'},
-   repository:{fullName:repo.full_name,name:repo.name??repository,private:repo.private===true,defaultBranch:typeof repo.default_branch==='string'?repo.default_branch:null,push,archived,pages:await pages(publisher,base,repo.has_pages===true)},
+   repository:{fullName:repo.full_name,name:repo.name??repository,private:repo.private===true,defaultBranch:typeof repo.default_branch==='string'?repo.default_branch:null,push,archived,pages:await pages(publisher,base,repo.has_pages===true),
+    actions:push&&!archived?await githubActionsEnabled(route=>get(publisher,base+route,true)):null},
    problem:archived?'repositoryArchived':push?null:'noPush'};
  }catch(error){return refused(error);}
 }

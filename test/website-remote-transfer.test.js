@@ -161,10 +161,10 @@ test('closing an interrupted GitHub archive creation checks the reviewed reposit
  assert.equal(finished.state,'settled');assert.equal(finished.receipt,null);assert.equal(remote.head,parent);
 });
 
-test('retrying a failed Pages setup reuses the confirmed branch commit and reviewed files',async t=>{
+test('retrying a failed Pages setup reuses the confirmed branch commit and reviewed files, asks GitHub to build, and says when Actions is off',async t=>{
  const remote=githubFixture({branch:'main',initialFiles:{'README.md':'Keep'}});
- const {page,call}=await fixture(t,{request:remote.request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}});
- const cfg=defaultPublishing();Object.assign(cfg.github,{owner:'example',repository:'notebook',branch:'main',directory:'atlas',pages:true});
+ const {page,call}=await fixture(t,{request:remote.request,liveRequest:remote.request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}});
+ const cfg=defaultPublishing();cfg.publicUrl='https://public.example/research/';Object.assign(cfg.github,{owner:'example',repository:'notebook',branch:'main',directory:'atlas',pages:true});
  const config=await call('destination/save',{config:cfg,etag:'new'});
  const plan=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),intent=confirmation(plan,page.site,config);
  remote.setHook((row,phase)=>{if(phase==='before'&&row.route.endsWith('/pages')&&row.method==='POST')throw Error('Pages configuration unavailable');});
@@ -175,6 +175,14 @@ test('retrying a failed Pages setup reuses the confirmed branch commit and revie
  assert.equal(remote.calls.filter(c=>c.method==='POST'&&c.route.endsWith('/git/blobs')).length,writes);
  assert.equal(remote.calls.filter(c=>c.method==='PATCH'&&c.route.includes('/git/refs/heads/')).length,1);
  assert.deepEqual(remote.pages.source,{branch:'main',path:'/'});
+ // Pages was turned on for a branch already pushed, so a build was asked for once, and only after the setup worked.
+ const builds=remote.calls.filter(c=>c.method==='POST'&&c.route.endsWith('/pages/builds'));
+ assert.equal(builds.length,1);assert.ok(remote.calls.indexOf(builds[0])>remote.calls.findLastIndex(c=>c.method==='POST'&&c.route.endsWith('/pages')));
+ // A site that is not live names GitHub Actions when Actions is off, and the usual reason otherwise.
+ const proof={expectedRevision:page.site.revision,configEtag:config.etag,commit:head};
+ await assert.rejects(call('publish/verify',proof),{code:'PUBLISH_NOT_LIVE'});
+ remote.setActions(false);await assert.rejects(call('publish/verify',proof),{code:'GITHUB_PAGES_ACTIONS_OFF'});
+ assert.equal((await call('destination')).receipt.verification.failed,true);
 });
 
 test('an FTP attempt left unfinished is not offered for resuming once the login names another account, and closes before a new publication',async t=>{

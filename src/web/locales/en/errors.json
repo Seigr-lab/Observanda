@@ -82,6 +82,7 @@
   "DATASET_JOIN_DUPLICATE": "More than one lookup row has the same key in its source group. Use a unique key; Observanda will not choose a match silently.",
   "DATASET_JOIN_MISSING": "An acquisition row has no eligible lookup match under the declared key or coordinate rules. Check key paths, exact value types, and any coordinate direction or tolerance. You can explicitly keep unmatched rows as absent values.",
   "GITHUB_ORGANIZATION_AUTH": "This organization requires authorization through GitHub. Open Manage authorization on GitHub, authorize the organization, then retry.",
+  "GITHUB_PAGES_ACTIONS_OFF": "The website is uploaded, but GitHub Pages cannot build it because GitHub Actions is off for the repository. Allow Actions in the repository's settings on GitHub, then check again.",
   "GITHUB_RATE_LIMIT": "GitHub’s request limit has been reached. Wait for it to reset, then retry. Your saved connection remains available.",
   "GITHUB_PERMISSION": "GitHub denied this operation. Check the selected account’s repository access and the organization’s OAuth policy. Pages setup requires administration access.",
   "INTAKE_RECEIPT": "This publication receipt does not include the selected record revision. Prepare the intended edition first.",

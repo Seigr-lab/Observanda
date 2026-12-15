@@ -82,6 +82,7 @@
   "DATASET_JOIN_DUPLICATE": "Más de una fila de búsqueda tiene la misma clave en su grupo de origen. Utiliza una clave única; Observanda no elegirá una coincidencia silenciosamente.",
   "DATASET_JOIN_MISSING": "Una fila de adquisición no tiene una coincidencia de búsqueda válida según las reglas declaradas de claves o coordenadas. Comprueba las rutas de claves, los tipos exactos de valores y cualquier dirección o tolerancia de coordenadas. Puedes conservar explícitamente las filas sin coincidencia como valores ausentes.",
   "GITHUB_ORGANIZATION_AUTH": "Esta organización requiere autorización a través de GitHub. Abre Gestionar la autorización en GitHub, autoriza la organización y reintenta.",
+  "GITHUB_PAGES_ACTIONS_OFF": "El sitio web se ha subido, pero GitHub Pages no puede construirlo porque GitHub Actions está desactivado en el repositorio. Permite Actions en la configuración del repositorio en GitHub y vuelve a comprobarlo.",
   "GITHUB_RATE_LIMIT": "Se ha alcanzado el límite de solicitudes de GitHub. Espera a que se restablezca y reintenta. La conexión guardada sigue disponible.",
   "GITHUB_PERMISSION": "GitHub ha denegado esta operación. Comprueba el acceso de la cuenta seleccionada al repositorio y la política OAuth de la organización. La configuración de Pages requiere acceso de administración.",
   "INTAKE_RECEIPT": "Este recibo de publicación no incluye la revisión de registro seleccionada. Prepara primero la edición prevista.",

@@ -40,6 +40,7 @@
   "checkPagesWorkflow": "GitHub Pages is built by a GitHub Actions workflow.",
   "checkPagesOn": "GitHub Pages is on, but this account cannot read its settings.",
   "checkPagesOff": "GitHub Pages is off for this repository.",
+  "checkActionsOff": "GitHub Actions is off for this repository, so GitHub Pages cannot build the website. Allow Actions in the repository's settings on GitHub, then publish again.",
   "checkDomain": "Custom domain: {domain}.",
   "checkNoPush": "{login} can see {repository} but cannot push to it. An administrator of the repository can give this account write access.",
   "checkRepositoryNotFound": "GitHub shows {login} no repository named {repository}. Check the owner and repository names.",

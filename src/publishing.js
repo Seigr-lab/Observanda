@@ -20,6 +20,7 @@ import {SFTPTransport,sftpPath} from './sftp-transfer.js';
 import {FTPTransport} from './ftp-transfer.js';
 import {ServerLogins,serverIdentity} from './server-logins.js';
 import {publicHttpsRequest} from './public-https.js';
+import {githubActionsEnabled} from './github/destination-check.js';
 
 export const defaultPublishing = () => ({ kind: 'github', github: { owner: '', repository: '', branch: 'main', pages: false, directory: '' }, ssh: { login: '', directory: '' }, sftp: { login: '', directory: '', allowExisting: false }, ftp: { login: '', directory: '', allowExisting: false }, publicUrl: '' });
 // A server destination names one of the workspace's server logins (shared by
@@ -249,6 +250,8 @@ export class Publisher {
     }catch(error){
       if(!(error instanceof LiveVerificationError))throw error;
       await store({at:new Date().toISOString(),failed:true,issue:error.issue});
+      // A GitHub Pages site that is not live because GitHub Actions is off says so.
+      if(c.kind==='github'&&c.github.pages!==false&&await githubActionsEnabled(route=>this.github(`/repos/${c.github.owner}/${c.github.repository}`+route,'GET',undefined,true,signal))===false)throw new AppError('GITHUB_PAGES_ACTIONS_OFF');
       throw new AppError('PUBLISH_NOT_LIVE',[error.issue]);
     }
   }

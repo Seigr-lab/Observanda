@@ -82,6 +82,7 @@
   "DATASET_JOIN_DUPLICATE": "Flere oppslagsrader har samme nøkkel i kildegruppen. Bruk en unik nøkkel; Observanda velger ikke et samsvar i det skjulte.",
   "DATASET_JOIN_MISSING": "En innsamlingsrad har ikke noe gyldig oppslagssamsvar etter de oppgitte nøkkel- eller koordinatreglene. Kontroller nøkkelbaner, eksakte verdityper og eventuell koordinatretning eller toleranse. Du kan uttrykkelig beholde rader uten samsvar som fraværende verdier.",
   "GITHUB_ORGANIZATION_AUTH": "Denne organisasjonen krever autorisering via GitHub. Åpne Administrer autorisering på GitHub, autoriser organisasjonen og prøv på nytt.",
+  "GITHUB_PAGES_ACTIONS_OFF": "Nettstedet er lastet opp, men GitHub Pages kan ikke bygge det fordi GitHub Actions er av for depotet. Tillat Actions i depotets innstillinger på GitHub, og sjekk på nytt.",
   "GITHUB_RATE_LIMIT": "GitHubs forespørselsgrense er nådd. Vent til den nullstilles og prøv på nytt. Den lagrede tilkoblingen din er fortsatt tilgjengelig.",
   "GITHUB_PERMISSION": "GitHub avviste denne operasjonen. Kontroller den valgte kontoens repositorietilgang og organisasjonens OAuth-policy. Oppsett av Pages krever administratortilgang.",
   "INTAKE_RECEIPT": "Denne publiseringskvitteringen inkluderer ikke den valgte oppføringsrevisjonen. Klargjør den tiltenkte utgaven først.",

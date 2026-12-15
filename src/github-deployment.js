@@ -7,6 +7,7 @@ import messages from './web/locales/en/githubTransfer.json' with {type:'json'};
 import {digest} from './storage.js';
 import {AppError} from './errors.js';
 import {pagesSource} from './publishing.js';
+import {githubActionsEnabled} from './github/destination-check.js';
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
 // Both synchronous publishing and durable jobs use this one GitHub adapter.
 // Checkpoints precede the branch write. Retrying a lost response reconciles it;
@@ -102,6 +103,13 @@ export async function deployGithub(publisher,candidate,config,{plan=null,journal
    const updated=await call('/pages');
    if(!matches(updated)||!protectedSettings(updated))throw new AppError('PUBLISH_PAGES');
   }catch(error){signal?.throwIfAborted();if(['JOB_LEASE','JOB_CANCELLED','PUBLISH_STALE'].includes(error.code))throw error;journal.receipt.status='uploaded-pages-setup-required';}
+  // Turning Pages on for a branch that is already pushed does not always start a
+  // build, so ask for one. It is only a request: when GitHub cannot build (for
+  // example with Actions off), the live check says why.
+  if(journal.receipt.status==='uploaded-awaiting-pages'){
+   try{await call('/pages/builds','POST');}
+   catch(error){signal?.throwIfAborted();if(['JOB_LEASE','JOB_CANCELLED','PUBLISH_STALE'].includes(error.code))throw error;}
+  }
  }
  await checkpoint();await pushed(journal.receipt,journal);await report(messages.livePending);return journal.receipt;
 }

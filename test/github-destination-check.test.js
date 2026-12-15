@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {Publisher,defaultPublishing,validatePublishing} from '../src/publishing.js';
-import {githubOwners,githubRepositories,checkGithubDestination} from '../src/github/destination-check.js';
+import {githubOwners,githubRepositories,checkGithubDestination,githubActionsEnabled} from '../src/github/destination-check.js';
 import {agentAppCommand} from '../src/agent-app-commands.js';
 import {projectPublicationRequest} from '../src/project-publication-requests.js';
 import {tidyDestination,filledFromRepository} from '../src/web/website-destination.js';
@@ -89,14 +89,21 @@ test('checking a repository reports the account, whether it can publish there an
   if(route==='/repos/Example-lab/SiteNet')return {body:repo('Example-lab','SiteNet',{ownerType:'Organization',pages:true})};
   if(route==='/repos/Example-lab/SiteNet/pages')return {body:pages};
   if(route==='/repos/Example-lab/read-only')return {body:repo('Example-lab','read-only',{ownerType:'Organization',push:false})};
+  if(route==='/repos/Example-lab/handbook')return {body:repo('Example-lab','handbook',{ownerType:'Organization',pages:true})};
+  if(route==='/repos/Example-lab/handbook/pages')return {body:pages};
+  if(route==='/repos/Example-lab/handbook/actions/permissions')return {body:{enabled:false}};
   if(route==='/repos/Example-lab/restricted')return {status:403,headers:{'X-GitHub-SSO':'required; url=https://github.com/orgs/Example-lab/sso'}};
   if(route==='/users/Example-lab')return {body:{login:'Example-lab',type:'Organization'}};
   return null;
  });
  const ready=await checkGithubDestination(publisher,{owner:'Example-lab',repository:'SiteNet'},{now});
  assert.deepEqual(ready,{checkedAt:'2026-12-02T13:45:00.000Z',account:'researcher',target:{owner:'Example-lab',repository:'SiteNet'},owner:{login:'Example-lab',kind:'organization'},
-  repository:{fullName:'Example-lab/SiteNet',name:'SiteNet',private:false,defaultBranch:'main',push:true,archived:false,pages:{enabled:true,source:'branch',branch:'main',path:'/',cname:'example.org',url:'https://example.org/'}},problem:null});
+  repository:{fullName:'Example-lab/SiteNet',name:'SiteNet',private:false,defaultBranch:'main',push:true,archived:false,pages:{enabled:true,source:'branch',branch:'main',path:'/',cname:'example.org',url:'https://example.org/'},actions:null},problem:null});
+ // GitHub Pages builds a branch with GitHub Actions: with Actions off the check says so, without refusing the repository.
+ const closed=await checkGithubDestination(publisher,{owner:'Example-lab',repository:'handbook'});
+ assert.equal(closed.problem,null);assert.equal(closed.repository.actions,false);
  assert.equal((await checkGithubDestination(publisher,{owner:'Example-lab',repository:'read-only'})).problem,'noPush');
+ assert.equal((await checkGithubDestination(publisher,{owner:'Example-lab',repository:'read-only'})).repository.actions,null);
  const missing=await checkGithubDestination(publisher,{owner:'Example-lab',repository:'private-site'});
  assert.equal(missing.problem,'repositoryNotFound');assert.deepEqual(missing.owner,{login:'Example-lab',kind:'organization'});assert.equal(missing.repository,null);
  assert.equal((await checkGithubDestination(publisher,{owner:'nobody-here',repository:'site'})).problem,'ownerNotFound');
@@ -149,4 +156,14 @@ test('choosing a repository fills the destination it is already set up for',()=>
  assert.deepEqual([docs.github.branch,docs.github.directory,docs.publicUrl],['gh-pages','docs','https://example-lab.github.io/SiteNet/']);
  const off=filledFromRepository({...githubConfig({directory:'site'}),publicUrl:'https://kept.example/'},check({enabled:false},'trunk'));
  assert.deepEqual([off.github.branch,off.github.directory,off.github.pages,off.publicUrl],['trunk','site',false,'https://kept.example/']);
+});
+
+test('whether GitHub Actions may run is read when GitHub allows it, and unknown otherwise',async()=>{
+ const answers={'/actions/permissions':{enabled:true}};
+ assert.equal(await githubActionsEnabled(async route=>answers[route]),true);
+ assert.equal(await githubActionsEnabled(async()=>({enabled:false})),false);
+ assert.equal(await githubActionsEnabled(async()=>null),null);
+ // Reading the setting needs administration rights: a refusal leaves it unknown.
+ const {publisher}=github(()=>({status:403}));
+ assert.equal(await githubActionsEnabled(route=>publisher.github('/repos/Example-lab/SiteNet'+route,'GET',undefined,true)),null);
 });

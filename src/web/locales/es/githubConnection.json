@@ -40,6 +40,7 @@
   "checkPagesWorkflow": "GitHub Pages se construye con un flujo de trabajo de GitHub Actions.",
   "checkPagesOn": "GitHub Pages está activado, pero esta cuenta no puede leer su configuración.",
   "checkPagesOff": "GitHub Pages está desactivado en este repositorio.",
+  "checkActionsOff": "GitHub Actions está desactivado en este repositorio, así que GitHub Pages no puede construir el sitio web. Permite Actions en la configuración del repositorio en GitHub y vuelve a publicar.",
   "checkDomain": "Dominio personalizado: {domain}.",
   "checkNoPush": "{login} puede ver {repository} pero no puede enviar cambios. Un administrador del repositorio puede dar permiso de escritura a esta cuenta.",
   "checkRepositoryNotFound": "GitHub no muestra a {login} ningún repositorio llamado {repository}. Comprueba los nombres del propietario y del repositorio.",

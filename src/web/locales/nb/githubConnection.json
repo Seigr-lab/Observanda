@@ -40,6 +40,7 @@
   "checkPagesWorkflow": "GitHub Pages bygges av en GitHub Actions-arbeidsflyt.",
   "checkPagesOn": "GitHub Pages er på, men denne kontoen kan ikke lese innstillingene.",
   "checkPagesOff": "GitHub Pages er av for dette depotet.",
+  "checkActionsOff": "GitHub Actions er av for dette depotet, så GitHub Pages kan ikke bygge nettstedet. Tillat Actions i depotets innstillinger på GitHub, og publiser på nytt.",
   "checkDomain": "Eget domene: {domain}.",
   "checkNoPush": "{login} kan se {repository}, men kan ikke sende endringer dit. En administrator for depotet kan gi denne kontoen skrivetilgang.",
   "checkRepositoryNotFound": "GitHub viser ikke {login} noe depot som heter {repository}. Kontroller navnene på eieren og depotet.",

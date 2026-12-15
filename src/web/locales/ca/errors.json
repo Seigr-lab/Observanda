@@ -82,6 +82,7 @@
   "DATASET_JOIN_DUPLICATE": "Més d'una fila de consulta té la mateixa clau dins del seu grup d'origen. Utilitza una clau única; Observanda no triarà una coincidència silenciosament.",
   "DATASET_JOIN_MISSING": "Una fila d'adquisició no té cap coincidència de consulta admissible segons les regles declarades de claus o coordenades. Comprova els camins de les claus, els tipus de valor exactes i qualsevol direcció o tolerància de coordenades. Pots conservar explícitament les files sense coincidència com a valors absents.",
   "GITHUB_ORGANIZATION_AUTH": "Aquesta organització requereix autorització a través de GitHub. Obre Gestiona l'autorització a GitHub, autoritza l'organització i torna-ho a provar.",
+  "GITHUB_PAGES_ACTIONS_OFF": "El lloc web s'ha pujat, però GitHub Pages no el pot construir perquè GitHub Actions està desactivat al repositori. Permet Actions a la configuració del repositori a GitHub i torna a comprovar-ho.",
   "GITHUB_RATE_LIMIT": "S'ha arribat al límit de peticions de GitHub. Espera que es restableixi i torna-ho a provar. La connexió guardada continua disponible.",
   "GITHUB_PERMISSION": "GitHub ha denegat aquesta operació. Comprova l'accés als repositoris del compte seleccionat i la política OAuth de l'organització. La configuració de Pages requereix accés d'administració.",
   "INTAKE_RECEIPT": "Aquest justificant de publicació no inclou la revisió del registre seleccionada. Prepara primer l'edició desitjada.",

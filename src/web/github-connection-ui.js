@@ -45,7 +45,7 @@ export function githubConnectionUI({state,api,esc,field,notify,onConnectionChang
   else if(r.problem==='repositoryArchived')lines.push(text('checkArchived',{repository}));
   else if(r.problem==='noPush')lines.push(text('checkNoPush',{repository,login}));
   else if(r.problem)lines.push(text('checkFailed',{reason:t('errors',r.problem)}));
-  else lines.push(text('checkCanPublish',{repository,login}),...pagesLines(r.repository.pages));
+  else lines.push(text('checkCanPublish',{repository,login}),...pagesLines(r.repository.pages),...(r.repository.actions===false?[text('checkActionsOff')]:[]));
   return lines;
  }
  function pagesLines(pages){
