@@ -6,20 +6,38 @@ import {websiteHTMLByteLimit} from './website-file-policy.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {indexedWebsiteRow} from './website-file-library.js';
 import {recordMessages} from './website-record-language.js';
+import {readWebsiteMenu} from './website-file-menu.js';
 
 // A record page leads to the record before and after it in the same lab book,
 // so a reader can go through a lab book in the order its work happened. A
 // record page is a published page that places exactly one record; when a
 // record stands alone on several pages, the first is its page, and listings
-// that place several records are not record pages. Records are ordered by
-// date; records without a date follow, and records of one day keep the order
-// of their titles ("Run 2" before "Run 10"). The links are added when the
-// website is published or previewed, from the website's own files.
+// that place several records are not record pages. When the website's menu
+// leads to every record page of a lab book, those pages follow the menu's
+// order, the reading order its author chose (a handbook, a course). Otherwise
+// records are ordered by date; records without a date follow, and records of
+// one day keep the order of their titles ("Run 2" before "Run 10"). The links
+// are added when the website is published or previewed, from the website's own files.
 
 const titles=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
 const compareRows=(a,b)=>!a.dateFrom!==!b.dateFrom?(a.dateFrom?-1:1):
  (a.dateFrom??'').localeCompare(b.dateFrom??'')||(a.dateTo??'').localeCompare(b.dateTo??'')||titles.compare(a.title,b.title)||a.id.localeCompare(b.id);
 
+// The pages the website's menu leads to, in reading order: each item, then the items under it.
+export function menuReadingOrder(html){
+ const order=[];
+ const visit=items=>{for(const item of items){
+  const name=typeof item.href==='string'?item.href.split('#')[0]:'';
+  if(name&&!/^[a-z][a-z0-9+.-]*:/i.test(name)){const page=path.posix.normalize(name);if(!order.includes(page))order.push(page);}
+  visit(item.children??[]);
+ }};
+ visit(readWebsiteMenu(html,'index.html').items);return order;
+}
+// One lab book's record pages in reading order: the menu's, when it leads to all of them.
+export function orderRecordPages(rows,menu=[]){
+ const at=new Map(menu.map((page,index)=>[page,index]));
+ return rows.length&&rows.every(row=>at.has(row.page))?[...rows].sort((a,b)=>at.get(a.page)-at.get(b.page)):[...rows].sort(compareRows);
+}
 // For each record page of the website: the pages of the records before and after it.
 export async function websiteRecordSequence(store,manifest,{signal}={}){
  const owners=new Map(),books=new Map();
@@ -38,9 +56,11 @@ export async function websiteRecordSequence(store,manifest,{signal}={}){
   if(!books.has(entry.book))books.set(entry.book,[]);
   books.get(entry.book).push({id:row.id,title:row.title??entry.source.title,dateFrom:row.dateFrom??null,dateTo:row.dateTo??null,page:entry.page});
  }
+ const index=manifest.files?.find(file=>file.name==='index.html');
+ const menu=index&&books.size?menuReadingOrder(await store.readText(index,{signal})):[];
  const sequence=new Map();
- for(const rows of books.values()){
-  rows.sort(compareRows);
+ for(const unordered of books.values()){
+  const rows=orderRecordPages(unordered,menu);
   rows.forEach((row,index)=>sequence.set(row.page,{previous:rows[index-1]??null,next:rows[index+1]??null}));
  }
  return sequence;
