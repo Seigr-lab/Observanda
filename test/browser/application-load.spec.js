@@ -41,6 +41,18 @@ test('dependency failure during an authenticated reload keeps the requested reco
  }finally{await app.close();await f.close();await rm(root,{recursive:true,force:true});}
 });
 
+test('a session worker that arrives slowly, as on a busy computer, still opens the workspace',async({page})=>{
+ test.setTimeout(90000);
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-slow-worker-')),f=await labBookWorkspace(root,startup),app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(root,'preferences.json')});
+ try{
+  // The server answers the worker's script twelve seconds late; every other request as usual.
+  const listeners=app.server.listeners('request');app.server.removeAllListeners('request');
+  app.server.on('request',(request,response)=>{const answer=()=>{for(const listener of listeners)listener.call(app.server,request,response);};if(request.url.startsWith('/session-worker.js'))setTimeout(answer,12000);else answer();});
+  await page.goto(app.url,{waitUntil:'commit'});
+  await expect(page.locator('.workspace-name')).toHaveText('workspace',{timeout:45000});
+  await expect(page.getByRole('heading',{name:'Observanda could not finish opening',exact:true})).toHaveCount(0);
+ }finally{await app.close();await f.close();await rm(root,{recursive:true,force:true});}
+});
 test('a record route chosen while session establishment is pending survives the acknowledgement',async({page})=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-connect-route-')),f=await labBookWorkspace(root,startup),before=await f.workspace.read(),app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(root,'preferences.json')}),record=f.records[0],address='#/owners/'+f.project.id+'/books/'+f.book.id+'/records/'+record.id+'/read';let release,arrived;
  const pending=new Promise(resolve=>{arrived=resolve;}),hold=new Promise(resolve=>{release=resolve;});
