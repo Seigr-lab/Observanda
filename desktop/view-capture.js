@@ -11,6 +11,7 @@ import {app,BrowserWindow,session} from 'electron';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {windowPreferences,localUrl} from './policy.js';
+import {viewRequests} from './view-requests.js';
 
 const fail=code=>Object.assign(new Error(code),{code});
 const serviceModule=name=>import(app.isPackaged?pathToFileURL(path.join(process.resourcesPath,'service','src',...name.split('/'))).href:new URL('../src/'+name,import.meta.url).href);
@@ -43,11 +44,14 @@ async function capture(input,{origin,external,timeoutMs}){
  const controller=new AbortController(),signal=external?AbortSignal.any([external,controller.signal]):controller.signal;
  const pdf=input.kind==='pdf',isolated=partition??=session.fromPartition('observanda-view-capture',{cache:false});
  const allowed=url=>pdf?url.startsWith(documentURL):localUrl(url,origin)||url.startsWith('data:')||url.startsWith('blob:'+origin+'/');
- let win,timer,registered=false,abort;const denyDownload=event=>event.preventDefault();
+ let win,timer,registered=false,abort;const denyDownload=event=>event.preventDefault(),requests=viewRequests();
+ const ended=details=>requests.end(details.id);
  try{
   isolated.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
   isolated.setPermissionCheckHandler(()=>false);
-  isolated.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!allowed(details.url)}));
+  // The page's own requests are followed, so the picture waits for parts that load after the page.
+  isolated.webRequest.onBeforeRequest((details,callback)=>{const cancel=!allowed(details.url);if(!cancel&&!pdf&&details.url.startsWith(origin+'/'))requests.begin(details.id);callback({cancel});});
+  isolated.webRequest.onCompleted(ended);isolated.webRequest.onErrorOccurred(ended);
   isolated.on('will-download',denyDownload);
   if(pdf){await isolated.protocol.handle('https',await pdfDocument(input));registered=true;}
   signal.throwIfAborted();
@@ -60,19 +64,19 @@ async function capture(input,{origin,external,timeoutMs}){
   contents.on('will-attach-webview',event=>event.preventDefault());
   const cancelled=new Promise((_,reject)=>{abort=()=>reject(signal.reason??fail('VIEW_FAILED'));signal.addEventListener('abort',abort,{once:true});});
   timer=setTimeout(()=>controller.abort(fail('VIEW_TIMEOUT')),timeoutMs);
-  const operation=draw(win,input,{origin,signal});operation.catch(()=>{});
+  const operation=draw(win,input,{origin,signal,quiet:requests.quiet});operation.catch(()=>{});
   return await Promise.race([operation,cancelled]);
  }finally{
   clearTimeout(timer);if(abort)signal.removeEventListener('abort',abort);controller.abort();
   if(win&&!win.isDestroyed())win.destroy();
   if(registered)isolated.protocol.unhandle('https');
-  isolated.webRequest.onBeforeRequest(null);isolated.removeListener('will-download',denyDownload);
+  isolated.webRequest.onBeforeRequest(null);isolated.webRequest.onCompleted(null);isolated.webRequest.onErrorOccurred(null);isolated.removeListener('will-download',denyDownload);
   // Nothing of this picture, its session or its page remains for the next one.
   try{await isolated.closeAllConnections();await isolated.clearStorageData();await isolated.clearCache();}catch{}
  }
 }
 
-async function draw(win,input,{origin,signal}){
+async function draw(win,input,{origin,signal,quiet}){
  // The app is drawn in the theme its owner chose (the app's own theme, not the system's light or dark mode).
  const contents=win.webContents;
  const page=script=>contents.executeJavaScript(script,true);
@@ -85,22 +89,25 @@ async function draw(win,input,{origin,signal}){
  // The app starts as the owner's window does, with its launch; then shows the page.
  await contents.loadURL(origin+'/#'+input.launch);
  await until(page,appState,signal);
- let status=200;
+ let status=200,ready;
  if(input.kind==='record'){
   const recordId=recordRoute.exec(input.route)[1];
   // The record opens as a link to it does; asked again if the app was still busy opening.
   const open=()=>page('if(location.hash!=='+JSON.stringify(input.route)+')location.hash='+JSON.stringify(input.route));
-  await open();await until(page,recordState(recordId),signal,{stable:true,again:open});
+  ready=recordState(recordId);
+  await open();await until(page,ready,signal,{stable:true,again:open,quiet});
  }else{
   const navigated=(_event,_url,code)=>{status=code;};contents.on('did-navigate',navigated);
   try{await contents.loadURL(origin+input.path);}finally{contents.off('did-navigate',navigated);}
   if(status!==200)throw fail(status===404?'NOT_FOUND':status===403?'AGENT_KEY_SCOPE':status===401?'ACCESS_LOCKED':'VIEW_FAILED');
-  await until(page,documentState,signal,{stable:true});
+  ready=documentState;
+  await until(page,ready,signal,{stable:true,quiet});
  }
  let measured=await page(measure);
  if(input.fullPage){
   // Grow the window to the page's length, then measure again: the layout follows the window.
-  for(let round=0;round<2;round++){win.setContentSize(input.width,Math.max(input.height,Math.min(FULL_HEIGHT,measured.length)));await settle(page,signal);measured=await page(measure);}
+  // Parts that come into view load now; the page is measured once they are drawn.
+  for(let round=0;round<2;round++){win.setContentSize(input.width,Math.max(input.height,Math.min(FULL_HEIGHT,measured.length)));await settle(page,signal);await until(page,ready,signal,{stable:true,quiet});measured=await page(measure);}
  }
  const [width,height]=win.getContentSize();
  const area=input.clip==='main'?measured.main:{x:0,y:0,width,height};
@@ -110,16 +117,16 @@ async function draw(win,input,{origin,signal}){
  return picture(win,rect,signal);
 }
 
-// Polls the page until it reports ready; with stable, until two reports agree. again runs
-// every few seconds while it waits.
-async function until(page,script,signal,{stable=false,again=null}={}){
+// Polls the page until it reports ready; with stable, until two reports agree; with quiet,
+// only while the page has no request open. again runs every few seconds while it waits.
+async function until(page,script,signal,{stable=false,again=null,quiet=null}={}){
  let last=null;
  for(let round=1;;round++){
   signal.throwIfAborted();
   if(again&&round%16===0)await again().catch(()=>{});
   let value;try{value=await page(script);}catch{value={state:'waiting'};}
   if(['failed','locked','missing'].includes(value?.state))throw fail({failed:'VIEW_FAILED',locked:'ACCESS_LOCKED',missing:'VIEW_PAGE'}[value.state]);
-  if(value?.state==='ready'){if(!stable||last===value.size)return value;last=value.size;}else last=null;
+  if(value?.state==='ready'&&(!quiet||quiet())){if(!stable||last===value.size)return value;last=value.size;}else last=null;
   await pause(250,signal);
  }
 }
