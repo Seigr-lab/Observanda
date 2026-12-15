@@ -4,6 +4,7 @@ import {AppError} from './errors.js';
 import {validateWebsiteHTML,websiteFileName} from './website-file-policy.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {attr,descendants,put,words} from './website-migration-views.js';
+import {nameMenuFoldOuts} from './website-menu-foldouts.js';
 
 const fail=()=>{throw new AppError('INVALID');};
 const has=(node,name)=>attr(node,name)!==undefined;
@@ -141,7 +142,12 @@ function cloneAt(node,from,to){
 }
 // Rewrite only the primary menu. Unrecognized custom navigation and neighboring
 // controls (such as the published research browser) keep their original bytes.
+// The page's menu fold-outs leave named so that one opening closes the others.
 export function writeWebsiteMenu(html,page,previous,base,items,owners,definition=null){
+ const written=writeMenu(html,page,previous,base,items,owners,definition);
+ return {...written,html:nameMenuFoldOuts(written.html)};
+}
+function writeMenu(html,page,previous,base,items,owners,definition){
  const local=readWebsiteMenu(html,page,previous,base.id),match=sameMenu(base,local),owned=local.nav&&has(local.nav,'data-website-menu');
  const primary=local.nav&&(attr(local.nav,'aria-label')==='Website'||hasClass(local.nav.parentNode,'site-top')||hasClass(local.container,'site-menu'));
  const existing=match||owned||primary?local:null,prior=[...previous],keys=new Set(prior.filter(item=>item.link).map(item=>item.link));

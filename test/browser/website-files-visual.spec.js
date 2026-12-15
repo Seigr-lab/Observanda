@@ -41,6 +41,22 @@ async function fixture(page){
  return {frame,publish:async value=>{published=value;await page.goto(origin+'/published/index.html');}};
 }
 
+test('the canvas names menu fold-outs as the published page does and saves the page as it was stored',async({page})=>{
+ await fixture(page);
+ const result=await page.evaluate(async base=>{
+  const {loadWebsiteCanvas,websiteCanvasValue}=await import('/website-html-document.js');
+  const doc=document.querySelector('iframe').contentDocument,fold=(label,extra)=>'<li><a href="'+label+'.html">'+label+'</a><details class="site-submenu"'+extra+'><summary>\u25be</summary><ul class="site-menu"><li><a href="'+label+'-more.html">More</a></li></ul></details></li>';
+  const html='<!doctype html><html><head><title>Menu</title></head><body><nav aria-label="Website" data-website-menu=""><ul class="site-menu">'+fold('first',' open=""')+fold('second',' name="older"')+'</ul></nav><main><p>Text</p></main></body></html>';
+  loadWebsiteCanvas(doc,html,'',location.origin+base+'style.css');
+  const names=root=>[...root.querySelectorAll('nav details')].map(node=>node.getAttribute('name'));
+  return {shown:names(doc),saved:names(new DOMParser().parseFromString(websiteCanvasValue(doc),'text/html'))};
+ },base);
+ // In the editor, opening one fold-out closes the other, as on the published site.
+ expect(result.shown).toEqual(['website-menu','website-menu']);
+ // Showing the page never changes it: the absent name stays absent and the stored one stays.
+ expect(result.saved).toEqual([null,'older']);
+});
+
 test('the inspector explains effective typography and shows a transparent background without writing an override',async({page})=>{
  const {frame}=await fixture(page),before=await page.evaluate(()=>window.saved());
  await frame.getByText('Second paragraph',{exact:true}).click();

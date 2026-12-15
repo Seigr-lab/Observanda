@@ -1,6 +1,7 @@
 import {loadWebsiteCanvas,websiteHTML} from './website-html-document.js';
 import {menuCSS} from './website-menu-theme.js';
 import {validWebsiteLink} from './website-files-text-link.js';
+import {menuFoldOutBase,menuFoldOutName} from './website-menu-foldouts.js';
 
 const protectedArea='[data-observanda-source],[data-observanda-part],[data-website-instance],[data-website-region],[data-website-feed],[data-website-source-gallery]';
 function primaryMenu(doc){
@@ -39,13 +40,16 @@ export function mountMenuPreview(frame,opened,baseURL,getDraft,select){
    if(a){setLink(a,edited);a.nextElementSibling?.querySelector('summary')?.setAttribute('aria-label',edited.label);}
    return;
   }
-  function list(rows){
+  // Fold-outs of one level share a name, so opening one closes the others, as on the published site.
+  const base=menuFoldOutBase(getDraft().id);
+  function list(rows,parent=null){
    const ul=doc.createElement('ul');ul.className='site-menu';
-   for(const item of rows){
+   for(const [index,item] of rows.entries()){
+    const key=parent===null?String(index):parent+'.'+index;
     const li=doc.createElement('li'),a=doc.createElement('a');setLink(a,item);li.append(a);
     if(item.children.length){
-     const details=doc.createElement('details'),summary=doc.createElement('summary');details.className='site-submenu';details.dataset.uid=item.uid;details.open=expanded.has(item.uid);summary.textContent='▾';summary.setAttribute('aria-label',item.label);details.append(summary);
-     const fill=()=>{if(details.open&&!summary.nextElementSibling)details.append(list(item.children));else if(!details.open)summary.nextElementSibling?.remove();};
+     const details=doc.createElement('details'),summary=doc.createElement('summary');details.className='site-submenu';details.name=menuFoldOutName(base,parent);details.dataset.uid=item.uid;details.open=expanded.has(item.uid);summary.textContent='▾';summary.setAttribute('aria-label',item.label);details.append(summary);
+     const fill=()=>{if(details.open&&!summary.nextElementSibling)details.append(list(item.children,key));else if(!details.open)summary.nextElementSibling?.remove();};
      details.ontoggle=()=>{fill();sizePreview();};fill();li.append(details);
     }
     ul.append(li);

@@ -7,6 +7,7 @@ import path from 'node:path';
 import {Workspace} from '../src/storage.js';
 import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {readWebsiteMenu} from '../src/website-file-menu.js';
+import {nameMenuFoldOuts} from '../src/website-menu-foldouts.js';
 import {contentBuffer} from '../src/file-content.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 
@@ -108,4 +109,49 @@ test('public menu pictures are inherited on nested pages, retained in drafts and
  assert.ok((await store.export(id)).files.has(picture));
  const draft=await store.open(id,{path:'draft.html'});assert.match(draft.html,/src="pictures\//);
  await store.saveMenu(id,{items:[],expectedRevision:shared.site.revision});assert.ok(!(await store.export(id)).files.has(picture));
+});
+
+const foldOutNames=html=>[...html.matchAll(/<details class="site-submenu"([^>]*)>/g)].map(match=>/name="([^"]*)"/.exec(match[1])?.[1]??null);
+test('a saved menu names its fold-outs so that opening one closes the others at the same level',async t=>{
+ const {store,id}=await fixture(t),page='<html><body><header><nav aria-label="Website"><a href="index.html">Home</a></nav></header><main>Text</main></body></html>';
+ const names=['index.html','start.html','install.html','tour.html','publish.html'];
+ const imported=await store.importFiles(id,{name:'Guide',files:new Map([...names.map(name=>[name,page]),['style.css','']])});
+ const items=[item('Home','index.html'),item('Getting started','start.html',[item('Installing','install.html',[item('A tour','tour.html')]),item('Tour','tour.html',[item('Home','index.html')])]),item('Publishing','publish.html',[item('Tour','tour.html')])];
+ const saved=await store.saveMenu(id,{expectedRevision:imported.site.revision,items});
+ // Top-level fold-outs share the menu's name; nested ones the name of the item they sit under.
+ assert.deepEqual(foldOutNames(saved.html),['website-menu','website-menu/1','website-menu/1','website-menu']);
+ assert.deepEqual(readWebsiteMenu(saved.html,'index.html').items.map(i=>i.label),['Home','Getting started','Publishing']);
+ // A named menu's fold-outs never close the main menu's.
+ const named=await store.saveMenu(id,{menuId:randomUUID(),name:'Footer links',position:'footer',create:true,expectedRevision:saved.site.revision,items:[item('More','start.html',[item('Tour','tour.html')])]});
+ const footer=named.html.slice(named.html.indexOf('aria-label="Footer links"'));
+ assert.match(footer,/<details class="site-submenu" name="website-menu:[0-9a-f-]+">/);
+ assert.deepEqual(foldOutNames(named.html.slice(0,named.html.indexOf('aria-label="Footer links"'))),['website-menu','website-menu/1','website-menu/1','website-menu']);
+});
+test('fold-outs of a menu stored before they were named leave the editor named and closed',async t=>{
+ const {store,id}=await fixture(t);
+ const stored='<!doctype html><html><head><title>Guide</title></head><body><nav aria-label="Website" data-website-menu=""><ul class="site-menu">'
+  +'<li><a href="index.html">Home</a></li>'
+  +'<li><a href="start.html">Getting started</a><details class="site-submenu" open=""><summary>&#9662;</summary><ul class="site-menu"><li><a href="install.html">Installing</a><details class="site-submenu"><summary>&#9662;</summary><ul class="site-menu"><li><a href="tour.html">Tour</a></li></ul></details></li></ul></details></li>'
+  +'<li><a href="publish.html">Publishing</a><details class="site-submenu" open><summary>&#9662;</summary><ul class="site-menu"><li><a href="tour.html">Tour</a></li></ul></details></li>'
+  +'</ul></nav><main><details open><summary>Notes</summary>Kept open</details></main></body></html>';
+ const imported=await store.importFiles(id,{name:'Guide',files:new Map([['index.html',stored],...['start.html','install.html','tour.html','publish.html'].map(name=>[name,'<html><body><main>Page</main></body></html>']),['style.css','']])});
+ // The editor shows and keeps what the page stored.
+ assert.deepEqual(foldOutNames((await store.open(id)).html),[null,null,null]);
+ const expected=['website-menu','website-menu/1','website-menu'];
+ const exported=await store.export(id,{expectedRevision:imported.site.revision});
+ const published=(await contentBuffer(exported.files.get('index.html'))).toString('utf8');
+ assert.deepEqual(foldOutNames(published),expected);
+ assert.doesNotMatch(published,/class="site-submenu"[^>]*\bopen\b/);
+ assert.match(published,/<details open(?:="")?><summary>Notes<\/summary>Kept open<\/details>/,'details outside the menu stay as written');
+ const previewed=(await contentBuffer((await store.file(id,'index.html',{revision:imported.site.revision})).content)).toString('utf8');
+ assert.deepEqual(foldOutNames(previewed),expected);
+});
+test('naming fold-outs changes only their start tags and is stable',()=>{
+ const page='<html><body><nav data-website-menu="" data-website-menu-id="m1"><ul><li><a href="a.html">A</a><details class="site-submenu" name="old" open=""><summary>v</summary><ul><li><a href="b.html">B</a><details class="site-submenu"><summary>v</summary><ul><li>C</li></ul></details></li><li><a href="c.html">C</a><details class="site-submenu"><summary>v</summary><ol><li>D</li></ol></details></li></ul></details></li></ul></nav>'
+  +'<nav data-website-menu=""><ul><li><a href="a.html">A</a><details class="site-submenu"><summary>v</summary><ul><li>E</li></ul></details></li></ul></nav><nav><ul><li><details><summary>v</summary><ul><li>F</li></ul></details></li></ul></nav></body></html>';
+ const named=nameMenuFoldOuts(page);
+ assert.deepEqual([...named.matchAll(/<details([^>]*)>/g)].map(match=>match[1]),[' class="site-submenu" name="website-menu:m1"',' class="site-submenu" name="website-menu:m1/0"',' class="site-submenu" name="website-menu:m1/0"',' class="site-submenu" name="website-menu"','']);
+ assert.equal(named.replace(/ name="[^"]*"/g,''),page.replace(/ name="old"| open=""/g,''));
+ assert.equal(nameMenuFoldOuts(named),named);
+ const plain='<html><body><nav><a href="a.html">A</a></nav></body></html>';assert.equal(nameMenuFoldOuts(plain),plain);
 });

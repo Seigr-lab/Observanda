@@ -1,4 +1,5 @@
 import {applyChange} from './website-text-splice.js';
+import {nameMenuFoldOuts,restoreMenuFoldOuts} from './website-menu-foldouts.js';
 
 // Keep a lexical source alongside the parsed tree. A splice is admitted only
 // if parsing the result yields the exact edited structure.
@@ -40,6 +41,8 @@ export function loadWebsiteCanvas(document,html,css,stylesheet,resource,prepare=
  const style=source.createElement('style');style.dataset.observandaEditor='css';applyCanvasCSS(style,css,stylesheet,resource);
  const current=[...source.querySelectorAll('link[data-observanda-editor-stylesheet]')].at(-1);
  if(current)current.after(style);else if(source.head.querySelector('link[data-website-appearance]'))source.head.querySelector('link[data-website-appearance]').before(style);else source.head.append(style);
+ // Menu fold-outs close each other here as on the published page; websiteCanvasValue puts back what the page stored.
+ nameMenuFoldOuts(source);
  prepare?.(source);
  document.replaceChild(document.importNode(source.documentElement,true),document.documentElement);
 }
@@ -54,7 +57,7 @@ export function websiteCanvasValue(document,original,normalized){
  for(const media of copy.querySelectorAll('[data-observanda-editor-media]')){
   media.setAttribute('src',media.dataset.observandaEditorMedia);media.removeAttribute('data-observanda-editor-media');
  }
- restoreCanvasImages(copy);
+ restoreCanvasImages(copy);restoreMenuFoldOuts(copy);
  for(const meta of copy.querySelectorAll('meta[data-observanda-editor-http-equiv]')){
   meta.setAttribute('http-equiv',meta.dataset.observandaEditorHttpEquiv);meta.removeAttribute('data-observanda-editor-http-equiv');
  }

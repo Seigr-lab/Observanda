@@ -25,7 +25,7 @@ test('editor-created menus publish with standalone theme styling, native keyboar
   const css=':root{--accent:rgb(24,95,76);--page-border:rgb(162,180,174);--page-surface:rgb(250,253,252);--corner-radius:8px}.manual a{color:rgb(110,32,61);font-style:italic}nav[data-website-menu] a{border-radius:11px}';
   const base=await store.importFiles(id,{name:'Coastal protocols',files:new Map([['index.html',pageHTML('Handbook','style.css')],[nested,pageHTML('Salinity method','../style.css')],['style.css',css]])});
   const item=(label,href,children=[])=>({key:null,label,href,children});
-  const updated=await store.saveMenu(id,{expectedRevision:base.site.revision,items:[item('Home','index.html'),item('Methods',nested,[item('Salinity by station',nested)])]});
+  const updated=await store.saveMenu(id,{expectedRevision:base.site.revision,items:[item('Home','index.html'),item('Methods',nested,[item('Salinity by station',nested)]),item('Handbook','index.html',[item('Front page','index.html')])]});
   const raw=()=>store.scope(()=>store.raw(id)),manifest=await raw();
   expect(manifest.files.find(f=>f.name===nested)?.editorMenu).toBe(true);
   expect(manifest.files.find(f=>f.name===entryStyleName)?.entryDisplaySheet).toBe(true);
@@ -59,16 +59,19 @@ test('editor-created menus publish with standalone theme styling, native keyboar
   await expect(list).toHaveCSS('list-style-type','none');await expect(list).toHaveCSS('display','flex');
   await expect(home).toHaveAttribute('aria-current','page');await expect(home).toHaveCSS('color','rgb(24, 95, 76)');
   await expect(home).toHaveCSS('border-radius','11px');await expect(page.locator('.manual a')).toHaveCSS('color','rgb(110, 32, 61)');
-  const summary=nav.locator('summary'),sub=nav.getByRole('link',{name:'Salinity by station'});
+  const summary=nav.locator('summary').first(),sub=nav.getByRole('link',{name:'Salinity by station'});
   await home.focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');await expect(summary).toBeFocused();
   await expect(summary).toHaveCSS('outline-style','solid');await page.keyboard.press('Enter');await expect(sub).toBeVisible();
   await page.keyboard.press('Tab');await expect(sub).toBeFocused();await page.keyboard.press('Enter');
   await expect(page.getByRole('heading',{name:'Salinity method'})).toBeVisible();
   await expect(nav.getByRole('link',{name:'Methods',exact:true})).toHaveAttribute('aria-current','page');
   await expect(nav.getByRole('link',{name:'Home'})).toHaveAttribute('href','../index.html');
-  await page.setViewportSize({width:420,height:700});await nav.locator('summary').focus();await page.keyboard.press('Space');
+  await page.setViewportSize({width:420,height:700});await nav.locator('summary').first().focus();await page.keyboard.press('Space');
   await expect(nav.getByRole('link',{name:'Salinity by station'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  // Opening another section's fold-out closes the open one, as in any site menu.
+  const folds=nav.locator('details.site-submenu');await expect(folds.first()).toHaveJSProperty('open',true);
+  await nav.locator('summary').nth(1).click();await expect(folds.nth(1)).toHaveJSProperty('open',true);await expect(folds.first()).toHaveJSProperty('open',false);
  }finally{
   await closeIdleMutationFiles();if(path.dirname(directory)!==path.resolve(os.tmpdir())||!path.basename(directory).startsWith('observanda-menu-style-'))throw Error('Unexpected workspace');
   await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:120});
