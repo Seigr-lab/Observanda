@@ -5,4 +5,4 @@ body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-si
 body > [data-website-region="sidebar"] { box-sizing: border-box; padding: 24px; grid-column: 1; inline-size: 288px; }
 body > [data-website-region="footer"] { box-sizing: border-box; }
 @media (max-width: 48rem) { body:has(> [data-website-region="sidebar"], > [data-website-region="secondary-sidebar"]) { display: block; } body > [data-website-region] { inline-size: auto; max-block-size: none; position: static; } }
-@media (min-width: 48.01rem) { [data-website-region-toggle] > summary { display: none; } }
+@media (min-width: 48.01rem) { [data-website-region-toggle][open] > summary { display: none; } @supports selector(::details-content) { [data-website-region-toggle] > summary { display: none; } [data-website-region-toggle]::details-content { content-visibility: visible; } } }
