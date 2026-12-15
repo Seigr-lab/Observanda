@@ -40,6 +40,9 @@ test('the owner creates an agent key shown once, the key works, and revoking it 
   // The key is never kept by the page once its dialog closes.
   expect(await page.content()).not.toContain(key);
   const listed=main.locator('[data-agent-keys] li');await expect(listed).toHaveCount(1);
+  // The key's details read as separate items, not one run of words: each sits apart from the next.
+  const parts=await listed.locator(':scope > span').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect()).map(({left,right,top})=>({left,right,top})));
+  expect(parts.length).toBe(4);for(let i=1;i<parts.length;i++)if(parts[i].top===parts[i-1].top)expect(parts[i].left-parts[i-1].right).toBeGreaterThanOrEqual(8);
   await expect(listed).toContainText('Documentation agent');await expect(listed).toContainText('Whole workspace');await expect(listed).toContainText('Read only');await expect(listed).toContainText('No expiry');
   await listed.getByRole('button',{name:'Revoke the key Documentation agent',exact:true}).click();await expect(main.locator('[data-agent-keys-empty]')).toBeVisible();
   expect((await fetch(app.origin+'/api/v1/agent/me',{headers:{Authorization:'Bearer '+key}})).status).toBe(401);

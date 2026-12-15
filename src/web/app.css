@@ -205,6 +205,12 @@ dialog:has(>.security-dialog){padding:0;width:min(44rem,calc(100vw - 2rem));max-
 .security-summary span{font-size:.9rem;color:var(--ui-muted)}
 .security-section{border-top:1px solid var(--ui-border);padding-block:1.05rem .15rem;margin-top:1rem}
 .security-section h3{margin:0;font-size:1rem}
+/* Agent keys: one row per key, its details spaced apart and the Revoke button at the end. */
+.agent-keys{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.5rem}
+.agent-keys li{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.1rem;padding:.7rem 1rem;border:1px solid var(--ui-border);border-radius:var(--ui-radius)}
+.agent-keys li>span{color:var(--ui-muted);font-size:.92rem}
+.agent-keys li>strong{flex-basis:100%}
+.agent-keys li>button{margin-inline-start:auto}
 .security-section>summary{font-weight:600;cursor:pointer;padding-bottom:.5rem}
 .security-devices{display:grid;gap:.6rem;margin-block:1rem}
 .security-devices summary{cursor:pointer}
