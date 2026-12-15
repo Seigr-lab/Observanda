@@ -31,6 +31,7 @@ import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.
 import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {anchorPlacedRecords,applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
+import {applyCurrentLinks,markCurrentLinks} from './website-current-links.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {applyRecordCounts,applyWebsiteRecordCounts} from './website-record-counts.js';
 import {applyPictureViewer,linkPictureViewer,pictureViewerText,VIEWER_SCRIPT,VIEWER_STYLESHEET} from './website-picture-viewer.js';
@@ -817,6 +818,7 @@ export class WebsiteFileStore{
     const anchored=placed?anchorPlacedRecords(logos,records.records):{html:logos,places:new Map()};
     output=linked?applyRecordLinks(anchored.html,name,records,null,new Map([[name,anchored.places]])):anchored.html;
     if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal}));
+    output=markCurrentLinks(output,name);
     // The preview counts the records of the lists and saved searches the page names.
     output=await applyRecordCounts(this,manifest,output,{signal});
     output=applyCredit(output);
@@ -841,6 +843,7 @@ export class WebsiteFileStore{
   await applyPictureViewer(files,{signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal});
   await applyWebsiteRecordPagers(this,manifest,files,{signal});
+  await applyCurrentLinks(files,{signal});
   await applyWebsiteRecordCounts(this,manifest,files,{signal});
   await applyDiscovery(manifest,files,{site,signal});
   const layout=await applyPublishedStyles(files,{signal});
