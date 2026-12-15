@@ -10,6 +10,7 @@ import {WebsiteFilesCandidate} from '../../src/website-files-candidate.js';
 import {LocalExport} from '../../src/local-export.js';
 import {websitePublicationMetadata} from '../../src/website-publication-metadata.js';
 import {entryStyleName} from '../../src/website-entry-styles.js';
+import {applyCredit} from '../../src/website-credit.js';
 import {closeIdleMutationFiles} from '../../src/mutation-files.js';
 
 test.use({screenshot:'off'});
@@ -49,9 +50,10 @@ test('editor-created menus publish with standalone theme styling, native keyboar
   const plan=await publish.plan({reviewId:candidate.reviewId,directory:output});
   await publish.apply({id:plan.id,reviewed:true});
   expect((await raw()).revision).toBe(old);expect((await raw()).files.some(f=>f.name===entryStyleName)).toBe(false);
-  // The published edition keeps its stylesheets in styles/; only the page's links to them differ from the editor's page.
-  const published=opened.html.replace('href="../style.css"','href="../styles/style.css"').replace('href="../'+entryStyleName+'"','href="../styles/'+entryStyleName+'"');
-  expect(await readFile(path.join(output,nested),'utf8')).toBe(published);expect(await readFile(path.join(output,'styles',entryStyleName),'utf8')).toContain('nav[data-website-menu]');
+  // The published edition keeps its stylesheets in styles/ and adds the Observanda credit; otherwise it is the editor's page.
+  const published=applyCredit(opened.html.replace('href="../style.css"','href="../styles/style.css"').replace('href="../'+entryStyleName+'"','href="../styles/'+entryStyleName+'"'));
+  // Published links carry a content version so browsers fetch a changed stylesheet; apart from it the page is the editor's.
+  const written=await readFile(path.join(output,nested),'utf8');expect(written).toMatch(/href="\.\.\/styles\/style\.css\?v=[0-9a-f]{12}"/);expect(written.replace(/\?v=[0-9a-f]{12}"/g,'"')).toBe(published);expect(await readFile(path.join(output,'styles',entryStyleName),'utf8')).toContain('nav[data-website-menu]');
   await page.goto(pathToFileURL(path.join(output,'index.html')).href);
   const nav=page.locator('nav[data-website-menu]'),list=nav.locator(':scope>ul'),home=nav.getByRole('link',{name:'Home'});
   await expect(list).toHaveCSS('list-style-type','none');await expect(list).toHaveCSS('display','flex');
