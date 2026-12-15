@@ -28,7 +28,7 @@ export function regionWrappers(document){
 }
 
 export function regionWrapper(slot,settings,instanceHTML){
- const tag=regionElement(slot),inner=settings.mobile==='collapsed'?'<details data-website-region-toggle="" open=""><summary>'+esc(settings.mobileTitle)+'</summary>'+instanceHTML+'</details>':instanceHTML;
+ const tag=regionElement(slot),inner=settings.mobile==='collapsed'?'<details data-website-region-toggle=""><summary>'+esc(settings.mobileTitle)+'</summary>'+instanceHTML+'</details>':instanceHTML;
  return '<'+tag+' '+regionMarker+'="'+slot+'">'+inner+'</'+tag+'>';
 }
 
@@ -104,6 +104,9 @@ export function regionStylesheet(slots){
   css.push(selector+' { '+rules.join('; ')+'; }');
  }
  css.push('@media (max-width: 48rem) { '+layout+' { display: block; } body > [data-website-region] { inline-size: auto; max-block-size: none; position: static; } }');
- css.push('@media (min-width: 48.01rem) { [data-website-region-toggle] > summary { display: none; } }');
+ // A region that collapses on phones starts closed. On wider screens it shows its content even
+ // without scripts where the browser can style a closed toggle's content; elsewhere its title stays
+ // to open it, until the page script opens it.
+ css.push('@media (min-width: 48.01rem) { [data-website-region-toggle][open] > summary { display: none; } @supports selector(::details-content) { [data-website-region-toggle] > summary { display: none; } [data-website-region-toggle]::details-content { content-visibility: visible; } } }');
  return css.join('\n')+'\n';
 }

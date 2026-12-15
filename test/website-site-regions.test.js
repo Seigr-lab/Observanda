@@ -125,7 +125,10 @@ test('folder and page overrides, collapsed phone regions and sidebars around the
  state=await component('detach',state.site.revision,{instance:instanceId(state.html)});
  state=await region('assign',state.site.revision,{slot:'sidebar',component:aside.id,settings:{mobile:'collapsed',mobileTitle:'Contents & more'}});
  let text=await html(store,id,'index.html');
- assert.match(text,/<aside data-website-region="sidebar"><details data-website-region-toggle="" open=""><summary>Contents &amp; more<\/summary><section data-website-instance="[^"]+">.*<\/section><\/details><\/aside><main>/);
+ assert.match(text,/<aside data-website-region="sidebar"><details data-website-region-toggle=""><summary>Contents &amp; more<\/summary><section data-website-instance="[^"]+">.*<\/section><\/details><\/aside><main>/);
+ // The phone toggle starts closed; wider screens show its content without scripts where browsers can, and keep its title to open it elsewhere.
+ const regionSheet=regionStylesheet({sidebar:{settings:{mobile:'collapsed',side:'left',width:240}}});
+ assert.match(regionSheet,/@media \(min-width: 48\.01rem\) \{ \[data-website-region-toggle\]\[open\] > summary \{ display: none; \} @supports selector\(::details-content\) \{ \[data-website-region-toggle\] > summary \{ display: none; \} \[data-website-region-toggle\]::details-content \{ content-visibility: visible; \} \} \}/);
  state=await region('assign',state.site.revision,{slot:'sidebar',scope:'folder',target:'notes',component:null});
  assert.doesNotMatch(await html(store,id,'notes/one.html'),/data-website-region/);
  assert.match(await html(store,id,'index.html'),/data-website-region="sidebar"/);

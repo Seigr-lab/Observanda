@@ -82,7 +82,7 @@ test('a starter writes its content in the site language and refuses unknown star
  const lesson=await store.open(state.site.id,{path:'lessons/lesson-2.html'});
  assert.match(lesson.html,/<html lang="ca">/);assert.match(lesson.html,/<h1>Lliçó 2<\/h1>/);
  assert.match(lesson.html,/<a href="lesson-1.html">Lliçó anterior<\/a>/);
- assert.match(lesson.html,/<details data-website-region-toggle="" open=""><summary>Lliçons<\/summary>/);
+ assert.match(lesson.html,/<details data-website-region-toggle=""><summary>Lliçons<\/summary>/);
  await assert.rejects(store.create({name:'X',starter:'unknown'}),{code:'INVALID'});
  const blank=await store.create({name:'Plain',starter:'blank'});
  assert.deepEqual(blank.site.pages.map(page=>page.path),['index.html']);
