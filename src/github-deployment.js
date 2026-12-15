@@ -1,4 +1,5 @@
 import {githubPlanReader,requireGithubPlanCollections} from './github-plan-index.js';
+import {githubRefusal} from './github-answer.js';
 import {reviewedManifest} from './publication-live-budget.js';
 import {GithubBlobBody} from './github-blob-body.js';
 import {buildGithubTree,verifyRemoteGithubTree} from './github-trees.js';
@@ -53,7 +54,7 @@ export async function deployGithub(publisher,candidate,config,{plan=null,journal
    await report(messages.uploading);
    const source=c.directory?entry.path.slice(c.directory.length+1):entry.path;
    const body=new GithubBlobBody(await candidate.files.get(source)),blob=await call('/git/blobs','POST',body);
-   if(blob.sha!==entry.sha)throw new AppError('PUBLISH_REMOTE');journal.uploadedCount++;await checkpoint();
+   if(blob.sha!==entry.sha)throw githubRefusal('upload');journal.uploadedCount++;await checkpoint();
    uploads?.confirmed(1,body.size);
   }
   uploads?.phase('remoteActivate');
@@ -63,7 +64,7 @@ export async function deployGithub(publisher,candidate,config,{plan=null,journal
   if(!journal.commit){
    const identity={name:'Observanda Publisher',email:'publisher@observanda.invalid',date:journal.createdAt};
    const commit=await call('/git/commits','POST',{message:`Publish Observanda release ${candidate.id}`,tree:journal.tree,parents:journal.parent?[journal.parent]:[],author:identity,committer:identity});
-   if(!sha(commit.sha))throw new AppError('PUBLISH_REMOTE');journal.commit=commit.sha;await checkpoint();
+   if(!sha(commit.sha))throw githubRefusal('commit');journal.commit=commit.sha;await checkpoint();
   }
   const latest=await call(`/git/ref/heads/${c.branch}`,'GET',undefined,true);
   if((await call('')).id!==journal.repositoryId)throw new AppError('PUBLISH_STALE');

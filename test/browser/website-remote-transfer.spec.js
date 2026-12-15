@@ -19,9 +19,14 @@ test('the saved editor resumes a GitHub transfer, displays its receipt after reo
   await mkdir(path.join(directory,'.observanda'));
   const workspace=new Workspace(directory,{id,key:randomBytes(32)}),remote=githubFixture({branch:'main',initialFiles:{'README.md':'Keep this reference'}});
   workspace.catalogue=()=>{throw Error('The editor opened a research database');};
+  // GitHub can refuse a request outright; the first tree it is asked to build is refused once.
+  let refuseTree=true;const github=async(url,options={})=>{
+   if(refuseTree&&options.method==='POST'&&String(url).endsWith('/git/trees')){refuseTree=false;return new Response(JSON.stringify({message:'Server Error'}),{status:502,headers:{'Content-Type':'application/json'}});}
+   return remote.request(url,options);
+  };
   const requests=[],request=async(route,data={})=>{
    requests.push(route);let answer;
-   await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{answer=value;},publisherOptions:{request:remote.request,liveRequest:remote.request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}}});
+   await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{answer=value;},publisherOptions:{request:github,liveRequest:remote.request,connection:{summary:()=>({connected:true}),token:()=> 'synthetic-token'}}});
    return answer;
   };
   const {site}=await request('/api/website-files/create',{name:'Field atlas'}),config=defaultPublishing();
@@ -36,6 +41,9 @@ test('the saved editor resumes a GitHub transfer, displays its receipt after reo
   let lost=false;remote.setHook((row,phase)=>{if(!lost&&phase==='after'&&row.method==='PATCH'&&row.route.includes('/git/refs/heads/')){lost=true;throw Error('Synthetic lost acknowledgement');}});
   await review.getByRole('checkbox').check();await review.getByRole('button',{name:'Publish website'}).click();
   const transfer=page.locator('[data-website-files-transfer]');
+  // The stopped transfer says what GitHub answered and where, and resumes from there.
+  await expect(transfer.locator('[data-website-files-github-answer]')).toHaveText('GitHub answered 502 while building the list of the website’s files: “Server Error”. Resume to try again from there.');
+  await transfer.getByRole('button',{name:'Resume reviewed transfer'}).click();
   await expect(transfer).toContainText('has not confirmed the final result');
   remote.setHook(null);await transfer.getByRole('button',{name:'Resume reviewed transfer'}).click();
   await expect(transfer).toContainText(remote.head);

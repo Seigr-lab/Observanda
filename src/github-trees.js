@@ -1,7 +1,9 @@
 import {AppError} from './errors.js';
+import {githubRefusal} from './github-answer.js';
 
 const validSha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
-const fail=()=>{throw new AppError('PUBLISH_REMOTE');};
+// GitHub answered, but not with the files sent: reading them back (treeCheck) or making the tree.
+const fail=(step='treeCheck')=>{throw githubRefusal(step);};
 const validPath=value=>typeof value==='string'&&value.length<=4096&&!value.includes('\0')&&value.split('/').every(part=>part&&part!=='.'&&part!=='..');
 export function githubTreeEntries(value,{sha=null,flat=false}={}){
  if(value?.truncated||!Array.isArray(value?.tree)||sha&&value.sha!==undefined&&value.sha!==sha)fail();
@@ -71,12 +73,12 @@ export async function buildGithubTree(call,journal,{reader,checkpoint,signal,onP
   while(start+batch.length<total&&batch.length<TREE_BATCH_ENTRIES){
    const entry=await at(start+batch.length),size=Buffer.byteLength(JSON.stringify(entry))+1;
    if(batch.length&&bytes+size>TREE_BATCH_BYTES)break;
-   if(size+128>TREE_BATCH_BYTES)fail();batch.push(entry);bytes+=size;
+   if(size+128>TREE_BATCH_BYTES)fail('tree');batch.push(entry);bytes+=size;
   }
   const base=state?.tree??journal.baseTree;
   await onProgress(start,total);
   const result=await call('/git/trees','POST',{...(base?{base_tree:base}:{}),tree:batch});
-  if(!validSha(result?.sha))fail();
+  if(!validSha(result?.sha))fail('tree');
   state={version:1,baseTree:journal.baseTree,total,applied:start+batch.length,tree:result.sha};
   journal.treeBuild=state;if(state.applied===total)journal.tree=state.tree;
   await checkpoint();

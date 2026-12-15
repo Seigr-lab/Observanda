@@ -4,6 +4,11 @@ import {progressUnit} from './progress-units.js';
 import {liveIssueText} from './publication-error-view.js';
 export {remoteAddress,serverAccount} from './website-remote-address.js';
 
+// What GitHub answered to the request a publication stopped at.
+export const githubAnswerText=(answer,tr)=>{
+ const step=tr('githubStep_'+answer.step);
+ return answer.status===null?tr('githubAnswerMismatch',{step}):tr(answer.message?'githubAnswer':'githubAnswerStatus',{step,status:answer.status,message:answer.message});
+};
 // The last live check's result; a failed check names the first file that did not match and why.
 export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remoteLiveFailedAt',{path:live.issue.path,reason:liveIssueText(live.issue)}):tr('remoteLiveFailed'):t('publication',live.hostAdded?'liveVerifiedHostAdded':'liveVerified',{count:live.files,removed:live.removed??0,pages:live.hostAdded});
 
@@ -38,7 +43,7 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  return '<section data-website-files-transfer><h3>'+esc(t('websiteAuthoring','pubLastOperation'))+'</h3>'+
   (behind?'<p role="alert" data-website-files-unpublished>'+esc(tr('remoteBehind'))+'</p>':'')+
   (unfinished?'<p role="status">'+esc(tr(transfer.uncertain?'remoteUnknown':'remoteIncomplete'))+'</p>'+(transfer.total===null?'':'<p>'+esc(tr('remoteProgress',{done:transfer.uploaded,total:transfer.total}))+'</p>')+
-   (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode))+'</p>':'')+
+   (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode))+'</p>':'')+(transfer.githubAnswer?'<p data-website-files-github-answer>'+esc(githubAnswerText(transfer.githubAnswer,tr))+'</p>':'')+
    (same?button('remoteResume','publish-retry'):'<p>'+esc(tr('remoteChanged'))+'</p>')+
    button('remoteSettle','publish-settle'):'')+
   (transfer?.state==='settled'?'<p role="status">'+esc(tr('remoteSettled'))+'</p>':'')+

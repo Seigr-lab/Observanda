@@ -1,4 +1,5 @@
 import {AppError} from './errors.js';
+import {githubAnswerOf} from './github-answer.js';
 import {admitGithubPlan,writeGithubOwnership} from './github-publication-plan.js';
 import {recordDeploymentInventory} from './publication-live.js';
 import {reviewedManifest} from './publication-live-budget.js';
@@ -23,7 +24,8 @@ const write=(target,value)=>target.workspace.writeMetadata(key(value.destination
 function summary(value){
  if(!value)return null;
  const {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,journal}=value;
- return {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
+ // githubAnswer is what GitHub answered to the request a failed transfer stopped at (older transfers have none).
+ return {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,githubAnswer:value.githubAnswer??null,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
 }
 // An attempt over SFTP or FTP is bound to the server and account it started
 // with. Once the login names another server or account it cannot be resumed;
@@ -71,7 +73,7 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
    const now=new Date().toISOString();
    value={version:1,siteId:candidate.siteId,id,revision:candidate.revision,releaseId:candidate.id,configEtag,destination:saved.destinationKey,kind:saved.config.kind,startedAt:now,updatedAt:now,state:'running',plan,journal:{},manifest:await reviewedManifest(candidate),fileInventory};
   }
-  value.state='running';value.errorCode=null;await write(target,value);
+  value.state='running';value.errorCode=null;delete value.githubAnswer;await write(target,value);
   const save=async journal=>{value.journal=journal;value.updatedAt=new Date().toISOString();await write(target,value);};
   try{
    const receipt=await target.deploy(candidate,configEtag,ownerId,{destinationReviewed:true},{plan:value.plan,journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()});
@@ -79,6 +81,7 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
    return {receipt,transfer:summary(value)};
   }catch(error){
    value.state='failed';value.errorCode=error instanceof AppError?error.code:'PUBLISH_REMOTE';
+   const answer=githubAnswerOf(error);if(answer)value.githubAnswer=answer;
    await save(value.journal);throw error;
   }
  });

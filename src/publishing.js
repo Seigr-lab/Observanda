@@ -14,6 +14,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import { Workspace, digest, serialize } from './storage.js';
 import { AppError } from './errors.js';
+import {githubRefusal,githubRequestStep} from './github-answer.js';
 import { SSHHost } from './ssh-host.js';
 import {deployRemoteSite,validRemoteFiles} from './remote-site-publishing.js';
 import {SFTPTransport,sftpPath} from './sftp-transfer.js';
@@ -135,7 +136,8 @@ export class Publisher {
       const detail=await response.json().catch(()=>null);
       if(detail?.message==='Git Repository is empty.')throw new AppError('PUBLISH_EMPTY_REPO');
     }
-    if (!response.ok) throw new AppError(response.status === 401 ? 'PUBLISH_AUTH' : 'PUBLISH_REMOTE');
+    if (response.status === 401) throw new AppError('PUBLISH_AUTH');
+    if (!response.ok) { const answer = await response.json().catch(() => null); throw githubRefusal(githubRequestStep(method, route), response.status, answer?.message); }
     if (response.status === 204) return {};
     return response.json();
   }
