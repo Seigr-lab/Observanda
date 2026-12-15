@@ -34,7 +34,7 @@
 .public-gallery-viewer::backdrop{background:#000000eb}
 .public-gallery-viewer:is(.public-gallery-backdrop-light,.public-gallery-backdrop-page){--viewer-ink:var(--page-text,#1f1f1f);--viewer-muted:var(--page-muted,#5f5f5f);--viewer-control:color-mix(in srgb,var(--page-text,#1f1f1f) 8%,transparent);--viewer-control-hover:color-mix(in srgb,var(--page-text,#1f1f1f) 16%,transparent)}
 .public-gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.public-gallery-tools{display:flex;align-items:center;gap:.5rem}
+.public-gallery-tools{display:flex;align-items:center;gap:.5rem;margin-inline-start:auto}
 .public-gallery-button{display:inline-grid;place-items:center;flex:none;inline-size:2.75rem;block-size:2.75rem;padding:0;border:0;border-radius:50%;background:var(--viewer-control);color:inherit;cursor:pointer;transition:background-color .15s ease}
 .public-gallery-button:hover{background:var(--viewer-control-hover)}
 .public-gallery-button:focus-visible,.public-gallery-thumb:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:3px}
@@ -48,9 +48,19 @@
 .public-gallery-image{grid-column:2;grid-row:1;display:flex;height:100%;min-height:0;overflow:auto}
 .public-gallery-image img{display:block;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:calc(var(--corner-radius,.5rem) * .5);box-shadow:0 1.5rem 4rem #00000059}
 .public-gallery-image.gallery-actual-size img{max-width:none;max-height:none}
-.public-gallery-caption{max-inline-size:70ch;margin:0 auto;text-align:center;overflow-wrap:anywhere;line-height:1.5}
+/* A drawing is shown on a light sheet, whatever the backdrop; choosing a picture zooms in on it and out again. */
+.public-gallery-image img.public-gallery-vector{background:#fff}
+.public-gallery-image.gallery-zoomable img{cursor:zoom-in}
+.public-gallery-image.gallery-zoomable.gallery-actual-size img{cursor:zoom-out}
+/* A picture of the page that opens the viewer shows so under the pointer and when it has the keyboard. */
+img[data-picture-viewer]{cursor:zoom-in}
+img[data-picture-viewer]:focus-visible{outline:3px solid var(--accent,#2a6f97);outline-offset:4px}
+/* A long caption scrolls on its own, so it never leaves the picture too little room. */
+.public-gallery-caption{max-inline-size:70ch;max-block-size:min(25dvh,9em);overflow-y:auto;margin:0 auto;text-align:center;overflow-wrap:anywhere;line-height:1.5}
 .public-gallery-caption:empty{display:none}
 .public-gallery-position{margin:0;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--viewer-muted)}
+/* A single tall picture in a wide window has its caption beside it, so the picture keeps the window's height. */
+@media (min-aspect-ratio:1/1){.public-gallery-viewer.public-gallery-single.public-gallery-portrait[open]{grid-template-columns:minmax(0,1fr) minmax(12rem,22rem);grid-template-rows:auto minmax(0,1fr)}.public-gallery-single.public-gallery-portrait .public-gallery-controls{grid-column:1/-1}.public-gallery-single.public-gallery-portrait .public-gallery-caption{align-self:center;max-block-size:100%;text-align:start}}
 @media print{.public-gallery-viewer{display:none!important}}
 .public-gallery-viewer.public-gallery-backdrop-light::backdrop{background:#fffffff5}
 .public-gallery-viewer.public-gallery-backdrop-page::backdrop{background:var(--page-background,#fff)}
@@ -351,10 +361,19 @@ footer{padding-block:28px;border-top:1px solid var(--page-border);color:var(--pa
 
 body{font-variation-settings:var(--reading-axes);font-weight:var(--reading-weight)}h1,h2,h3,h4,.site-name{font-variation-settings:var(--heading-axes);font-weight:var(--heading-weight)}
 
-.book-table-scroll>table{table-layout:auto;width:max-content;min-width:100%}.book-table-scroll :is(td,th){overflow-wrap:break-word}:is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}.record-field-list{padding-inline-start:2.5ch}.record-field-list>li{margin-block:.25em}.record-field-list-details{font-size:.9em}.record-field-list-total{margin-top:.5em}
+.book-table-scroll>table{table-layout:auto;width:max-content;min-width:100%}.book-table-scroll :is(td,th){overflow-wrap:break-word}:is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}.record-contents{margin-block:1.5em}.record-contents>p{margin:0 0 .4em;font-weight:600}.record-contents ol{margin:0;padding-inline-start:1.4em}.record-field-list{padding-inline-start:2.5ch}.record-field-list>li{margin-block:.25em}.record-field-list-details{font-size:.9em}.record-field-list-total{margin-top:.5em}
 
-[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="69199542-68e7-4097-ab20-d1a119b0ca63"]{width:100%;margin-inline:auto}
-[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="69199542-68e7-4097-ab20-d1a119b0ca63"] img{aspect-ratio:auto 1440/900;width:min(100%,1440px,1280px);object-fit:contain}
-[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="69199542-68e7-4097-ab20-d1a119b0ca63"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="f05ce7d3-aaca-4833-ba93-08f0316d8020"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:90a7c074-6ba9-4204-9e39-a8ef386adf65"][data-media-id="ec46707e-9796-426c-8a94-3e366a2cb68b"] video{aspect-ratio:auto;object-fit:contain}
 }
 }
