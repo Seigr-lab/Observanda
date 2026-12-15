@@ -71,7 +71,7 @@
 .record-reader-contents{margin:1.75rem 0 .5rem;padding:1rem 1.25rem;border-radius:var(--ui-radius);background:var(--ui-tint)}
 .record-reader-contents>p{margin:0 0 .5rem;font-size:.78rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ui-muted)}
 .record-reader-contents ol{margin:0;padding-inline-start:1.4em;columns:2 14rem;column-gap:2rem}
-.record-reader-contents li{margin-block:.2rem;break-inside:avoid}
+.record-reader-contents li{margin:0;padding-block:.2rem;break-inside:avoid}
 .record-reader-contents a{color:var(--ui-accent);text-decoration:none}
 .record-reader-contents a:hover,.record-reader-contents a:focus-visible{text-decoration:underline}
 .record-reader .record-sections>section{margin-top:2.25rem;padding-top:1.75rem;border-top:1px solid var(--ui-border)}
