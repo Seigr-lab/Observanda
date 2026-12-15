@@ -31,6 +31,10 @@ test('Find anything reaches settings, records and tools by name from the keyboar
   await page.keyboard.press('Control+k');await field.fill('calculator');
   const calculator=options.filter({hasText:'Scientific calculator'});await expect(calculator).toContainText('Enable it in Tools');
   await calculator.click();await expect(page).toHaveURL(/#(\/owners\/[a-f0-9-]{36}\/books\/[a-f0-9-]{36})?\/tools$/);  await expect(page.locator('[data-tool-card]:not([hidden])')).toHaveCount(1);await expect(page.locator('[data-tool-card]:not([hidden]) h2')).toHaveText('Scientific calculator');
+  // A lab book is found by its name alone, without the record count shown beside it in the navigation.
+  const book=page.locator('#main-navigation .notebook-link').first(),bookName=(await book.locator('.tree-title').textContent()).trim();
+  await expect(book.locator('.count')).toHaveText(/^\d+$/);
+  await button.click();await field.fill(bookName);await expect(options.first()).toHaveText(bookName);await page.keyboard.press('Escape');await expect(dialog).toBeHidden();
   // Nothing matching says so; Escape closes and returns to the button that opened it.
   await button.click();await field.fill('no such place zq');await expect(dialog.getByRole('status')).toHaveText('Nothing matches “no such place zq”.');
   await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(button).toBeFocused();

@@ -25,7 +25,8 @@ export function findAnything({state,api,esc,run}){
  function places(){
   const seen=new Set();
   return [...document.querySelectorAll('#main-navigation button[data-action], #main-navigation a[data-action]')].flatMap(control=>{
-   const label=(control.getAttribute('aria-label')||control.textContent).trim().replace(/\s+/g,' ');
+   // A place's own name, without the record count shown beside a lab book.
+   const label=(control.getAttribute('aria-label')||(control.querySelector('.tree-title')??control).textContent).trim().replace(/\s+/g,' ');
    const key=control.dataset.action+'|'+(control.dataset.id??control.dataset.moduleId??'')+'|'+label;
    if(!label||seen.has(key)||control.dataset.action==='new-project')return [];seen.add(key);
    return [{group:'places',label,action:{...control.dataset}}];
