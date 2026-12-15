@@ -120,7 +120,7 @@ export const AGENT_OPERATIONS=Object.freeze([
   input:{type:'object',additionalProperties:false,required:['target'],properties:{
    target:{type:'object',additionalProperties:false,required:['kind'],description:'What to see. record: projectId, labBookId and recordId. screen: screen and the ids that screen needs. website-page: websiteId, path and optionally edition. pdf: documentId, revision and optionally page.',properties:{
     kind:{type:'string',enum:['record','screen','website-page','pdf']},
-    screen:{type:'string',enum:Object.keys(VIEW_SCREENS),description:'screen: which screen. project needs projectId; lab-book needs projectId and labBookId (its list of records); website-editor needs websiteId; preferences needs section; the others need nothing more.'},
+    screen:{type:'string',enum:Object.keys(VIEW_SCREENS),description:'screen: which screen. project needs projectId; lab-book needs projectId and labBookId (its list of records); website-editor needs websiteId; preferences needs section; the others need nothing more. inventory, sample-analysis and calendar show those modules across the workspace, when they are turned on.'},
     section:{type:'string',enum:VIEW_PREFERENCE_SECTIONS,description:'screen preferences: the section to show.'},
     projectId:{...id,description:'record: the record\'s project. screen: the project of a project or lab-book screen.'},labBookId:{...id,description:'record: the record\'s lab book. screen: the lab book of a lab-book screen.'},recordId:{...id,description:'record: the record.'},
     websiteId:{...id,description:'website-page and the website-editor screen: the website, site.id from the website-files/list command.'},

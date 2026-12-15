@@ -44,7 +44,7 @@ test('agents see the record and website pages they made, drawn by the desktop ap
   // The app's own screens: a lab book's records, cut to the main area; the website editor; a Preferences section; the dashboard.
   const books=await picture(setup.workspaceKey,{target:{kind:'screen',screen:'lab-book',projectId:setup.projectId,labBookId:setup.labBookId},clip:'main',width:1280,height:800});
   expect(books.width).toBeLessThan(1280);expect(books.width).toBeGreaterThan(600);expect(books.bytes.length).toBeGreaterThan(4000);
-  for(const target of [{screen:'website-editor',websiteId:siteId},{screen:'preferences',section:'interface'},{screen:'dashboard'}]){
+  for(const target of [{screen:'website-editor',websiteId:siteId},{screen:'preferences',section:'interface'},{screen:'dashboard'},{screen:'inventory'},{screen:'sample-analysis'},{screen:'calendar'}]){
    const shown=await picture(setup.workspaceKey,{target:{kind:'screen',...target},width:1280,height:800});
    expect(shown,JSON.stringify(target)).toMatchObject({width:1280,height:800});expect(shown.bytes.length).toBeGreaterThan(8000);
   }

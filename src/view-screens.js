@@ -13,6 +13,9 @@ export const VIEW_SCREENS=Object.freeze({
  publishing:[],
  'website-editor':['websiteId'],
  'pdf-editor':[],
+ inventory:[],
+ 'sample-analysis':[],
+ calendar:[],
  preferences:['section']
 });
 // Preferences sections that hold no secrets and nothing about this computer.
@@ -30,6 +33,10 @@ export function viewScreenRoute(target){
   case 'publishing':return '#/publishing';
   case 'website-editor':return '#/websites/'+target.websiteId+'/editor';
   case 'pdf-editor':return '#/modules/pdf-editor';
+  // Workspace-wide views of these modules, at the address the app settles on for them.
+  case 'inventory':return '#/modules/resources/scope/workspace/resource';
+  case 'sample-analysis':return '#/laboratory/samples';
+  case 'calendar':return '#/modules/planning/scope/workspace/agenda';
   case 'preferences':return '#/preferences/'+target.section;
  }
  throw new Error('Unknown screen');

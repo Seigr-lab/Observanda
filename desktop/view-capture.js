@@ -18,7 +18,7 @@ const serviceModule=name=>import(app.isPackaged?pathToFileURL(path.join(process.
 const uuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const recordRoute=new RegExp('^#/owners/'+uuid+'/books/'+uuid+'/records/('+uuid+')/read$');
 // The app screens an agent may see (src/view-screens.js); no other address opens.
-const screenRoute=new RegExp('^#/(?:workspace|records|projects|tools|publishing|modules/pdf-editor|owners/('+uuid+')/projects/\\1|owners/'+uuid+'/books/('+uuid+')/notebooks/\\2|websites/'+uuid+'/editor|preferences/(?:general|interface|dashboard|templates|fonts))$');
+const screenRoute=new RegExp('^#/(?:workspace|records|projects|tools|publishing|modules/pdf-editor|modules/resources/scope/workspace/resource|laboratory/samples|modules/planning/scope/workspace/agenda|owners/('+uuid+')/projects/\\1|owners/'+uuid+'/books/('+uuid+')/notebooks/\\2|websites/'+uuid+'/editor|preferences/(?:general|interface|dashboard|templates|fonts))$');
 const websitePage=new RegExp('^/api/website-files/(?:preview|edition)/'+uuid+'/[a-f0-9]{64}/[^?#]+$');
 // The tallest picture, in page pixels (AGENT_VIEW_SIZE.fullHeight in src/agent-api.js).
 const FULL_HEIGHT=16384,documentURL='https://view.invalid/';
