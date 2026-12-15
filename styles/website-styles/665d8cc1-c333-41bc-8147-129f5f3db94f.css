@@ -1,0 +1,5 @@
+@font-face{font-family:"Space Grotesk";src:url("../../fonts/space-grotesk.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap}
+body[data-website-site-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"] { font-family: "Space Grotesk",sans-serif; }
+body[data-website-folder-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"][data-website-folder-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"] { font-family: "Space Grotesk",sans-serif; }
+body[data-website-page-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"][data-website-page-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"][data-website-page-styles~="665d8cc1-c333-41bc-8147-129f5f3db94f"] { font-family: "Space Grotesk",sans-serif; }
+.ow-token-665d8cc1-c333-41bc-8147-129f5f3db94f { font-family: "Space Grotesk",sans-serif; }
