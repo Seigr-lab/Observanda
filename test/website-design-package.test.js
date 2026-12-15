@@ -149,8 +149,10 @@ test('malformed, foreign and unsafe packages are refused before the site changes
  const missing={...json,regions:{footer:{...json.regions.footer,component:randomUUID()}}};
  await assert.rejects(review(zip(new Map([...valid,['design.json',JSON.stringify(missing)]]))),{code:'WEBSITE_DESIGN_PACKAGE'});
  const broken=new Map(valid);for(const [name] of valid)if(name.startsWith('files/pictures/'))broken.set(name,Buffer.from('not a picture'));
- const reviewed=await review(zip(broken));
- await assert.rejects(applyWebsiteDesign(store,s.siteId,{expectedRevision:s.revision,bytes:zip(broken),reviewId:reviewed.reviewId,options:{}}),{code:'WEBSITE_DESIGN_PACKAGE'});
+ // One archive for both steps: a review belongs to the exact bytes reviewed, and each new zip
+ // records the time it was made.
+ const brokenBytes=zip(broken),reviewed=await review(brokenBytes);
+ await assert.rejects(applyWebsiteDesign(store,s.siteId,{expectedRevision:s.revision,bytes:brokenBytes,reviewId:reviewed.reviewId,options:{}}),{code:'WEBSITE_DESIGN_PACKAGE'});
  assert.throws(()=>readDesignArchive(zip(valid),{archive:64*1024*1024,members:2,member:1024*1024,total:8*1024*1024}),{code:'LIMIT'});
  assert.equal((await raw(store,s.siteId)).revision,s.revision,'nothing was saved');
 });
