@@ -151,11 +151,20 @@ main .media-figure img:hover { box-shadow: var(--shadow-lift); transform: transl
 main .media-figure figcaption { margin-block-start: .75rem; padding-inline-start: .85rem; border-inline-start: 3px solid var(--accent-soft); color: var(--page-muted); font-size: .93rem; line-height: 1.5; }
 
 /* The records this one links to, at the end of a page. */
-main .record-related { margin-block-start: 3rem; padding: 1.25rem 1.4rem; border-radius: var(--corner-radius); background: var(--page-tint); }
-main .record-related h2 { margin: 0 0 .6rem; padding: 0; border: 0; font-size: 1rem; text-transform: none; }
-main .record-related ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-main .record-related a { display: inline-block; padding: .35rem .8rem; border: 1px solid var(--page-border); border-radius: 999px; background: var(--page-surface); font-size: .9rem; text-decoration: none; }
-main .record-related a:hover { border-color: var(--accent); }
+/* Related research and Referenced by: one divider, then each page as an even card; the relation is a small label above its title. */
+main article.record-page > section.record-related { margin-block: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+main article.record-page > section.record-related > h2 { margin-block: 3rem 1rem; padding-block: 2rem 0; border: 0; border-block-start: 1px solid var(--page-border); font-size: 1.25rem; letter-spacing: -.015em; text-transform: none; }
+main article.record-page > section.record-related + section.record-related > h2 { margin-block-start: 2rem; padding-block-start: 0; border-block-start: 0; }
+main article.record-page > section.record-related > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+main article.record-page > section.record-related > ul > li { position: relative; display: flex; flex-direction: column; justify-content: center; gap: .2rem; min-block-size: 3.6rem; margin: 0; padding: .75rem 2.4rem .75rem 1rem; border: 1px solid var(--page-border); border-radius: var(--corner-radius); background: var(--page-surface); box-shadow: var(--shadow-soft); font-size: 0; line-height: 1.35; transition: border-color .15s, box-shadow .15s, transform .15s; }
+main article.record-page > section.record-related > ul > li::after { content: "→"; position: absolute; inset-inline-end: 1rem; inset-block-start: 50%; translate: 0 -50%; color: var(--accent); font-size: 1rem; }
+main article.record-page > section.record-related > ul > li:hover { border-color: var(--accent); box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+main article.record-page > section.record-related > ul > li > [data-observanda-term] { color: var(--page-muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+main article.record-page > section.record-related > ul > li > a { display: block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--page-text); font-size: .98rem; font-weight: 600; text-decoration: none; }
+main article.record-page > section.record-related > ul > li > a::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+main article.record-page > section.record-related > ul > li > a:focus-visible { outline: none; }
+main article.record-page > section.record-related > ul > li:has(> a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+main nav.record-pager { max-inline-size: var(--reading-width); margin-block: 3.5rem 0; padding-block-start: 2rem; border-block-start: 1px solid var(--page-border); }
 
 /* Buttons. */
 .doc-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 2rem 0; }
