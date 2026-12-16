@@ -1,7 +1,8 @@
 name: Checks
 
+# Runs on pull requests and when started by hand (Actions > Checks > Run workflow), not on every push:
+# the full suite starts 34 jobs, so it runs when a change is ready to be checked as a whole.
 on:
-  push:
   pull_request:
   workflow_dispatch:
 
@@ -52,6 +53,11 @@ jobs:
           cache: npm
       - run: node scripts/node-version.js
       - run: npm ci
+      # The database guard runs PostgreSQL in private user namespaces; Ubuntu 24.04 blocks
+      # them for unprivileged processes through AppArmor unless this is switched off.
+      - name: Private namespaces for the database guard (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Media tools (Linux)
         if: runner.os == 'Linux'
         run: |
