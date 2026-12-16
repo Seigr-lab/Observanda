@@ -20,11 +20,12 @@
   --reading-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --heading-font: "Space Grotesk", "Segoe UI Variable Display", system-ui, sans-serif;
   --bar-height: 4rem;
+  --bar-offset: var(--bar-height);
   --shadow-soft: 0 1px 2px rgba(13, 26, 46, .06), 0 8px 24px rgba(13, 26, 46, .08);
   --shadow-lift: 0 2px 4px rgba(13, 26, 46, .06), 0 18px 44px rgba(13, 26, 46, .16);
 }
 :where(*, *::before, *::after) { box-sizing: border-box; }
-html { scroll-padding-top: calc(var(--bar-height) + 1.25rem); -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: calc(var(--bar-offset) + 1.25rem); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page-background); color: var(--page-text); font: 1.0625rem/1.7 var(--reading-font); -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); text-decoration-thickness: .08em; text-underline-offset: .22em; }
 a:hover { color: var(--accent-strong); }
@@ -82,7 +83,7 @@ body > nav[data-website-menu] .site-submenu .site-menu a[aria-current="page"] { 
 
 /* The contents list beside every documentation page. */
 body > [data-website-region="sidebar"] { align-self: stretch; padding: 1.75rem 1.25rem 2rem 1.75rem; background: var(--page-tint); border-inline-end: 1px solid var(--page-border); }
-body > [data-website-region="sidebar"] > details { position: sticky; top: calc(var(--bar-height) + 1.25rem); max-block-size: calc(100vh - var(--bar-height) - 2.5rem); overflow: auto; scrollbar-width: thin; padding-inline-end: .35rem; }
+body > [data-website-region="sidebar"] > details { position: sticky; top: calc(var(--bar-offset) + 1.25rem); max-block-size: calc(100vh - var(--bar-offset) - 2.5rem); overflow: auto; scrollbar-width: thin; padding-inline-end: .35rem; }
 .doc-toc h2 { margin: 0 0 1rem; font-family: var(--reading-font); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--page-muted); }
 .doc-toc ul { list-style: none; margin: 0; padding: 0; }
 .doc-toc > ul > li { margin-block-end: .45rem; }
@@ -139,7 +140,7 @@ main article.record-page > nav.record-contents a:hover { color: var(--accent-str
 @media (min-width: 80rem) {
   main article.record-page { display: grid; grid-template-columns: minmax(0, var(--reading-width)) 15rem; column-gap: clamp(2.5rem, 4vw, 4.5rem); align-items: start; }
   main article.record-page > * { grid-column: 1; min-inline-size: 0; }
-  main article.record-page > nav.record-contents { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: calc(var(--bar-height) + 1.5rem); margin: 0; padding: 0 0 0 1.25rem; border: 0; border-inline-start: 1px solid var(--page-border); border-radius: 0; background: none; }
+  main article.record-page > nav.record-contents { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: calc(var(--bar-offset) + 1.5rem); margin: 0; padding: 0 0 0 1.25rem; border: 0; border-inline-start: 1px solid var(--page-border); border-radius: 0; background: none; }
 }
 
 /* Pictures from the records: framed like the app window they show; each opens larger. */
@@ -259,6 +260,16 @@ body > footer[data-website-region="footer"] { grid-column: 1 / -1; padding: 3rem
   .home-hero-text { padding-block-end: 0; }
   .home-shows > li, .home-shows > li:is(:nth-child(1), :nth-child(2), :nth-child(6), :nth-child(7)) { grid-column: span 3; }
   .home-made .home-inner { grid-template-columns: minmax(0, 1fr); }
+}
+/* Below 80rem the parts no longer fit beside the name: the name and Search stay on the first row and the parts take a row of their own. */
+@media (min-width: 48.01rem) and (max-width: 80rem) {
+  :root { --bar-offset: 7rem; }
+  body > nav[data-website-menu] > .site-menu { flex-wrap: wrap; row-gap: 0; padding-block-end: .35rem; }
+  body > nav[data-website-menu] > .site-menu::before { content: ""; order: 2; flex-basis: 100%; block-size: 0; }
+  body > nav[data-website-menu] > .site-menu > li:first-child { order: 0; min-block-size: var(--bar-height); }
+  body > nav[data-website-menu] > .site-menu > li:last-child { order: 1; }
+  body > nav[data-website-menu] > .site-menu > li:not(:first-child, :last-child) { order: 3; }
+  body > nav[data-website-menu] > .site-menu > li:nth-child(2) > a { padding-inline-start: 0; }
 }
 @media (max-width: 48rem) {
   body { font-size: 1rem; }
