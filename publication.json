@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "generator": "Observanda",
-  "releaseId": "e950b3c901b2bdd30eae8dfe32e505c06dac51e6387baca3073cf7e31d92f9d4",
+  "releaseId": "08bcd47237bcfb6e3fb2c55d38bf416e4ff8638e7cc7569eff905424e5a8bae9",
   "projects": [],
   "entries": [],
   "files": [
@@ -1127,173 +1127,173 @@
     },
     {
       "path": "start/installing.html",
-      "bytes": 30989,
-      "sha256": "63ca660a689b9181f159374c0485bae57a7e4b2fc38fa83be080b3dba7ab6723"
+      "bytes": 31089,
+      "sha256": "c993f6061cbfd66dc89af763d227cba7dbc2652b7e22c35baff8513dd15b8279"
     },
     {
       "path": "start/tour.html",
-      "bytes": 29665,
-      "sha256": "60068f59d32a5c3ff4c976f2018fbad4ef97f18e9a8d1e3a4415b266a8a5de47"
+      "bytes": 29765,
+      "sha256": "c715de763fabc537df0fc2b35623f972c9258f095768fd8b579ab5d7c28cdc86"
     },
     {
       "path": "start/first-project.html",
-      "bytes": 29440,
-      "sha256": "c1a987da3a121c33cd7a578e0f154e37950e81542a879cffb10d8734247c1cd6"
+      "bytes": 29540,
+      "sha256": "468580215d235829e9809aa954b3d996e9480e8bdb4cd139b1b7f61a9ecc732e"
     },
     {
       "path": "start/first-website.html",
-      "bytes": 26802,
-      "sha256": "0acf0da08ed8e512dfa4c98a60d73e06a2ce9ffdb0524b2c60df386bff2584b9"
+      "bytes": 26902,
+      "sha256": "8cadd9c90342689104db815df547d7bd6588af17cf1e712f2c2fcb3263640dbd"
     },
     {
       "path": "records/writing.html",
-      "bytes": 32040,
-      "sha256": "011ba821a798274a0f0f84687faa51eac3ae4887bdb0ec1546ea7ef98bd886c0"
+      "bytes": 32140,
+      "sha256": "f0f99adc35feaf2c65a7fce664dbce1729bea8f88b4922df8d8fb3df588fd52c"
     },
     {
       "path": "records/types-status-dates-tags.html",
-      "bytes": 30204,
-      "sha256": "b0fa81101a234321e31a3a71363ccc4052d538a867fa52da4ceb598d86f2fdd4"
+      "bytes": 30304,
+      "sha256": "0dccf05d98c382732cb68c215cecbe95e7e7f1206fb7891823e6d5af78bd4c33"
     },
     {
       "path": "records/experiments.html",
-      "bytes": 28734,
-      "sha256": "d2c2b6f2b7820f9e169644c39d5114e164a51492128b5dea0685d04b4d7bdbe0"
+      "bytes": 28834,
+      "sha256": "d26cbf450e187b4c4731325ed63b81bdc210883a142ca868eee352c3768f6da2"
     },
     {
       "path": "records/measurements.html",
-      "bytes": 23791,
-      "sha256": "b94babfde0e98a5be46268f3b70acf8b50c381b39771eea8f77bf5c4e476fe9d"
+      "bytes": 23891,
+      "sha256": "88f221fc8a17d017d523fa46331ad0da1a60395c01001338e45d7ce16ac6bbac"
     },
     {
       "path": "records/samples.html",
-      "bytes": 24953,
-      "sha256": "16102cb06f6dfa4477ba9b5a26e8efd74ac6b823708bc50256077f310ae1d3a8"
+      "bytes": 25053,
+      "sha256": "d34ee870b05511d492e6cfa6b554339f04f5c018c6e0eef087ed8cebb35d469b"
     },
     {
       "path": "records/calculations.html",
-      "bytes": 29673,
-      "sha256": "480a761c9db32359a84fa9bd68eceac7ac3cbbf37f94c7c289eb62ebb11a2595"
+      "bytes": 29773,
+      "sha256": "aeacffbb4ab0e8cfe32704a1689bcfa724b3181a3dd886eab2f0aa9020f6964d"
     },
     {
       "path": "records/data-sets.html",
-      "bytes": 24317,
-      "sha256": "1fe0d476b9b23c7af527c5d4d39cdee457b9b551b29123cb6efa53694ee8cd10"
+      "bytes": 24417,
+      "sha256": "6444c6bb9352dce52387df7947d09364ed40c0318b6f43756293b321ef4290ef"
     },
     {
       "path": "records/figures.html",
-      "bytes": 24004,
-      "sha256": "30bad095c2d325d95b5b422837927b7c3ad4d85dde1c75d0a815c265279ad518"
+      "bytes": 24104,
+      "sha256": "429ec1d914a73daa66f4cd1e8b9169be7d4f940c6c8130517e64e9300d10a669"
     },
     {
       "path": "records/files.html",
-      "bytes": 27603,
-      "sha256": "2f3ec98b13980f8a132a87d93cab87ad20498e38a78e88214834d9903a6bdba5"
+      "bytes": 27703,
+      "sha256": "81307eb8b304564c7d05178129a5c46e3a4614e7a72e2d64f98f72aeccd9cfad"
     },
     {
       "path": "records/linking.html",
-      "bytes": 25280,
-      "sha256": "103c31d41214f04703973784ab4e6931613d9c6608194302dcc36b2c54248ada"
+      "bytes": 25380,
+      "sha256": "98b098a286b33396a9c95662a5f47839b7c81d373b22f8aaf8e59da6ac2ed6ca"
     },
     {
       "path": "records/reviews.html",
-      "bytes": 23384,
-      "sha256": "7b0bea33d64afbc6cb6bec519b3d8f206ab655a4702d88bc343b929edaad4c83"
+      "bytes": 23484,
+      "sha256": "ee0658cfe5ebbdb739f449d01071b32e9007f6f202f5f0b488919de2a73ade1d"
     },
     {
       "path": "records/history.html",
-      "bytes": 25621,
-      "sha256": "18ae76ed1b47370ed7eb02cc11fb2c972adf74e6d7b5594ac646124e038c1869"
+      "bytes": 25721,
+      "sha256": "561c37907b32bdba89ffc6f4ad6cf96ce1b6b9fb704ff98e3f7e8062727b8a94"
     },
     {
       "path": "records/finding.html",
-      "bytes": 24948,
-      "sha256": "da0be0b8a343c90fa3fb674e43f55aaa79e4f05a907ae867b2c10ec89d6fb28a"
+      "bytes": 25048,
+      "sha256": "f13b6140ca21f52aa87724add3f81cb9ee6db81b36d905c8406d5c3b4f736ce3"
     },
     {
       "path": "lab-books/workspaces.html",
-      "bytes": 33430,
-      "sha256": "b4691dc435a03a48e7c391de8e5df7fa22526b5c211c13c97dd2b828aaf9a896"
+      "bytes": 33530,
+      "sha256": "92a2fbbaa77087b55ddab66946b122c9017a5c4fa02f59cacf24266b559f03ba"
     },
     {
       "path": "lab-books/profiles.html",
-      "bytes": 33027,
-      "sha256": "485f02fc653ba36567597fc79e2856b2f0e253e2bce7ac93382dab929692f7ed"
+      "bytes": 33127,
+      "sha256": "0a3629ebbdba1881a15c7b2922465b265d216f5631153e62ff5522d4ca29efc2"
     },
     {
       "path": "lab-books/organizations.html",
-      "bytes": 28682,
-      "sha256": "8d8a10a523b344b9c7f825c9030dac8f0ab45bbc2b533099ef04e885e2603ca3"
+      "bytes": 28782,
+      "sha256": "1e6fd4cbd635802237abd6a4b8049a80d6e68a05f5d4f25c997257f78626553e"
     },
     {
       "path": "lab-books/importing.html",
-      "bytes": 28205,
-      "sha256": "2bf51466a33aef6c441931017075c39d43ca3a60fe4ab946be2fef4b92b5841a"
+      "bytes": 28305,
+      "sha256": "a78c3b1fee05496ec1c34ae73b371b65c89f71783b21176e20987b47d65a0e6f"
     },
     {
       "path": "lab-books/dashboards.html",
-      "bytes": 28791,
-      "sha256": "ecb2bc8ea59eea39ff5878812e04fc642ae47b5fea3d6b6e9e3a9df6dd5f097b"
+      "bytes": 28891,
+      "sha256": "9a6bfca0f7cc7f7d967dc7347cca86bbccb32c8216b23192d1ffc2d24492e920"
     },
     {
       "path": "lab-books/activity.html",
-      "bytes": 24794,
-      "sha256": "6ae97f0e7aec99be8b57d0f88592029884f872f2734619794126b2034f6d2a3a"
+      "bytes": 24894,
+      "sha256": "705a28eebb5596995066dd556443057cfdaaf60284a8a82cb9f4f173f78df360"
     },
     {
       "path": "lab-books/preferences.html",
-      "bytes": 25287,
-      "sha256": "0ab4be0ab08b29f7e67c93709124570a0e0e09c1dfdc1611f758bb40ef0f0bfb"
+      "bytes": 25387,
+      "sha256": "ca3c2f35b26a8b08ea57aec523e05f8a167fb64c164de5c1037e126815281f10"
     },
     {
       "path": "publishing/privacy.html",
-      "bytes": 28949,
-      "sha256": "1c5d73b1f57f6d1e0af682a64fc56222ef7046fcefd733fb17ed3b03ec1f4bd9"
+      "bytes": 29049,
+      "sha256": "4e3a7c6201629ede22bcce336bb300fa28a9fdeb69d70e3cd03ce3b3714a584c"
     },
     {
       "path": "publishing/website-editor.html",
-      "bytes": 50542,
-      "sha256": "6f1c8a205638ee3b10282de93d74a95724fd6eca01b58110a2a77d8431e65294"
+      "bytes": 50642,
+      "sha256": "92db15a0a1452a38e672a003eed932f4ed8a2687c7bec5230e487b0ea00abf8c"
     },
     {
       "path": "publishing/publishing-a-website.html",
-      "bytes": 29499,
-      "sha256": "37e20d8d7c2b5951a1b260f568c90ad3ddacb784326d46b61846c60d6c884f94"
+      "bytes": 29599,
+      "sha256": "efe791ee8bf44cc170124cf3d24c818465ade07e4674497796cb12909deecbb0"
     },
     {
       "path": "publishing/pdf.html",
-      "bytes": 27248,
-      "sha256": "f7bc3b9a2ee5adc92925b31fc17d98a66a34ecb4ce0ac02ed0a98d4528df98ef"
+      "bytes": 27348,
+      "sha256": "3cca31a051dccd5e63b62d57fcbde1d9e2780c9e4f9e215b1251d93fe6c86580"
     },
     {
       "path": "reference/security.html",
-      "bytes": 27091,
-      "sha256": "2eb3b0cb05145eec6ddb3eb4e9e77d47192bd2489d0b2e9191498fd7873e0d4d"
+      "bytes": 27191,
+      "sha256": "23803a4b28e6d3291e200adebcf75778c9ded03840b35b463340504c81ed3760"
     },
     {
       "path": "reference/agents.html",
-      "bytes": 34134,
-      "sha256": "109bb4f9f4e9f30e7dec77a65fa8928c03b4f1f9efde03a8fb2a9a5b3bc02e58"
+      "bytes": 34234,
+      "sha256": "ee5e386ebaebc875ce958e488303a335319e2928d71c433ac620317bc8fc4710"
     },
     {
       "path": "reference/keyboard-shortcuts.html",
-      "bytes": 22682,
-      "sha256": "12be15ef47b4102b4268c79f3afd3abd8fb16af29707aa2fc6003ec86d38b421"
+      "bytes": 22782,
+      "sha256": "9912a42bdc0852b73d158e83abc470e2a9c2895577f601d94c389b0887f84f95"
     },
     {
       "path": "reference/troubleshooting.html",
-      "bytes": 25478,
-      "sha256": "5674edbbb8fdb4db6ea958973bbf41a52ae5821cc114bb6f8f2a8758696a9fa6"
+      "bytes": 25578,
+      "sha256": "601b1e77e86abb8a5f37d0e695a32054bbc2fb00dc2c6faa96c957aa9efcda25"
     },
     {
       "path": "reference/glossary.html",
-      "bytes": 24982,
-      "sha256": "b74ca81551200adac353288f112e411c88aba37a469a651ca7c2deac1898eed0"
+      "bytes": 25082,
+      "sha256": "103fc5ead5908849ea1950fd709854fabd4ef6dc6ff0b53e8411c70329584907"
     },
     {
       "path": "search.html",
-      "bytes": 28665,
-      "sha256": "2fce60e1975d17a7a9268893cafcf6e3506baab70b6206289f2a8f8cf3e29343"
+      "bytes": 28765,
+      "sha256": "b9c6845c356c47d27039e038fa26be74766e14bb64b4925f55e59337f62a108f"
     },
     {
       "path": "pictures/5b828224-b36d-4176-9f92-293c5fb7586a.png",
@@ -1317,38 +1317,38 @@
     },
     {
       "path": "start/what-is-observanda.html",
-      "bytes": 28674,
-      "sha256": "9eaa5e20668c76091c16803e7bc4ffc85244801a6afbd4b802976a10efcccc75"
+      "bytes": 28774,
+      "sha256": "3ce1943d899260218c9bd9c8cfd4e1383f0ebe6a99772320befed7d5323ec474"
     },
     {
       "path": "guide/getting-started.html",
-      "bytes": 11016,
-      "sha256": "3117eeef922236659aa90871035418f1538d0410dfe31246383ed6c7592ac3e7"
+      "bytes": 11116,
+      "sha256": "817a6e6c66fb2ef9f24498410f39ac0d297a85442fb358ab011efa6cd4b6eb15"
     },
     {
       "path": "records.html",
-      "bytes": 12828,
-      "sha256": "0c9beef474987e9e39c01dba22facae3c72fef6a563c0c4c02f2406cde037937"
+      "bytes": 12928,
+      "sha256": "9d58dca4071c03b321af5504c100aed2cfc98b854b71549ec0be2916ddcc95e8"
     },
     {
       "path": "lab-books.html",
-      "bytes": 11363,
-      "sha256": "4a779a817c0c2c40834c8655831363829582ee6a424e9561fa20abc7884bade2"
+      "bytes": 11463,
+      "sha256": "96dc5e139066caeff57ac90b72faa3eb25f620e928337b367b262dabc4aed5a9"
     },
     {
       "path": "publishing.html",
-      "bytes": 10483,
-      "sha256": "0ae023b3f2df6679b714b6e336bfa78630eb2b367aa10e0b71b936e92a59a2ba"
+      "bytes": 10583,
+      "sha256": "8f3d8d9796f97d5f8d3857434dea1d7466e4add4099a3d709d8339a4005eac3c"
     },
     {
       "path": "reference.html",
-      "bytes": 10667,
-      "sha256": "52d43d7379bc3dde50c80203f8cb22fe3c02dd7c93b522663de93589c8b2baa2"
+      "bytes": 10767,
+      "sha256": "62ffe0adac8bf855ff473c36ee7e89e5d330694f35b16507a264148cd6a7b9a4"
     },
     {
       "path": "index.html",
-      "bytes": 11521,
-      "sha256": "f051c2710157c5f384058b526e348f4db95d929790121c59b2b9825489654488"
+      "bytes": 11621,
+      "sha256": "5fe02b882fa0e8bdd2b621a22a5b7330420a1610d7b8f654e0a6782cdf4912f7"
     },
     {
       "path": "public-regions.js",
