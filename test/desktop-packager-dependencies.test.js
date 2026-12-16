@@ -53,7 +53,9 @@ test('the installer compiles its trusted MSI template and escapes metadata as XM
 });
 
 test('the patched matcher bounds adversarial preprocessing without changing ordinary matches',async()=>{
- const {Minimatch}=await packagerDependency('minimatch');const pattern=Array(30).fill('**/../a/b').join('/'),matcher=new Minimatch(pattern,{optimizationLevel:2,braceExpandMax:64});assert.equal(matcher.set.length,64);
+ const {Minimatch}=await packagerDependency('minimatch');const pattern=Array(30).fill('**/../a/b').join('/');
+ // The patched matcher refuses a pattern whose preprocessing would multiply, instead of expanding it without bound.
+ assert.throws(()=>new Minimatch(pattern,{optimizationLevel:2,braceExpandMax:64}),{name:'RangeError',message:/too many patterns/});
  const ordinary=new Minimatch('**/../a/b/**/../c/d',{optimizationLevel:2});assert.equal(ordinary.match('../a/b/../c/d'),true);assert.equal(ordinary.match('x/a/b/y/c/d'),true);
 });
 
