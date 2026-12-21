@@ -58,7 +58,13 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   const preview=item.localName==='img'?make('img'):make('span',t('elementDrawnPlaceholder'));
   if(item.localName==='img'){preview.alt='';preview.src=item.currentSrc||item.src;}preview.className='website-element-preview';
   const fields=make('div');fields.className='website-element-fields';
-  if(item.localName==='img'){const label=make('label',t('altText')),input=make('input');input.value=item.alt;input.dataset.elementAlt=String(index);label.append(input);fields.append(label);}
+  if(item.localName==='img'){const label=make('label',t('altText')),input=make('input');input.value=item.alt;input.dataset.elementAlt=String(index);label.append(input);
+   const help=make('small',t('altTextHelp'));help.id='website-picture-description-'+index;input.setAttribute('aria-describedby',help.id);fields.append(label,help);
+   // A picture in a button or link already does something when it is clicked; elsewhere its author chooses.
+   if(!item.closest('a,button,label')){
+    const choice=make('label'),box=make('input');choice.className='website-element-choice';box.type='checkbox';box.checked=item.dataset.pictureOpens==='on';box.dataset.elementOpens=String(index);choice.append(box,' '+t('pictureOpens'));fields.append(choice);
+   }
+  }
   else fields.append(make('p',t('elementPlaceholderHelp')));
   const actions=make('div');actions.className='website-element-actions';
   if(choosePicture)actions.append(button(t(item.localName==='img'?'elementReplacePicture':'elementChoosePicture'),{elementReplace:String(index)}));
@@ -141,7 +147,7 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    panel.append(list);
   }
  }
- const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt)];
+ const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt??control.dataset.elementOpens)];
  // A card and the pop-up window it opens usually show one picture twice. A picture there is the same one when it
  // shows the same file, the same drawn placeholder (same name), or has the same description; choosing a picture for one puts it in the other.
  const pictureKey=node=>node.localName==='img'?'img '+node.getAttribute('src'):'svg '+(node.getAttribute('aria-label')||node.outerHTML);
@@ -214,6 +220,10 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  function newPopup(){addCSS(popupCSS);const popup=createPopup(document,t);return popup;}
  listen(panel,'change',event=>{
   const control=event.target;
+  if(control.matches('[data-element-opens]')){
+   const item=pictureAt(control);if(!item)return;beforeChange();
+   if(control.checked)item.dataset.pictureOpens='on';else item.removeAttribute('data-picture-opens');change();return;
+  }
   if(control.matches('[data-element-click]')){
    const node=actionAt(control);if(!node)return;const [kind,target]=control.value.split(':');
    beforeChange();setClickAction(node,kind==='link'?{kind,href:node.getAttribute('href')??'#'}:{kind,target});change();render();

@@ -777,6 +777,8 @@
   "gallery": "Biletgalleri",
   "addBlock": "Set inn element",
   "altText": "Biletskildring (alternativ tekst)",
+  "altTextHelp": "Blir lesen opp av skjermlesarar. Besøkjande ser ho ikkje.",
+  "pictureOpens": "Besøkjande kan klikke på det for å sjå det i full storleik",
   "caption": "Bilettekst",
   "newGallery": "Opprett galleri",
   "addImages": "Vel eller slepp bilete",

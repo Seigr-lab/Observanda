@@ -777,6 +777,8 @@
   "gallery": "Galería de imágenes",
   "addBlock": "Insertar elemento",
   "altText": "Descripción de la imagen (texto alternativo)",
+  "altTextHelp": "La leen en voz alta los lectores de pantalla. Los visitantes no la ven.",
+  "pictureOpens": "Los visitantes pueden hacer clic para verla a tamaño completo",
   "caption": "Pie de foto",
   "newGallery": "Crear galería",
   "addImages": "Elige o arrastra imágenes",

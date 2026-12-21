@@ -16,14 +16,18 @@ const text=async content=>(await contentBuffer(content)).toString('utf8');
 const page=(body,head='')=>'<!doctype html><html lang="en"><head><title>Guide</title>'+head+'</head><body>'+body+'</body></html>';
 const links=prefix=>'<link rel="stylesheet" href="'+prefix+'public-gallery.css"><script defer src="'+prefix+'public-gallery.js"></script>';
 
-test('a page that shows a picture is given the viewer; links, buttons, page chrome and galleries keep their own',()=>{
+test('a page with a picture that opens is given the viewer; links, buttons, page chrome and galleries keep their own',()=>{
  // A lab book record's picture placed on a page, in a folder of the website.
  const record=page('<main><article class="record-page"><figure class="media-figure"><img src="../assets/a.png" alt="Setup form" width="1440" height="900"><figcaption>Step 1</figcaption></figure></article></main>');
  const linked=linkPictureViewer(record,'guide/setup.html');
  assert.equal(linked.html,record.replace('</head>',links('../')+'</head>'));
  assert.deepEqual(linked.files.sort(),['public-gallery.css','public-gallery.js']);
- // A pop-up's and a section's own pictures count too.
- assert.ok(linkPictureViewer(page('<main><dialog data-public-popup><img src="p.png" alt="Map"></dialog></main>'),'a.html').html.includes('<script defer src="public-gallery.js">'));
+ // So does the page's own picture, in a pop-up too, when its author chose to let it open.
+ assert.ok(linkPictureViewer(page('<main><dialog data-public-popup><img src="p.png" alt="Map" data-picture-opens="on"></dialog></main>'),'a.html').html.includes('<script defer src="public-gallery.js">'));
+ // The author's choice counts in the page's opening header as well.
+ assert.equal(linkPictureViewer(page('<main><header><img src="p.png" alt="Bench" data-picture-opens="on"></header></main>'),'a.html').files.length,2);
+ // The page's own pictures, such as a logo, are otherwise left as they are, with or without a caption.
+ const plain=page('<main><img src="p.png" alt="Mark"><figure><img src="q.png" alt="Bench"><figcaption>The bench</figcaption></figure></main>');assert.deepEqual(linkPictureViewer(plain,'a.html'),{html:plain,files:[]});
  // Pictures that are links or buttons, or sit in the header, navigation, footer or a gallery, are left alone.
  for(const body of ['<header><img src="logo.png" alt="Logo"></header><main><a href="b.html"><img src="b.png" alt="B"></a><button type="button"><img src="c.png" alt="C"></button></main><footer><img src="f.png" alt="F"></footer>',
   '<nav><img src="n.png" alt="N"></nav><main><div class="site-gallery" data-image-gallery><figure><a data-gallery-image href="g.png"><img src="g.png" alt="G"></a></figure><figure><img src="h.png" alt="H"></figure></div></main>',
@@ -31,10 +35,10 @@ test('a page that shows a picture is given the viewer; links, buttons, page chro
   const html=page(body);assert.deepEqual(linkPictureViewer(html,'a.html'),{html,files:[]});
  }
  // A page that already links the viewer keeps its links, wherever the site keeps the stylesheet, and they are reported.
- const own=page('<main><img src="p.png" alt="P"></main>','<link rel="stylesheet" href="styles/public-gallery.css"><script src="public-gallery.js" defer></script>');
+ const own=page('<main><img src="p.png" alt="P" data-picture-opens="on"></main>','<link rel="stylesheet" href="styles/public-gallery.css"><script src="public-gallery.js" defer></script>');
  assert.deepEqual(linkPictureViewer(own,'index.html'),{html:own,files:['styles/public-gallery.css','public-gallery.js']});
  // A page linking only the script gets the stylesheet it lacks.
- const half=page('<main><img src="p.png" alt="P"></main>','<script src="public-gallery.js" defer></script>');
+ const half=page('<main><img src="p.png" alt="P" data-picture-opens="on"></main>','<script src="public-gallery.js" defer></script>');
  assert.equal(linkPictureViewer(half,'index.html').html,half.replace('</head>','<link rel="stylesheet" href="public-gallery.css"></head>'));
 });
 
@@ -44,6 +48,10 @@ test('the viewer script recognizes the version saved before single pictures open
  const earlier='('+source.slice(source.indexOf('function enhancePublicGalleries')).trimEnd()+')(document);\n';
  assert.notEqual(earlier,PUBLIC_GALLERY_SCRIPT);
  assert.equal(knownPublicGalleryScript(earlier),true);assert.equal(knownPublicGalleryScript(earlier.replaceAll('\n','\r\n')),true);
+ // So is the version that opened every picture of a page.
+ const every=execFileSync('git',['show','ec6f5743:src/web/public-gallery.js'],{encoding:'utf8'}).replaceAll('\r\n','\n');
+ const opening='('+every.slice(every.indexOf('function enhancePublicGalleries')).trimEnd()+PUBLIC_GALLERY_SCRIPT.slice(PUBLIC_GALLERY_SCRIPT.lastIndexOf(')(document,'));
+ assert.notEqual(opening,PUBLIC_GALLERY_SCRIPT);assert.equal(knownPublicGalleryScript(opening),true);
  // The current script carries the viewer's words for each page language.
  assert.match(PUBLIC_GALLERY_SCRIPT,/\)\(document,\{"en":\{"open":"Open the picture at full size: \{name\}"/);
  assert.ok(PUBLIC_GALLERY_SCRIPT.includes('"ca":{"open":"Obre la imatge a mida completa: {name}"'));
@@ -59,7 +67,7 @@ test('publishing links the current viewer to every page with a picture and sends
  const png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url)),picture='pictures/'+randomUUID()+'.png';
  let site=await store.save(id,{expectedRevision:created.site.revision,path:'index.html',html:page('<main><h1>Home</h1><p>Text only.</p></main>'),css:''});
  site=await store.createPage(id,{expectedRevision:site.site.revision,path:'guide/station.html',title:'Station',inclusion:'included'});
- site=await store.save(id,{expectedRevision:site.site.revision,path:'guide/station.html',html:page('<main><figure><img src="../'+picture+'" alt="Field station" width="40" height="30"><figcaption>The station</figcaption></figure></main>'),css:'',receivePictures:async function*(){yield {name:picture,bytes:png};}});
+ site=await store.save(id,{expectedRevision:site.site.revision,path:'guide/station.html',html:page('<main><figure><img src="../'+picture+'" alt="Field station" width="40" height="30" data-picture-opens="on"><figcaption>The station</figcaption></figure></main>'),css:'',receivePictures:async function*(){yield {name:picture,bytes:png};}});
  const revision=site.site.revision,exported=await store.export(id,{expectedRevision:revision}),files=exported.files;
  const guide=await text(files.get('guide/station.html'));
  // Published stylesheets live in styles/; every link carries its content fingerprint.
@@ -75,7 +83,7 @@ test('publishing links the current viewer to every page with a picture and sends
  assert.equal((await store.file(id,'public-gallery.js',{revision})).content.toString('utf8'),PUBLIC_GALLERY_SCRIPT);
  assert.ok(!(await text((await store.file(id,'guide/station.html',{revision,editor:true})).content)).includes('public-gallery'));
  // A site saved with an earlier viewer still publishes the current one.
- const files2=new Map([['a.html',Buffer.from(page('<main><img src="p.png" alt="P"></main>','<script src="public-gallery.js" defer></script>'))],['public-gallery.js',Buffer.from('earlier')]]);
+ const files2=new Map([['a.html',Buffer.from(page('<main><img src="p.png" alt="P" data-picture-opens="on"></main>','<script src="public-gallery.js" defer></script>'))],['public-gallery.js',Buffer.from('earlier')]]);
  assert.deepEqual((await applyPictureViewer(files2)).sort(),['public-gallery.css','public-gallery.js']);
  assert.equal(files2.get('public-gallery.js').toString('utf8'),PUBLIC_GALLERY_SCRIPT);
 });

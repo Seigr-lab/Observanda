@@ -6,25 +6,28 @@ import {websiteHTMLByteLimit,websiteLocalURL} from './website-file-policy.js';
 import {escapeWebsiteText as esc} from './website-file-html.js';
 import {canonicalGalleryText} from './website-gallery-support.js';
 
-// Every picture a published page shows can be opened at full size: a lab book record's pictures and
-// figures, a list's or pop-up's pictures and the site's own. The gallery viewer does it (public-gallery.js
-// opens a single picture as well as a gallery). Publishing links its script and stylesheet to every page
+// A lab book record's pictures and figures can be opened at full size on a published page, and so can any
+// other picture whose author chose it (data-picture-opens); a logo or a decoration is left as it is. The
+// gallery viewer does it (public-gallery.js opens a single picture as well as a gallery). Publishing links its script and stylesheet to every page
 // that shows a picture outside a gallery and sends both in their current version, so no saved page has
 // to carry them and a site saved with an earlier viewer still gets this one.
 export const VIEWER_SCRIPT='public-gallery.js',VIEWER_STYLESHEET='public-gallery.css';
-const outside=new Set(['a','button','label','header','nav','footer','template']),ownClasses=['site-logos','website-entry-cover'];
-const excluded=node=>outside.has(node.tagName)||attr(node,'data-image-gallery')!==undefined||attr(node,'aria-hidden')==='true'||(attr(node,'class')??'').split(/\s+/).some(name=>ownClasses.includes(name));
+const clicks=new Set(['a','button','label','template']),chrome=new Set(['header','nav','footer']),ownClasses=['site-logos','website-entry-cover'];
+const classes=node=>(attr(node,'class')??'').split(/\s+/),recordClasses=['record-page','media-figure','website-feed-details'];
+const ofRecord=node=>attr(node,'data-observanda-part')!==undefined||classes(node).some(name=>recordClasses.includes(name));
+const excluded=node=>clicks.has(node.tagName)||attr(node,'data-image-gallery')!==undefined||attr(node,'aria-hidden')==='true';
+const ofChrome=node=>chrome.has(node.tagName)||classes(node).some(name=>ownClasses.includes(name));
 const named=(node,attribute,page,file)=>{const value=attr(node,attribute);const name=value===undefined?null:websiteLocalURL(value,page);return name&&path.posix.basename(name)===file?name:null;};
 const stylesheet=node=>node.tagName==='link'&&(attr(node,'rel')??'').toLowerCase().split(/\s+/).includes('stylesheet');
 
-// A picture the viewer can open: in the page body, not part of a link, button, header, navigation,
-// footer, gallery (a gallery opens its own pictures), logos or a record card's cover, as public-gallery.js decides.
+// A picture the viewer opens, as public-gallery.js decides: one its author chose, or a record's outside
+// headers, navigation, footers, logos and card covers. A picture in a link, button or gallery keeps that click.
 function showsPicture(body){
  for(const node of descendants(body)){
   if(node.tagName!=='img')continue;
-  let free=!excluded(node);
-  for(let parent=node.parentNode;free&&parent&&parent!==body;parent=parent.parentNode)if(excluded(parent))free=false;
-  if(free)return true;
+  const chosen=attr(node,'data-picture-opens')==='on';let free=!excluded(node)&&(chosen||!ofChrome(node)),opens=chosen||ofRecord(node);
+  for(let parent=node.parentNode;free&&parent&&parent!==body;parent=parent.parentNode){if(excluded(parent)||!chosen&&ofChrome(parent))free=false;opens||=ofRecord(parent);}
+  if(free&&opens)return true;
  }
  return false;
 }

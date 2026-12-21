@@ -777,6 +777,8 @@
   "gallery": "Image gallery",
   "addBlock": "Insert element",
   "altText": "Image description (alt text)",
+  "altTextHelp": "Read aloud by screen readers. Visitors do not see it.",
+  "pictureOpens": "Visitors can click it to see it at full size",
   "caption": "Caption",
   "newGallery": "Create gallery",
   "addImages": "Choose or drop images",

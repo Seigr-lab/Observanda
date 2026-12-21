@@ -17,10 +17,10 @@ const body='<main><article class="record-page" style="max-width:46rem;margin:aut
  '<p><a href="other.html"><img src="tall.png" width="120" height="165" alt="Linked picture"></a> <img src="tall.png" width="16" height="22" alt="Icon"></p>'+
  '<button type="button" onclick="document.getElementById(\'pop\').showModal()">Show the map</button>'+
  '<dialog id="pop" data-public-popup aria-label="Map"><img src="screen.png" width="1440" height="900" alt="Map of the site" style="width:20rem;height:auto"></dialog>'+
- '</article></main>';
+ '</article><img src="tall.png" width="280" height="385" alt="Station mark"><img src="tall.png" width="280" height="385" alt="Site plan" data-picture-opens="on"></main>';
 const page=language=>linkPictureViewer('<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><title>Guide</title></head><body style="margin:0;font-family:sans-serif">'+body+'</body></html>','index.html').html;
 
-test('every picture of a published page opens at full size, by click or keyboard, on desktops and phones',async({browser})=>{
+test('a record\'s pictures and the pictures an author chose open at full size, by click or keyboard, on desktops and phones',async({browser})=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-picture-viewer-'));
  try{
   // Real pictures: a 1440 by 900 screenshot with small text and a tall 560 by 770 chart, drawn by the browser itself.
@@ -44,7 +44,9 @@ test('every picture of a published page opens at full size, by click or keyboard
    // A linked picture stays a link; a picture the size of an icon stays a picture.
    await expect(visitor.getByRole('link',{name:'Linked picture'})).toBeVisible();
    await expect(visitor.getByRole('img',{name:'Icon'})).toBeVisible();
-   await expect(visitor.locator('img[data-picture-viewer]')).toHaveCount(3);
+   // The page's own picture opens only when its author chose it; a mark or decoration stays a picture.
+   await expect(visitor.getByRole('img',{name:'Station mark'})).toBeVisible();await expect(visitor.getByRole('button',{name:'Open the picture at full size: Site plan'})).toBeVisible();
+   await expect(visitor.locator('img[data-picture-viewer]')).toHaveCount(4);
    await screen.scrollIntoViewIfNeeded();await visitor.screenshot({path:test.info().outputPath(label+'-page.png')});
    const shownWidth=await screen.evaluate(image=>image.getBoundingClientRect().width);
    // One click opens the viewer with the caption; one picture has no position or arrows.
@@ -82,6 +84,8 @@ test('every picture of a published page opens at full size, by click or keyboard
    // A drawing fills the viewer on a light sheet.
    await visitor.getByRole('button',{name:'Open the picture at full size: Temperature curve'}).click();
    await expect(picture).toHaveClass(/public-gallery-vector/);
+   // Without a caption none is shown: the description stays with the picture, for those who cannot see it.
+   await expect(viewer.locator('.public-gallery-caption')).toBeHidden();await expect(picture).toHaveAttribute('alt','Temperature curve');await expect(viewer).not.toContainText('Temperature curve');
    await expect.poll(()=>picture.evaluate(image=>{const frame=image.parentElement;return image.style.width!==''&&(Math.abs(image.offsetWidth-frame.clientWidth)<2||Math.abs(image.offsetHeight-frame.clientHeight)<2);})).toBe(true);
    await visitor.keyboard.press('Escape');
    // A pop-up's picture opens over the pop-up, which stays open when the viewer closes.

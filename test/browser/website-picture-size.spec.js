@@ -80,6 +80,13 @@ test('a picture is resized by its corners or in its properties, and an SVG scale
  
   await page.screenshot({path:test.info().outputPath('properties.png')});await page.locator('.website-size-control > summary').click();await page.locator('[data-website-file-viewport]').selectOption('desktop');await page.keyboard.press('Escape');await expect.poll(async()=>Math.round((await box(picture)).share)).toBe(75);
 
+  // Visitors see a picture as it stands on the page; its author chooses whether it opens at full size.
+  await photo.click();const opens=page.getByRole('checkbox',{name:'Visitors can click it to see it at full size',exact:true});await expect(opens).not.toBeChecked();
+  await picture.click();await expect(opens).not.toBeChecked();await opens.check();await expect(picture).toHaveAttribute('data-picture-opens','on');
+  await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(picture).not.toHaveAttribute('data-picture-opens');
+  await page.getByRole('button',{name:'Redo',exact:true}).click();await expect(picture).toHaveAttribute('data-picture-opens','on');await picture.click();await expect(opens).toBeChecked();
+  await opens.scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('opens.png')});
+
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await expect(picture).toBeVisible();expect(Math.round((await box(picture)).share)).toBe(75);
   const saved=await store.open(id);expect(saved.html).toMatch(/pictures\/[a-f0-9-]{36}\.svg/);expect(saved.html).not.toMatch(/style=|ow-size-check|corner/);
@@ -90,6 +97,10 @@ test('a picture is resized by its corners or in its properties, and an SVG scale
   await reader.route('https://site.test/**',async route=>{const name=new URL(route.request().url()).pathname.slice(1)||'index.html',file=files.get(name);if(!file)return route.fulfill({status:404});await route.fulfill({body:await contentBuffer(file),contentType:type(name)});});
   await reader.goto('https://site.test/index.html');const shown=reader.locator('.mark img');
   await expect.poll(()=>shown.evaluate(node=>node.naturalWidth)).toBeGreaterThan(1000);
+  // The chosen picture opens at full size, without its description as a caption; the other one does nothing.
+  await expect(reader.locator('img[data-picture-viewer]')).toHaveCount(1);await shown.click();
+  const viewer=reader.getByRole('dialog',{name:'Picture at full size'});await expect(viewer).toBeVisible();await expect(viewer.locator('.public-gallery-caption')).toBeHidden();
+  await reader.keyboard.press('Escape');await expect(viewer).toBeHidden();
   const wide=await box(shown);expect(Math.round(wide.share)).toBe(75);await reader.setViewportSize({width:390,height:800});
   const phone=await box(shown);expect(Math.round(phone.share)).toBe(100);expect(phone.w).toBeLessThan(wide.w);expect(phone.w/phone.h).toBeCloseTo(2,1);
   // A small picture stays large enough to see on a phone.

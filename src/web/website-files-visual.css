@@ -103,6 +103,9 @@
 .website-element-picture>.website-element-fields { grid-column:1/-1 }
 .website-element-picture>.website-element-actions { align-content:center }
 .website-element-fields { display:grid; gap:var(--ui-space-2); min-width:0 }
+.website-element-fields small { color:var(--ui-muted) }
+.website-element-fields .website-element-choice { display:flex; align-items:flex-start; gap:var(--ui-space-2); font-weight:400 }
+.website-element-fields .website-element-choice input { flex:none; inline-size:auto; margin-block-start:.2em }
 .website-element-fields p { margin:0; color:var(--ui-muted) }
 .website-element-action { display:grid; gap:var(--ui-space-2); padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-radius); background:var(--ui-surface) }
 .website-element-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-1) }

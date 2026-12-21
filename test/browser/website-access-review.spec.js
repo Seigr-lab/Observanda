@@ -66,10 +66,10 @@ test('repair rendered accessibility findings, then read and operate the exported
   expect(await readFile(path.join(out,'index.html'),'utf8')).not.toMatch(/data-observanda-editor|website-access-measure/);
   reader=await browser.newPage({viewport:{width:375,height:840},reducedMotion:'reduce'});await reader.goto(pathToFileURL(path.join(out,'index.html')).href);
   const main=reader.getByRole('main');await expect(main.getByRole('heading',{level:2,name:'Stations'})).toBeVisible();
-  const chart=main.getByRole('button',{name:'Open the picture at full size: Dissolved oxygen at three stations',exact:true});await expect(chart).toBeVisible();
+  await expect(main.getByRole('img',{name:'Dissolved oxygen at three stations',exact:true})).toBeVisible();
   await expect(main.getByRole('link',{name:'Open station photograph'}).locator('img')).toHaveAttribute('role','presentation');
   expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  await reader.keyboard.press('Tab');await expect(chart).toBeFocused();await reader.keyboard.press('Tab');const trigger=main.getByRole('button',{name:'Read methods'});await expect(trigger).toBeFocused();
+  await reader.keyboard.press('Tab');const trigger=main.getByRole('button',{name:'Read methods'});await expect(trigger).toBeFocused();
   await expect(trigger).toHaveCSS('outline-style','solid');await reader.keyboard.press('Enter');
   const notes=reader.getByRole('dialog',{name:'Methods'});await expect(notes).toBeVisible();
   const tree=await reader.context().newCDPSession(reader);

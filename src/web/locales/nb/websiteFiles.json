@@ -777,6 +777,8 @@
   "gallery": "Bildegalleri",
   "addBlock": "Sett inn element",
   "altText": "Bildebeskrivelse (alternativ tekst)",
+  "altTextHelp": "Leses opp av skjermlesere. Besøkende ser den ikke.",
+  "pictureOpens": "Besøkende kan klikke på det for å se det i full størrelse",
   "caption": "Bildetekst",
   "newGallery": "Opprett galleri",
   "addImages": "Velg eller slipp bilder",

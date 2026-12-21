@@ -777,6 +777,8 @@
   "gallery": "Galeria d’imatges",
   "addBlock": "Insereix un element",
   "altText": "Descripció de la imatge (text alternatiu)",
+  "altTextHelp": "El llegeixen en veu alta els lectors de pantalla. Els visitants no el veuen.",
+  "pictureOpens": "Els visitants hi poden fer clic per veure-la a mida completa",
   "caption": "Peu",
   "newGallery": "Crea una galeria",
   "addImages": "Trieu o deixeu-hi anar imatges",
