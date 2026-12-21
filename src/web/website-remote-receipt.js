@@ -12,7 +12,9 @@ export const githubAnswerText=(answer,tr)=>{
 // The last live check's result; a failed check names the first file that did not match and why.
 export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remoteLiveFailedAt',{path:live.issue.path,reason:liveIssueText(live.issue)}):tr('remoteLiveFailed'):t('publication',live.hostAdded?'liveVerifiedHostAdded':'liveVerified',{count:live.files,removed:live.removed??0,pages:live.hostAdded});
 
-export async function remoteProgressRequest(request,operation,data,{signal,t,tr}){
+// shown receives the progress section while it is on screen and null once it closes, so that a
+// panel redrawn during the operation can put the section back.
+export async function remoteProgressRequest(request,operation,data,{signal,t,tr,shown=()=>{}}){
  const title=()=>tr(operation==='plan'?'remoteReview':operation==='publish/verify'?'remoteLiveCheck':operation==='publish/settle'?'remoteSettleProgress':'remotePublish');
  const host=document.querySelector('.website-files-publish'),number=n=>n.toLocaleString(document.documentElement.lang||undefined);
  const progress=operationProgress({host,stageText:tr,title,compact:true,disableControls:false,presentation:value=>{
@@ -22,7 +24,8 @@ export async function remoteProgressRequest(request,operation,data,{signal,t,tr}
   const bytes=transfer?.bytes??(['remoteCheckFiles','remoteLiveCheck'].includes(value.stage)?value.activity?.bytes:undefined);
   return {count,work:transfer?label:'',detail:bytes===undefined?'':tr(transfer?'remoteAttemptBytes':'remoteCheckedBytes',{bytes:number(bytes)}),path:'',barLabel:label,total,completed};
  }});
- try{return await request(operation,data,{signal,onProgress:progress.update});}finally{progress.close();}
+ shown(progress.element);
+ try{return await request(operation,data,{signal,onProgress:progress.update});}finally{shown(null);progress.close();}
 }
 
 // A login's account on its server, written user@host; a user name that is itself an

@@ -112,7 +112,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  let recoveringSource=false;
  const request=(operation,data,options={})=>api('/api/website-files/'+operation,data,{...options,owner:null,adopt:false});
  const siteId=()=>opened?.site.id;
- const remoteRequest=(operation,data,options={})=>remoteProgressRequest(request,operation,data,{signal:controller?.signal,t,tr,...options});
+ // The checks of placed records redraw the panel while a review or transfer runs: its progress stays.
+ let remoteProgress=null;
+ const remoteRequest=(operation,data,options={})=>remoteProgressRequest(request,operation,data,{signal:controller?.signal,t,tr,shown:element=>{remoteProgress=element;},...options});
+ function keepRemoteProgress(){if(remoteProgress&&!remoteProgress.isConnected)document.querySelector('.website-files-publish > h2')?.after(remoteProgress);}
  // A publication's file review; the checks of placed lab book records run alongside it.
  const planRemote=data=>{publishReview.prepare();return remoteRequest('plan',data);};
  const draftPage=()=>opened?.site.pages.find(page=>page.path===opened.path)?.draft===true;
@@ -1281,6 +1284,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   drawnMode=mode;
  }
  function bind(){
+  keepRemoteProgress();
   recovery.paint();
   pageFinder.bind(document);
   viewport.bind();
