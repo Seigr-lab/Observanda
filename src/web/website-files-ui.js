@@ -172,7 +172,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   },
   repaint:onlyCSS=>{const frame=document.getElementById('website-files-canvas');if(!frame)return;
    const style=frame.contentDocument?.querySelector('style[data-observanda-editor="css"]');
-   if(onlyCSS&&style){applyCanvasCSS(style,css,canvasURL(opened.site.cssPath),recoveredResource);return;}
+   if(onlyCSS&&style){applyCanvasCSS(style,css,canvasSheet(style.ownerDocument),recoveredResource);return;}
    visual?.destroy();visual=null;frame.inert=true;frame.src=canvasURL()+'?canvas=1';},
   onAccess:()=>hideUnverifiedPage(true)});
  const previewPages=()=>[...opened.site.pages,...(opened.site.feedPages??[])];
@@ -189,8 +189,15 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    changed();if(mode==='media')onDirty(true);render();
   }
  });
+ // The page shown for editing stays through saves, and may load files only from the edition it was opened with;
+ // pictures named in its stylesheet are asked for there, as the pictures in the page are.
+ const canvasSheet=doc=>doc?.location.protocol.startsWith('http')?new URL('../'.repeat(opened.path.split('/').length-1)+opened.site.cssPath,doc.location.href).href:canvasURL(opened.site.cssPath);
  const recoveredPicture=name=>opened?recovery.restoreURL(name,directory(opened.assetStamp)):null;
- const recoveredResource=url=>{const base=directory(opened.historyAssetStamp??opened.assetStamp).href;return url.startsWith(base)?recoveredPicture(url.slice(base.length))??gallery.pendingURL(url.slice(base.length)):null;};
+ const recoveredResource=url=>{
+  const doc=document.getElementById('website-files-canvas')?.contentDocument,shown=doc?.location.protocol.startsWith('http')&&opened?new URL('../'.repeat(opened.path.split('/').length-1)||'.',doc.location.href).href:null;
+  const base=[directory(opened.historyAssetStamp??opened.assetStamp).href,shown].find(prefix=>prefix&&url.startsWith(prefix));if(!base)return null;
+  const name=url.slice(base.length);return recoveredPicture(name)??gallery.pendingURL(name);
+ };
  const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,// The gallery tool changes the page shown in the canvas when it shows the current text.
   read:()=>liveCanvas()??websiteHTML(html),update:doc=>{if(doc===liveCanvas()){pendingCanvas=doc;flushCanvas();}else{html=authoredHTML(doc);changed();}},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
  const pagesPanel=websiteFilesPages({revised:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},addNotFound:()=>addNotFoundPage(),site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
@@ -641,7 +648,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
    menuTarget:menuCanvasTarget,openMenu:nav=>void run(()=>openMenu(nav.dataset.websiteMenuId??null)),
   getWidth:viewport.width,previewWidth:viewport.previewWidth,getRanges:()=>opened.site.breakpoints??defaultBreakpoints(),manageRanges:()=>void run(manageBreakpoints).catch(()=>{}),
-  beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasURL(opened.site.cssPath),getViewport:viewport.breakpoint,onSelect:item=>{
+  beforeChange:()=>checkpoint(true),change:()=>canvasInput(doc),getCSS:()=>css,setCSS:value=>{css=value;changed();},stylesheet:canvasSheet(doc),getViewport:viewport.breakpoint,onSelect:item=>{
    selected=item?.path??null;hierarchy.selection(selected);components.selection();sourcePane.fromCanvas(selected);
    const control=inspector.parentElement.querySelector('[data-placement-context]');
    if(control)control.hidden=!presentationBlock(blockAt(doc,selected));
@@ -673,7 +680,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // stands in as a mark (a new element would start loading the picture), then takes the mark's place
   // with only the attributes that differ changed.
   const kept=[];
-  loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource,source=>{
+  loadWebsiteCanvas(doc,draft.html,draft.css,canvasSheet(doc),recoveredResource,source=>{
    for(const img of [...source.querySelectorAll('img')]){
     const prior=shown.get(key(img))?.shift();if(!prior)continue;
     const mark=source.createElement('template');mark.dataset.observandaKeptImage=String(kept.length);
@@ -1297,7 +1304,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(frame&&reused){
    // The kept canvas shows the current page: only its styles, its state and the outline are brought up to date.
    const doc=frame.contentDocument,draft=sourcePane.accepted(),style=doc.querySelector('style[data-observanda-editor="css"]');
-   if(style&&canvasLoaded.css!==draft.css){applyCanvasCSS(style,draft.css,canvasURL(opened.site.cssPath),recoveredResource);canvasLoaded.css=draft.css;}
+   if(style&&canvasLoaded.css!==draft.css){applyCanvasCSS(style,draft.css,canvasSheet(style.ownerDocument),recoveredResource);canvasLoaded.css=draft.css;}
    // The layer list's listeners on the page (drops onto it, the finder key) end with each drawing of the editor.
    frame.inert=!!busy||stale||sourcePane.pending;if(!visual)bindCanvasContent(doc);gallery.paint(doc);hierarchy.bindCanvas(doc);paintStructure(doc);
    // A part just added is chosen once the editor is drawn, so its Edit section keeps the focus.

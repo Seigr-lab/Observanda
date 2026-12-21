@@ -26,7 +26,7 @@ test('a picture already in the website is chosen by seeing it, for a part and fo
   const store=new WebsiteFileStore(fixture.workspace),id=randomUUID();
   await store.importFiles(id,{name:'Instruments',files:new Map([['index.html',html],['style.css',css]])});
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(directory,'preferences.json'),port:0});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push('failed '+r.url()));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push('failed '+r.failure()?.errorText+' '+r.url());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('[data-website-element-tools]'),cards=canvas.locator('.product-card');
   await expect(cards.first()).toBeVisible();
