@@ -21,8 +21,9 @@ export function shellNavigation() {
   // The editor keeps its tools on one row only beside a closed side menu in smaller windows:
   // there the menu opens over the editor, like in a narrow window, instead of squeezing it.
   const editorWidth=1320,menuWidth=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-navigation-width'))||272;
-  // The website editor with no website open is an ordinary page: the menu follows the usual choice.
-  const editing=()=>wide.has(page)&&!document.querySelector('[data-website-unopened]');
+  // The website editor with no website open, or at a publishing step, is an ordinary page: the menu
+  // follows the usual choice.
+  const editing=()=>wide.has(page)&&!document.querySelector('[data-website-page]');
   const editorCrowded=()=>editing()&&document.documentElement.dataset.navigation!=='top'&&window.innerWidth-menuWidth()<editorWidth;
   const remember=()=>{try{if(editing())localStorage.setItem('observanda.menu.open.editor',String(wideOverride));else localStorage.setItem('observanda.menu.open',String(override));}catch{}};
   function apply(next=page) {

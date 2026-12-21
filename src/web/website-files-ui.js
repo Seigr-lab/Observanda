@@ -989,13 +989,15 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const places=authoring?'<nav class="website-page-controls" aria-label="'+esc(tr('site'))+'">'+siteToolbar()+'</nav>':'';
   const toolbar=!authoring&&!opened&&!form?siteSelector():'';
   // With no website open the editor is an ordinary page: the application's page frame and title, and
-  // no task label repeating that title. The editor's own full-width frame begins once a website is open.
+  // no task label repeating that title. So are the publishing steps, which are forms rather than the
+  // page being edited. The editor's own full-width frame holds the page and the tools docked beside it.
   const unopened=!opened&&!stale,label=unopened&&currentTask==='title'?'':'<span class="website-task-label">'+esc(tr(currentTask))+'</span>';
-  return (unopened?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(unopened?' data-website-unopened':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring?publicationStatus():'')+'<p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
+  const ordinary=unopened||Boolean(opened)&&!stale&&!form&&(choosingTarget||mode==='destination'||mode==='folder');
+  return (ordinary?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(ordinary?' data-website-page':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring?publicationStatus():'')+'<p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+
-   button('reopen','reopen','data-website-files-reopen '+(stale&&!awaitingAccess&&!conflictingPage?'':'hidden'))+body+'</fieldset>'+(unopened?'</div>':'');
+   button('reopen','reopen','data-website-files-reopen '+(stale&&!awaitingAccess&&!conflictingPage?'':'hidden'))+body+'</fieldset>'+(ordinary?'</div>':'');
  }
  function importIssues(){
   const result=form.issues;if(!result)return '';
