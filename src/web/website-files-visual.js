@@ -1,4 +1,5 @@
 import {websitePartName} from './website-layer-model.js';
+import {websitePictureSize} from './website-picture-size.js';
 import {applyVisualStyle, readVisualStyle, visualClass, visualStyleFields, writeVisualStyle, backgroundPictureValue} from './website-files-visual-style.js';
 import {applyCanvasCSS} from './website-html-document.js';
 import {websiteRichText} from './website-files-visual-rich.js';
@@ -23,6 +24,8 @@ const blocks = 'section,article,header,footer,aside,nav,figure,table,[data-secti
 const protectedNodes = source+','+part+','+linked+',[data-website-feed]';
 const clickParts = blocks+',li,div:not(.page-composition,.container-content)';
 const isPicture=node=>Boolean(node?.matches('img,svg'));
+// Looks that only words have; a chosen picture is not offered them.
+const wordLooks=new Set(['color','font-family','font-size','font-weight','line-height','letter-spacing','text-align']);
 const clickedPart=target=>clickTarget(target,{blocks,parts:clickParts});
 const outlineContents='h1,h2,h3,h4,h5,h6,p,ul,ol,li,dl,dt,dd,blockquote,details,summary,figcaption,pre,hr,img,video,audio,.website-columns>div,[data-website-instance],button,input,select,textarea,a[href]';
 
@@ -91,7 +94,7 @@ function styleRange(range, body) {
 /** All editor decorations are outside the saved tree or marked for removal by
  * websiteCanvasValue. Selection and pointer events are delegated once per frame. */
 // The properties tab the author chose stays while they select other parts.
-let inspectorTab='style';
+let inspectorTab='content';
 export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPictures,document, inspector, t, beforeChange, change, getCSS, setCSS, onSelect, stylesheet, getViewport,getWidth,previewWidth,getRanges,manageRanges,layerDrag,menuTarget,openMenu,component=false,pictures=[],stylesheetPath='style.css',uploadPicture=null,resource=null,revealInspector=()=>{}}) {
   const win=document.defaultView, body=document.body, host=inspector.ownerDocument;
   const controller=new AbortController(), signal=controller.signal;
@@ -132,6 +135,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','tooltip');
   tip.textContent=t(/Mac|iPhone|iPad/.test(win.navigator.platform)?'linkOpenTipMac':'linkOpenTip');
   overlayStyle.textContent+='.tip{position:fixed;max-width:calc(22rem * var(--unzoom,1));padding:calc(3px * var(--unzoom,1)) calc(8px * var(--unzoom,1));border-radius:calc('+radius+' * var(--unzoom,1));background:'+ink+';color:'+surface+';font:500 calc(12px * var(--unzoom,1))/1.4 '+font+';pointer-events:none;white-space:nowrap}';
+  overlayStyle.textContent+='.corner{position:fixed;box-sizing:border-box;width:calc(14px * var(--unzoom,1));height:calc(14px * var(--unzoom,1));margin:calc(-7px * var(--unzoom,1)) 0 0 calc(-7px * var(--unzoom,1));border:calc(2px * var(--unzoom,1)) solid '+accent+';border-radius:50%;background:'+surface+';pointer-events:auto;touch-action:none;cursor:nwse-resize}.corner:is(.ne,.sw){cursor:nesw-resize}.corner[hidden]{display:none}';
   actions.append(grip,pictureAction,popupAction,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
 
   // An open pop-up window is drawn above everything else in the page, so the marks are shown the same
@@ -246,7 +250,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   }
   // The section's texts as fields; the one in use is outlined in the page.
   const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body),choosePicture,openWindow:popup=>togglePopup({popup,open:false}),closeWindow:popup=>togglePopup({popup,open:true}),changed:(image,old)=>{
-    if(selected===old){selected=image;observer.disconnect();observer.observe(image);}gallerySettings.select(selected);schedule();
+    if(selected===old){selected=image;observer.disconnect();observer.observe(image);}gallerySettings.select(selected);pictureSize.select(selected);schedule();
     // The layer list forgets a part that left the page; the new picture is chosen in its place.
     if(selected===image)win.requestAnimationFrame(()=>{if(selected===image&&image.isConnected){activePath=pathOf(image,body);onSelect?.({path:activePath});}});}});
   const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();}});
@@ -259,6 +263,9 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   const responsive=responsiveLayout({document,host:panels.layout,before:null,t,scope,selected:()=>selected,selectNode:node=>setSelected(node,true),getCSS,getViewport,getWidth,previewWidth,getRanges,manageRanges,beforeChange,change,make,listen,signal,
     write:(css,transform)=>{persistStyle(css,transform(savedStyle.textContent));schedule();}});
   for(const details of panels.layout.querySelectorAll(':scope > details'))details.open=true;
+  // A chosen picture's size comes first in its properties, and is dragged by its corners in the page.
+  const pictureSize=websitePictureSize({document,host:panels.content,shadow,t,make,listen,signal,layout:responsive,isPicture:node=>elementTools.pictureOf(node)===node,selected:()=>selected,redraw:schedule,
+    mark:busy=>{hover=null;actions.style.visibility=busy?'hidden':'';schedule();}});
   websiteScientificReferences({document,host:panels.content,t,listen,beforeChange,change,selected:()=>selected});
   inspector.replaceChildren(form);
 
@@ -270,6 +277,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     if(shownText)Object.assign(editing.style,{left:shownText.left+'px',top:shownText.top+'px',width:shownText.width+'px',height:shownText.height+'px'});
     const linked=link?.isConnected&&link.getBoundingClientRect();tip.hidden=!linked||!linked.width;
     if(!tip.hidden){const height=tip.offsetHeight,width=tip.offsetWidth;Object.assign(tip.style,{top:(linked.bottom+4+height<=win.innerHeight?linked.bottom+4:Math.max(0,linked.top-4-height))+'px',left:Math.max(0,Math.min(win.innerWidth-width,linked.left))+'px'});}
+    pictureSize.position();
     const node=hover??selected;
     if(!node?.isConnected){outline.hidden=actions.hidden=true;return;}
     const rect=node.getBoundingClientRect();
@@ -329,6 +337,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     const inline=readVisualStyle(document,getCSS(),site?'site':visualClass(target),site?'':state.value);
     const computed=win.getComputedStyle(target);
     for(const field of fields){
+      controls.get(field.name).closest('label').hidden=wordLooks.has(field.name)&&isPicture(target);
       const control=controls.get(field.name),value=inline.getPropertyValue(field.name),resolved=computed.getPropertyValue(field.name);
       if(field.type==='color'){
         control.value=colour(resolved)||'#000000';showPaint(control,field.name,resolved);
@@ -344,19 +353,20 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     }
     touched.clear();apply.disabled=true;reset.disabled=scope.value==='section'&&!!selected?.hasAttribute('data-website-feed');
     prompt.hidden=!!selected;
-    responsive.refresh();
+    responsive.refresh();pictureSize.refresh();
   }
   function setSelected(node, scroll=false) {
     node=node?.closest('[data-website-feed]')??node;
     if (!node || node===body || !body.contains(node) || node.closest(chrome)) return;
     // A part inside a closed pop-up window, chosen from Layers, opens its window.
     const held=node.closest('[popover]');if(held&&!held.matches(':popover-open'))openPopup(held);
-    const same=node===selected;
+    // A chosen picture shows its size, file and description first, whatever was edited before it.
+    const same=node===selected;if(!same&&isPicture(node)&&!isPicture(selected))showTab('content');
     selected=node;hover=null;
     if(!same){
       range=null;pointed=null;scope.value='section';observer.disconnect();observer.observe(node);
       rich.toolbar.hidden=isPicture(node);
-      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);elementTools.select(node);gallerySettings.select(node);
+      activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);elementTools.select(node);gallerySettings.select(node);pictureSize.select(node);
       // The panel shows the newly chosen part from its top, where its text and picture tools are.
       inspector.closest('.website-files-inspection')?.scrollTo(0,0);
     }

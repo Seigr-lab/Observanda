@@ -89,11 +89,13 @@ export function responsiveLayout({document,host,before,t,scope,selected,selectNo
  function target(){return scope.value==='section'?selected():['page','site'].includes(scope.value)?document.body:null;}
  const identifier=node=>scope.value==='site'?'site':[...node.classList].find(name=>namePattern.test(name));
  const width=()=>getWidth?.()??document.defaultView.innerWidth;
- const breakpoint=()=>mode||(!getWidth&&getViewport?getViewport():getRanges().findLast(r=>matchesWidth(r,width()))?.id??'desktop');
+ // The screen size the page is shown at now, and the one the fields below are set to edit.
+ const shownView=()=>!getWidth&&getViewport?getViewport():getRanges().findLast(r=>matchesWidth(r,width()))?.id??'desktop';
+ const breakpoint=()=>mode||shownView();
  const nodeClass=node=>[...node.classList].find(x=>namePattern.test(x));
- const styles=()=>{const blocks=managedLayoutBlocks(getCSS()),view=breakpoint(),ranges=getRanges();return node=>styleAt(document,blocks.get(nodeClass(node))?.body??'',view,ranges,nodeClass(node));};
- function applyNodes(changes,mutate,priority=''){
-  const view=breakpoint(),current=getCSS(),read=styles(),rules=new Map();
+ const styles=(view=breakpoint())=>{const blocks=managedLayoutBlocks(getCSS()),ranges=getRanges();return node=>styleAt(document,blocks.get(nodeClass(node))?.body??'',view,ranges,nodeClass(node));};
+ function applyNodes(changes,mutate,priority='',view=breakpoint()){
+  const current=getCSS(),read=styles(view),rules=new Map();
   const counts=new Map();
   for(const el of document.querySelectorAll('[class*="ow-layout-"]')){const name=nodeClass(el);if(name)counts.set(name,(counts.get(name)??0)+1);}
   for(const {node,properties} of changes){
@@ -167,6 +169,7 @@ export function responsiveLayout({document,host,before,t,scope,selected,selectNo
   const shared=scope.value==='section'&&prior&&document.getElementsByClassName(prior).length>1;
   const name=shared||!prior?'ow-layout-'+crypto.randomUUID():prior,current=getCSS(),ranges=getRanges(),source=prior??name;
   const style=styleAt(document,boundaries(current,source).text,view,ranges,source);
+  const insists=new Set([...(layoutDeclarations({body:boundaries(current,source).text,name:source},ranges)??new Map()).values()].flatMap(text=>{const held=document.createElement('div').style;held.cssText=text;return [...held].filter(name=>held.getPropertyPriority(name));}));
   if(clear)style.cssText='';
   else for(const [property,,type] of fields){
    if(!touched.has(property))continue;
@@ -174,7 +177,8 @@ export function responsiveLayout({document,host,before,t,scope,selected,selectNo
    if(!text){style.removeProperty(property);continue;}
    const value=valueFor(type,text,property,document.defaultView);
    if(value===null){control.setCustomValidity(t('layoutInvalid'));control.reportValidity();return;}
-   style.setProperty(property,value);
+   // A property that has to outweigh the website's own rules at one screen size does so at every size.
+   style.setProperty(property,value,insists.has(property)?'important':'');
   }
   const transform=css=>{
    if(!shared)return update(css,name,view,style,ranges);
@@ -205,5 +209,5 @@ export function responsiveLayout({document,host,before,t,scope,selected,selectNo
  listen(panel,'toggle',()=>{if(!panel.open||!touched.size)refresh();});
  listen(apply,'click',()=>commit(false));listen(reset,'click',()=>commit(true));
  listen(panel,'keydown',event=>{if(event.key==='Enter'&&event.target.matches('input')){event.preventDefault();commit(false);}});
- return {refresh};
+ return {refresh,applyNodes,styles,shownView,shownLabel:()=>labelFor(getRanges().find(r=>r.id===shownView())??{id:'desktop'})};
 }
