@@ -39,17 +39,20 @@ const authoredFiles = new Map([
 ]);
 
 
+// Published pages keep their addresses; the stylesheet goes to the publication's styles folder.
+const publishedNames = [...authoredFiles.keys()].filter(name => name !== 'style.css').concat('styles/style.css');
 async function servePublishedFiles(output) {
  const published = new Map();
- for (const name of authoredFiles.keys()) {
+ for (const name of publishedNames) {
   published.set('/' + name, await readFile(path.join(output, ...name.split('/'))));
  }
  const server = createServer((req, res) => {
-  if (!published.has(req.url)) { res.writeHead(404).end(); return; }
+  const name = req.url.split('?')[0];
+  if (!published.has(name)) { res.writeHead(404).end(); return; }
   res.writeHead(200, {
-   'Content-Type': req.url.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8',
+   'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8',
    'Content-Security-Policy': "default-src 'none'; style-src 'self'"
-  }).end(published.get(req.url));
+  }).end(published.get(name));
  });
  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
  return server;

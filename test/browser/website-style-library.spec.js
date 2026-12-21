@@ -19,8 +19,10 @@ async function servePublication(folder){
  const files=new Set(inventory.files.map(f=>'/'+f.path));
  const types={'.ttf':'font/ttf','.css':'text/css','.html':'text/html'};
  const server=createServer(async(req,res)=>{
-  if(!files.has(req.url)){res.writeHead(404).end();return;}
-  try{res.setHeader('Content-Type',types[path.extname(req.url)]??'application/octet-stream');res.end(await readFile(path.join(folder,req.url.slice(1))));}
+  // Pages ask for their stylesheets with a version mark after the name.
+  const name=req.url.split('?')[0];
+  if(!files.has(name)){res.writeHead(404).end();return;}
+  try{res.setHeader('Content-Type',types[path.extname(name)]??'application/octet-stream');res.end(await readFile(path.join(folder,name.slice(1))));}
   catch{res.writeHead(500).end();}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -87,16 +89,16 @@ test('author reusable typography, inspect a local override, publish a licensed f
    await expect(page.getByText('Edition written and verified.',{exact:true})).toBeVisible();
   };
   await publish();web=await servePublication(folder);reader=await browser.newPage();await reader.goto(web.origin+'/index.html');
-  await expect(reader.locator('p').last()).toHaveCSS('font-size','23px');
+  await expect(reader.locator('main p').last()).toHaveCSS('font-size','23px');
   await reader.evaluate(()=>document.fonts.ready);
-  expect((await renderedFonts(reader,'p:last-child')).some(f=>f.isCustomFont&&f.familyName.includes('Atkinson'))).toBe(true);
-  await reader.emulateMedia({media:'print'});await expect(reader.locator('p').last()).toHaveCSS('font-size','12px');
+  expect((await renderedFonts(reader,'main p:last-child')).some(f=>f.isCustomFont&&f.familyName.includes('Atkinson'))).toBe(true);
+  await reader.emulateMedia({media:'print'});await expect(reader.locator('main p').last()).toHaveCSS('font-size','12px');
   await reader.emulateMedia({media:'screen'});
   await page.reload();await expect(p).toBeVisible();await open();await d.locator('summary').filter({hasText:'Website fonts and redistribution rights'}).click();
   await d.locator('details').filter({hasText:'Website fonts and redistribution rights'}).getByRole('combobox',{name:'Font family',exact:true}).selectOption(font);
   await d.getByLabel('I have permission').uncheck();await inside('Save font and rights').click();await expect(d.locator('p[role=status]')).toContainText('Style library saved.');await close();
   await publish();await web.close();web=await servePublication(folder);await reader.goto(web.origin+'/index.html');await reader.evaluate(()=>document.fonts.ready);
-  const fallback=await renderedFonts(reader,'p:last-child');expect(fallback.length).toBeGreaterThan(0);expect(fallback.some(f=>f.isCustomFont)).toBe(false);
+  const fallback=await renderedFonts(reader,'main p:last-child');expect(fallback.length).toBeGreaterThan(0);expect(fallback.some(f=>f.isCustomFont)).toBe(false);
   expect((await readFile(path.join(folder,'publication.json'),'utf8')).includes(font)).toBe(false);
   expect(routes.filter(url=>url.includes('/research/'))).toEqual([]);
   expect(clientErrors).toEqual([]);
