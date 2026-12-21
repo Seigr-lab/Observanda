@@ -1291,8 +1291,14 @@ window.addEventListener('popstate',event=>{
     const targetIndex=Number.isInteger(event.state?.observandaIndex)?event.state.observandaIndex:routeIndex+1;
     // Within one website, Back and Forward change the editor's screen without reopening it.
     if(state.filesMode&&event.state?.websiteScreen&&websiteFiles?.route()===projectRoute(location.hash).hash){
-      const hash=location.hash;routeIndex=targetIndex;restoringWebsiteScreen=true;
-      try{await websiteFiles.showScreen(event.state.websiteScreen);}finally{restoringWebsiteScreen=false;}
+      const hash=location.hash,backward=targetIndex<routeIndex;routeIndex=targetIndex;restoringWebsiteScreen=true;
+      try{
+        await websiteFiles.showScreen(event.state.websiteScreen);
+        // A publishing step that is not reopened leaves the editor on the screen before it. Back then
+        // lands on that screen's own entry at once, so the next Back leaves instead of changing nothing.
+        const shown=websiteFiles.screen(),before=websiteScreenTrail.get(routeIndex-1);
+        if(backward&&shown!==event.state.websiteScreen&&before?.screen===shown&&before.hash===hash){await travelHistory(-1);routeIndex--;}
+      }finally{restoringWebsiteScreen=false;}
       const screen=websiteFiles.screen();history.replaceState({...history.state,observandaIndex:routeIndex,websiteScreen:screen},'',location.href);
       websiteScreenTrail.set(routeIndex,{hash,screen});appShell.paintBack();return;
     }

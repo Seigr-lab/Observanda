@@ -35,13 +35,19 @@ test('the website editor keeps the app navigation and Back returns one screen at
   await page.setViewportSize({width:1904,height:960});await menuButton.click();await expect(page.locator('html')).toHaveAttribute('data-context-navigation','open');
   expect(Math.abs(await top('Publish')-await top('Visual editor'))).toBeLessThan(8);
   await menuButton.click();await expect(page.locator('#main-navigation')).toBeHidden();await page.setViewportSize({width:1440,height:900});
-  // A screen inside the editor is one history step: Back returns to the editor, Forward reopens it.
-  const task=editor.locator('.website-workspace-identity>.website-task-label');
+  // A tool docked beside the page is not a history step: opening and closing it leaves history as it was.
+  const task=editor.locator('.website-workspace-identity>.website-task-label'),entries=()=>page.evaluate(()=>history.length);
+  const before=await entries();
   await publishPanel(page);await expect(task).toHaveText('Publish');
-  await back.click();await expect(task).toHaveText('Website editor');await expect(canvas).toBeVisible();
-  await page.goForward();await expect(task).toHaveText('Publish');
-  // Its own way out returns through history too, so Back never reopens the closed screen.
   await editor.locator('.website-files-dock-head').getByRole('button',{name:'Back to the page',exact:true}).click();await expect(task).toHaveText('Website editor');
+  expect(await entries()).toBe(before);
+  // A publishing step replaces the page and is one history step, drawn as an ordinary page of the app:
+  // the navigation beside it and the page column of every other page.
+  await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();await expect(task).toHaveText('Publish update');
+  await page.getByRole('button',{name:'Publishing destination',exact:true}).click();await expect(task).toHaveText('Publishing destination');
+  await expect(page.locator('#main-navigation')).toBeVisible();await expect(editor.locator('.page-frame[data-page-width="column"] [data-website-page]')).toBeVisible();
+  // Back passes the step that needs a choice made on another screen and returns straight to the editor.
+  await back.click();await expect(task).toHaveText('Website editor');await expect(canvas).toBeVisible();await expect(page.locator('#main-navigation')).toBeHidden();
   // A place chosen in the navigation leaves the editor in one step; Back returns to the editor.
   await menuButton.click();await page.locator('#main-navigation').getByRole('button',{name:'Open project '+project,exact:true}).click();
   await expect(editor).toHaveCount(0);await expect(page.getByRole('heading',{level:1,name:project})).toBeVisible();

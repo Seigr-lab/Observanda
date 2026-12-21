@@ -1084,10 +1084,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // while a tool is open, because tools such as the menu and pages write into it.
  const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
- // The editor's screens, for history: the editor itself, each docked tool and each full screen.
- // Switching between visual, HTML and CSS editing is a view of the same screen.
- const SCREENS=new Set([...DOCKED,'destination','folder','publish-review','publish-choose','lifecycle','preview','source-gallery']);
- const SCREEN_OPENERS={publish:'publish-panel',destination:'destination',versions:'versions',releases:'releases',review:'review',discovery:'discovery',preview:'preview',pages:'pages',regions:'regions',exchange:'exchange',menu:'menu'};
+ // The editor's screens, for history: the editor itself and each screen that replaces it.
+ // A tool docked beside the page, like switching between visual, HTML and CSS editing,
+ // stays on the editor's screen, so Back never only closes a panel.
+ const SCREENS=new Set(['destination','folder','publish-review','publish-choose','lifecycle','preview','source-gallery']);
+ const SCREEN_OPENERS={destination:'destination',preview:'preview'};
  function screen(){if(!session||stale)return null;if(form)return 'form';if(!opened)return mode==='lifecycle'?'lifecycle':'sites';return SCREENS.has(mode)?mode:'editor';}
  const command=operation=>action({dataset:{action:'website-files-'+operation}});
  // Back and Forward within one website: close the current screen, then open the requested one.
