@@ -2328,5 +2328,6 @@
   "forwardPartLabel": "Del av denne sida",
   "forwardPartTop": "Toppen av sida",
   "forwardPartHelp": "Besøkjande kjem til den delen, til dømes ei oppføring som er plassert på sida. Blir ho fjerna seinare, kjem dei til toppen av sida.",
-  "pictureDrawingInvalid": "Denne SVG-fila kunne ikkje lesast som eit bilete. Lagre ho på nytt som vanleg SVG og prøv igjen."
+  "pictureDrawingInvalid": "Denne SVG-fila kunne ikkje lesast som eit bilete. Lagre ho på nytt som vanleg SVG og prøv igjen.",
+  "recordingChange": "Endre opptak eller teksting"
 }

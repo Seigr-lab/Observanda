@@ -235,7 +235,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }});
  const recordings=websiteFilesRecordings({t:tr,esc,request,read:()=>websiteHTML(html),css:()=>css,path:()=>opened.path,site:()=>opened.site,url:name=>recoveredPicture(name)??canvasURL(name),historyKey:()=>historyKey,
   edited:()=>{onDirty(true);recovery.edited();paintStatus();},settle:recovery.settled,forget:recovery.forget,recoveryRef:recovery.currentRef,
-  adopt:value=>{checkpoint(true);adopt(value,{savedCheckpoint:true});},render,run,notify,close:()=>{mode='visual';render();}});
+  adopt:value=>{checkpoint(true);adopt(value,{savedCheckpoint:true});},render,run,notify,close:path=>{mode='visual';if(path){locatedPlacement=path;editPlacement=true;}render();}});
  const figures=websiteSourceGallery({request,site:()=>opened,t:tr,esc,render,adopt:adoptRelated,notify,signal:()=>controller.signal,
   changed:value=>{onDirty(value||dirty);paintStatus();},leave:()=>{mode='visual';render();}});
  async function startFigures(id=null,entry=null){
@@ -1186,7 +1186,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     mode='visual';locatedPlacement=layerPath(section);editPlacement=true;
    });return;
   }
-  if(type==='video'){await save();await recordings.open(null);mode='media';render();return;}
+  if(type==='video'){await save();await recordings.open(null,placeTool);mode='media';render();return;}
   documentChange(doc=>{if(type==='columns'&&!css.includes('.website-columns{')){ensureStyle(doc);css+=columnsCSS;}
    // Ready-made sections bring their shared styles into the site once, like columns.
    if(sectionTemplates.includes(type)){if(!css.includes('.ow-hero,')){ensureStyle(doc);css+=sectionCSS;}if(!hasButtonStyles()){ensureStyle(doc);css+=buttonCSS;}}

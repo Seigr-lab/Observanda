@@ -98,6 +98,10 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    if(morePictures)panel.append(make('p',t('elementMore',{count:LIMIT})));
    if(busy){const status=make('p',t('galleryAdding'));status.setAttribute('role','status');panel.append(status);}
   }
+  // A recording's file, captions and transcript are changed in its own panel, opened from here.
+  if(part&&usable(part)&&(part.matches('audio,video')||part.querySelector('audio,video'))){
+   const open=button(t('recordingChange'),{action:'website-files-media'});panel.append(make('h3',t('recordings')),open);
+  }
   if(actions.length){
    panel.append(make('h3',t('elementActions')));
    const list=make('ol');list.className='website-element-list';actions.forEach((node,index)=>list.append(actionRow(node,index,popups)));panel.append(list);
