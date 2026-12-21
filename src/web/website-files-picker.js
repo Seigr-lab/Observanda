@@ -302,7 +302,7 @@ export function websiteFilesPicker({request,esc,blocks,site,insert,insertMany,sa
    s.open=true;s.galleryOnly=Boolean(choosingGallerySource?.());s.ownersAvailable=typeof workspaceOwners==='function';const opening=s;
    if(!types){
     const [definitions,presentation]=await Promise.all([import('./record-types.js'),import('./record-type-presentation.js')]);
-    types={ids:definitions.RECORD_TYPES.map(row=>row.id),statuses:definitions.STATUSES,label:presentation.recordTypeLabel};
+    types={ids:definitions.RECORD_TYPES.map(row=>row.id),statuses:definitions.STATUSES.filter(status=>status!=='draft'),label:presentation.recordTypeLabel};
     if(s!==opening)return true;
    }
    if(libraryStatus)void libraryStatus().then(result=>{

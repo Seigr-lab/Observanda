@@ -193,7 +193,7 @@
  "copyPanelRange": "Paneler {first}–{last} av {total}",
  "resultChoosePanel": "Velg panel",
  "publication": "Personvern ved publisering",
- "publicationHelp": "Velg nettsted og PDF hver for seg. Når du lagrer, oppdateres kopier som allerede er satt inn på lagrede nettsteder og i lagrede PDF-dokumenter. Publiser nettstedet eller eksporter PDF-en på nytt for å dele endringene.",
+ "publicationHelp": "Velg nettsted og PDF hver for seg. Når du lagrer, oppdateres kopier som allerede er satt inn på lagrede nettsteder og i lagrede PDF-dokumenter. Publiser nettstedet eller eksporter PDF-en på nytt for å dele endringene. Et utkast publiseres aldri, uansett hva du velger her.",
  "figureSharing": "Figurens synlighet",
  "figureSharingNamed": "Synlighet for {title}",
  "figureSharingHelp": "Valgene gjelder når labboken, oppføringen og gruppen Figurer tillater det valgte formatet.",
@@ -214,6 +214,7 @@
  "publicationParts": "Deler av oppføringen",
  "publicationOutputs": "Synlighet på nettsteder og i PDF",
  "publicationBookBlocked": "Holdt tilbake av labboken",
+  "publicationDraftBlocked": "Tatt med, men holdt tilbake så lenge oppføringen er et utkast",
   "mediaCaptionsHeading": "Teksting",
   "mediaCaptionsHelp": "Legg til en WebVTT-tekstfil for hvert språk. Tekstingen publiseres med videoen på nettsteder.",
   "mediaCaptionsNone": "Ingen teksting ennå.",
@@ -263,6 +264,6 @@
  "listLimit": "En liste har høyst {limit} oppføringer.",
  "listLoading": "Laster inn listen …",
  "listTypeMissing": "Denne labboken har ikke oppføringstypen {type} nå, så nye oppføringer kan ikke lages her. Eksisterende oppføringer kan fortsatt legges til.",
- "listUnsharedOne": "Én av disse oppføringene er ikke delt til nettsteder, så nettsteder utelater den fra denne listen.",
- "listUnshared": "{count} av disse oppføringene er ikke delt til nettsteder, så nettsteder utelater dem fra denne listen."
+ "listUnsharedOne": "Én av disse oppføringene er ikke delt til nettsteder eller er fortsatt et utkast, så nettsteder utelater den fra denne listen.",
+ "listUnshared": "{count} av disse oppføringene er ikke delt til nettsteder eller er fortsatt utkast, så nettsteder utelater dem fra denne listen."
 }

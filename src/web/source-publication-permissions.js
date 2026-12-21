@@ -5,7 +5,10 @@ import {publicationPartAllowed} from './record-publication-privacy.js';
 // A new override invalidates all dependent projections in its record write.
 export const SOURCE_PUBLICATION_VERSION=1;
 export const sourceNotebookAllowed=(book,target='website')=>!!book&&(target==='website'?book.share!==false:target==='pdf'&&book.sharePdf===true);
-export const sourceRecordAllowed=(record,metadata,target='website')=>(target==='website'?record.share===true:target==='pdf'&&record.sharePdf===true)&&(!metadata||metadata.notebooks.some(book=>book.id===record.notebookId&&sourceNotebookAllowed(book,target)));
+// A draft never leaves the lab book, whatever its website and PDF choices: they take effect once the
+// record is no longer a draft. A caller that does not say the record's progress is refused as well.
+export const recordIsDraft=record=>record.status===undefined||record.status==='draft';
+export const sourceRecordAllowed=(record,metadata,target='website')=>!recordIsDraft(record)&&(target==='website'?record.share===true:target==='pdf'&&record.sharePdf===true)&&(!metadata||metadata.notebooks.some(book=>book.id===record.notebookId&&sourceNotebookAllowed(book,target)));
 export const publicRecordSections=(record,target='website')=>(record.sections??[]).filter(section=>target==='website'?section.share!==false:target==='pdf'&&section.sharePdf===true);
 // Public credit for a photograph or recording on a website: creator, credit
 // line and licence only. Capture date and time, subject, location and archive

@@ -21,7 +21,7 @@ test('filter permitted saved entries by date, type, status and exact tags and re
   const project={id:randomUUID(),title:'Metallurgy',share:true},book={id:randomUUID(),projectId:project.id,title:'Calibration',share:true};
   const metadata={id:workspace.vault.id,projects:[project],notebooks:[book]},example=sampleNotebook().entries.find(r=>r.type==='hypothesis');
   for(const [title,occurredOn,type,status,tags] of [
-   ['Ångström baseline','2025-11-01','hypothesis','draft',['Co','series']],
+   ['Ångström baseline','2025-11-01','hypothesis','planned',['Co','series']],
    ['Gas analysis',{kind:'range',from:'2026-01-01',to:'2026-02-10',estimated:true},'analysis','completed',['CO','series']],
    ['Probe calibration','2026-02-06','protocol','completed',['Co','fixture']],
    ['Unscheduled sample',{kind:'unknown'},'note','planned',['series']]

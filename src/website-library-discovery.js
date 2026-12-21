@@ -4,7 +4,7 @@ import {RecordPublicationIndex} from './record-publication-index.js';
 import {withRecordDocument} from './record-document.js';
 import {SnapshotIndex} from './snapshot-index.js';
 import {researchId} from './web/research-reference.js';
-import {sourceNotebookAllowed} from './web/source-publication-permissions.js';
+import {recordIsDraft,sourceNotebookAllowed} from './web/source-publication-permissions.js';
 import {runWebsiteUpgrade,upgradeControl} from './website-upgrade-lease.js';
 import {indexHistoricalSources,reconcileHistoricalMembership} from './website-feed-discovery.js';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -29,7 +29,7 @@ async function grantWindow(store,snapshot,after,signal){
    share:(await document.field(['share'])).value,notebookId:(await document.field(['notebookId'])).value
   }));
   const book=books.get(info.notebookId);
-  if(info.share===true&&book)grants.push({workspaceId:snapshot.metadata.id,projectId:book.projectId,notebookId:book.id,recordId:row.id,target:'website'});
+  if(info.share===true&&book&&!recordIsDraft({status:await withRecordDocument(store,row.id,row.revision,async document=>(await document.field(['status'])).value)}))grants.push({workspaceId:snapshot.metadata.id,projectId:book.projectId,notebookId:book.id,recordId:row.id,target:'website'});
   last=indexed?row.position:row.id;
   if(++count===windowSize)return {grants,after:last};
  }

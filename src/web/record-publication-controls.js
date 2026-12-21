@@ -1,11 +1,13 @@
 import {PUBLICATION_PARTS,defaultPublicationPrivacy,figurePublicationChoices,withFigurePublicationChoices} from './record-publication-privacy.js';
-import {sourceNotebookAllowed} from './source-publication-permissions.js';
+import {recordIsDraft,sourceNotebookAllowed} from './source-publication-permissions.js';
 import {t} from './i18n/index.js';
 
 const text=(key,args)=>t('recordValues',key,args);
 const targets=['website','pdf'];
 const entryField=target=>target==='website'?'share':'sharePdf';
 const targetLabel=target=>text('publication_'+target);
+// What the record's own choice comes to: a draft, or a lab book kept out of the output, holds it back.
+const availability=(record,allowed,bookOff)=>text(!allowed?'private':bookOff?'publicationBookBlocked':recordIsDraft(record)?'publicationDraftBlocked':'public');
 
 export function figureSharingFields(choices,title,esc,id=''){
  return '<fieldset><legend>'+esc(text('figureSharingNamed',{title}))+'</legend>'+targets.map(target=>'<label class="checkbox"><input type="checkbox" data-figure-sharing="'+target+'"'+(id?' data-publication-figure="'+esc(id)+'"':'')+(choices[target]?' checked':'')+'>'+esc(targetLabel(target))+'</label>').join('')+'<p class="muted">'+esc(text('figureSharingHelp'))+'</p></fieldset>';
@@ -32,10 +34,10 @@ export function publicationChoices(website,pdf,esc){
 // compact: one line for a record being read, naming where it may be published.
 export function publicationAvailability(record,book,esc,{editing=false,draft=false,busy=false,compact=false}={}){
  const edit=field=>'<button class="button subtle" type="button" data-action="record-value-edit" data-value-field="'+field+'"'+(busy?' disabled':'')+' aria-label="'+esc(text('edit_'+field))+'">'+esc(text('edit_editButton'))+'</button>';
- if(compact)return '<p class="record-availability" data-record-publication>'+targets.map(target=>{const field=entryField(target),allowed=record[field]===true,bookOff=book&&!sourceNotebookAllowed(book,target);return esc(targetLabel(target)+': '+text(!allowed?'private':bookOff?'publicationBookBlocked':'public'));}).join(' · ')+'</p>';
+ if(compact)return '<p class="record-availability" data-record-publication>'+targets.map(target=>{const field=entryField(target),allowed=record[field]===true,bookOff=book&&!sourceNotebookAllowed(book,target);return esc(targetLabel(target)+': '+availability(record,allowed,bookOff));}).join(' · ')+'</p>';
  const choices=targets.map(target=>{
   const field=entryField(target),allowed=record[field]===true,bookOff=book&&!sourceNotebookAllowed(book,target);
-  const status=text(!allowed?'private':bookOff?'publicationBookBlocked':'public');
+  const status=availability(record,allowed,bookOff);
   return draft?'<label class="checkbox"><input type="checkbox" data-entry="'+field+'"'+(allowed?' checked':'')+'>'+esc(text(field))+'</label>'+(bookOff?'<p class="muted">'+esc(targetLabel(target)+' · '+text('publicationBookBlocked'))+'</p>':''):
    '<div><dt>'+esc(targetLabel(target))+'</dt><dd>'+esc(status)+(editing?' '+edit(field):'')+'</dd></div>';
  }).join('');

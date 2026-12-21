@@ -193,7 +193,7 @@
  "copyPanelRange": "Paneles {first}–{last} de {total}",
  "resultChoosePanel": "Elegir panel",
  "publication": "Privacidad de publicación",
- "publicationHelp": "Elige el sitio web y el PDF por separado. Al guardar, se actualizan las copias ya insertadas en sitios web y documentos PDF guardados. Vuelve a publicar el sitio o a exportar el PDF para distribuir los cambios.",
+ "publicationHelp": "Elige el sitio web y el PDF por separado. Al guardar, se actualizan las copias ya insertadas en sitios web y documentos PDF guardados. Vuelve a publicar el sitio o a exportar el PDF para distribuir los cambios. Un borrador nunca se publica, elijas lo que elijas aquí.",
  "figureSharing": "Visibilidad de la figura",
  "figureSharingNamed": "Visibilidad de {title}",
  "figureSharingHelp": "Estas opciones se aplican cuando el cuaderno de laboratorio, la entrada y el grupo Figuras permiten esa salida.",
@@ -214,6 +214,7 @@
  "publicationParts": "Partes de la entrada",
  "publicationOutputs": "Visibilidad en sitios web y PDF",
  "publicationBookBlocked": "Excluida por la configuración del cuaderno",
+  "publicationDraftBlocked": "Incluido, pero retenido mientras el registro sea un borrador",
   "mediaCaptionsHeading": "Subtítulos",
   "mediaCaptionsHelp": "Añade un archivo de subtítulos WebVTT para cada idioma. Los subtítulos se publican con el vídeo en los sitios web.",
   "mediaCaptionsNone": "Aún no hay subtítulos.",
@@ -263,6 +264,6 @@
  "listLimit": "Una lista tiene como máximo {limit} registros.",
  "listLoading": "Cargando la lista…",
  "listTypeMissing": "Este cuaderno de laboratorio ya no tiene el tipo de registro {type}, así que aquí no se pueden crear registros nuevos. Aún se pueden añadir registros existentes.",
- "listUnsharedOne": "Uno de estos registros no se comparte en los sitios web, así que los sitios web lo dejan fuera de esta lista.",
- "listUnshared": "{count} de estos registros no se comparten en los sitios web, así que los sitios web los dejan fuera de esta lista."
+ "listUnsharedOne": "Uno de estos registros no se comparte en los sitios web o todavía es un borrador, así que los sitios web lo dejan fuera de esta lista.",
+ "listUnshared": "{count} de estos registros no se comparten en los sitios web o todavía son borradores, así que los sitios web los dejan fuera de esta lista."
 }

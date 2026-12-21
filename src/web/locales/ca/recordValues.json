@@ -193,7 +193,7 @@
  "copyPanelRange": "Panells {first}–{last} de {total}",
  "resultChoosePanel": "Tria un panell",
  "publication": "Privacitat de publicació",
- "publicationHelp": "Trieu el web i el PDF per separat. En desar, s’actualitzen les còpies ja inserides als llocs web i documents PDF desats. Torneu a publicar el web o a exportar el PDF per distribuir els canvis.",
+ "publicationHelp": "Trieu el web i el PDF per separat. En desar, s’actualitzen les còpies ja inserides als llocs web i documents PDF desats. Torneu a publicar el web o a exportar el PDF per distribuir els canvis. Un esborrany no es publica mai, trieu el que trieu aquí.",
  "figureSharing": "Visibilitat de la figura",
  "figureSharingNamed": "Visibilitat de {title}",
  "figureSharingHelp": "Aquestes opcions s’apliquen quan el llibre de laboratori, l’entrada i el grup Figures permeten aquesta sortida.",
@@ -214,6 +214,7 @@
  "publicationParts": "Parts de l’entrada",
  "publicationOutputs": "Visibilitat al web i al PDF",
  "publicationBookBlocked": "Exclòs per la configuració del quadern",
+  "publicationDraftBlocked": "Inclòs, però retingut mentre el registre és un esborrany",
   "mediaCaptionsHeading": "Subtítols",
   "mediaCaptionsHelp": "Afegeix un fitxer de subtítols WebVTT per a cada llengua. Els subtítols es publiquen amb el vídeo als llocs web.",
   "mediaCaptionsNone": "Encara no hi ha subtítols.",
@@ -263,6 +264,6 @@
  "listLimit": "Una llista té com a màxim {limit} registres.",
  "listLoading": "S’està carregant la llista…",
  "listTypeMissing": "Aquest llibre de laboratori ja no té el tipus de registre {type}, així que aquí no es poden crear registres nous. Encara s’hi poden afegir registres existents.",
- "listUnsharedOne": "Un d'aquests registres no es comparteix als llocs web, així que els llocs web el deixen fora d'aquesta llista.",
- "listUnshared": "{count} d'aquests registres no es comparteixen als llocs web, així que els llocs web els deixen fora d'aquesta llista."
+ "listUnsharedOne": "Un d'aquests registres no es comparteix als llocs web o encara és un esborrany, així que els llocs web el deixen fora d'aquesta llista.",
+ "listUnshared": "{count} d'aquests registres no es comparteixen als llocs web o encara són esborranys, així que els llocs web els deixen fora d'aquesta llista."
 }

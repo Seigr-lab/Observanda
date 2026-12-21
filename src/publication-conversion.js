@@ -28,6 +28,8 @@ const channels=['website','pdf'];
 // publish) until the rebuild below commits or a later edit recovers it.
 const deferredRoutes=new Set(['/api/research/records/writing/save','/api/research/records/values/save','/api/research/records/sections','/api/research/records/figures','/api/research/records/media','/api/research/records/tags','/api/research/records/save']);
 const consentKey=target=>target==='pdf'?'sharePdf':'share';
+// What decides whether a record may appear in an output, read from its saved revision.
+const sharing=async(doc,row,target)=>({id:row.id,notebookId:row.notebookId,status:(await doc.field(['status'])).value,[consentKey(target)]:(await doc.field([consentKey(target)])).value});
 const domainFields=new Set(PUBLICATION_PARTS);
 const collectionAllowed=(value,target,collection)=>target==='pdf'?value===true:collection==='sections'?value!==false:value===true;
 const identity=(metadata,recordId,notebookId,target)=>{const book=metadata.notebooks.find(item=>item.id===notebookId);return book?{workspaceId:metadata.id,projectId:book.projectId,notebookId,recordId,target}:null;};
@@ -49,11 +51,13 @@ function commandTargets(route,data){
  case '/api/research/records/tags':add(data.recordId);break;
  case '/internal/publication/live-fields':
   if(!Array.isArray(data.fields))return null;
+  if(data.fields.includes('status')){add(data.recordId);break;}
   liveOnly=!data.fields.includes('tags');liveFields=[...new Set(data.fields.map(changedFeedField).filter(Boolean))];
   if(liveOnly&&!liveFields.length)return null;selectedId=data.sectionId;add(data.recordId);break;
  case '/api/research/records/remove':add(data.recordId);removed.add(data.recordId);liveOnly=true;break;
  case '/api/research/records/values/save':{
-  if(!['share','sharePdf','publication'].includes(data.field)&&!figureSharingId(data.field)&&!(typeof data.field==='string'&&data.field.startsWith('media:'))){
+  // Progress decides with the website and PDF choices: a draft is in neither.
+  if(!['share','sharePdf','publication','status'].includes(data.field)&&!figureSharingId(data.field)&&!(typeof data.field==='string'&&data.field.startsWith('media:'))){
    const field=changedFeedField(data.field);if(!field)return null;liveOnly=true;liveFields=[field];if(field==='figures')selectedId=data.field.slice(7);
   }
   add(data.recordId);break;
@@ -85,7 +89,7 @@ async function visibleParts(document,field,target){
 }
 async function status(metadata,row,document,target,options={}){
  const {tagsOnly=false,trackLive=false,liveOnly=false}=options;
- const record={id:row.id,notebookId:row.notebookId,[consentKey(target)]:(await document.field([consentKey(target)])).value};
+ const record=await sharing(document,row,target);
  const provenance=identity(metadata,row.id,record.notebookId,target);if(!provenance)throw new AppError('CATALOGUE_DAMAGED');
  const visible=sourceRecordAllowed(record,metadata,target);let permissions=null,tagsRevision=null,liveSignature=null;
  if(visible&&tagsOnly){
@@ -123,7 +127,7 @@ async function states(storage,targets,workspaceId,selectedChannels=channels){
 // link to one of them keeps its words and becomes a record link; a private or
 // missing record stays unnamed. PDF output links to no other record.
 const LINKED_RECORDS=200;
-const shareAllowed=async(doc,row,metadata)=>sourceRecordAllowed({id:row.id,notebookId:row.notebookId,share:(await doc.field(['share'])).value},metadata,'website');
+const shareAllowed=async(doc,row,metadata)=>sourceRecordAllowed(await sharing(doc,row,'website'),metadata,'website');
 // Shared runs of a record, read from the catalogue's run index in the same
 // snapshot: runs link to their record, so a copy finds them by this index. The
 // first LINKED_RECORDS shared runs are the ones a website copy can list.
@@ -190,7 +194,7 @@ async function listedRecords(store,snapshot,record,target){
  const listed=[],rows=[];
  for(const id of ids){
   const row=await store.member(snapshot,id);if(!row)continue;
-  const value=await withRecordDocument(store,row.id,row.revision,async doc=>sourceRecordAllowed({id:row.id,notebookId:row.notebookId,share:(await doc.field(['share'])).value,sharePdf:(await doc.field(['sharePdf'])).value},snapshot.metadata,target)?listedRecordSummary(doc,{publicOnly:target}):null);
+  const value=await withRecordDocument(store,row.id,row.revision,async doc=>sourceRecordAllowed(await sharing(doc,row,target),snapshot.metadata,target)?listedRecordSummary(doc,{publicOnly:target}):null);
   if(value){listed.push({id,...value});rows.push(row);}
  }
  return {listed,listedRecords:runsDigest(rows)};
@@ -352,7 +356,7 @@ export class PublicationConversion{
   const book=snapshot.metadata.notebooks.find(book=>book.id===pointer.notebookId);
   if(!book||book.projectId!==pointer.projectId||book.share===false)return 'withdrawn';
   return withRecordDocument(catalogue,row.id,row.revision,async document=>{
-   const record={notebookId:row.notebookId,share:(await document.field(['share'])).value};
+   const record=await sharing(document,row,'website');
    return record.notebookId!==pointer.notebookId||!sourceRecordAllowed(record,snapshot.metadata)?'withdrawn':null;
   });
  }
@@ -419,7 +423,7 @@ export class PublicationConversion{
       if(!row||!captured||websiteSourceId(source.provenance)!==source.id)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
       const current=await withRecordDocument(store,row.id,row.revision,async doc=>{
        const notebookId=row.notebookId;
-       if(notebookId!==provenance.notebookId||(await doc.field(['share'])).value!==true)throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
+       if(notebookId!==provenance.notebookId||!await shareAllowed(doc,row,metadata))throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
        return row.revision!==captured?status(metadata,row,doc,'website'):null;
       });
       if(current){
@@ -462,7 +466,7 @@ export class PublicationConversion{
       const record=await withRecordDocument(store,row.id,row.revision,async doc=>{
        const book=row.notebookId;
        if(book!==provenance.notebookId||!metadata.notebooks.some(item=>item.id===book&&item.projectId===provenance.projectId)||
-        !sourceRecordAllowed({id:row.id,notebookId:book,share:(await doc.field(['share'])).value},metadata,'website'))throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
+        !await shareAllowed(doc,row,metadata))throw new AppError('PUBLICATION_PERMISSIONS_CHANGED');
        return permittedOriginal(doc,'website');
       });
       const {linked,linkedRuns,listed,listedRecords:listing}=await linkedRecords(store,snapshot,record,'website');

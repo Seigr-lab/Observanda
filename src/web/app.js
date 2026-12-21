@@ -161,7 +161,7 @@ const fileChanges=typeof BroadcastChannel==='function'?new BroadcastChannel('obs
 if(fileChanges)fileChanges.onmessage=({data})=>{if(state.filesMode&&data?.type==='visibility'&&data.contextId===state.storage?.contextId)void websiteFiles?.checkVersion();};
 function sourceVisibilityWrite(route,data){
  if(!data)return false;
- if(/\/research\/records\/values\/save$/.test(route))return ['share','sharePdf','publication'].includes(data.field)||data.field?.startsWith('media:');
+ if(/\/research\/records\/values\/save$/.test(route))return ['share','sharePdf','publication','status'].includes(data.field)||data.field?.startsWith('media:');
  if(/\/research\/records\/writing\/save$/.test(route))return data.value&&('share' in data.value||'sharePdf' in data.value);
  return /\/(?:research\/records\/(?:history\/restore|sections|media|location)|workspace\/(?:save|structure|notebook)|notebook\/save|lab-books\/edit)$/.test(route);
 }

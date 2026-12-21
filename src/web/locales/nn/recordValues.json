@@ -193,7 +193,7 @@
  "copyPanelRange": "Panel {first}–{last} av {total}",
  "resultChoosePanel": "Vel panel",
  "publication": "Personvern ved publisering",
- "publicationHelp": "Vel nettstad og PDF kvar for seg. Når du lagrar, vert kopiar som allereie er sette inn på lagra nettstader og i lagra PDF-dokument, oppdaterte. Publiser nettstaden eller eksporter PDF-en på nytt for å dele endringane.",
+ "publicationHelp": "Vel nettstad og PDF kvar for seg. Når du lagrar, vert kopiar som allereie er sette inn på lagra nettstader og i lagra PDF-dokument, oppdaterte. Publiser nettstaden eller eksporter PDF-en på nytt for å dele endringane. Eit utkast vert aldri publisert, uansett kva du vel her.",
  "figureSharing": "Synlegheit for figuren",
  "figureSharingNamed": "Synlegheit for {title}",
  "figureSharingHelp": "Vala gjeld når labboka, oppføringa og gruppa Figurar tillèt det valde formatet.",
@@ -214,6 +214,7 @@
  "publicationParts": "Delar av oppføringa",
  "publicationOutputs": "Synlegheit på nettstader og i PDF",
  "publicationBookBlocked": "Halden tilbake av labboka",
+  "publicationDraftBlocked": "Teken med, men halden tilbake så lenge oppføringa er eit utkast",
   "mediaCaptionsHeading": "Teksting",
   "mediaCaptionsHelp": "Legg til ei WebVTT-tekstfil for kvart språk. Tekstinga blir publisert med videoen på nettstader.",
   "mediaCaptionsNone": "Inga teksting enno.",
@@ -263,6 +264,6 @@
  "listLimit": "Ei liste har høgst {limit} oppføringar.",
  "listLoading": "Lastar inn lista …",
  "listTypeMissing": "Denne labboka har ikkje oppføringstypen {type} no, så nye oppføringar kan ikkje lagast her. Eksisterande oppføringar kan framleis leggjast til.",
- "listUnsharedOne": "Éi av desse oppføringane er ikkje delt til nettstader, så nettstader utelèt henne frå denne lista.",
- "listUnshared": "{count} av desse oppføringane er ikkje delte til nettstader, så nettstader utelèt dei frå denne lista."
+ "listUnsharedOne": "Éi av desse oppføringane er ikkje delt til nettstader eller er framleis eit utkast, så nettstader utelèt henne frå denne lista.",
+ "listUnshared": "{count} av desse oppføringane er ikkje delte til nettstader eller er framleis utkast, så nettstader utelèt dei frå denne lista."
 }

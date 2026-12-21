@@ -29,7 +29,7 @@ import {serialize} from '../src/storage-format.js';
 // Fictional records for appearance and behaviour checks: an observation with a chart, a
 // hypothesis and a private note, in the lab book `notebookId`.
 export function sampleRecords(notebookId,{author='A curious observer',at=new Date().toISOString()}={}){
- const shared={notebookId,author,occurredOn:'2026-09-20',createdAt:at,updatedAt:at,share:true,chart:null,status:'draft',sections:[],attachments:[]};
+ const shared={notebookId,author,occurredOn:'2026-09-20',createdAt:at,updatedAt:at,share:true,chart:null,status:'completed',sections:[],attachments:[]};
  return [
   {...shared,id:randomUUID(),type:'observation',title:'Watching a seed unfold',body:'A small question: how does a seedling change over its first few days?\n\nThis is fictional sample content for exploring your lab book’s appearance. In a real entry, record the conditions, what you observed, and anything that might have affected the result.\n\nThe measurements below are illustrative, not experimental evidence.',tags:['growth','sample'],chart:{title:'Illustrative seedling height',kind:'line',xLabel:'Observation day',yLabel:'Height (mm)',points:[{label:'1',value:3},{label:'2',value:5},{label:'3',value:8},{label:'4',value:12},{label:'5',value:17}]}},
   {...shared,id:randomUUID(),occurredOn:'2026-09-19',type:'hypothesis',title:'Does paper change the color we see?',body:'Would the same pigment appear warmer on unbleached paper?\n\nA possible experiment: compare one pigment on two papers under the same light. Keep a record of the materials, and photograph the results together.\n\nAn unanswered question belongs in a lab book too.',tags:['color','sample']},

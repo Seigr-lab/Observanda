@@ -28,7 +28,7 @@ const sectionInput={type:'object',additionalProperties:false,required:['title'],
 const recordFields={
  type:{type:'string',enum:RECORD_TYPES.map(type=>type.id)},
  title:{type:'string',minLength:1,maxLength:180},
- status:{type:'string',enum:[...STATUSES]},
+ status:{type:'string',enum:[...STATUSES],description:'The record\'s progress. A draft never appears on websites or in PDFs, whatever its sharing choices; they take effect when it is no longer a draft.'},
  outcome:{type:'string',maxLength:500,description:'How the work turned out, in the record\'s own words, for example passed, failed or partial. An empty string clears it.'},
  tags:{type:'array',maxItems:64,items:{type:'string',minLength:1,maxLength:40}},
  occurredOn:date,text:markdown,

@@ -193,7 +193,7 @@
  "copyPanelRange": "Panels {first}–{last} of {total}",
  "resultChoosePanel": "Choose panel",
  "publication": "Publication privacy",
- "publicationHelp": "Choose Website and PDF independently. Saving updates copies already placed in saved websites and PDF documents. Publish the website or export the PDF again to distribute these changes.",
+ "publicationHelp": "Choose Website and PDF independently. Saving updates copies already placed in saved websites and PDF documents. Publish the website or export the PDF again to distribute these changes. A draft is never published, whatever you choose here.",
  "figureSharing": "Figure visibility",
  "figureSharingNamed": "Visibility of {title}",
  "figureSharingHelp": "These choices apply when the lab book, entry and Figures group allow that output.",
@@ -214,6 +214,7 @@
  "publicationParts": "Entry parts",
  "publicationOutputs": "Website and PDF visibility",
  "publicationBookBlocked": "Withheld by lab book",
+  "publicationDraftBlocked": "Included, but withheld while the record is a draft",
   "mediaCaptionsHeading": "Captions",
   "mediaCaptionsHelp": "Add a WebVTT caption file for each language. Captions are published with the video on websites.",
   "mediaCaptionsNone": "No captions yet.",
@@ -263,6 +264,6 @@
  "listLimit": "A list holds at most {limit} records.",
  "listLoading": "Loading the list…",
  "listTypeMissing": "This lab book has no record type {type} now, so new records cannot be made here. Existing records can still be added.",
- "listUnsharedOne": "One of these records is not shared to websites, so websites leave it out of this list.",
- "listUnshared": "{count} of these records are not shared to websites, so websites leave them out of this list."
+ "listUnsharedOne": "One of these records is not shared to websites or is still a draft, so websites leave it out of this list.",
+ "listUnshared": "{count} of these records are not shared to websites or are still drafts, so websites leave them out of this list."
 }

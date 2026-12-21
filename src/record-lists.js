@@ -85,7 +85,7 @@ export class RecordLists{
     const row=await store.member(snapshot,item.id);if(!row){entries.push({id:item.id,state:'missing'});continue;}
     // Whether websites and PDFs can show it: only a record shared to that output appears there.
     entries.push({id:item.id,state:'present',...await withRecordDocument(store,row.id,row.revision,async document=>{
-     const summary=await listedRecordSummary(document,{signal}),shared={id:row.id,notebookId:summary.notebookId,share:(await document.field(['share'],{signal})).value,sharePdf:(await document.field(['sharePdf'],{signal})).value};
+     const summary=await listedRecordSummary(document,{signal}),shared={id:row.id,notebookId:summary.notebookId,status:(await document.field(['status'],{signal})).value,share:(await document.field(['share'],{signal})).value,sharePdf:(await document.field(['sharePdf'],{signal})).value};
      return {...summary,website:sourceRecordAllowed(shared,snapshot.metadata,'website'),pdf:sourceRecordAllowed(shared,snapshot.metadata,'pdf')};
     })});
    }
