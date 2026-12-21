@@ -91,8 +91,10 @@
 .website-editor-bar>.website-workspace-identity { order:0 }
 .website-editor-bar>.website-hidden-identity,.website-files-app .website-hidden-label { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .website-editor-bar .website-page-controls { display:flex; padding:0; margin:0!important; border:0; background:none; min-width:0 }
-.website-bar-places { display:flex; flex-wrap:nowrap; gap:.3rem; align-items:center; min-width:0; flex:1 1 auto }
-.website-bar-places .website-file-select { max-width:12rem; min-height:1.9rem; height:2rem; font-size:.88rem }
+/* The website and page pickers start narrower than their names and grow into free room, so the
+   bar's tools, status and actions stay on one row; the full names are in the pickers' lists. */
+.website-bar-places { display:flex; flex-wrap:nowrap; gap:.3rem; align-items:center; min-width:0; flex:1 1 22rem }
+.website-bar-places .website-file-select { min-width:0; max-width:12rem; min-height:1.9rem; height:2rem; font-size:.88rem }
 .website-bar-places .website-site-menu-list { inset-inline:0 auto }
 /* The page finder: the open page's name in the bar, and a search over every page below it. */
 .website-page-finder { position:relative; min-width:9rem; flex:1 1 9rem; max-width:28rem }
@@ -126,9 +128,9 @@
    publication read in the text colour, as the Publish button's mark says the same. */
 .website-editor-bar .website-publication-status { margin:0; max-width:100%; font-size:.8rem; text-align:end; color:var(--ui-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .website-editor-bar .website-publication-status[data-pending] { color:var(--ui-text); font-weight:600 }
-/* The publication state must stay readable: rather than shrink until it hides, the slot moves to the
-   row of Save, Preview and Publish when the bar is crowded (a 1366 px window). */
-.website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:min(17rem,100%) }
+/* The publication state must stay readable: the slot keeps room for the short states, so they never
+   shrink until they hide; a dated state ends with an ellipsis and its full text is on hover. */
+.website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:min(9.5rem,100%) }
 .website-editor-bar .website-files-status { margin:0; font-size:.8rem; text-align:end; color:var(--muted,var(--ui-muted)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .website-editor-bar .website-authoring-tools { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; border:0; padding:0; min-width:0 }
 .website-editor-bar .website-canvas-tools { margin:0 }
