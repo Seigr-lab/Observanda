@@ -987,7 +987,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
   // Inside the application the title bar holds Help with this task; the editor on its own, before a workspace
   // is open, keeps the same control in its own bar.
-  const utilities=leave?'<div class="website-workspace-utilities"><button type="button" class="button subtle" data-action="context-help">'+esc(t('experience','contextHelp'))+'</button></div>':'';
+  const utilities=leave?'<div class="website-workspace-utilities"><button type="button" class="button subtle website-icon-button" data-action="context-help" aria-haspopup="dialog" aria-label="'+esc(t('experience','contextHelp'))+'" title="'+esc(t('experience','contextHelp'))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.2h.01"/></svg></button></div>':'';
   let body,tools='';
   if(stale)body=conflictingPage?conflicts.view():awaitingAccess?'<section class="panel"><h2>'+esc(tr('savedPageWaiting'))+'</h2><p>'+esc(tr('savedPageWaitingDetail'))+'</p>'+button('retry','check-access')+'</section>':'';
   else if(form)body=formView();

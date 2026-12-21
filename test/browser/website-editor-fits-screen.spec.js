@@ -30,8 +30,15 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   // With nothing chosen, the properties panel shows no empty tool areas.
   await page.getByRole('tab',{name:'Content',exact:true}).click();await expect(page.locator('.website-files-inspection').locator('.website-element-tools:visible,.website-outgoing-tools:visible')).toHaveCount(0);
   // One bar row: the first and the last control share a line.
+  await expect(page.locator('.website-publication-status')).not.toHaveText('');
   const top=async locator=>(await locator.boundingBox()).y;
   expect(Math.abs(await top(page.getByRole('button',{name:'Publish',exact:true}))-await top(page.locator('[data-action="website-files-new-page"]')))).toBeLessThan(8);
+  // Editing keeps the bar on that row and at that height, also once the recovery copy is kept, so the page stays still.
+  const bar=page.locator('.website-editor-bar'),height0=(await bar.boundingBox()).height;
+  await canvas.getByRole('heading',{name:'About'}).click();await page.keyboard.press('End');await page.keyboard.type(' us');
+  await expect(page.locator('[data-website-recovery-status]')).toHaveText(/Recovery copy saved at/,{timeout:20000});await shot('2-edited');
+  expect(Math.abs(await top(page.getByRole('button',{name:'Publish',exact:true}))-await top(page.locator('[data-action="website-files-new-page"]')))).toBeLessThan(8);
+  expect(Math.abs((await bar.boundingBox()).height-height0)).toBeLessThan(2);
   await canvas.locator('.product-card').first().locator('img').click();await page.getByRole('tab',{name:'Content',exact:true}).click();await shot('2-content');
   // The inspector's tabs are in view with a part chosen and the cursor in its text.
   for(const name of ['Content','Style','Layout'])await expect(page.getByRole('tab',{name,exact:true})).toBeInViewport();
@@ -48,6 +55,7 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   await page.getByRole('tab',{name:'Content',exact:true}).click();await page.getByRole('button',{name:'Replace picture',exact:true}).click();const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser.getByRole('radio')).toHaveCount(1);await shot('6-chooser');
   for(const name of ['Use this picture','Cancel'])await expect(chooser.getByRole('button',{name,exact:true})).toBeInViewport();
   await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   await page.getByRole('button',{name:'Website pages',exact:true}).click();await expect(page.getByRole('region',{name:'Addresses'})).toBeAttached();await shot('7-pages');
   const add=page.getByRole('button',{name:'Add a page for missing addresses',exact:true});await add.scrollIntoViewIfNeeded();await expect(add).toBeInViewport();await shot('8-addresses');
  }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

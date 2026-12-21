@@ -102,6 +102,17 @@
 /* The bar's two places, Website and Page, each with a short visible name. */
 .website-bar-places .website-place { display:inline-flex; align-items:center; gap:var(--ui-space-2); margin:0; min-width:0 }
 .website-bar-places .website-place-name,.website-bar-places .website-page-finder::before { flex:none; font-size:.78rem; font-weight:600; color:var(--ui-muted) }
+/* On a laptop screen the places' names and the buttons' side room go to the save state, so the bar is one
+   row before and after an edit; each picker still shows and says what it holds. */
+@media (max-width:1440px) {
+ .website-bar-places .website-place-name,.website-bar-places .website-page-finder::before { display:none }
+ .website-bar-places .website-page-finder { min-width:5.5rem }
+ .website-files-app .website-editor-bar { column-gap:.3rem }
+ .website-files-app .website-editor-bar>.website-page-controls,.website-bar-places { flex-basis:13.5rem }
+ .website-files-app .website-editor-bar .button:not(.website-icon-button,summary) { padding-inline:.3rem }
+ .website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:9.1rem }
+ .website-editor-bar .website-status-slot>p { font-size:.75rem }
+}
 /* Shown, not read: the button already says "Page:" to assistive technology. */
 .website-bar-places .website-page-finder { display:flex; align-items:center; gap:var(--ui-space-2) }
 .website-bar-places .website-page-finder::before { content:attr(data-place) / "" }
@@ -524,11 +535,14 @@
 .website-files-app:has(.website-editor-bar) { padding:.75rem 1rem 1rem }
 .website-editor-bar .website-files-status.website-files-error { white-space:normal; text-align:end; color:var(--ui-danger); font-weight:600; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2 }
 /* The editor's messages in one place, beside Save: whether the page is saved, the recovery copy, and notes or errors. */
-.website-editor-bar>.website-status-slot { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:2px }
+.website-editor-bar>.website-status-slot { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:2px; line-height:1.35 }
 .website-files-message { margin:0; font-size:.8rem; color:var(--ui-muted); max-width:100%; text-align:end; overflow-wrap:anywhere }
 .website-files-message[hidden] { display:none }
-/* A message needs room to be read: the bar wraps it onto its own row rather than squeezing it into a column. */
-.website-editor-bar>.website-status-slot:has(.website-files-message:not([hidden])) { min-width:min(24rem,100%) }
+/* The recovery copy's quiet confirmation takes the publication state's line, so the bar keeps its height and the page stays still. */
+.website-status-slot:has([data-website-recovery-status]:not([hidden],.website-files-error)) .website-publication-status { display:none }
+.website-status-slot [data-website-recovery-status]:not(.website-files-error) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+/* A note or an error needs room to be read: the bar wraps it onto its own row rather than squeezing it into a column. */
+.website-editor-bar>.website-status-slot:has(.website-files-message:not([hidden],[data-website-recovery-status]),[data-website-recovery-status].website-files-error:not([hidden])) { min-width:min(24rem,100%) }
 .website-files-message.website-files-error { color:var(--ui-danger); font-weight:600 }
 .website-files-message .text-button { font-size:inherit; font-weight:600; margin-inline-start:var(--ui-space-1) }
 /* Inside the application frame the page already has its margins. */

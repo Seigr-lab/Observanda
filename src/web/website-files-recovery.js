@@ -37,9 +37,9 @@ export function websiteFilesRecovery({request,documentState,upload,restore,tr,es
   // keyboard focus on the offer or control the author was on, unless focus
   // has moved elsewhere, instead of dropping it with the replaced node.
   const active=document.activeElement,keep=node?.contains(active)?focusSelector(active):!active||active===document.body?focusKey:null;
-  const status=error||(current&&serial===ackSerial?tr('recoveryAcknowledged',{time:new Date(current.updatedAt).toLocaleTimeString(appLanguage())}):'');
+  const status=error||(current&&serial===ackSerial?tr('recoveryAcknowledged',{time:new Date(current.updatedAt).toLocaleTimeString(appLanguage(),{hour:'numeric',minute:'2-digit'})}):'');
   if(line){
-   line.innerHTML=(status?'<span title="'+esc(tr('recoveryWindow'))+'">'+esc(status)+'</span>':'')+(error&&owner?' <button type="button" class="text-button" data-action="website-files-recovery-retry">'+esc(tr('recoveryRetry'))+'</button>':'');
+   line.innerHTML=(status?'<span title="'+esc((error?'':status+' ')+tr('recoveryWindow'))+'">'+esc(status)+'</span>':'')+(error&&owner?' <button type="button" class="text-button" data-action="website-files-recovery-retry">'+esc(tr('recoveryRetry'))+'</button>':'');
    line.hidden=!status;line.setAttribute('role',error?'alert':'status');line.classList.toggle('website-files-error',Boolean(error));
   }
   if(!node)return;
