@@ -7,6 +7,7 @@ import {digest,serialize} from './storage-format.js';
 import {assertPublicFiles} from './privacy.js';
 import {MAX_FONT_BYTES} from './font-inspector.js';
 import {eachConcurrently} from './concurrent-work.js';
+import {WebsiteCheckedFiles} from './website-checked-files.js';
 
 const FILE_CHECKS=8;
 
@@ -26,8 +27,17 @@ export class WebsiteFilesCandidate {
  }
  // One storage session covers the whole check: each file still confirms the site's saved
  // revision when it is read, without opening a session of its own.
- verify({signal,onFile}={}){return this.store.scope(async()=>{
+ async verify(options={}){
+  const checks={files:null,complete:false};
+  try{await this.store.scope(()=>this.checkFiles(checks,options),{signal:options.signal});checks.complete=true;}
+  // An interrupted check keeps what it confirmed, so the next one continues from there. What
+  // stopped it is the error to report.
+  catch(error){await checks.files?.save(checks).catch(()=>{});throw error;}
+  await checks.files?.save(checks);
+ }
+ async checkFiles(checks,{signal,onFile}){
   await this.store.checkRevision(this.siteId,this.revision);
+  checks.files=await WebsiteCheckedFiles.open(this.store,this.siteId,this.files);
   await eachConcurrently(this.files,FILE_CHECKS,async([name,content])=>{
    signal?.throwIfAborted();outputName(name);
    // The privacy scan replays text. Verify each replay as it streams rather
@@ -44,9 +54,12 @@ export class WebsiteFilesCandidate {
     assertPublicFiles(new Map([[name,Buffer.concat(chunks,contentSize(content))]]),this.blockedValues);
    }else if(/\.(?:html|css|json|svg|csv|js|vtt|txt)$/i.test(name)){
     if(await hasPrivateTextStream(checked,this.blockedValues,{signal}))throw new AppError('PRIVACY',[{field:'website file'}]);
-   }else for await(const _ of checked()){ /* Validate binary assets in one pass. */ }
+   }else{
+    const read=async()=>{for await(const _ of checked()){ /* Validate binary assets in one pass. */ }};
+    await (checks.files?checks.files.confirm(content,read):read());
+   }
    await onFile?.(contentSize(content));
   });
   await this.store.checkRevision(this.siteId,this.revision);
- },{signal});}
+ }
 }

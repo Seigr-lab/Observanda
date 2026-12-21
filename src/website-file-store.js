@@ -255,6 +255,8 @@ export class WebsiteFileStore{
   // version. Only files physically created by this writer are rollback work.
   if(active.getStore()?.created?.delete(blob))await this.remove(blob);
  }
+ // Which stored file the drive holds under this name, without reading it.
+ fileStat(relative){return active.getStore().scope.stat(this.absolute(relative),{missing:true});}
  async names(relative,{after=null,limit=25,directories=true}={}){
   if(after!==null&&typeof after!=='string'||!Number.isInteger(limit)||limit<1||limit>100)throw new AppError('INVALID');
   const items=[];let hasMore=false;
