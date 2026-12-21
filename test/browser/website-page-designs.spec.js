@@ -86,7 +86,7 @@ test('name a live website page design, use its scientific layout in a nested fol
   // The editor reopens on the page last edited in this website.
   await page.reload();await expect(websitePageFinder(page)).toHaveAttribute('data-current','studies/new/sequence.html');await openWebsitePage(page,'studies/new/sequence.html');await expect(generated).toHaveCSS('letter-spacing','3px');
   await expect(canvas.locator('.website-columns')).toHaveCount(1);await expect(canvas.getByRole('table')).toBeVisible();
-  await expect(canvas.getByRole('link')).toHaveAttribute('href','../../index.html');
+  await expect(canvas.getByRole('link',{name:'Write your text here.',exact:true})).toHaveAttribute('href','../../index.html');
   await expect(canvas.locator('body')).not.toContainText('PRIVATE COMPOSITION VALUE');
   await (await publishPanel(page)).getByRole('button',{name:'Publish to folder',exact:true}).click();
   await page.getByLabel('Destination folder',{exact:true}).fill(folder);
@@ -101,7 +101,7 @@ test('name a live website page design, use its scientific layout in a nested fol
    expect(await reader.locator('main section').evaluate(s=>getComputedStyle(s).gridTemplateColumns.split(' ').length)).toBe(2);
   }
   await expect(reader.locator('.website-columns')).toHaveCSS('display','grid');await expect(reader.getByRole('cell')).not.toHaveText('PRIVATE COMPOSITION VALUE');
-  await reader.getByRole('link').click();await expect(reader.getByRole('heading',{name:'Microscopy handbook'})).toBeVisible();
+  await reader.getByRole('link',{name:'Write your text here.',exact:true}).click();await expect(reader.getByRole('heading',{name:'Microscopy handbook'})).toBeVisible();
   expect(requests.filter(route=>route.includes('/research/'))).toEqual([]);expect(await readFile(path.join(folder,'studies/new/sequence.html'),'utf8')).not.toContain('Do not choose this');
  }finally{if(previousDatabase===undefined)delete process.env.OBSERVANDA_DATABASE_URL;else process.env.OBSERVANDA_DATABASE_URL=previousDatabase;
   await reader?.close();try{await app?.close();if(fixture)await clearVault(fixture.vault);}finally{await rm(root,{recursive:true,force:true,maxRetries:12,retryDelay:100});}}

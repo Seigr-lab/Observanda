@@ -25,6 +25,8 @@ test('a part gets its own look when pointed at, and its spacing, height and stic
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),card=canvas.locator('section.card'),inspector=page.locator('[data-website-visual-inspector]');
   await expect(card).toBeVisible();await card.getByRole('heading',{name:'Visits'}).click();
+  // The heading is what was clicked; the card around it is chosen from the path below the page.
+  await page.locator('[data-layer-trail] button').last().click();
   // Its usual look applies as it is chosen, with no Apply button.
   await page.getByRole('tab',{name:'Style',exact:true}).click();await expect(inspector.getByRole('button',{name:'Apply styles',exact:true})).toBeHidden();
   await inspector.locator('[data-visual-property="background-color"]').fill('#eef4f8');await expect(card).toHaveCSS('background-color','rgb(238, 244, 248)');

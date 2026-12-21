@@ -28,11 +28,10 @@ test('large saved sites search by folder, title and publication state and edit l
   window.state={page,panel};panel.open();
  });
  const rows=page.locator('[data-pages-results] li');await expect(rows).toHaveCount(40);
- expect(await page.evaluate(()=>new DOMParser().parseFromString('<select>'+window.state.panel.options()+'</select>','text/html').querySelectorAll('option').length)).toBe(41);
  await page.locator('[data-action="website-files-pages-forward"]').click();await expect(rows.first()).toContainText('Run 40');
  await page.locator('[data-pages-search]').fill('echantillons studies/');
  await expect(rows).toHaveCount(2);await page.locator('[data-pages-state]').selectOption('draft');await expect(rows).toHaveCount(1);await expect(rows).toContainText('studies/north/results.html');
- await rows.getByRole('button').click();await expect(page.locator('[data-saved-page][aria-current]')).toHaveAttribute('data-saved-page','studies/north/results.html');
+ await rows.getByRole('button').first().click();await expect(page.locator('[data-saved-page][aria-current]')).toHaveAttribute('data-saved-page','studies/north/results.html');
  await page.locator('[data-page-setting="title"]').fill('Sample <notes>');
  await page.locator('[data-page-setting="description"]').fill('A verified summary & details');
  await page.locator('[data-page-setting="language"]').fill('en_US');

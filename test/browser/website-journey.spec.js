@@ -43,7 +43,7 @@ test('a designed page is reused in a nested folder, a private page is included a
 
   // Typography and a responsive grid on the methods page.
   await openWebsitePage(page,'methods.html');const plates=canvas().locator('main section');
-  await plates.click({position:{x:4,y:4}});
+  await plates.getByText('Plate A',{exact:true}).click();await page.locator('[data-layer-trail] button').last().click();
   const appearance=page.locator('[data-website-visual-inspector]'),layout=appearance.locator('.website-layout-inspector');
   await page.getByRole('tab',{name:'Style',exact:true}).click();
   await appearance.locator('[data-visual-property="letter-spacing"]').fill('2');await appearance.page().keyboard.press('Tab');

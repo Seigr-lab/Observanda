@@ -38,10 +38,11 @@ test('an author starts a course website and gets linked lessons, a lesson sideba
   await form.getByLabel('Website name',{exact:true}).fill('Beekeeping basics');
   await expect(coursePreview.locator('h1')).toHaveText('Beekeeping basics');
   await starters.getByRole('radio',{name:/^Course/}).check();
-  await form.getByRole('button',{name:'New website',exact:true}).click();
+  await form.getByRole('button',{name:'Create website',exact:true}).click();
   await expect(canvas.getByRole('heading',{name:'Beekeeping basics',level:1})).toBeVisible();
   const sidebar=canvas.locator('aside[data-website-region="sidebar"]');
-  await expect(sidebar.getByRole('link',{name:'Lesson 2'})).toBeVisible();
+  // The page is narrow here, so the lessons are folded behind their title.
+  await expect(sidebar.locator('a',{hasText:'Lesson 2'})).toHaveAttribute('href','lessons/lesson-2.html');
   await expect(canvas.locator('nav[data-website-menu]').getByRole('link',{name:'Resources'})).toBeVisible();
   await expect(canvas.locator('footer[data-website-region="footer"]')).toContainText('Beekeeping basics — published with Observanda.');
   const sites=(await store.list({limit:10})).items.map(item=>item.name);expect(sites).toContain('Beekeeping basics');
