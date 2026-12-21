@@ -20,7 +20,8 @@ export function websiteAnalysisReview({api,esc,site,render,onChange=()=>{}}){
    if(state===mine){state={scope,status:'done',result,acknowledged:false};render();}
   }catch(error){if(state===mine){state={scope,status:'failed',message:error?.message??''};render();}}
  }
- // Started while a review is drawn, so the first state is drawn by that same render.
+ // Started with the publication's file check, or when a review is drawn without one;
+ // the first state is drawn by the next render.
  function ensure(){if(!current())void check({paint:false});}
  function ready(){
   if(!current())return false;
@@ -49,5 +50,5 @@ export function websiteAnalysisReview({api,esc,site,render,onChange=()=>{}}){
   if(current()&&state.status==='done')state.acknowledged=element.checked;
   onChange();return true;
  }
- return {view,ready,input,check,reset:()=>{state=null;}};
+ return {view,ready,input,check,ensure,reset:()=>{state=null;}};
 }

@@ -28,11 +28,14 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   const hostCredentials=new HostCredentials({file:path.join(directory,'computer-preferences.json.host-credentials.json'),deviceStore:{available:()=>false}});
   // The analysis check of the first review answers only once the test lets it (see below).
   let answer;const held=new Promise(resolve=>{answer=resolve;});let analysisHeld=true;
+  // The order in which the review's checks begin and end.
+  const events=[];
   const request=async(route,data={})=>{
-   if(route==='/api/website-analysis/check'){if(analysisHeld){analysisHeld=false;await held;}return {items:[],total:0,records:0};}
+   if(route==='/api/website-analysis/check'){events.push('analysis');if(analysisHeld){analysisHeld=false;await held;}return {items:[],total:0,records:0};}
    if(route.startsWith('/api/server-logins/'))return serverLoginRequest(route.slice('/api/server-logins/'.length),data,{workspace,hostCredentials,ftp});
    let reply;
    await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{reply=value;},publisherOptions:{ftp,hostCredentials}});
+   if(route.endsWith('/plan'))events.push('plan');
    return reply;
   };
   // Preferences → Integrations: one server login, its password on this computer.
@@ -54,6 +57,8 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   const review=page.locator('[data-website-files-review]');
   await expect(review).toContainText('Shared hosting · account@shared.example:/public_html/atlas');
   await expect(review.getByRole('button',{name:'Publish website'})).toBeDisabled();
+  // The placed research is checked at the same time as the files, not only once the file review is drawn.
+  expect(events.slice(0,2)).toEqual(['analysis','plan']);
   // The analysis check answers only after the person has ticked the review; its redraw keeps the tick.
   await review.getByRole('checkbox').check();answer();
   await expect(review.locator('[data-website-analysis-review]')).toContainText('This website has no placed research to check.');

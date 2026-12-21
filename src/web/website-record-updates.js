@@ -19,7 +19,8 @@ export function websiteRecordUpdates({api,esc,site,render,reopen}){
    if(state===mine){state={scope,status:'done',result,selected:new Set(result.items.map(item=>item.sourceId))};render();}
   }catch(error){if(state===mine){state={scope,status:'failed',message:error?.message??''};render();}}
  }
- // Started while a review is drawn, so the first state is drawn by that same render.
+ // Started with the publication's file check, or when a review is drawn without one;
+ // the first state is drawn by the next render.
  function ensure(){if(!current()&&state?.status!=='updating')void check({paint:false});}
  async function apply(){
   if(!current()||state.status!=='done'||!state.selected.size)return;
@@ -59,5 +60,5 @@ export function websiteRecordUpdates({api,esc,site,render,reopen}){
   if(current()&&state.status==='done'){if(element.checked)state.selected.add(element.dataset.websiteRecordUpdate);else state.selected.delete(element.dataset.websiteRecordUpdate);render();}
   return true;
  }
- return {view,input,check,apply,reset:()=>{state=null;}};
+ return {view,input,check,apply,ensure,reset:()=>{state=null;}};
 }

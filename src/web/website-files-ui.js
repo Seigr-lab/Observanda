@@ -153,7 +153,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='folder')await folder.action('plan');
  }
  const recordUpdates=websiteRecordUpdates({api,esc,site:()=>opened,render,reopen:reopenAfterRecordUpdates});
- const publishReview={view:()=>recordUpdates.view()+analysis.view()+outgoing.view(),ready:()=>analysis.ready()&&outgoing.ready()};
+ // The checks of placed lab book records start with the file check, so both run at once
+ // instead of the record checks starting only when the file review is drawn.
+ const publishReview={view:()=>recordUpdates.view()+analysis.view()+outgoing.view(),ready:()=>analysis.ready()&&outgoing.ready(),prepare:()=>{recordUpdates.ensure();analysis.ensure();}};
  const folder=websiteFilesFolder({request,site:()=>opened,esc,render,current:()=>!stale&&!dirty,gate:publishReview});
  const directory=(stamp=opened.site.revision,route='preview')=>new URL('/api/website-files/'+route+'/'+siteId()+'/'+stamp+'/',location.origin);
  const baseURL=(path=opened.path)=>new URL(path,directory()).href;
@@ -1662,7 +1664,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='save-destination')await saveDestination();
    else if(operation==='server-check')await destinationForm.checkServer();
    else if(operation.startsWith('repository-'))await repository.action(operation.slice('repository-'.length));
-   else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
+   else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();publishReview.prepare();plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
    else if(['publish','publish-retry','publish-pages','publish-settle','publish-verify'].includes(operation))await remoteAction(operation);
   },operation==='save'||operation==='save-destination'?'saving':operation==='publish'?'publishing':'working');return true;
  }

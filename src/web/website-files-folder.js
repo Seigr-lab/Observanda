@@ -98,7 +98,7 @@ export function websiteFilesFolder({request,site,current=()=>true,esc,render,gat
    if(result.folder!==directory){clearReview();directory=result.folder;}render();focus('[data-action="website-files-folder-plan"]');
   }else if(op==='plan'){
    if(!current()||!directory.trim())return true;
-   clearReview();const active=epoch;render();
+   clearReview();const active=epoch;gate.prepare();render();
    const selected=await command('plan',{directory,...(edition==='withdrawal'?{edition}:{})},scope);
    if(active!==epoch||!matches(scope))return true;
    if(!hash(selected.currentReviewId))throw Error(msg('confirmRequired'));
