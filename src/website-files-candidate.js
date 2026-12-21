@@ -6,6 +6,9 @@ import {hasPrivateTextStream} from './privacy-text-stream.js';
 import {digest,serialize} from './storage-format.js';
 import {assertPublicFiles} from './privacy.js';
 import {MAX_FONT_BYTES} from './font-inspector.js';
+import {eachConcurrently} from './concurrent-work.js';
+
+const FILE_CHECKS=8;
 
 // This candidate owns saved website bytes. It has no research snapshot, reader,
 // catalogue or renderer; its authority is the file store's current revision.
@@ -21,9 +24,11 @@ export class WebsiteFilesCandidate {
   const value=await store.export(siteId,{expectedRevision:revision});
   return new WebsiteFilesCandidate(store,siteId,value.revision,value.files,options);
  }
- async verify({signal,onFile}={}){
+ // One storage session covers the whole check: each file still confirms the site's saved
+ // revision when it is read, without opening a session of its own.
+ verify({signal,onFile}={}){return this.store.scope(async()=>{
   await this.store.checkRevision(this.siteId,this.revision);
-  for(const [name,content] of this.files){
+  await eachConcurrently(this.files,FILE_CHECKS,async([name,content])=>{
    signal?.throwIfAborted();outputName(name);
    // The privacy scan replays text. Verify each replay as it streams rather
    // than fetching the same file from storage for a separate digest pass.
@@ -41,7 +46,7 @@ export class WebsiteFilesCandidate {
     if(await hasPrivateTextStream(checked,this.blockedValues,{signal}))throw new AppError('PRIVACY',[{field:'website file'}]);
    }else for await(const _ of checked()){ /* Validate binary assets in one pass. */ }
    await onFile?.(contentSize(content));
-  }
+  });
   await this.store.checkRevision(this.siteId,this.revision);
- }
+ },{signal});}
 }

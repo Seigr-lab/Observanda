@@ -43,6 +43,7 @@ import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.
 import {REGION_FILES,placeSiteRegions,regionFiles} from './website-region-storage.js';
 import {REGION_SCRIPT} from './website-region-markup.js';
 import {checkRegions} from './website-region-model.js';
+import {eachConcurrently} from './concurrent-work.js';
 import {applyCurrentRegions,currentRegionPage,isRegionFile,regionFileText} from './website-current-regions.js';
 import {STARTER_IDS,applyStarter,starterFiles,starterText} from './website-starters.js';
 import {websiteSiteLifecycle} from './website-site-lifecycle.js';
@@ -165,6 +166,9 @@ export function websiteSourceId({workspaceId,projectId=null,notebookId,recordId,
  if(!uuid(workspaceId)||projectId!==null&&!uuid(projectId)||!uuid(notebookId)||!uuid(recordId)||!['website','pdf'].includes(target))throw new AppError('INVALID');
  return hash(plain([workspaceId,projectId,notebookId,recordId,target]));
 }
+
+const sourceUses=new WeakMap();
+const PAGE_READS=8;
 
 // The subclass owns literal file bytes, not a research projection. Each stream
 // rechecks current publication permission and pins the actual file descriptor.
@@ -754,6 +758,16 @@ export class WebsiteFileStore{
   if(!hex(token)||manifest.revision!==token&&this.assetStamp(manifest,page)!==token&&editHistoryStamp(manifest)!==token&&issuedPage(this.workspace.root,id,token)!==page)throw new AppError('CONFLICT');
   if(!manifest.pages.some(p=>p.path===page&&!p.archived))throw new AppError('NOT_FOUND');
  },{signal});}
+ // The records and lists a site uses at one saved revision, for the pending-change check. Every
+ // file read makes that check, and a saved revision never changes, so its manifest is read once.
+ // The answer belongs to the unlocked vault: it is gone when the workspace locks.
+ async sourceUse(id,revision){
+  const vault=this.workspace.vault,held=sourceUses.get(vault);
+  if(held?.root===this.workspace.root&&held.id===id&&held.revision===revision)return held.use;
+  const manifest=await this.revisionManifest(id,revision);
+  const use={sources:manifest.sources.map(row=>({id:row.id})),feeds:(manifest.feeds??[]).map(feed=>({criteria:feed.criteria,members:feed.members.map(row=>({id:row.id}))}))};
+  sourceUses.set(vault,{root:this.workspace.root,id,revision,use});return use;
+ }
  siteVersion(id,options={}){return this.versionStatus(id,options).then(value=>value.revision);}
  versionStatus(id,{path,expectedRevision,historyKey,media,signal}={}){return this.scope(async()=>{
   const head=await this.control(ROOT+'/sites/'+siteName(id)+'/head.json',{limit:1024});
@@ -761,11 +775,13 @@ export class WebsiteFileStore{
   if(head.archived)throw new AppError('NOT_FOUND');
   const pending=await this.pendingSources(),changed=path&&expectedRevision!==head.revision;
   if(media!==undefined&&(!Array.isArray(media)||media.some(n=>typeof n!=='string'||!n.startsWith('pictures/')&&!n.startsWith('recordings/'))))throw new AppError('INVALID');
-  if(!changed&&!pending.size&&!media?.length)return head;
+  if(!changed&&!media?.length){
+   if(pending.size&&await siteHasPendingSources(this,await this.sourceUse(id,head.revision),pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
+   return head;
+  }
   const manifest=await this.revisionManifest(id,head.revision);
   if(await siteHasPendingSources(this,manifest,pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(!changed){
-   if(!media?.length)return head;
    const page=manifest.pages.find(p=>p.path===path);
    const held=editHistory(manifest,historyKey,path);
    const admitted=new Set([...manifest.files,...held].filter(file=>!file.sourceId&&!file.feedAsset&&(page?.draft||!file.draft)).map(file=>file.name));
@@ -844,6 +860,10 @@ export class WebsiteFileStore{
    const blocked=privateWebsiteNames(manifest);
    if(blocked.size)for(const [name,file] of descriptors)if(/\.(?:html|css)$/.test(name))files.set(name,await RenderedWebsiteFile.open(this,manifest,file,signal,blocked));
   }
+  // Each step below reads every page. Read a saved page from storage once, for all of them.
+  await eachConcurrently([...files].filter(([name,content])=>name.endsWith('.html')&&content instanceof FileContent),PAGE_READS,async([name,content])=>{
+   signal?.throwIfAborted();files.set(name,await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit}));
+  });
   await applyCurrentRegions(manifest,files,{blocked:privateWebsiteNames(manifest),signal});
   await applyRecordOutlines(manifest,files,{signal});
   await applyFeedPageOutlines(manifest,files,{signal});

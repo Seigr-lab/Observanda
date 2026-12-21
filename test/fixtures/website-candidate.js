@@ -5,7 +5,7 @@ import {WebsiteFilesCandidate} from '../../src/website-files-candidate.js';
 // the website editor publishes. The stand-in store answers that the site is
 // still at the candidate's revision.
 export function websiteCandidate(files,{siteId=randomUUID(),revision=1,blockedValues=[]}={}){
- const store={checkRevision:async()=>{}};
+ const store={checkRevision:async()=>{},scope:operation=>operation()};
  return new WebsiteFilesCandidate(store,siteId,revision,files instanceof Map?files:Object.entries(files),{blockedValues});
 }
 // A small website with one page for each record its lab books share.
