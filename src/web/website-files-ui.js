@@ -111,6 +111,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const request=(operation,data,options={})=>api('/api/website-files/'+operation,data,{...options,owner:null,adopt:false});
  const siteId=()=>opened?.site.id;
  const remoteRequest=(operation,data,options={})=>remoteProgressRequest(request,operation,data,{signal:controller?.signal,t,tr,...options});
+ // A publication's file review; the checks of placed lab book records run alongside it.
+ const planRemote=data=>{publishReview.prepare();return remoteRequest('plan',data);};
  const draftPage=()=>opened?.site.pages.find(page=>page.path===opened.path)?.draft===true;
  let nextSite=null,preparationTimer=null,missingSite=false;
  let requestedSite=null,openPublishing=false,running=null,lookSaves=Promise.resolve();
@@ -134,7 +136,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const prior=destination.transfer;
    if(prior&&(['running','failed'].includes(prior.state)||prior.revision===opened.site.revision&&prior.configEtag===destination.etag))return;
    // An empty repository needs a first commit; open the destination ready to give it one.
-   try{plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});}
+   try{plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});}
    catch(error){if(error.code!=='PUBLISH_EMPTY_REPO')throw error;repository.markEmpty();mode='destination';render();await repository.refresh();return;}
    render();return;
   }
@@ -149,7 +151,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // updated website: the author stays in the review, ready to publish what was just updated.
  async function reopenAfterRecordUpdates(){
   await open(opened.site.id,opened.path);
-  if(mode==='publish-review'&&destination&&remoteEdition==='website'&&!stale&&!dirty){plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});render();}
+  if(mode==='publish-review'&&destination&&remoteEdition==='website'&&!stale&&!dirty){plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});render();}
   else if(mode==='folder')await folder.action('plan');
  }
  const recordUpdates=websiteRecordUpdates({api,esc,site:()=>opened,render,reopen:reopenAfterRecordUpdates});
@@ -1427,7 +1429,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   destination=await request('destination',{siteId:siteId()},{signal:controller.signal});destinationDirty=false;
   if(destination.config.kind!==target.kind)throw Error(tr('changed'));
   remoteEdition='withdrawal';mode='publish-review';render();
-  plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,edition:'withdrawal'});render();
+  plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,edition:'withdrawal'});render();
  }
  async function action(element){const name=element.dataset.action;if(name?.startsWith('github-')&&mode==='destination'){await run(()=>github.action(element));return true;}if(!name?.startsWith('website-files-'))return false;const operation=name.slice('website-files-'.length);if(busy)return true;flushCanvas();
   if(recoveringSource&&!['html','css','discard','reopen','undo','redo'].includes(operation)){
@@ -1664,7 +1666,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='save-destination')await saveDestination();
    else if(operation==='server-check')await destinationForm.checkServer();
    else if(operation.startsWith('repository-'))await repository.action(operation.slice('repository-'.length));
-   else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();publishReview.prepare();plan=await remoteRequest('plan',{siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
+   else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
    else if(['publish','publish-retry','publish-pages','publish-settle','publish-verify'].includes(operation))await remoteAction(operation);
   },operation==='save'||operation==='save-destination'?'saving':operation==='publish'?'publishing':'working');return true;
  }
