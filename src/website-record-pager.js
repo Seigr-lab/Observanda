@@ -39,20 +39,20 @@ export function orderRecordPages(rows,menu=[]){
  return rows.length&&rows.every(row=>at.has(row.page))?[...rows].sort((a,b)=>at.get(a.page)-at.get(b.page)):[...rows].sort(compareRows);
 }
 // For each record page of the website: the pages of the records before and after it.
-export async function websiteRecordSequence(store,manifest,{signal}={}){
- const owners=new Map(),books=new Map();
+export async function websiteRecordSequence(store,manifest,{signal,source:lookup=id=>store.source(id)}={}){
+ const owners=new Map(),books=new Map(),shards=new Map();
  for(const page of manifest.pages){
   if(page.draft||page.archived)continue;
   const rows=page.placements.filter(row=>!row.link&&!row.gallery);
   if(rows.length!==1)continue;
   signal?.throwIfAborted();
-  const source=await store.source(rows[0].id),owner=source?.provenance;
+  const source=await lookup(rows[0].id),owner=source?.provenance;
   if(!source?.visible||source.target!=='website'||!owner?.workspaceId||!owner?.recordId||!owner.notebookId)continue;
   const key=owner.workspaceId+'_'+owner.recordId;
   if(!owners.has(key))owners.set(key,{page:page.path,source,book:owner.workspaceId+'_'+owner.notebookId});
  }
  for(const entry of owners.values()){
-  const row=await indexedWebsiteRow(store,entry.source,{signal});if(!row)continue;
+  const row=await indexedWebsiteRow(store,entry.source,{signal,shards});if(!row)continue;
   if(!books.has(entry.book))books.set(entry.book,[]);
   books.get(entry.book).push({id:row.id,title:row.title??entry.source.title,dateFrom:row.dateFrom??null,dateTo:row.dateTo??null,page:entry.page});
  }
@@ -92,8 +92,8 @@ export function applyRecordPager(html,file,sequence){
 }
 
 // Adds the links to every record page of a published file set.
-export async function applyWebsiteRecordPagers(store,manifest,files,{signal}={}){
- const sequence=await websiteRecordSequence(store,manifest,{signal});
+export async function applyWebsiteRecordPagers(store,manifest,files,{signal,source}={}){
+ const sequence=await websiteRecordSequence(store,manifest,{signal,source});
  for(const name of sequence.keys()){
   signal?.throwIfAborted();const content=files.get(name);if(content===undefined)continue;
   const html=(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8'),output=applyRecordPager(html,name,sequence);

@@ -16,13 +16,13 @@ const key=(workspaceId,recordId)=>workspaceId+'_'+recordId;
 
 // The first published page that places each record's visible website copy. Its records map
 // tells which record each placed copy shows, so the copy can be given an anchor.
-export async function websiteRecordPages(store,manifest,{signal}={}){
+export async function websiteRecordPages(store,manifest,{signal,source:lookup=id=>store.source(id)}={}){
  const pages=new Map(),sources=new Map(),records=new Map();pages.records=records;
  for(const page of manifest.pages){
   if(page.draft)continue;
   for(const row of page.placements){
    if(row.link||row.gallery)continue;signal?.throwIfAborted();
-   if(!sources.has(row.id))sources.set(row.id,await store.source(row.id));
+   if(!sources.has(row.id))sources.set(row.id,await lookup(row.id));
    const source=sources.get(row.id),owner=source?.provenance;
    if(!source?.visible||source.target!=='website'||!owner?.workspaceId||!owner?.recordId)continue;
    const id=key(owner.workspaceId,owner.recordId);records.set(row.id,id);if(!pages.has(id))pages.set(id,page.path);
@@ -83,10 +83,10 @@ export function applyRecordLinks(html,file,pages,anchors=null,places=null){
 const ANCHORED=/#observanda-record-([0-9a-f-]{36})_([0-9a-f-]{36})(?:~([A-Za-z0-9_:.%-]{1,200}))?"/g;
 const pageIds=html=>new Set([...html.matchAll(/\sid="([^"]{1,200})"/g)].map(match=>match[1]));
 // Every page that places records gives each of them its anchor first.
-export async function applyWebsiteRecordLinks(store,manifest,files,{signal}={}){
+export async function applyWebsiteRecordLinks(store,manifest,files,{signal,source}={}){
  const read=async content=>(await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit})).toString('utf8');
  const placing=manifest.pages.filter(page=>!page.draft&&page.placements.some(row=>!row.link&&!row.gallery)&&files.has(page.path));
- let pages=placing.length?await websiteRecordPages(store,manifest,{signal}):null;
+ let pages=placing.length?await websiteRecordPages(store,manifest,{signal,source}):null;
  const places=new Map();
  for(const page of placing){
   signal?.throwIfAborted();const before=await read(files.get(page.path)),placed=anchorPlacedRecords(before,pages.records);
@@ -97,7 +97,7 @@ export async function applyWebsiteRecordLinks(store,manifest,files,{signal}={}){
   if(!name.endsWith('.html'))continue;signal?.throwIfAborted();
   const html=await read(content);
   if(!html.includes('#observanda-record-'))continue;
-  pages??=await websiteRecordPages(store,manifest,{signal});marked.push(name);
+  pages??=await websiteRecordPages(store,manifest,{signal,source});marked.push(name);
   for(const match of html.matchAll(ANCHORED)){const destination=pages.get(key(match[1],match[2]));if(destination)targets.add(destination);}
  }
  const anchors=new Map();

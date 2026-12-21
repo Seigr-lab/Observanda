@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,open,readFile,rename,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {Workspace} from '../src/storage.js';
-import {WebsiteFileStore} from '../src/website-file-store.js';
+import {WebsiteFileStore,websiteSourceId} from '../src/website-file-store.js';
 import {WebsiteFilesCandidate} from '../src/website-files-candidate.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {eachConcurrently} from '../src/concurrent-work.js';
@@ -99,4 +100,31 @@ test('a remembered picture damaged in place is refused when it is sent',async t=
  const content=candidate.files.get('plot.png'),handle=await open(f.store.absolute(content.descriptor.blob),'r+');
  try{const {size}=await handle.stat(),byte=Buffer.alloc(1);await handle.read(byte,0,1,size-1);byte[0]^=1;await handle.write(byte,0,1,size-1);}finally{await handle.close();}
  await assert.rejects(async()=>{for await(const _ of content.stream(0,content.size-1)){/* As an upload reads it. */}},{code:'ENCRYPTION_DAMAGED'});
+});
+
+test('assembling a release reads the site version a fixed number of times and each record copy once',async t=>{
+ const {store,id,revision}=await site(t,8);let current=revision;
+ for(let i=1;i<6;i++){
+  const provenance={workspaceId:store.workspace.vault.id,notebookId:randomUUID(),recordId:randomUUID()},sourceId=websiteSourceId(provenance);
+  const source=await store.putSource({sourceId,title:'Hive '+i,visible:true,provenance,html:'<p data-observanda-part="title">Hive '+i+'</p>'},{token:await store.beginSourceUpdate({sourceId,provenance})});
+  current=(await store.insertSource(id,{sourceId,sourceRevision:source.revision,expectedRevision:current,path:'notes-'+i+'.html'})).site.revision;
+ }
+ const read=[],control=store.control.bind(store);store.control=(name,options)=>{read.push(name);return control(name,options);};
+ const release=await store.export(id,{expectedRevision:current});
+ const heads=read.filter(name=>name.includes('/sources/'));assert.equal(heads.length,5);assert.equal(new Set(heads).size,5);
+ assert.equal(read.filter(name=>name.includes('/sites/')&&name.endsWith('/head.json')).length,2);
+ assert.ok(read.filter(name=>name.endsWith('/pending.json')).length<=3);
+ for(let i=1;i<6;i++)assert.match(release.files.get('notes-'+i+'.html').toString(),/Hive/);
+});
+
+test('a change saved while a release is assembled stops it',async t=>{
+ const f=await site(t,3),version=f.store.siteVersion.bind(f.store),elsewhereInTheApp=AsyncLocalStorage.snapshot();let saved=null;
+ // The change is saved after every page was read, right before the site is confirmed once more.
+ f.store.siteVersion=async(...args)=>{
+  saved??=(await elsewhereInTheApp(()=>f.store.importFiles(f.id,{name:'Field atlas',expectedRevision:f.revision,files:new Map([['style.css','body{color:teal}'],['index.html',page('Field atlas')]])}))).site.revision;
+  return version(...args);
+ };
+ await assert.rejects(f.store.export(f.id,{expectedRevision:f.revision}),{code:'CONFLICT'});
+ assert.notEqual(saved,f.revision);f.store.siteVersion=version;
+ assert.equal((await f.store.export(f.id,{expectedRevision:saved})).revision,saved);
 });

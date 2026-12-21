@@ -156,9 +156,11 @@ export async function* scanEligibleWebsiteRows(store,scope,stamp,{signal}={}){
   yield* batch;
  }
 }
-export async function indexedWebsiteRow(store,source,{signal}={}){
+// shards: index files already read by a caller that looks up many records.
+export async function indexedWebsiteRow(store,source,{signal,shards=new Map()}={}){
  if(!source?.visible||source.target!=='website')return null;
- const prior=(await shard(store,source.id))[source.id];
+ const group=shardFile(source.id);if(!shards.has(group))shards.set(group,await shard(store,source.id));
+ const prior=shards.get(group)[source.id];
  if(prior?.revision===source.revision&&currentRow(prior))return prior;
  const fragment=parseFragment(await store.readText(source.html,{signal}));
  return {...describe(source,'',prior??{}),...previewFields(fragment,source.title),...websiteSearchFields(fragment)};

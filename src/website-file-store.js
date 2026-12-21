@@ -210,11 +210,14 @@ class RenderedWebsiteFile extends WebsiteFileContent{
  async render(signal){
   return this.store.scope(async()=>{
    await this.store.current(this.siteId,this.revision);
-   const raw=await this.store.readText(this.descriptor,{signal});
-   const name=this.descriptor.name,value=this.blocked?publicText(raw,name,this.blocked):raw;
-   const bytes=Buffer.from(name.endsWith('.html')?styledPageHTML(localizedRecordPage(fitRecordOutlines(value)),name).html:value);
+   const bytes=await RenderedWebsiteFile.bytes(this.store,this.descriptor,signal,this.blocked);
    await this.store.current(this.siteId,this.revision);return bytes;
   },{signal});
+ }
+ // For a caller that confirms the site's revision itself.
+ static async bytes(store,descriptor,signal,blocked){
+  const raw=await store.readText(descriptor,{signal}),name=descriptor.name,value=blocked?publicText(raw,name,blocked):raw;
+  return Buffer.from(name.endsWith('.html')?styledPageHTML(localizedRecordPage(fitRecordOutlines(value)),name).html:value);
  }
  async *read(start=0,end=this.size-1,{signal}={}){
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start&&!(this.size===0&&start===0&&end===-1)||end>=this.size)throw new AppError('INVALID');
@@ -837,10 +840,10 @@ export class WebsiteFileStore{
    if(editor!==true){
     const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
     // Records placed on this page get their anchors; links to records lead to them.
-    const linked=logos.includes('#observanda-record-'),records=linked||placed?await websiteRecordPages(this,manifest,{signal}):null;
+    const linked=logos.includes('#observanda-record-'),source=this.sourceReader(),records=linked||placed?await websiteRecordPages(this,manifest,{signal,source}):null;
     const anchored=placed?anchorPlacedRecords(logos,records.records):{html:logos,places:new Map()};
     output=linked?applyRecordLinks(anchored.html,name,records,null,new Map([[name,anchored.places]])):anchored.html;
-    if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal}));
+    if(placed)output=applyRecordPager(output,name,await websiteRecordSequence(this,manifest,{signal,source}));
     output=markCurrentLinks(output,name);
     // Menu fold-outs close each other and start closed, whenever the page was stored.
     output=nameMenuFoldOuts(output);
@@ -857,22 +860,25 @@ export class WebsiteFileStore{
   const manifest=await this.current(id,expectedRevision),{site,descriptors,styles}=await this.publicationFiles(manifest,signal,true);
   const files=new Map([...descriptors].map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
   if(styles.length&&!files.has(entryStyleName))files.set(entryStyleName,Buffer.from(entryCSS));
-  for(const file of styles)if(file.entryStyle!==entryStyleHash)files.set(file.name,await RenderedWebsiteFile.open(this,manifest,file,signal));
+  for(const file of styles)if(file.entryStyle!==entryStyleHash)files.set(file.name,await RenderedWebsiteFile.bytes(this,file,signal));
   if(manifest.publicPageFiles===undefined){
    const blocked=privateWebsiteNames(manifest);
-   if(blocked.size)for(const [name,file] of descriptors)if(/\.(?:html|css)$/.test(name))files.set(name,await RenderedWebsiteFile.open(this,manifest,file,signal,blocked));
+   if(blocked.size)for(const [name,file] of descriptors)if(/\.(?:html|css)$/.test(name))files.set(name,await RenderedWebsiteFile.bytes(this,file,signal,blocked));
   }
-  // Each step below reads every page. Read a saved page from storage once, for all of them.
-  await eachConcurrently([...files].filter(([name,content])=>name.endsWith('.html')&&content instanceof FileContent),PAGE_READS,async([name,content])=>{
-   signal?.throwIfAborted();files.set(name,await contentBuffer(content,{signal,maxBytes:websiteHTMLByteLimit}));
+  // The steps below read every page and stylesheet. Read each saved one from storage once, for all
+  // of them. A stored file never changes, so the site's revision is confirmed once, at the end,
+  // instead of before every file.
+  await eachConcurrently([...files].filter(([name,content])=>content instanceof FileContent&&(name.endsWith('.html')||name.endsWith('.css')&&content.size<=TEXT_LIMIT)),PAGE_READS,async([name,content])=>{
+   signal?.throwIfAborted();files.set(name,await contentBuffer(new WebsiteFileContent(this,undefined,null,content.descriptor),{signal,maxBytes:websiteHTMLByteLimit}));
   });
+  const source=this.sourceReader();
   await applyCurrentRegions(manifest,files,{blocked:privateWebsiteNames(manifest),signal});
   await applyRecordOutlines(manifest,files,{signal});
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyPictureViewer(files,{signal});
-  await applyWebsiteRecordLinks(this,manifest,files,{signal});
-  await applyWebsiteRecordPagers(this,manifest,files,{signal});
+  await applyWebsiteRecordLinks(this,manifest,files,{signal,source});
+  await applyWebsiteRecordPagers(this,manifest,files,{signal,source});
   await applyCurrentLinks(files,{signal});
   await applyMenuFoldOuts(files,{signal});
   await applyWebsiteRecordCounts(this,manifest,files,{signal});
@@ -882,6 +888,7 @@ export class WebsiteFileStore{
   await applyWebsiteCredit(files,{signal});
   await applyForwards(manifest,files,{signal});
   await applyAssetFingerprints(files,{signal});
+  if(await this.siteVersion(id,{signal})!==manifest.revision)throw new AppError('CONFLICT');
   return {revision:manifest.revision,site,files,styles:layout};
  },{signal});}
  publicationInventory(id,{expectedRevision,signal}={}){return this.scope(async()=>{
@@ -913,6 +920,15 @@ export class WebsiteFileStore{
   if(!hex(id))throw new AppError('INVALID');const directory=ROOT+'/sources/'+id;
   if(!pending&&(await this.pendingSources()).has(id))throw new AppError('WEBSITE_SOURCES_UPDATING');
   const result=await this.control(directory+'/head.json',{missing:true});if(result&&(result.id!==id||!hex(result.revision)))throw new AppError('FORMAT');return result;
+ }
+ // For one operation that looks up the same record copies in several steps: reads the list of
+ // pending changes once, and each copy once.
+ sourceReader(){
+  const read=new Map();let pending;
+  return id=>{
+   if(!read.has(id))read.set(id,(async()=>{if((await (pending??=this.pendingSources())).has(id))throw new AppError('WEBSITE_SOURCES_UPDATING');return this.source(id,{pending:true});})());
+   return read.get(id);
+  };
  }
  library(options={}){return this.scope(async()=>{const page=await this.names(ROOT+'/sources',options),items=[],pending=await this.pendingSources();for(const id of page.items){if(pending.has(id))continue;const source=await this.source(id,{pending:true});if(source?.visible&&source.target===(options.target??'website'))items.push({id,title:source.title,revision:source.revision,target:source.target??'website',...(source.provenance?{workspaceId:source.provenance.workspaceId,recordId:source.provenance.recordId,notebookId:source.provenance.notebookId}:{})});}return {items,next:page.next};},options);}
  sourceForRecord({workspaceId,recordId,target='website'}={}){
