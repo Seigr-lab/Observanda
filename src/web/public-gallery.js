@@ -39,7 +39,10 @@ export function enhancePublicGalleries(doc,pictures){
   const left=picture.offsetLeft+fx*picture.offsetWidth,top=picture.offsetTop+fy*picture.offsetHeight;
   frame.scrollLeft=left-(point?point.x-area.left:frame.clientWidth/2);frame.scrollTop=top-(point?point.y-area.top:frame.clientHeight/2);
  }
- function measure(){dialog.classList.toggle('public-gallery-portrait',picture.naturalHeight>picture.naturalWidth);size(frame.classList.contains('gallery-actual-size'));frame.classList.add('gallery-zoomable');}
+ // Only a caption the author wrote is shown. A picture's description stands in for the picture for those
+ // who cannot see it; it stays on the picture and is never shown as text beside it.
+ const captionOf=node=>(node.closest('figure')?.querySelector('figcaption')?.textContent??'').trim();
+ function measure(){dialog.classList.toggle('public-gallery-portrait',!!caption.textContent&&picture.naturalHeight>picture.naturalWidth);size(frame.classList.contains('gallery-actual-size'));frame.classList.add('gallery-zoomable');}
  function show(value,direction=0){
   index=value;const item=items[index];fit();if(!picture.isConnected)frame.append(picture);
   picture.alt=item.image.alt;picture.classList.toggle('public-gallery-vector',vector(item.href));picture.src=item.href;
@@ -102,7 +105,7 @@ export function enhancePublicGalleries(doc,pictures){
   const candidates=[...gallery.querySelectorAll('a[data-gallery-image][href]')].filter(item=>item.closest('[data-image-gallery]')===gallery&&item.querySelector('img'));
   const selected=candidates.indexOf(link);if(selected<0)return;
   event.preventDefault();
-  present(candidates.map(item=>{const image=item.querySelector('img');return {href:item.href,image,caption:item.closest('figure')?.querySelector('figcaption')?.textContent||image.alt};}),selected,link,gallery.dataset,
+  present(candidates.map(item=>{const image=item.querySelector('img');return {href:item.href,image,caption:captionOf(item)};}),selected,link,gallery.dataset,
    {backdrop:option(gallery,'backdrop','dark'),transition:option(gallery,'transition','none'),thumbnails:option(gallery,'thumbnails','off')==='on',interval:Number(option(gallery,'interval','5'))||5,download:option(gallery,'download','off')==='on',loop:option(gallery,'loop','off')==='on',size:option(gallery,'size','window')},
    gallery.dataset.galleryViewer==='slideshow'&&candidates.length>1);
  });
@@ -137,7 +140,7 @@ export function enhancePublicGalleries(doc,pictures){
   if(!sizes)win.addEventListener('resize',()=>images.forEach(mark));
   const open=image=>{
    if(!dialog&&!create())return;
-   present([{href:full(image),image,caption:(image.closest('figure')?.querySelector('figcaption')?.textContent||image.alt).trim()}],0,image,
+   present([{href:full(image),image,caption:captionOf(image)}],0,image,
     {viewer:words.viewer,close:words.close,zoom:words.zoom,download:words.download,previous:words.viewer,next:words.viewer,position:''},
     {backdrop:'dark',transition:'none',thumbnails:false,interval:5,download:false,loop:false,size:'full',single:true},false);
   };

@@ -11,7 +11,7 @@ import {galleryLookCSS,galleryValueRule} from '../../src/web/website-gallery-loo
 // and the viewer's own script and stylesheet, exactly as a save writes them.
 const labels=' data-viewer="Image gallery" data-previous="Previous image" data-next="Next image" data-close="Close gallery" data-download="Download image" data-position="Image {current} of {total}" data-zoom="Actual image size" data-play="Play slideshow" data-pause="Pause slideshow"';
 const colours=['#2f6f4f','#7a4b2a','#3b5b8c','#8c3b5b','#5b8c3b'];
-const figure=n=>'<figure><a data-gallery-image href="pictures/p'+n+'.svg" aria-haspopup="dialog"><img src="pictures/p'+n+'.svg" alt="Habitat '+(n+1)+'" width="1200" height="800"></a><figcaption>Habitat '+(n+1)+'</figcaption></figure>';
+const figure=n=>'<figure><a data-gallery-image href="pictures/p'+n+'.svg" aria-haspopup="dialog"><img src="pictures/p'+n+'.svg" alt="Habitat '+(n+1)+'" width="1200" height="800"></a>'+(n===4?'':'<figcaption>Habitat '+(n+1)+'</figcaption>')+'</figure>';
 const gallery=(classes,attributes='')=>'<div class="site-gallery '+classes+'" data-image-gallery'+labels+attributes+'>'+colours.map((_,n)=>figure(n)).join('')+'</div>';
 const page=body=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reserve</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="public-gallery.css"><script src="public-gallery.js" defer></script></head><body><main style="max-width:60rem;margin:auto">'+body+'</main></body></html>';
 
@@ -57,6 +57,8 @@ test('published carousels, spotlights and viewers follow each gallery\'s own cho
   await expect(viewer.getByRole('link',{name:'Download image'})).toBeHidden();
   expect(await viewer.evaluate(node=>Math.round(node.getBoundingClientRect().width))).toBe(1366);
   await viewer.getByRole('button',{name:'Image 5 of 5',exact:true}).click();await expect(viewer).toContainText('Image 5 of 5');
+  // The fifth picture has no caption, so none is shown; its description stays on the picture.
+  await expect(viewer.locator('.public-gallery-caption')).toBeHidden();await expect(viewer.locator('.public-gallery-image img')).toHaveAttribute('alt','Habitat 5');
   await viewer.getByRole('button',{name:'Next image',exact:true}).click();await expect(viewer).toContainText('Image 1 of 5');
   // The fade between pictures ends with the picture fully shown (real time is resumed: the test's clock holds animations).
   await visitor.clock.resume();await expect.poll(()=>viewer.locator('.public-gallery-image img').evaluate(img=>getComputedStyle(img).opacity)).toBe('1');
