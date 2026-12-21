@@ -110,7 +110,7 @@
  .website-files-app .website-editor-bar { column-gap:.3rem }
  .website-files-app .website-editor-bar>.website-page-controls,.website-bar-places { flex-basis:13.5rem }
  .website-files-app .website-editor-bar .button:not(.website-icon-button,summary) { padding-inline:.3rem }
- .website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:9.1rem }
+ .website-editor-bar>.website-status-slot { min-width:9.1rem }
  .website-editor-bar .website-status-slot>p { font-size:.75rem }
 }
 /* Shown, not read: the button already says "Page:" to assistive technology. */
@@ -141,7 +141,7 @@
 .website-editor-bar .website-publication-status[data-pending] { color:var(--ui-text); font-weight:600 }
 /* The publication state must stay readable: the slot keeps room for the short states, so they never
    shrink until they hide; a dated state ends with an ellipsis and its full text is on hover. */
-.website-editor-bar>.website-status-slot:has(.website-publication-status) { min-width:min(9.5rem,100%) }
+.website-editor-bar>.website-status-slot { min-width:min(9.5rem,100%) }
 .website-editor-bar .website-files-status { margin:0; font-size:.8rem; text-align:end; color:var(--muted,var(--ui-muted)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .website-editor-bar .website-authoring-tools { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; border:0; padding:0; min-width:0 }
 .website-editor-bar .website-canvas-tools { margin:0 }
