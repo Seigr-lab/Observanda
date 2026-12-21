@@ -16,7 +16,8 @@ export async function websiteOutgoing(store,siteId,{expectedRevision,signal}){
    for(const file of manifest.files.filter(row=>row.name===page.path||lists.has(row.feedPage))){
     signal?.throwIfAborted();
     for(const node of descendants(parse(await store.readText(file,{signal})))){
-     if(node.tagName==='form'){
+     // A form that only closes its dialog window sends nothing anywhere.
+     if(node.tagName==='form'&&!node.attrs.some(attr=>attr.name==='method'&&attr.value.toLowerCase()==='dialog')){
       const action=attr(node,'action'),fields=[...descendants(node)].filter(child=>['input','textarea','select'].includes(child.tagName)&&!['submit','button','hidden'].includes(attr(child,'type'))).length;
       items.push({kind:'form',path:page.path,title:page.title??'',target:action?formTarget(action):null,fields});
      }

@@ -59,7 +59,7 @@ export function websiteOutgoingTools({document,t,make,listen,beforeChange,change
  let part=null;
  const field=(key,control,help='')=>{const label=make('label',t(key));control.setAttribute('aria-label',t(key));label.append(control);if(help)label.append(make('small',help));return label;};
  const button=(key,data)=>{const node=make('button',t(key));node.type='button';node.className='button';Object.assign(node.dataset,data);return node;};
- function formOf(){return part?.closest('form.site-form,form')??part?.querySelector('form')??null;}
+ function formOf(){return part?.closest('form:not([method="dialog" i])')??part?.querySelector('form:not([method="dialog" i])')??null;}
  function embedOf(){return part?.closest('.site-embed[data-embed-src]')??part?.querySelector('.site-embed[data-embed-src]')??null;}
  function fields(form){return [...form.querySelectorAll('input:not([type=submit]):not([type=button]):not([type=hidden]),textarea,select')];}
  function labelOf(control){const label=control.closest('label')??document.querySelector('label[for="'+CSS.escape(control.id)+'"]');const copy=label?.cloneNode(true);copy?.querySelectorAll('input,textarea,select').forEach(node=>node.remove());return copy?.textContent.trim()||control.name;}

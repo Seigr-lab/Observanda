@@ -117,7 +117,9 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
    if(/^on/i.test(name)||['srcdoc','formaction','ping','is'].includes(name))reject('attribute',name);
    // A form sends only to an https address on another website, by post or get.
    if(name==='action'&&(node.tagName!=='form'||!formTarget(value)))reject('formAction',name);
-   if(name==='method'&&node.tagName==='form'&&!formMethods.includes(value.toLowerCase()))reject('formAction',name);
+   // A form that only closes its dialog window (method="dialog") sends nothing.
+   const closesDialog=name==='method'&&value.toLowerCase()==='dialog'&&!node.attrs.some(attr=>attr.name==='action');
+   if(name==='method'&&node.tagName==='form'&&!closesDialog&&!formMethods.includes(value.toLowerCase()))reject('formAction',name);
    if(name==='data-embed-src'&&!embedProvider(value))reject('embedSource',name);
    if(name==='srcset'){
     const candidates=imageCandidates(value);

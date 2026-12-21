@@ -41,6 +41,8 @@ test('pages accept forms to https addresses and listed embeds, and a policy that
  const form='<form class="site-form" action="https://forms.example.org/answers" method="post"><label>Name <input name="name"></label><button>Send</button></form>';
  const embed='<figure class="site-embed" data-embed="vimeo" data-embed-src="https://player.vimeo.com/video/76979871?dnt=1"><a class="site-embed-link" href="https://vimeo.com/76979871">Watch on Vimeo</a></figure>';
  assert.doesNotThrow(()=>validateWebsiteHTML(page(form+embed)));
+ // A form that only closes the dialog window it is in sends nothing; with an address it is refused.
+ assert.doesNotThrow(()=>validateWebsiteHTML(page('<dialog id="notes"><form method="dialog"><button>Close</button></form></dialog>')));
  for(const bad of [form.replace('https://forms','http://forms'),form.replace('method="post"','method="dialog"'),'<div action="https://forms.example.org/">x</div>',embed.replace('player.vimeo.com/video/76979871?dnt=1','evil.example.org/x'),'<button formaction="https://x.example.org/">x</button>'])
   assert.throws(()=>validateWebsiteHTML(page(bad)),{code:'INVALID'},bad);
  const meta=content=>'<meta http-equiv="Content-Security-Policy" content="'+content+'">';
