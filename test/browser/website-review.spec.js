@@ -46,7 +46,7 @@ test('a required review comments on a figure caption, approves the corrected edi
   await panel.getByRole('button',{name:'Request review'}).click();
   await expect(panel.locator('[data-review-status]')).toHaveText('A review of the current saved edition is open.');
   await closeReview();
-  await canvas.locator('#counts').click({position:{x:4,y:4}});
+  await canvas.locator('#counts').click({position:{x:4,y:4}});await page.locator('[data-layer-trail] button').last().click();
   await openReview();
   await panel.getByLabel('Comment on the selected element').fill('State the sampling depth.');
   await panel.getByRole('button',{name:'Add comment'}).click();

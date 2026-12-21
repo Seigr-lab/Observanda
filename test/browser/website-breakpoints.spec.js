@@ -36,7 +36,7 @@ test('author a 1100 px scientific grid, follow its cascade and independently rea
   await expect(d).toContainText('0 stylesheets will change');await d.getByRole('button',{name:'Save website screen sizes'}).click();await expect(d).toHaveCount(0);
   const viewport=page.locator('[data-website-file-viewport]');
   const option=viewport.locator('option').filter({hasText:'Instrument grid'}),breakpoint=await option.getAttribute('value');await sizes();await viewport.selectOption(breakpoint);await sizes(false);
-  await canvas.getByRole('heading',{name:'Characterization'}).click();
+  await canvas.getByRole('heading',{name:'Characterization'}).click();await page.locator('[data-layer-trail] button').last().click();
   const inspector=page.locator('.website-layout-inspector');await page.getByRole('tab',{name:'Layout',exact:true}).click();
   const field=key=>inspector.locator('[data-layout-property="'+key+'"]');
   // A layout value applies when its field is left.

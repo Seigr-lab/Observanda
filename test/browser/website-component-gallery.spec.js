@@ -28,7 +28,7 @@ test('an authored gallery becomes a linked library section with edited pictures 
   const canvas=page.frameLocator('#website-files-canvas'),library=page.locator('[data-website-components]');
   await expect(canvas.getByRole('heading',{name:'Microscopy guide'})).toBeVisible();
   await page.getByRole('button',{name:'Image gallery',exact:true}).click();
-  await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles(picture);
+  await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles(picture);
   await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Baseline bead');await page.locator('[data-website-gallery-settings] [data-picture-field=caption]').last().fill('Baseline recording');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   

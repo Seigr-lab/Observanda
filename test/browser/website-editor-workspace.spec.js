@@ -52,13 +52,13 @@ test('a desktop author selects nested writing, saves it and navigates the saved 
   if(process.env.OBSERVANDA_WORKSPACE_SCREENSHOT)await page.screenshot({path:process.env.OBSERVANDA_WORKSPACE_SCREENSHOT});
   // Either side collapses to a slim strip and the page takes the room; selecting a part leaves the properties collapsed.
   const edited=canvas.locator('article p');const frameWidth=async()=>(await page.locator('#website-files-canvas').boundingBox()).width,wide=await frameWidth();
-  await tools.getByRole('button',{name:'Collapse site tools',exact:true}).click();await page.getByRole('button',{name:'Collapse appearance',exact:true}).click();
+  await tools.getByRole('button',{name:'Collapse site tools',exact:true}).click();await page.getByRole('button',{name:'Collapse properties',exact:true}).click();
   await expect.poll(frameWidth).toBeGreaterThan(wide+300);
   await edited.click();await expect(page.locator('.website-files-inspection')).toHaveAttribute('data-collapsed','');
-  // Both choices are remembered; a picture in the strip expands the sidebar with its section open, and Edit section opens the properties.
+  // Both choices are remembered; a picture in the strip expands the sidebar with its section open, and Properties opens them.
   await page.reload();await expect(edited).toBeVisible();await expect(tools.getByRole('button',{name:'Expand site tools',exact:true})).toBeVisible();
   await tools.getByRole('button',{name:'Layers',exact:true}).click();await expect(tools.getByRole('button',{name:'Layers',exact:true})).toHaveAttribute('aria-expanded','true');
-  await edited.click();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();await expect(page.getByRole('button',{name:'Collapse appearance',exact:true})).toBeVisible();
+  await edited.click();await canvas.getByRole('button',{name:'Properties',exact:true}).click();await expect(page.getByRole('button',{name:'Collapse properties',exact:true})).toBeVisible();
   await tools.getByRole('button',{name:'Website menu',exact:true}).click();
   await expect(page.locator('.website-workspace-identity')).toContainText('Website menu');await expect(save).toHaveCount(0);
   // A docked tool fits its panel: nothing scrolls sideways or runs past its edge.

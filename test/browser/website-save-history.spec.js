@@ -41,7 +41,7 @@ test('save, undo and redo writing, styling, order and owned media; withdraw a so
   await pagePanel(page,'Layers');
   await page.locator('[data-action="website-files-move-down"]:enabled').click();
   await expect(first).toHaveText('Temperature');
-  await command('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await command('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
   await expect(page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last()).toBeVisible();await save();
   
   await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);

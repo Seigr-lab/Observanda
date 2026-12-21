@@ -30,32 +30,49 @@ test('a picture already in the website is chosen by seeing it, for a part and fo
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('[data-website-element-tools]'),cards=canvas.locator('.product-card');
   await expect(cards.first()).toBeVisible();
-  // The first card gets a new picture, and the website is saved with it.
+  // The first card gets a new picture, added from this computer in the same dialog, and the website is saved with it.
+  const chooser=page.getByRole('dialog',{name:'Pictures in this website'});
   await cards.first().locator('svg').click();await page.getByRole('tab',{name:'Content',exact:true}).click();
-  await tools.getByLabel('Choose a picture',{exact:true}).setInputFiles('src/preview-assets/image.png');
+  await tools.getByRole('button',{name:'Choose a picture',exact:true}).click();await expect(chooser.getByText('This website has no pictures yet.',{exact:false})).toBeVisible();
+  await chooser.getByLabel('Add from this computer',{exact:true}).setInputFiles('src/preview-assets/image.png');await expect(chooser).toBeHidden();
   await expect(cards.first().locator('img.picture')).toHaveCount(1);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const picture=(await cards.first().locator('img').getAttribute('src'));expect(picture).toMatch(/^pictures\/[a-f0-9-]+\.png$/);
   // The second card reuses it: the website's pictures are shown with the pages that use them, each
   // picture once even when it is saved in several sizes, and it keeps all its sizes.
   await cards.nth(1).locator('svg').click();await page.getByRole('tab',{name:'Content',exact:true}).click();
-  await tools.getByRole('button',{name:'Choose from this website',exact:true}).click();
-  const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser).toBeVisible();
+  await tools.getByRole('button',{name:'Choose a picture',exact:true}).click();
+  await expect(chooser).toBeVisible();
   await expect(chooser.getByRole('status')).toHaveText('1–1 of 1');
   const choice=chooser.getByRole('radio',{name:'Picture 1, used on Instruments'});await expect(chooser.getByRole('button',{name:'Use this picture'})).toBeDisabled();
   await page.screenshot({path:test.info().outputPath('picture-chooser.png')});
   await choice.check();await chooser.getByRole('button',{name:'Use this picture'}).click();await expect(chooser).toBeHidden();
   await expect(cards.nth(1).locator('img.picture')).toHaveAttribute('src',picture);await expect(cards.nth(1).locator('img')).toHaveAttribute('srcset',await cards.first().locator('img').getAttribute('srcset'));await expect(cards.nth(1).locator('svg')).toHaveCount(0);
   // Cancelling changes nothing.
-  await tools.getByRole('button',{name:'Choose from this website',exact:true}).click();await chooser.getByRole('button',{name:'Cancel'}).click();await expect(chooser).toBeHidden();
+  await tools.getByRole('button',{name:'Replace picture',exact:true}).click();await chooser.getByRole('button',{name:'Cancel'}).click();await expect(chooser).toBeHidden();
   // The same picture becomes the section's background from the Style tab.
-  await canvas.getByRole('heading',{name:'Effects'}).click();await page.getByRole('tab',{name:'Style',exact:true}).click();
+  await canvas.getByRole('heading',{name:'Effects'}).click();await page.locator('[data-layer-trail] button').last().click();await page.getByRole('tab',{name:'Style',exact:true}).click();
   const style=page.locator('[data-website-visual-inspector]');
   await style.getByText('Background picture and effects',{exact:true}).click();
-  await style.getByRole('button',{name:'Choose from this website',exact:true}).click();
+  await style.getByRole('button',{name:'Choose a picture',exact:true}).click();
   await chooser.getByRole('radio').first().check();await chooser.getByRole('button',{name:'Use this picture'}).click();
   await expect.poll(()=>canvas.locator('section.lineup').evaluate(node=>getComputedStyle(node).backgroundImage)).toContain(picture);
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
+  // Image, from the Add panel, is chosen in the same dialog and stands in the page like the other pictures.
+  await canvas.getByRole('heading',{name:'Effects'}).click();await page.locator('.element-card[data-block="image"]').click();
+  await chooser.getByRole('radio').first().check();await chooser.getByRole('button',{name:'Use this picture'}).click();
+  const added=canvas.locator('figure.website-picture');await expect(added.locator('img')).toHaveAttribute('src',picture);
+  await expect(tools.getByRole('button',{name:'Replace picture',exact:true})).toBeVisible();
+  await added.locator('figcaption').click();await page.keyboard.press('End');await page.keyboard.type(' New.');await expect(added.locator('figcaption')).toHaveText('Write a caption here. New.');
+  await added.locator('img').click();await expect(tools.getByRole('button',{name:'Replace picture',exact:true})).toHaveCount(1);
+  // A gallery takes pictures the website already has, several at a time.
+  await page.locator('.element-card[data-block="gallery"]').click();const gallery=page.locator('[data-website-gallery-settings]');
+  await gallery.getByRole('button',{name:'Add pictures',exact:true}).click();await chooser.getByRole('checkbox').first().check();await chooser.getByRole('button',{name:'Use these pictures'}).click();
+  await expect(gallery.getByRole('heading',{name:'Pictures (1)',exact:true})).toBeVisible();await expect(canvas.locator('.site-gallery a[data-gallery-image]')).toHaveAttribute('href',picture);
+  await expect.poll(()=>gallery.locator('img').first().evaluate(node=>node.naturalWidth)).toBeGreaterThan(0);
+  await page.screenshot({path:test.info().outputPath('image-and-gallery.png')});
+  await page.getByRole('button',{name:'Undo',exact:true}).click();await page.getByRole('button',{name:'Undo',exact:true}).click();await page.getByRole('button',{name:'Undo',exact:true}).click();await page.getByRole('button',{name:'Undo',exact:true}).click();
+  await expect(added).toHaveCount(0);
   // Both cards hold the picture, in src and in srcset.
   const saved=await store.open(id);expect(saved.html.match(new RegExp(picture.replace('.','[.]'),'g'))).toHaveLength(4);expect(saved.css).toContain(picture);
   expect(errors).toEqual([]);

@@ -98,7 +98,7 @@ async function gallery(page,name,selections){
 async function reopenGallery(page,name){
  // A lab book gallery is reopened from its Edit section, chosen in the page.
  const canvas=page.frameLocator('#website-files-canvas'),placed=canvas.locator('[data-website-source-gallery]').filter({hasText:name}).first();
- await placed.hover();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();
+ await placed.hover();await canvas.getByRole('button',{name:'Properties',exact:true}).click();
  await page.locator('[data-website-gallery-settings] [data-action="website-files-figures-edit"]').click();
  return page.locator('.website-figure-order li');
 }
@@ -179,7 +179,7 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
    await gallery(page,'Draft reserve slides',[[first.title,['Reserve slide']]]);
    await openWebsitePage(page,galleryPage);
    await action(page,'galleries').click();
-   await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles(path.resolve('src/preview-assets/image.png'));
+   await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles(path.resolve('src/preview-assets/image.png'));
    await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Authored field map');await action(page,'save').click();
    await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
    [photoURL]=await gallery(page,galleryName,[[first.title,['Diatom frustule','Particle count by tide']],[second.title,['Salinity by depth']]]);
@@ -200,7 +200,7 @@ test('a published scientific gallery tracks selected lab figures, scoped photogr
    await expect(canvas.getByRole('img',{name:alt,exact:true})).toBeVisible();await expect(canvas.getByText(caption,{exact:true})).toBeVisible();
    // The lab book gallery takes a look in its Edit section, as a page gallery does: a style, a viewer choice and one picture's own colours.
    const placed=canvas.locator('[data-website-source-gallery]').filter({hasText:galleryName}).first();
-   await placed.hover();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();
+   await placed.hover();await canvas.getByRole('button',{name:'Properties',exact:true}).click();
    const look=page.locator('[data-website-gallery-settings]');
    await look.getByLabel('Style',{exact:true}).selectOption({label:'Masonry wall'});
    await expect(placed.locator('.website-source-grid')).toHaveClass(/gallery-layout-masonry/);

@@ -103,10 +103,11 @@ test('nested edit, rich text and visual styles survive saved HTML, external CSS 
  const path=await page.evaluate(()=>window.rows().find(row=>row.name==='text'&&row.depth===1)?.path);
  expect(path).toBeTruthy();
  await page.evaluate(path=>window.visual.select(path,{edit:true}),path);
- // Edit section offers a formatted text as Edit in page; choosing it puts the cursor in the text.
- await expect(page.getByRole('button',{name:'contentFieldEditInPage'}).first()).toBeFocused();await page.keyboard.press('Enter');await page.keyboard.press('Home');
+ // A text with emphasis has a field like any other; typing in it changes the page and keeps the emphasis.
+ await expect(page.getByRole('textbox',{name:'contentField_paragraph'}).first()).toBeFocused();await page.keyboard.press('Home');
  await page.keyboard.type('Authored ');
  await expect(frame.locator('[data-section-id="text"] p').first()).toHaveText('Authored Nested original wording');
+ await expect(frame.locator('[data-section-id="text"] p em').first()).toHaveText('original');
  const property=name=>page.locator('[data-visual-property="'+name+'"]');
  // Changes to a part apply as they are made; only selected text waits for Apply.
  await page.getByRole('tab',{name:'inspectorTab_style',exact:true}).click();await property('font-size').fill('23');await property('line-height').fill('1.75');await property('letter-spacing').fill('1.2');

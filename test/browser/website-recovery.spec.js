@@ -26,7 +26,7 @@ test('a terminated website renderer offers its confirmed draft, restores selecti
   let page=await context.newPage(),canvas=()=>page.frameLocator('#website-files-canvas');
   const button=name=>page.getByRole('button',{name,exact:true});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
   await expect(page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last()).toBeVisible();await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Sampling frame');
   
   const ink=canvas().locator('main > p');

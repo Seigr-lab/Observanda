@@ -51,7 +51,7 @@ test('author reusable typography, inspect a local override, publish a licensed f
   const clientErrors=[];page.on('pageerror',reason=>clientErrors.push(reason.stack??reason.message));
   const routes=[];page.on('request',r=>routes.push(new URL(r.url()).pathname));
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  const button=name=>page.getByRole('button',{name,exact:true}),canvas=page.frameLocator('#website-files-canvas'),p=canvas.locator('p').first(),last=canvas.locator('p').last();
+  const button=name=>page.getByRole('button',{name,exact:true}),canvas=page.frameLocator('#website-files-canvas'),p=canvas.locator('main p').first(),last=canvas.locator('main p').last();
   const d=page.locator('dialog[data-style-library]'),inside=name=>d.getByRole('button',{name,exact:true}),field=k=>d.locator('[data-style-property="'+k+'"]');
   const open=async()=>{await button('Style library').click();await expect(d.getByRole('searchbox')).toBeEnabled();};
   const close=()=>inside('Close').click(),name=d.locator('[data-style-name]'),scope=d.getByRole('combobox',{name:'Apply to',exact:true});
@@ -120,7 +120,7 @@ test('assign interaction styles to a control and a marked phrase, clear only par
   process.env.OBSERVANDA_DATABASE_URL='postgresql://unavailable:unavailable@127.0.0.1:1/offline';
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'prefs.json'),port:0});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  const button=name=>page.getByRole('button',{name,exact:true}),canvas=page.frameLocator('#website-files-canvas'),p=canvas.locator('p'),method=canvas.locator('#method');
+  const button=name=>page.getByRole('button',{name,exact:true}),canvas=page.frameLocator('#website-files-canvas'),p=canvas.locator('main p'),method=canvas.locator('#method');
   const d=page.locator('dialog[data-style-library]'),inside=name=>d.getByRole('button',{name,exact:true}),scope=d.getByRole('combobox',{name:'Apply to',exact:true});
   const open=()=>button('Style library').click(),closed=()=>expect(d).toHaveCount(0);
   await expect(method).toBeVisible();await method.click();await open();

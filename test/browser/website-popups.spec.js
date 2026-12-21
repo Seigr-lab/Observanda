@@ -32,6 +32,8 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('[data-website-element-tools]');
   const kraaka=canvas.locator('.product-card').first(),popupOpen=name=>canvas.locator('#'+name).evaluate(node=>node.matches(':popover-open'));
   await expect(kraaka).toBeVisible();
+  // The buttons shown beside the chosen part, used where they can be reached: nothing lies over them.
+  const bar=name=>canvas.locator('html').evaluate((root,name)=>{const doc=root.ownerDocument,host=[...doc.querySelectorAll('[data-observanda-editor]')].find(node=>node.shadowRoot);const button=[...host.shadowRoot.querySelectorAll('.actions button')].find(node=>node.textContent===name&&!node.hidden);if(!button)return false;const box=button.getBoundingClientRect();if(doc.elementFromPoint(box.left+box.width/2,box.top+box.height/2)!==host)return false;button.click();return true;},name);
   // Clicking a card chooses it; its pop-up window does not open while the page is edited.
   await kraaka.click();expect(await popupOpen('kraaka')).toBe(false);
   await page.getByRole('tab',{name:'Content',exact:true}).click();
@@ -42,26 +44,38 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await expect(click).toHaveValue('open:kraaka');await expect(click.locator('option')).toContainText(['Go to an address','Open the pop-up window “Kråka”','Open the pop-up window “Kua”','Nothing']);
   await page.screenshot({path:test.info().outputPath('card-chosen.png')});
   // The placeholder is replaced by a picture that keeps its place and look; the picture is then described.
-  await tools.getByLabel('Choose a picture',{exact:true}).setInputFiles('src/preview-assets/image.png');
+  // The card's picture is what was clicked: it is the chosen part, and it is replaced from the page.
+  await expect(page.locator('[data-layer-trail] [aria-current="location"]')).toHaveText('Kråka: picture to come');
+  const chooser=page.getByRole('dialog',{name:'Pictures in this website'});expect(await bar('Replace picture')).toBe(true);
+  await chooser.getByLabel('Add from this computer',{exact:true}).setInputFiles('src/preview-assets/image.png');
   await expect(kraaka.locator('img.picture')).toHaveCount(1);await expect(kraaka.locator('svg')).toHaveCount(0);
   await expect.poll(()=>kraaka.locator('img').evaluate(img=>getComputedStyle(img).aspectRatio)).toBe('4 / 5');
   await tools.getByLabel('Image description (alt text)',{exact:true}).fill('Kråka pedal');await expect(kraaka.locator('img')).toHaveAttribute('alt','Kråka pedal');
   // The card's pop-up window shows the same picture: it got it too, with the same description.
   await expect(canvas.locator('#kraaka img')).toHaveCount(1);await expect(canvas.locator('#kraaka svg')).toHaveCount(0);await expect(canvas.locator('#kraaka img')).toHaveAttribute('alt','Kråka pedal');
   // The card's pop-up window opens from the bar beside the card, in the page to be edited, and closes again.
-  const bar=name=>canvas.locator('body').evaluate((body,name)=>{const host=[...body.children].find(node=>node.shadowRoot);const button=[...host.shadowRoot.querySelectorAll('.actions button')].find(node=>node.textContent===name&&!node.hidden);if(!button)return false;button.click();return true;},name);
-  await kraaka.hover();expect(await bar('Edit its pop-up window')).toBe(true);
+  await kraaka.hover();expect(await bar('Open pop-up window')).toBe(true);
   await expect(page.locator('[data-layer-trail] [aria-current="location"]')).toHaveText('Kråka');
   await expect.poll(()=>popupOpen('kraaka')).toBe(true);
   const window=canvas.locator('#kraaka');await expect(window.getByRole('heading',{name:'Kråka',exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('popup-editing.png')});
+  // A text in the window is chosen and typed into with one click, as on the page; its marks are above the window.
+  await window.getByText('The one that bites.',{exact:true}).click();await page.keyboard.press('End');await page.keyboard.type('!');
+  await expect(window.locator('p')).toHaveText('The one that bites.!');await page.keyboard.press('Backspace');
+  await expect(page.locator('[data-layer-trail] [aria-current="location"]')).toHaveText('The one that bites.');
+  // So is its picture; keys pressed with a picture chosen change no text.
+  await window.locator('img').click();await page.keyboard.type('x');await expect(window.locator('p')).toHaveText('The one that bites.');expect(await canvas.locator('body').innerText()).not.toMatch(/x/i);
+  expect(await bar('Replace picture')).toBe(true);await expect(chooser).toBeVisible();await chooser.getByRole('button',{name:'Cancel',exact:true}).click();expect(await popupOpen('kraaka')).toBe(true);
   await window.getByText('The one that bites.',{exact:true}).click();
   await page.getByRole('tab',{name:'Content',exact:true}).click();const field=page.locator('.website-content-fields').getByLabel('Paragraph',{exact:true});await expect(field).toHaveValue('The one that bites.');await field.fill('The one that bites hardest.');
   await expect(window.getByText('The one that bites hardest.',{exact:true})).toBeVisible();
   // Its Close button is chosen, not used, while editing.
   await window.getByRole('button',{name:'Close',exact:true}).click();expect(await popupOpen('kraaka')).toBe(true);
   await page.getByRole('tab',{name:'Content',exact:true}).click();
-  await tools.locator('.website-element-popup').filter({hasText:'Kråka'}).getByRole('button',{name:'Close it',exact:true}).click();
+  // An undo step keeps the window open.
+  await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(window.getByText('The one that bites.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Redo',exact:true}).click();await expect(window.getByText('The one that bites hardest.',{exact:true})).toBeVisible();
+  await window.getByText('The one that bites hardest.',{exact:true}).click();expect(await bar('Close pop-up window')).toBe(true);
   await expect.poll(()=>popupOpen('kraaka')).toBe(false);
   // Ctrl+click on the card opens its window, as it opens a linked page; Ctrl+click on its Close closes it.
   await kraaka.click({modifiers:['Control']});await expect.poll(()=>popupOpen('kraaka')).toBe(true);
@@ -71,7 +85,7 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   await tools.getByRole('button',{name:'Open a new pop-up window',exact:true}).click();
   await expect.poll(()=>canvas.locator('.site-popup').evaluate(node=>node.matches(':popover-open'))).toBe(true);
   const newId=await canvas.locator('.site-popup').getAttribute('id');await expect(canvas.locator('.product-card').nth(1)).toHaveAttribute('popovertarget',newId);
-  await tools.locator('.website-element-popup').filter({hasText:'More about this'}).getByRole('button',{name:'Close it',exact:true}).click();
+  await tools.locator('.website-element-popup').filter({hasText:'More about this'}).getByRole('button',{name:'Close pop-up window',exact:true}).click();
   // None of these changes loaded the page into the canvas again: they were made in the page shown there.
   expect(canvasLoads).toHaveLength(1);
   // The Add panel offers a button with its own pop-up window.
@@ -85,7 +99,7 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   const copyCard=page.locator('.element-card[data-block="copyText"]');if(!await copyCard.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
   await copyCard.click();await expect(canvas.locator('.public-copy .copy-value')).toHaveText('Text to copy');
   await expect(canvas.locator('.public-copy button.copy-button')).toHaveText('Copy');expect(canvasLoads).toHaveLength(1);
-  // The chosen part is duplicated and deleted from its Edit section, as from Layers.
+  // The chosen part is duplicated and deleted from its properties, as from Layers.
   await canvas.getByRole('button',{name:'Read more',exact:true}).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
   await tools.getByRole('button',{name:'Duplicate this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(2);
   await tools.getByRole('button',{name:'Delete this part',exact:true}).click();await expect(canvas.getByRole('button',{name:'Read more',exact:true})).toHaveCount(1);

@@ -39,12 +39,13 @@ for(const [width,height] of [[1904,960],[1366,720]])test('the editor fits a '+wi
   const sideways=()=>page.locator('.website-files-inspection').evaluate(panel=>panel.scrollWidth-panel.clientWidth);
   expect(await sideways()).toBe(0);
   await canvas.getByRole('link',{name:'small workshop'}).click();await expect(page.locator('.website-files-inspection .website-element-action .website-link-tab').first()).toBeVisible();expect(await sideways()).toBe(0);
-  await canvas.locator('.product-card').first().locator('img').click();
+  // A click chooses the picture itself; its card is one step up in the breadcrumb.
+  await canvas.locator('.product-card').first().locator('img').click();await page.locator('[data-layer-trail] button').last().click();
   // The breadcrumb names the list by its items, and the chosen card by its own text.
   await expect(page.locator('[data-layer-trail]')).toContainText('Effects');await expect(page.locator('[data-layer-trail] button').last()).toHaveText('Kråka, Kua');
   await page.getByRole('tab',{name:'Style',exact:true}).click();await shot('4-style');
   await page.getByRole('tab',{name:'Layout',exact:true}).click();await shot('5-layout');
-  await page.getByRole('tab',{name:'Content',exact:true}).click();await page.getByRole('button',{name:'Choose from this website',exact:true}).first().click();const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser.getByRole('radio')).toHaveCount(1);await shot('6-chooser');
+  await page.getByRole('tab',{name:'Content',exact:true}).click();await page.getByRole('button',{name:'Replace picture',exact:true}).click();const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser.getByRole('radio')).toHaveCount(1);await shot('6-chooser');
   for(const name of ['Use this picture','Cancel'])await expect(chooser.getByRole('button',{name,exact:true})).toBeInViewport();
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Website pages',exact:true}).click();await expect(page.getByRole('region',{name:'Addresses'})).toBeAttached();await shot('7-pages');

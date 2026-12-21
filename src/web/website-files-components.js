@@ -38,7 +38,7 @@ const blocks='section,article,aside,div,figure,table,p,h1,h2,h3,h4,h5,h6,blockqu
 const container='body,main,section,article,aside,div,blockquote,li,dd';
 const protectedArea='header,nav,footer,template,[hidden],[data-record-id],[data-public-record],[data-feed-item],[data-observanda-source],[data-observanda-link],[data-observanda-part],[data-website-instance],[data-website-region],[data-website-menu],[data-website-feed],[data-website-feed-source],[data-website-source-gallery]';
 const caption=node=>(node?.querySelector('h1,h2,h3,h4,h5,h6,figcaption,caption')?.textContent||node?.textContent||node?.localName||'').trim().replace(/\s+/g,' ').slice(0,100);
-export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adopt,render,run,notify,showInstance}){
+export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adopt,render,run,notify,showInstance,choosePicture=null}){
  let opened=false,items=[],query='',name='',position='end',offset=0,next=null,revision=null,total=0,drag=null,canvas=null,dialog=null,epoch=0,controller=null,debounce=null;
  let usage=null,removeId=null;
  const button=(key,op,extra='')=>'<button type="button" class="button" data-action="website-files-component-'+op+'" '+extra+'>'+esc(tr(key))+'</button>';
@@ -63,7 +63,10 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
    '<div data-component-results aria-live="polite"></div>';
  }
  function context(){
-  const selectedNode=canvas?.isConnected?websiteLayerAt(canvas,selected()):null;
+  const chosen=canvas?.isConnected?websiteLayerAt(canvas,selected()):null;
+  // A button, link, short text or list item is reused and placed with the block that holds it.
+  let selectedNode=chosen?.closest('['+marker+'],section[data-observanda-source]')??chosen?.closest(blocks)??chosen;
+  for(let outer;outer=selectedNode?.parentElement?.closest('a,button,p,h1,h2,h3,h4,h5,h6')?.parentElement?.closest(blocks);)selectedNode=outer;
   const instance=selectedNode?.closest('['+marker+']');
   const entry=!instance&&selectedNode?.closest('section[data-observanda-source]');
   const reusable=Boolean(selectedNode?.matches(blocks)&&!selectedNode.closest(protectedArea)&&!selectedNode.querySelector(protectedArea));
@@ -200,7 +203,7 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
    doc.addEventListener('drop',e=>e.preventDefault());
    gallery=componentGallery({doc,host,source,apply,pin,t:tr,esc,revise});
    doc.body.oninput=changed;
-   visual=bindWebsiteVisual({document:doc,inspector:tools,t:tr,component:true,getCSS:()=>css,setCSS:updated=>{css=updated;changed();},
+   visual=bindWebsiteVisual({document:doc,inspector:tools,t:tr,component:true,choosePicture,galleryPictures:{add:gallery.newFigures,use:gallery.siteFigures,prepare:gallery.prepare},getCSS:()=>css,setCSS:updated=>{css=updated;changed();},
     getWidth:()=>doc.defaultView.innerWidth,getRanges:()=>site()?.site.breakpoints??defaultBreakpoints(),beforeChange:()=>{},change:changed});
    visual.select('0');
    schema=componentMainControls({host:controls,doc,main:value,t:tr,request,pin,signal:life.signal,changed});
@@ -229,7 +232,7 @@ export function websiteFilesComponents({request,t,tr,esc,site,selected,save,adop
   if(op==='close'||op==='browse'){if(opened!==(op==='browse'))browse(op==='browse');return true;}
   if(op==='search'){clearTimeout(debounce);await list();return true;}
   if(op==='next'||op==='previous'){await list(op==='next'?next:Math.max(0,offset-12));return true;}
-  const id=el.dataset.component,path=selected(),instance=context().instance?.getAttribute(marker);
+  const id=el.dataset.component,within=context().selectedNode,path=within?layerPath(within):selected(),instance=context().instance?.getAttribute(marker);
   if(op==='wrap'){
    const entry=context().entry,field=el.parentElement.querySelector('select').value;if(!entry||!field)return true;
    const blockPath=layerPath(entry),{observandaSource:sourceId,observandaSourceRevision:sourceRevision}=entry.dataset;

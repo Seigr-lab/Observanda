@@ -10,6 +10,7 @@ import {websiteContentFields} from './website-files-content-fields.js';
 import {websiteElementTools} from './website-element-tools.js';
 import {websiteGallerySettings} from './website-gallery-settings.js';
 import {openPopup,closePopup} from './website-popups.js';
+import {clickTarget,looseText,movedPart} from './website-click-target.js';
 
 const chrome = '[data-observanda-editor]';
 const source = '[data-observanda-source]';
@@ -19,18 +20,10 @@ const editable = 'h1,h2,h3,h4,h5,h6,p,li,figcaption,blockquote,summary,dt,dd,td,
 const blocks = 'section,article,header,footer,aside,nav,figure,table,[data-section-id],[data-region-kind],[data-website-annotation],'+part+
   ',:is(body,main) > :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,table,hr,img,video,audio,details,pre),:is(body,main) > div:not(.page-composition,.container-content)';
 const protectedNodes = source+','+part+','+linked+',[data-website-feed]';
-const interactiveSelector='button,input,select,textarea,a[href]';
-// A click chooses the nearest card-like part (a list item or any box), not only whole sections, as
-// site builders do; the section is one step up in the breadcrumb. Lab book content and menus are
-// chosen whole.
 const clickParts = blocks+',li,div:not(.page-composition,.container-content)';
-function clickedPart(target){
-  if(!target||target.closest(chrome))return null;
-  // A placed record is one layer: a click on its title or any of its parts chooses the record.
-  const record=target.closest(source);if(record)return record;
-  return target.closest(protectedNodes+',nav')?target.closest(blocks):target.closest(clickParts);
-}
-const outlineContents='h1,h2,h3,h4,h5,h6,p,ul,ol,li,dl,dt,dd,blockquote,details,summary,figcaption,pre,hr,img,video,audio,.website-columns>div,[data-website-instance],'+interactiveSelector;
+const isPicture=node=>Boolean(node?.matches('img,svg'));
+const clickedPart=target=>clickTarget(target,{blocks,parts:clickParts});
+const outlineContents='h1,h2,h3,h4,h5,h6,p,ul,ol,li,dl,dt,dd,blockquote,details,summary,figcaption,pre,hr,img,video,audio,.website-columns>div,[data-website-instance],button,input,select,textarea,a[href]';
 
 /** Paths are relative to body and use element-child indices in the saved HTML. */
 export function websiteVisualSections(document,{includeContents=false}={}) {
@@ -41,10 +34,12 @@ export function websiteVisualSections(document,{includeContents=false}={}) {
   children(document.body, '', 0);
   while (stack.length) {
     const row = stack.pop();
+    // A named drawing (a placeholder for a picture) is a part like a picture; what it is drawn with is not.
+    if (includeContents&&row.node.matches('svg:is([role="img"],[aria-label])')&&!row.node.closest(protectedNodes+',nav')) entries.push(row);
     if (row.node.matches(chrome+',script,style,template,svg,[hidden]')) continue;
     // Layers hold every part a click can choose (boxes and list items too), so the layer list
     // and the breadcrumb always show the chosen part; lab book content stays one part.
-    const section = row.node.matches(blocks)||(includeContents&&(row.node.matches(outlineContents)||row.node.matches(clickParts)&&!row.node.parentElement.closest(protectedNodes)));
+    const section = row.node.matches(blocks)||(includeContents&&(row.node.matches(outlineContents)||(row.node.matches(clickParts)||looseText(row.node))&&!row.node.parentElement.closest(protectedNodes)));
     if (section) entries.push(row);
     if(!row.node.hasAttribute('data-website-feed'))children(row.node, row.path+'/', row.depth+(section ? 1 : 0));
   }
@@ -109,11 +104,11 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   document.head.append(sheet);
   const savedStyle=document.head.querySelector('style[data-observanda-editor]');
   const frame=temporary('div');
-  frame.contentEditable='false';
+  frame.contentEditable='false';frame.setAttribute('popover','manual');
   frame.style.cssText='all:initial!important;position:fixed!important;top:0!important;left:0!important;z-index:2147483647!important;pointer-events:none!important;';
   body.append(frame);
   const shadow=frame.attachShadow({mode:'open'});
-  const outline=document.createElement('div'), actions=document.createElement('div'), action=document.createElement('button'), grip=document.createElement('button'), popupAction=document.createElement('button');
+  const outline=document.createElement('div'), actions=document.createElement('div'), action=document.createElement('button'), grip=document.createElement('button'), popupAction=document.createElement('button'),pictureAction=document.createElement('button');
   const overlayStyle=document.createElement('style');
   outline.className='outline';actions.className='actions';grip.className='grip';
   // The selection marks are app chrome: they take the author's app theme, not the website's.
@@ -125,6 +120,8 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   grip.type='button';grip.style.touchAction='none';grip.textContent='⠿ '+t('layerDrag');grip.hidden=true;
   // A part that opens a pop-up window has its window one click away, beside it.
   popupAction.type='button';popupAction.hidden=true;
+  // A picture is replaced from the page itself, wherever it stands.
+  pictureAction.type='button';pictureAction.hidden=true;pictureAction.textContent=t('elementReplacePicture');
   overlayStyle.textContent+='.actions.moving button{pointer-events:none}';
   // The text being edited from the Content tab has its own outline, apart from the pointer's.
   const editing=document.createElement('div');editing.className='outline editing';editing.hidden=true;
@@ -134,7 +131,19 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','tooltip');
   tip.textContent=t(/Mac|iPhone|iPad/.test(win.navigator.platform)?'linkOpenTipMac':'linkOpenTip');
   overlayStyle.textContent+='.tip{position:fixed;max-width:calc(22rem * var(--unzoom,1));padding:calc(3px * var(--unzoom,1)) calc(8px * var(--unzoom,1));border-radius:calc('+radius+' * var(--unzoom,1));background:'+ink+';color:'+surface+';font:500 calc(12px * var(--unzoom,1))/1.4 '+font+';pointer-events:none;white-space:nowrap}';
-  actions.append(grip,popupAction,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
+  actions.append(grip,pictureAction,popupAction,action);outline.hidden=actions.hidden=true;shadow.append(overlayStyle,outline,editing,actions,tip);
+
+  // An open pop-up window is drawn above everything else in the page, so the marks are shown the same
+  // way, after it. They are placed inside the window while it is open: a click on them is then a
+  // click in the window, which would otherwise close.
+  function raiseMarks(){
+    const open=[...document.querySelectorAll('[popover]:popover-open')].filter(node=>node!==frame).at(-1),home=open??body;
+    if(frame.matches(':popover-open'))frame.hidePopover();
+    if(frame.parentElement!==home)home.append(frame);
+    frame.showPopover();
+  }
+  raiseMarks();
+  listen(document,'toggle',event=>{if(event.target===frame||!event.target?.hasAttribute?.('popover'))return;raiseMarks();if(event.newState==='closed'&&event.target.contains(selected)){const opener=document.querySelector('[popovertarget="'+CSS.escape(event.target.id)+'"]:not([popovertargetaction="hide"])');if(opener)setSelected(opener);}schedule();},{capture:true});
 
   // A linked label and its destination belong to the linked entry's privacy
   // grant. Keep both intact even inside a freely editable source paragraph.
@@ -182,29 +191,19 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     const unit=field.unit?' ('+field.unit+')':'';
     const label=labelled(t(field.label)+unit,control);(field.group==='more'?extraGrid:grid).append(label);
     // A new picture can be added here; it uses the gallery's picture copies.
-    if(field.name==='background-image'&&uploadPicture){
-     const input=make('input'),upload=make('button',t('sectionUploadPicture'));
-     input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif';input.hidden=true;input.dataset.visualPictureUpload='';
-     upload.type='button';upload.className='button';upload.addEventListener('click',()=>input.click());
-     listen(input,'change',async()=>{
-      const file=input.files?.[0];input.value='';if(!file)return;
-      upload.disabled=true;
+    if(field.name==='background-image'&&uploadPicture&&choosePicture){
+     // It is chosen as every picture is: from the website's pictures, or added from this computer.
+     const pick=make('button',t('elementChoosePicture'));pick.type='button';pick.className='button';pick.dataset.visualPictureChoose='';
+     listen(pick,'click',async()=>{
+      const chosen=await choosePicture();if(!chosen)return;pick.disabled=true;
       try{
-       const name=await uploadPicture(file),value=backgroundPictureValue(name,stylesheetPath);
+       const name=chosen.file?await uploadPicture(chosen.file):chosen.name,value=backgroundPictureValue(name,stylesheetPath);
        if(![...control.options].some(o=>o.value===value))control.append(option(value,t('sectionPictureNumber',{number:control.options.length-1,name:name.slice(9,17)})));
        // It applies at once, like every other look change.
        control.value=value;touched.add(field.name);control.dispatchEvent(new Event('change',{bubbles:true}));
-      }finally{upload.disabled=false;upload.focus();}
+      }finally{pick.disabled=false;pick.focus();}
      });
-     // A picture already in the website can be the background too.
-     if(choosePicture){
-      const pick=make('button',t('elementFromSite'));pick.type='button';pick.className='button';
-      listen(pick,'click',async()=>{const name=(await choosePicture())?.name;if(!name)return;const value=backgroundPictureValue(name,stylesheetPath);
-       if(![...control.options].some(o=>o.value===value))control.append(option(value,t('sectionPictureNumber',{number:control.options.length-1,name:name.slice(9,17)})));
-       control.value=value;touched.add(field.name);control.dispatchEvent(new Event('change',{bubbles:true}));});
-      label.after(pick);
-     }
-     label.after(upload,input);
+     label.after(pick);
     }
     if(field.type==='color'){
       const value=make('small');value.id='website-paint-'+field.name;value.setAttribute('aria-hidden','true');control.setAttribute('aria-describedby',value.id);
@@ -245,15 +244,18 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
   }
   // The section's texts as fields; the one in use is outlined in the page.
-  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body),choosePicture});
-  const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();},placeCaret:node=>caretIn(node)});
+  const elementTools=websiteElementTools({document,host:panels.content,t,make,listen,beforeChange,change,addCSS:rule=>addCSS(rule),pictures:galleryPictures,point:node=>{pointed=node;schedule();},linkContext,pathOf:node=>pathOf(node,body),choosePicture,openWindow:popup=>togglePopup({popup,open:false}),closeWindow:popup=>togglePopup({popup,open:true}),changed:(image,old)=>{
+    if(selected===old){selected=image;observer.disconnect();observer.observe(image);}gallerySettings.select(selected);schedule();
+    // The layer list forgets a part that left the page; the new picture is chosen in its place.
+    if(selected===image)win.requestAnimationFrame(()=>{if(selected===image&&image.isConnected){activePath=pathOf(image,body);onSelect?.({path:activePath});}});}});
+  const contentFields=websiteContentFields({document,host:panels.content,t,make,listen,writable,beforeChange,change,point:node=>{pointed=node;schedule();}});
   // A gallery's own settings come first in the Content tab, above its texts.
-  const gallerySettings=websiteGallerySettings({host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
+  const gallerySettings=websiteGallerySettings({choosePicture,host:panels.content,t,make,listen,beforeChange,change,addCSS,pictures:galleryPictures});
   panels.style.append(labelled(t('sectionScope'),scope),labelled(t('sectionState'),state),grid,...(extraGrid.children.length?[extra]:[]),styleActions);
   // Text formatting and table tools stay above the tabs: they follow the cursor in text and tables.
   // The tabs stay at the top, in one place; the text tools beneath them serve every tab.
   form.append(title,prompt,tabList,rich.toolbar,tableHost,panels.content,panels.style,panels.layout);showTab(inspectorTab);
-  const responsive=responsiveLayout({document,host:panels.layout,before:null,t,scope,selected:()=>selected,selectNode:node=>setSelected(node,true,true),getCSS,getViewport,getWidth,previewWidth,getRanges,manageRanges,beforeChange,change,make,listen,signal,
+  const responsive=responsiveLayout({document,host:panels.layout,before:null,t,scope,selected:()=>selected,selectNode:node=>setSelected(node,true),getCSS,getViewport,getWidth,previewWidth,getRanges,manageRanges,beforeChange,change,make,listen,signal,
     write:(css,transform)=>{persistStyle(css,transform(savedStyle.textContent));schedule();}});
   for(const details of panels.layout.querySelectorAll(':scope > details'))details.open=true;
   websiteScientificReferences({document,host:panels.content,t,listen,beforeChange,change,selected:()=>selected});
@@ -261,6 +263,8 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
 
   function position() {
     timer=0;
+    // A deleted window took the marks inside it with it.
+    if(!frame.isConnected)raiseMarks();
     const shownText=pointed?.isConnected&&pointed.getBoundingClientRect();editing.hidden=!shownText;
     if(shownText)Object.assign(editing.style,{left:shownText.left+'px',top:shownText.top+'px',width:shownText.width+'px',height:shownText.height+'px'});
     const linked=link?.isConnected&&link.getBoundingClientRect();tip.hidden=!linked||!linked.width;
@@ -271,19 +275,22 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     const visible=rect.width>0&&rect.height>0&&rect.bottom>0&&rect.right>0&&rect.top<win.innerHeight&&rect.left<win.innerWidth;
     outline.hidden=actions.hidden=!visible;
     if(!visible)return;
-    grip.hidden=!layerDrag?.canMove(node);
+    grip.hidden=!layerDrag?.canMove(movedPart(node));
     grip.title=t('layerDragHint',{name:node.getAttribute('aria-label')||node.localName});
     action.textContent=t(openMenu&&menuTarget?.(node)?'menuEdit':'sectionEdit');
+    pictureAction.hidden=!elementTools.pictureOf(node);
     const pop=popupFor(node);popupAction.hidden=!pop;if(pop)popupAction.textContent=t(pop.open?'popupCloseBar':'popupOpenBar');
     const host=win.frameElement,shown=host?.offsetWidth?host.getBoundingClientRect().width/host.offsetWidth:1;
     frame.style.setProperty('--unzoom',String(shown>0?1/shown:1));
     Object.assign(outline.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+    // The buttons stay outside what is edited: beside an open pop-up window, never over the lines in it.
+    const around=(node.closest('[popover]:popover-open')??node).getBoundingClientRect();
     // Prefer the area outside the section. A floating action over the first
     // line would eat its clicks in narrow canvases and small text sections.
     const buttonHeight=actions.offsetHeight;
-    const above=rect.top-buttonHeight, below=rect.bottom;
+    const above=around.top-buttonHeight, below=around.bottom;
     actions.style.top=(above>=0?above:Math.min(win.innerHeight-buttonHeight,below))+'px';
-    actions.style.left=Math.max(0,Math.min(win.innerWidth,rect.right)-actions.offsetWidth)+'px';
+    actions.style.left=Math.max(0,Math.min(win.innerWidth,around.right)-actions.offsetWidth)+'px';
   }
   function schedule(){if(!timer)timer=win.requestAnimationFrame(position);}
   // The pop-up window a part opens (a card or its button), or the open window the part is in.
@@ -296,7 +303,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   }
   // Opened for editing, the window is chosen so its parts can be edited at once; closed, its opener is chosen again.
   function togglePopup(pop,opener=null){
-    if(pop.open){closePopup(pop.popup);const back=opener??document.querySelector('[popovertarget="'+CSS.escape(pop.popup.id)+'"]');if(back)setSelected(clickedPart(back));}
+    if(pop.open){closePopup(pop.popup);const back=opener&&!pop.popup.contains(opener)?opener:document.querySelector('[popovertarget="'+CSS.escape(pop.popup.id)+'"]:not([popovertargetaction="hide"])');if(back)setSelected(back);}
     else{openPopup(pop.popup);setSelected(pop.popup);}
     schedule();
   }
@@ -338,14 +345,19 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     prompt.hidden=!!selected;
     responsive.refresh();
   }
-  function setSelected(node, scroll=false, fromOutline=false) {
+  function setSelected(node, scroll=false) {
     node=node?.closest('[data-website-feed]')??node;
-    if (!node || !(node.matches(clickParts)||(fromOutline&&node.matches(outlineContents))) || node.closest(chrome)) return;
+    if (!node || node===body || !body.contains(node) || node.closest(chrome)) return;
+    // A part inside a closed pop-up window, chosen from Layers, opens its window.
+    const held=node.closest('[popover]');if(held&&!held.matches(':popover-open'))openPopup(held);
     const same=node===selected;
     selected=node;hover=null;
     if(!same){
       range=null;pointed=null;scope.value='section';observer.disconnect();observer.observe(node);
+      rich.toolbar.hidden=isPicture(node);
       activePath=pathOf(node,body);onSelect?.({path:activePath});refresh();contentFields.select(node);elementTools.select(node);gallerySettings.select(node);
+      // The panel shows the newly chosen part from its top, where its text and picture tools are.
+      inspector.closest('.website-files-inspection')?.scrollTo(0,0);
     }
     if(scroll)node.scrollIntoView({block:'nearest',inline:'nearest'});schedule();
   }
@@ -363,10 +375,14 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   }
   listen(action,'click',()=>{const node=hover??selected,menu=openMenu&&menuTarget?.(node);if(menu){openMenu(menu);return;}setSelected(node);editSelected();});
   listen(popupAction,'click',()=>{const node=hover??selected,pop=popupFor(node);if(pop)togglePopup(pop,pop.open?null:node);});
-  layerDrag?.bindGrip(grip,()=>hover??selected,signal);
+  listen(pictureAction,'click',()=>{const node=hover??selected;setSelected(node);elementTools.replacePicture(node);});
+  layerDrag?.bindGrip(grip,()=>movedPart(hover??selected),signal);
   listen(scope,'change',refresh);listen(state,'change',refresh);
   listen(body,'pointerover',event=>{
     if(frame.contains(event.target))return;
+    // With a pop-up window open, pointing at the page behind it leaves the marks on the window's parts.
+    const open=[...document.querySelectorAll('[popover]:popover-open')].filter(node=>!node.matches('[data-observanda-editor]')).at(-1);
+    if(open&&!open.contains(event.target)){if(hover||link){hover=null;link=null;schedule();}return;}
     const node=clickedPart(element(event.target)),pointedLink=pageLink(element(event.target));
     if(hover!==node||link!==pointedLink){hover=node;link=pointedLink;schedule();}
   });
@@ -382,9 +398,10 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
   listen(document,'click',event=>{
     if(frame.contains(event.target))return;
     table.select(event.target);
-    const target=element(event.target),control=target?.closest(interactiveSelector);
-    if(control&&!control.closest('nav,'+chrome+','+protectedNodes))setSelected(control,false,true);
-    else{const node=clickedPart(target);if(node)setSelected(node);}
+    const node=clickedPart(element(event.target));if(!node)return;
+    setSelected(node);
+    // A chosen picture has no text of its own: the text tools leave the text edited before.
+    if(isPicture(node)){win.getSelection().removeAllRanges();rich.release();}
   });
   listen(document,'selectionchange',()=>{
     const selection=win.getSelection();if(!selection.rangeCount)return;
@@ -407,6 +424,8 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     if(block&&body.contains(block)&&block.isContentEditable)win.getSelection().selectAllChildren(block);
   });
   listen(body,'beforeinput',event=>{
+    // Keys pressed with a picture chosen change no text elsewhere in the page.
+    if(isPicture(selected)){event.preventDefault();event.stopImmediatePropagation();return;}
     // Chromium supplies the exact range about to be deleted or replaced,
     // including neighbouring markup for Backspace and forward Delete.
     for(const candidate of event.getTargetRanges()){
@@ -506,8 +525,9 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     select(path,{edit:focus=false}={}){
       if(typeof path!=='string'||!/^\d+(?:\/\d+)*$/.test(path))return false;
       let node=body;for(const index of path.split('/'))node=node?.children[Number(index)];
-      if(!node||!(node.matches(blocks)||node.matches(outlineContents))||node.closest(chrome))return false;
-      setSelected(node,true,true);table.select(node);if(focus)editSelected();return true;
+      // Every part listed in Layers and the breadcrumb can be chosen, boxes inside boxes included.
+      if(!node||!(node.matches(clickParts)||node.matches(outlineContents)||looseText(node)||isPicture(node))||node.closest(chrome))return false;
+      setSelected(node,true);table.select(node);if(focus)editSelected();return true;
     },
     destroy(){
       controller.abort();table.destroy();observer.disconnect();if(timer)win.cancelAnimationFrame(timer);

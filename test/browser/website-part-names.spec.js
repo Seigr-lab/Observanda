@@ -28,16 +28,18 @@ test('a part is given a name for screen readers where one is read, and its style
   const hours=canvas.locator('section.hours'),card=canvas.locator('.card');
   await expect(hours).toBeVisible();
   // A section without a heading is named for screen readers.
-  await hours.getByText('Open every day from nine.').click();await content();
+  // Its text is chosen by a click on it, and the section by one step up in the breadcrumb.
+  const outer=()=>page.locator('[data-layer-trail] button').last().click();
+  await hours.getByText('Open every day from nine.').click();await outer();await content();
   await tools.getByLabel('Name read aloud',{exact:true}).fill('Opening hours');await page.keyboard.press('Tab');
   await expect(hours).toHaveAttribute('aria-label','Opening hours');
   await page.screenshot({path:test.info().outputPath('spoken-name.png')});
   // A plain box has no name of its own, so none is offered; its classes are.
-  await card.getByText('Bees').click();await content();
+  await card.getByText('Bees').click();await outer();await content();
   await expect(tools.getByLabel('Name read aloud',{exact:true})).toHaveCount(0);
   // The breadcrumb shows the chosen box, inside the box that holds it.
   await expect(page.locator('[data-layer-trail] [aria-current="location"]')).toHaveText('Bees');
-  // Its own look from the Style tab is kept when its classes change.
+  // Its own look from the Style tab goes to the card, not to its text, and is kept when its classes change.
   await page.getByRole('tab',{name:'Style',exact:true}).click();
   await page.locator('[data-website-visual-inspector] [data-visual-property="background-color"]').fill('#eef4f8');await page.keyboard.press('Tab');
   await expect(card).toHaveCSS('background-color','rgb(238, 244, 248)');

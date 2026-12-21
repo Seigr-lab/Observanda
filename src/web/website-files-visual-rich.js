@@ -119,5 +119,5 @@ export function websiteRichText({document,host,t,listen,make,beforeChange,change
     if(markup||text){beforeChange();if(markup)insertClipboardMarkup(document,markup,selection);else document.execCommand('insertText',false,text);change();}
   });
   sync();
-  return {toolbar};
+  return {toolbar,release(){saved=null;sync();}};
 }

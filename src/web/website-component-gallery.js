@@ -38,6 +38,8 @@ export function componentGallery({doc,host,source,apply,pin,t,esc,revise}){
    const template=doc.createElement('template');template.innerHTML=data.html;
    return gallery.body(data,'index.html',template.content);
   },
+  // Pictures added or replaced in the component itself are kept with it until it is saved.
+  newFigures:gallery.newFigures,siteFigures:gallery.siteFigures,prepare:gallery.prepare,
   dispose:()=>gallery.reset()
  };
 }

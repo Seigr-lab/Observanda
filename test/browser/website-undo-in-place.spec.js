@@ -37,7 +37,8 @@ test('undo and redo change the page in place, without loading it or its pictures
   expect(loads).toEqual([]);
   // The page is still edited as before: text, and a look from the Style tab.
   await canvas.getByRole('heading',{name:'Visits',exact:true}).click();await page.keyboard.press('End');await page.keyboard.type(' daily');
-  await page.getByRole('tab',{name:'Style',exact:true}).click();
+  // The section around the heading is one step up in the breadcrumb.
+  await page.locator('[data-layer-trail] button').last().click();await page.getByRole('tab',{name:'Style',exact:true}).click();
   await page.locator('[data-website-visual-inspector] [data-visual-property="background-color"]').fill('#eef4f8');await page.keyboard.press('Tab');
   await expect(canvas.locator('section.card')).toHaveCSS('background-color','rgb(238, 244, 248)');
   // Saving a style change does not load the page view again: it already shows what was saved.
@@ -46,7 +47,7 @@ test('undo and redo change the page in place, without loading it or its pictures
   await page.waitForTimeout(500);expect(loads).toEqual([]);
   // The kept page view goes on loading the site's files: a picture placed after the save is shown.
   await canvas.getByRole('img',{name:'Hive'}).click();await page.getByRole('tab',{name:'Content',exact:true}).click();
-  await page.locator('[data-website-element-tools]').getByRole('button',{name:'Choose from this website',exact:true}).click();
+  await page.locator('[data-website-element-tools]').getByRole('button',{name:'Replace picture',exact:true}).click();
   const chooser=page.getByRole('dialog',{name:'Pictures in this website'});await chooser.getByRole('radio').first().check();await chooser.getByRole('button',{name:'Use this picture'}).click();
   await expect.poll(()=>canvas.getByRole('img',{name:'Hive'}).evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');

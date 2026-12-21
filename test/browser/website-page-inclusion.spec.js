@@ -36,7 +36,7 @@ test('save a private page, review its navigation, publish, withdraw and verify t
   await form.getByLabel('Page file name').fill(name);await expect(form.getByRole('combobox',{name:'Publication',exact:true})).toHaveValue('private');
   await form.getByRole('button',{name:'Add page',exact:true}).click();
   await expect(canvas.getByRole('heading',{name:'Sampling notes'})).toBeVisible();
-  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
   await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Draft calibration image');
   await button('Save website').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
   const zip=async()=>{

@@ -28,7 +28,7 @@ test('links go to pages, parts of a page, other websites and email addresses, ch
   const canvas=editor.frameLocator('#website-files-canvas'),tools=editor.locator('[data-website-element-tools]'),content=()=>editor.getByRole('tab',{name:'Content',exact:true}).click();
   await expect(canvas.getByRole('heading',{name:'Prices',exact:true})).toBeVisible();
   // The prices section gets a link name, so links can go straight to it.
-  await canvas.getByRole('heading',{name:'Prices',exact:true}).click();await content();
+  await canvas.getByRole('heading',{name:'Prices',exact:true}).click();await editor.locator('[data-layer-trail] button').last().click();await content();
   const name=tools.getByLabel('Link name',{exact:true});await name.fill('2 prices');await name.press('Tab');
   await expect(name).toHaveJSProperty('validationMessage','Start with a letter and use only letters, digits, - and _.');
   await name.fill('prices');await name.press('Tab');await expect(canvas.locator('section.prices')).toHaveAttribute('id','prices');
@@ -56,7 +56,7 @@ test('links go to pages, parts of a page, other websites and email addresses, ch
   await web.fill('https://example.org/station');await tools.getByRole('button',{name:'Apply link',exact:true}).first().click();
   await expect(canvas.getByRole('link',{name:'About us',exact:true})).toHaveAttribute('href','https://example.org/station');
   // Renaming the part keeps the links to it working.
-  await canvas.getByRole('heading',{name:'Prices',exact:true}).click();await content();
+  await canvas.getByRole('heading',{name:'Prices',exact:true}).click();await editor.locator('[data-layer-trail] button').last().click();await content();
   await tools.getByLabel('Link name',{exact:true}).fill('visiting-prices');await tools.getByLabel('Link name',{exact:true}).press('Tab');
   await expect(canvas.locator('a[href="#visiting-prices"]')).toHaveCount(1);
   await editor.getByRole('button',{name:'Save website',exact:true}).click();await expect(editor.locator('[data-website-files-status]')).toHaveText('Website saved.');

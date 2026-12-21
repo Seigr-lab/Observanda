@@ -14,7 +14,7 @@ import {destinationPlanRows,destinationConflictCount} from './publication-review
 import {githubAnswerText,remoteAddress,remoteReceiptView,remoteProgressRequest} from './website-remote-receipt.js';
 import {createBlock,duplicateBlock} from './website-files-blocks.js';
 import {websiteElementLibrary,elementGroups} from './website-element-library.js';
-import {createPopupButton,popupCSS,createCopyBlock,copyCSS} from './website-popups.js';
+import {createPopupButton,popupCSS,createCopyBlock,copyCSS,removePopup} from './website-popups.js';
 import {showCanvasCredit} from './website-credit-canvas.js';
 import {websiteEditorSidebar,websiteEditorLayout,panelToggleIcon} from './website-files-sidebar.js';
 import {websiteSiteMenu} from './website-site-menu.js';
@@ -81,6 +81,8 @@ function preparationMessage(preparation){
  return completed?tr('stageCompleted',{stage,completed}):stage;
 }
 
+// A picture placed on its own keeps to the width it is given; the site's own rules can change it.
+const pictureCSS='.website-picture{margin:1.5rem 0}.website-picture img{display:block;max-width:100%;height:auto}.website-picture figcaption{margin-top:.5rem;font-size:.9em}';
 // Each docked tool's own close: what it holds is kept or discarded as that close decides.
 const DOCK_CLOSE={menu:'menu-cancel',regions:'regions-close',exchange:'exchange-close',pages:'pages-close',versions:'versions-close',releases:'releases-close',discovery:'discovery-close',review:'review-close',gallery:'gallery-close'};
 export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=()=>{},onSite=()=>{},onSession=()=>{},state=null,field:formField=null,access=operation=>operation(),address=hash=>history.replaceState(history.state,'',hash)}){
@@ -104,7 +106,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The loaded page in the editing canvas: its address, the page text and styles it shows, and
  // whether it was opened beside a site tool. While these still hold, a redraw of the editor keeps
  // the canvas and its Edit section as they are instead of loading the page again.
- let canvasLoaded=null,keptCanvas=null;
+ let canvasLoaded=null,keptCanvas=null,shownWindow=null;
  let undo=[],redo=[],lastCheckpoint=0,historyBytes=0,historyKey;
  let pendingHistoryFocus=null;
  let recoveringSource=false;
@@ -223,7 +225,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const exchange=websiteFilesDesignExchange({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  async function openMenu(id=null){if(await beforeLeave(true,{question:'saveBeforeMenu',action:'saveFirst'})){await menu.open(id,false);mode='menu';render();}}
  const library=websiteElementLibrary({t:tr,esc}),sidebar=websiteEditorSidebar({t:tr,esc,layout}),siteMenu=websiteSiteMenu({esc}),sizeMenu=websiteSiteMenu({esc,name:'size'}),pageStarters=websitePageStarters({t:tr,esc});
- const components=websiteFilesComponents({request,t,tr,esc,site:()=>opened,selected:()=>selected,save,adopt:adoptRelated,render,run,notify,
+ const components=websiteFilesComponents({choosePicture:options=>choosePicture(options),request,t,tr,esc,site:()=>opened,selected:()=>selected,save,adopt:adoptRelated,render,run,notify,
   async showInstance({path,instance},expectedRevision){
    await checkPlacementRevision(expectedRevision);
    const target=opened.path===path?opened:await request('open',{siteId:siteId(),path},{signal:controller.signal});
@@ -632,17 +634,20 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A canvas set aside by a drawing that never reached bind() is let go.
   if(keptCanvas){keptCanvas.holder.remove();keptCanvas=null;visual?.destroy();visual=null;canvasLoaded=null;}
   const frame=document.getElementById('website-files-canvas'),body=document.getElementById('website-inspector-body');
+  if(frame&&canvasLoaded?.frame===frame)shownWindow={path:opened?.path,id:windowShown(frame.contentDocument)};
   if(!frame||!body||canvasLoaded?.frame!==frame||typeof frame.parentNode.moveBefore!=='function')return;
   const holder=document.createElement('div');holder.hidden=true;holder.dataset.websiteKeptCanvas='';document.documentElement.append(holder);
   holder.moveBefore(frame,null);const parts=[...body.childNodes];for(const part of parts)holder.moveBefore(part,null);
   keptCanvas={holder,frame,parts};
  }
+ // Every picture of the website is chosen in the same dialog: one it already has, or a new file.
+ const choosePicture=options=>chooseSitePicture({...options,request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name)});
  // The page's content in the canvas, made editable with its tools. It runs when the canvas loads and
  // again when an undo or redo step replaces the content in the same document.
  function bindCanvasContent(doc){
   editWebsiteCanvas(doc);components.bindCanvas(doc);
   const inspector=document.querySelector('[data-website-visual-inspector]');
-  visual=bindWebsiteVisual({linkContext,choosePicture:()=>chooseSitePicture({request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name)}),document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),prepare:(doc,grid)=>gallery.prepare(doc,grid),
+  visual=bindWebsiteVisual({linkContext,choosePicture,document:doc,inspector,t:tr,layerDrag:hierarchy.canvasDrag,pictures:opened.site.pictures??[],stylesheetPath:opened.site.cssPath,uploadPicture:file=>gallery.addPicture(file),galleryPictures:{add:(doc,files)=>gallery.newFigures(doc,files),use:(doc,items)=>gallery.siteFigures(doc,items),prepare:(doc,grid)=>gallery.prepare(doc,grid),
    // A lab book gallery's look is saved by the service, which writes its markup; the page then follows.
    // Quick changes wait for each other: a save starting while another task runs would otherwise be skipped.
    saveLook:body=>{lookSaves=lookSaves.then(async()=>{while(busy&&running)await running.catch(()=>{});await run(async()=>{adoptRelated(await request('gallery/source-look',{siteId:siteId(),expectedRevision:opened.site.revision,path:opened.path,...body},{signal:controller?.signal}));render();});}).catch(()=>{});return lookSaves;}},resource:recoveredResource,revealInspector:()=>{if(layout.inspector)showInspector(true);},
@@ -670,12 +675,15 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
  // The page ends, as when published, with the line Observanda adds; it is never saved.
  const canvasCredit=source=>showCanvasCredit(source,opened?.credit,tr('canvasCredit'));
+ // A pop-up window open for editing stays open when the page is shown again, after an undo step or a save.
+ const windowShown=doc=>doc?.querySelector('[popover][id]:popover-open')?.id??null;
+ function showWindow(doc,id){const popup=id&&doc.getElementById(id);if(popup?.matches('[popover]')&&!popup.matches(':popover-open'))popup.showPopover();}
  function refillCanvas(){
   const frame=canvasLoaded?.frame,doc=frame?.contentDocument;
   if(!doc||!frame.isConnected||mode!=='visual'||docked()||stale||canvasLoaded.docked||canvasLoaded.url!==canvasURL())return;
   const draft=sourcePane.accepted(),key=img=>img.getAttribute('src')+'\n'+(img.getAttribute('srcset')??''),shown=new Map();
   for(const img of doc.querySelectorAll('img')){if(!shown.has(key(img)))shown.set(key(img),[]);shown.get(key(img)).push(img);}
-  visual?.destroy();visual=null;
+  const windowId=windowShown(doc);visual?.destroy();visual=null;
   // A picture already shown keeps its element, which holds the loaded picture: in the parsed page it
   // stands in as a mark (a new element would start loading the picture), then takes the mark's place
   // with only the attributes that differ changed.
@@ -694,6 +702,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    for(const [name,value] of attributes)if(prior.getAttribute(name)!==value)prior.setAttribute(name,value);
    mark.replaceWith(prior);
   }
+  showWindow(doc,windowId);
   canvasLoaded={...canvasLoaded,html:draft.html,css:draft.css};
  }
  function restoreCanvas(){
@@ -1156,12 +1165,23 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
   if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
-  // A gallery or a picture goes into the page and opens in its Edit section, where its pictures are added.
-  if(type==='gallery'||type==='image'){
+  // A picture is chosen first and then stands in the page like any other picture there, with a caption under it.
+  if(type==='image'){
+   const page=opened.path,chosen=await choosePicture();if(!chosen||opened?.path!==page)return;
+   const [made]=chosen.file?await gallery.newFigures(document,[chosen.file]):gallery.siteFigures(document,[chosen]);if(opened?.path!==page)return;
+   documentChange(doc=>{
+    const figure=doc.createElement('figure'),caption=doc.createElement('figcaption'),image=doc.importNode(made.querySelector('img'),true);
+    figure.className='website-picture';caption.textContent=tr('elementImageCaption');figure.append(image,caption);placeTool(doc,figure);
+    if(!css.includes(pictureCSS)){ensureStyle(doc);css+='\n'+pictureCSS;}
+    mode='visual';locatedPlacement=layerPath(image);editPlacement=true;
+   });return;
+  }
+  // A gallery goes into the page and opens in its properties, where its pictures are added.
+  if(type==='gallery'){
    documentChange(doc=>{
     const section=doc.createElement('section'),grid=doc.createElement('div');
-    if(type==='gallery'){const heading=doc.createElement('h2');heading.textContent=tr('gallery');section.append(heading);}
-    grid.className='site-gallery gallery-columns-'+(type==='image'?'1':'3');section.append(grid);placeTool(doc,section);gallery.prepare(doc,grid);
+    const heading=doc.createElement('h2');heading.textContent=tr('gallery');section.append(heading);
+    grid.className='site-gallery gallery-columns-3';section.append(grid);placeTool(doc,section);gallery.prepare(doc,grid);
     if(!css.includes(galleryGridCSS.trim())){ensureStyle(doc);css+=galleryGridCSS;}
     mode='visual';locatedPlacement=layerPath(section);editPlacement=true;
    });return;
@@ -1318,6 +1338,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    canvasLoaded={frame,url:canvasURL(),html:draft.html,css:draft.css,docked:docked()};frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
    if(docked()){referenceOnly(doc);return;}
+   if(shownWindow?.path===opened.path)showWindow(doc,shownWindow.id);shownWindow=null;
    bindCanvasContent(doc);
    library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
    hierarchy.bindCanvas(doc);paintStructure(doc);placementDrag.bindCanvas(doc,frame);
@@ -1647,8 +1668,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='breakpoints')await manageBreakpoints();
    else if(['appearance','themes'].includes(operation)&&await beforeLeave(true)){
     const base=opened,current=()=>opened===base&&!stale;
-    const themes=operation==='themes',node=themes&&selected!=null?blockAt(websiteHTML(base.html),selected):null;
-    await editWebsiteAppearance({opened:base,directory:directory(),request,t:tr,signal:controller.signal,current,trigger:element,themes,canvas:document.getElementById('website-files-canvas')?.contentDocument??null,blockPath:node?selected:null,sectionTitle:node?label(node):'',
+    const themes=operation==='themes',chosen=themes&&selected!=null?blockAt(websiteHTML(base.html),selected):null;
+    // A theme colours a whole section: with a text, picture or button chosen, it is the section around it.
+    const node=chosen&&(chosen.closest('section,article,aside,header,footer,div,figure,table')??chosen);
+    await editWebsiteAppearance({opened:base,directory:directory(),request,t:tr,signal:controller.signal,current,trigger:element,themes,canvas:document.getElementById('website-files-canvas')?.contentDocument??null,blockPath:node?layerPath(node):null,sectionTitle:node?label(node):'',
      apply:values=>run(async()=>{
       if(!current())throw Object.assign(Error(tr('changed')),{code:'WEBSITE_CHANGED'});
       const saved=await request(themes?'themes/change':'appearance/save',{siteId:base.site.id,path:base.path,expectedRevision:base.site.revision,...(themes?values:{values})},{signal:controller.signal});
@@ -1657,7 +1680,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    }
    else if(['duplicate','remove','move-up','move-down'].includes(operation)){
     documentChange(doc=>{const node=blockAt(doc,element.dataset.path);if(!node)return;
-     if(operation==='duplicate'){if(movable(node))duplicateBlock(node);}else if(operation==='remove'){if(movable(node))node.remove();}
+     if(operation==='duplicate'){if(movable(node))duplicateBlock(node);}else if(operation==='remove'){if(!movable(node))return;if(node.matches('[popover][id]'))removePopup(node);else node.remove();}
      else{const up=operation==='move-up',move=websiteLayerMove(node,up?node.previousElementSibling:node.nextElementSibling,up?'before':'after');if(move)selected=move();}
     });
    }

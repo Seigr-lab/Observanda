@@ -27,7 +27,7 @@ test('a presentation is previewed live, undone and redone, and a block takes an 
   await page.goto(app.origin+'/?view=website#'+app.launchToken);await page.locator('[data-website-file-site]').selectOption(siteId);
   const canvas=page.frameLocator('#website-files-canvas'),copy=canvas.locator('section[data-observanda-source="'+source.id+'"]');
   const panel=page.locator('dialog[data-website-presentation]'),contextual=page.locator('[data-placement-context]');
-  await expect(copy).toHaveCount(1);
+  await expect(copy).toHaveCount(1);await expect(canvas.locator('body')).toHaveAttribute('contenteditable','true');
   // Record presentation opens from beside the properties of the selected record copy.
   await copy.locator('h1,h2,h3').first().click();await contextual.click();await expect(panel).toBeVisible();
   // Live preview follows the choice before anything is saved.
@@ -47,10 +47,11 @@ test('a presentation is previewed live, undone and redone, and a block takes an 
   await expect(copy).toHaveAttribute('data-observanda-layout','plain');
   // A picture uploaded from the inspector becomes the block's background, with
   // its size, an overlay and a drop shadow chosen in the same place.
-  await canvas.getByRole('heading',{name:'Welcome'}).click();
+  await canvas.getByRole('heading',{name:'Welcome'}).click();await page.locator('[data-layer-trail] button').last().click();
   const inspector=page.locator('.website-visual-style');
   await inspector.getByText('Background picture and effects',{exact:true}).click();
-  await inspector.locator('input[data-visual-picture-upload]').setInputFiles({name:'hive.png',mimeType:'image/png',buffer:pixel});
+  await inspector.getByRole('button',{name:'Choose a picture',exact:true}).click();
+  await page.getByRole('dialog',{name:'Pictures in this website'}).getByLabel('Add from this computer',{exact:true}).setInputFiles({name:'hive.png',mimeType:'image/png',buffer:pixel});
   const pictureChoice=inspector.getByLabel('Background picture');
   await expect(pictureChoice).toHaveValue(/url\("pictures\/[a-f0-9-]{36}\.png"\)/);
   await inspector.getByLabel('Picture size').selectOption('cover');

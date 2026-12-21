@@ -126,7 +126,7 @@ test('a page\'s own footer becomes the website footer in two steps, after a revi
   await parts.getByRole('link',{name:'Home',exact:true}).click();
   await main.getByRole('button',{name:'Button with a pop-up window',exact:true}).click();
   await expect(parts.getByRole('button',{name:'Read more',exact:true})).toBeVisible();
-  await parts.getByRole('button',{name:'Edit its pop-up window',exact:true}).click();
+  await parts.getByRole('button',{name:'Open pop-up window',exact:true}).click();
   await expect(parts.getByRole('dialog',{name:'More about this'})).toBeVisible();
   await main.getByRole('button',{name:'Copy text',exact:true}).click();
   // The text to copy is a field of its own; the new part sits in the window, before its Close button.

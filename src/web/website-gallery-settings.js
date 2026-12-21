@@ -67,7 +67,7 @@ export const staleGalleryRules=earlierGalleryLookCSS.map(text=>text.trim());
 
 // pictures: {add(document,files) → figures, prepare(document,gallery)} from the gallery tool,
 // which keeps new pictures' copies with the site until it is saved.
-export function websiteGallerySettings({host,t,make,listen,beforeChange,change,addCSS,pictures:store}){
+export function websiteGallerySettings({host,t,make,listen,beforeChange,change,addCSS,pictures:store,choosePicture=null}){
  const section=make('section');section.className='website-gallery-settings';section.hidden=true;section.dataset.websiteGallerySettings='';
  host.prepend(section);
  // A lab book gallery (labBook, its grid on the page) is written by the service: its choices are made on a
@@ -188,7 +188,7 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
   // The pictures: added from files, then described, captioned, framed, ordered or removed.
   const items=pictures(gallery),heading=make('h3',t('galleryPictures',{count:items.length}));heading.dataset.galleryPicturesHeading='';section.append(heading);
   if(labBook){const list=make('ol');list.className='website-gallery-pictures';items.forEach((figure,index)=>list.append(pictureRow(figure,index,items.length,layout)));section.append(list);return;}
-  const drop=make('label',t('addImages'));drop.className='website-gallery-drop';const input=make('input');input.type='file';input.multiple=true;input.accept=pictureTypes;input.dataset.galleryAdd='';drop.append(input);
+  const drop=make('div'),add=make('button',t('galleryAddPictures'));drop.className='website-gallery-drop';add.type='button';add.className='button';add.dataset.galleryAdd='';drop.append(add,make('small',t('galleryDropHere')));
   if(busy){const status=make('p',t('galleryAdding'));status.setAttribute('role','status');section.append(status);}
   section.append(drop);
   if(!items.length){section.append(make('p',t('galleryNoPictures')));return;}
@@ -198,11 +198,17 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
  // After a change the panel is drawn again; open groups stay open and the control that was used keeps the focus.
  function repaint(focus){paint();if(focus)section.querySelector(focus)?.focus();}
  listen(section,'toggle',event=>{const key=event.target.dataset?.galleryGroup;if(!key)return;if(event.target.open)open.add(key);else open.delete(key);},{capture:true});
- async function addPictures(files){
-  const chosen=[...files].filter(file=>pictureTypes.split(',').includes(file.type));if(!chosen.length||!gallery?.isConnected||busy)return;
+ // Pictures come from this computer or from the website itself, chosen in the same dialog as everywhere else.
+ async function choosePictures(){
+  const target=gallery;if(!choosePicture||!target||busy)return;
+  const chosen=await choosePicture({multiple:true});if(!chosen||gallery!==target)return;
+  await addPictures(chosen.files??[],chosen.items??[]);
+ }
+ async function addPictures(files,items=[]){
+  const chosen=[...files].filter(file=>pictureTypes.split(',').includes(file.type));if(!chosen.length&&!items.length||!gallery?.isConnected||busy)return;
   const target=gallery;busy=true;repaint();
   try{
-   const figures=await store.add(target.ownerDocument,chosen);if(!target.isConnected)return;
+   const figures=[...(chosen.length?await store.add(target.ownerDocument,chosen):[]),...(items.length?store.use(target.ownerDocument,items):[])];if(!target.isConnected)return;
    beforeChange();target.append(...figures);store.prepare(target.ownerDocument,target);applyGalleryClick(target,readGalleryClick(target));
    // New pictures in a collage are placed with the others, not on top of each other.
    if(readGalleryLook(target.className).layout==='collage')arrangeCollage(target,'scatter');
@@ -212,7 +218,6 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
  function move(figure,before){beforeChange();if(before)before.before(figure);else gallery.append(figure);change();}
  listen(section,'change',event=>{
   const control=event.target;
-  if(control.matches('[data-gallery-add]')){const files=[...control.files];control.value='';void addPictures(files);return;}
   if(control.matches('[data-picture-field],[data-image-frame]'))return;
   if(!live())return;
   const row='[data-picture-index="'+control.closest('[data-picture-index]')?.dataset.pictureIndex+'"] ';
@@ -270,6 +275,7 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
  });
  listen(section,'focusout',event=>{if(event.target===typing)typing=null;});
  listen(section,'click',event=>{
+  if(event.target.closest('[data-gallery-add]')){void choosePictures();return;}
   const arrange=event.target.closest('[data-gallery-arrange]');
   if(arrange&&live()){begin();arrangeCollage(gallery,arrange.dataset.galleryArrange);finish();repaint('[data-gallery-arrange="'+arrange.dataset.galleryArrange+'"]');return;}
   const control=event.target.closest('[data-gallery-picture]');if(!control||!gallery)return;

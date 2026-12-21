@@ -25,7 +25,7 @@ const labels=' data-viewer="Image gallery" data-previous="Previous image" data-n
 const html='<!doctype html><html lang="en"><head><title>Reserve</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="public-gallery.css"><script src="public-gallery.js" defer></script></head><body><main><h1>Insect Reserve</h1><section class="habitats"><h2>Habitats</h2><div class="site-gallery gallery-columns-3" data-image-gallery'+labels+'>'+shapes.map((_,n)=>figure(n)).join('')+'</div></section></main></body></html>';
 const css='body{margin:0;font:17px/1.5 Georgia,serif}main{max-width:70rem;margin:auto;padding:24px}';
 
-test('Edit section on a gallery sets its style, columns, picture size, click and viewer, and the published gallery follows',async({page,browser})=>{
+test('Properties of a gallery sets its style, columns, picture size, click and viewer, and the published gallery follows',async({page,browser})=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);await page.setViewportSize({width:1904,height:960});
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-gallery-settings-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime);let fixture,app,reader;
  try{
@@ -39,8 +39,8 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),gallery=canvas.locator('[data-image-gallery]');
   await expect(gallery.locator('img')).toHaveCount(4);
-  // Edit section on the gallery's section shows the gallery's own settings first in the Content tab.
-  await canvas.locator('section.habitats').hover();await canvas.getByRole('button',{name:'Edit section',exact:true}).click();
+  // Properties of the gallery's section shows the gallery's own settings first in the Content tab.
+  await canvas.locator('section.habitats').hover();await canvas.getByRole('button',{name:'Properties',exact:true}).click();
   const settings=page.locator('#inspector-panel-content [data-website-gallery-settings]');
   await expect(settings).toBeVisible();await expect(settings.getByRole('heading',{name:'Gallery',exact:true})).toBeVisible();
   const setting=label=>settings.getByLabel(label,{exact:true});
@@ -77,7 +77,7 @@ test('Edit section on a gallery sets its style, columns, picture size, click and
   await expect(settings.locator('.website-gallery-picture').nth(0).getByLabel('Image description (alt text)',{exact:true})).toHaveValue('Habitat 2');
   await settings.locator('.website-gallery-picture').nth(3).getByRole('button',{name:'Remove',exact:true}).click();await expect(gallery.locator('figure')).toHaveCount(3);
   await expect(settings.getByRole('heading',{name:'Pictures (3)',exact:true})).toBeVisible();
-  await settings.locator('[data-gallery-add]').setInputFiles('src/preview-assets/image.png');
+  await settings.locator('[data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
   await expect(gallery.locator('figure')).toHaveCount(4);await expect(settings.locator('.website-gallery-picture')).toHaveCount(4);
   await expect.poll(()=>gallery.locator('img').last().evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   expect(await canvas.locator('html').evaluate(root=>root.ownerDocument.defaultView.sameCanvas===true)).toBe(true);

@@ -231,6 +231,16 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   }
   return made;
  }
+ // The same for pictures the website already holds: they are used where they are, not copied.
+ function siteFigures(document,items){
+  return items.map(({name,sizes})=>{
+   const figure=document.createElement('figure'),link=document.createElement('a'),image=document.createElement('img'),src=relative(path(),name);
+   image.alt='';image.setAttribute('role','img');image.loading='lazy';image.setAttribute('src',src);
+   if(sizes){image.setAttribute('srcset',sizes.map(size=>relative(path(),size.name)+' '+size.width+'w').join(', '));image.setAttribute('sizes','auto, 100vw');}
+   link.href=src;link.dataset.galleryImage='';link.setAttribute('aria-haspopup','dialog');
+   link.append(image);figure.append(link);return figure;
+  });
+ }
  // A gallery in the page carries the viewer's labels, script and stylesheet.
  function prepare(document,grid){prepareViewer(document,grid,path());}
  function pendingURL(name){
@@ -238,5 +248,5 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   if(!objectURLs.has(name))objectURLs.set(name,URL.createObjectURL(item.blob));
   return objectURLs.get(name);
  }
- return {open,view,bind,action,input,body,paint,reset,acknowledged,trimHistory,hasPending:name=>pending.has(name),addPicture,pendingURL,newFigures,prepare};
+ return {open,view,bind,action,input,body,paint,reset,acknowledged,trimHistory,hasPending:name=>pending.has(name),addPicture,pendingURL,newFigures,siteFigures,prepare};
 }

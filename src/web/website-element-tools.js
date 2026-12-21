@@ -1,4 +1,4 @@
-import {pagePopups,popupName,createPopup,clickAction,setClickAction,removePopup,openPopup,closePopup,popupCSS} from './website-popups.js';
+import {pagePopups,popupName,createPopup,clickAction,setClickAction,removePopup,popupCSS} from './website-popups.js';
 import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 import {movableWebsiteLayer} from './website-layer-model.js';
 import {websiteOutgoingTools} from './website-forms-embeds.js';
@@ -20,7 +20,7 @@ const editorClass=/^ow-(?:visual|layout|section|token)-/;
 const authorClasses=node=>[...node.classList].filter(name=>!editorClass.test(name));
 const ownAttributes=new Set(['src','srcset','sizes','width','height','alt','role','aria-label','viewbox','xmlns','loading','decoding','data-observanda-editor-image','data-observanda-editor-srcset','fill','stroke','preserveaspectratio']);
 
-export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null,choosePicture=null}){
+export function websiteElementTools({document,host,t,make,listen,beforeChange,change,addCSS,pictures:store,point,linkContext,pathOf=null,choosePicture=null,openWindow,closeWindow,changed=()=>{}}){
  const panel=make('section');panel.className='website-element-tools';panel.dataset.websiteElementTools='';host.prepend(panel);
  // A form or an embed in the chosen part has its own controls, above the others.
  const outgoing=websiteOutgoingTools({document,t,make,listen,beforeChange,change,addCSS,page:()=>linkContext?.().path??'index.html'});panel.before(outgoing.node);
@@ -34,9 +34,17 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   const all=found.filter(item=>item.localName==='img'||item.getAttribute('role')==='img'||item.hasAttribute('aria-label')||item.getBoundingClientRect().width>=48);morePictures=all.length>LIMIT;
   return all.slice(0,LIMIT);
  }
+ // The one picture the page's own Replace picture button stands for: a chosen picture, or a gallery picture.
+ function pictureOf(node){
+  if(!choosePicture||!node)return null;
+  if(node.matches('img,svg'))return usable(node)&&!node.parentElement.closest('svg')?node:null;
+  return node.matches('figure')&&node.parentElement.matches(galleries)&&usable(node)?node.querySelector('img'):null;
+ }
  function actionsIn(node){
   if(!node)return [];
-  const all=[...(node.matches('button,a[href]')?[node]:[]),...node.querySelectorAll('button,a[href]')].filter(item=>usable(item)&&!(item.localName==='button'&&item.closest('form')));moreActions=all.length>LIMIT;
+  // A picture inside a button or link shows what a click on it does.
+  const holder=node.matches('img,svg')?node.closest('button,a[href]'):null;
+  const all=[...(holder?[holder]:node.matches('button,a[href]')?[node]:[]),...node.querySelectorAll('button,a[href]')].filter(item=>usable(item)&&!(item.localName==='button'&&item.closest('form')));moreActions=all.length>LIMIT;
   return all.slice(0,LIMIT);
  }
  // A button or link is named by its own words, not by the text inside a drawing it holds.
@@ -52,13 +60,10 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   const fields=make('div');fields.className='website-element-fields';
   if(item.localName==='img'){const label=make('label',t('altText')),input=make('input');input.value=item.alt;input.dataset.elementAlt=String(index);label.append(input);fields.append(label);}
   else fields.append(make('p',t('elementPlaceholderHelp')));
-  const choose=make('label',item.localName==='img'?t('elementReplacePicture'):t('elementChoosePicture'));choose.className='button website-element-choose';
-  const input=make('input');input.type='file';input.accept=pictureTypes;input.dataset.elementReplace=String(index);choose.append(input);
-  const actions=make('div');actions.className='website-element-actions';actions.append(choose);
-  // A picture already in the website can be used again instead of being added once more.
-  if(choosePicture)actions.append(button(t('elementFromSite'),{elementFromSite:String(index)}));
+  const actions=make('div');actions.className='website-element-actions';
+  if(choosePicture)actions.append(button(t(item.localName==='img'?'elementReplacePicture':'elementChoosePicture'),{elementReplace:String(index)}));
   actions.append(button(t('elementRemovePicture'),{elementRemove:String(index)}));
-  fields.append(actions);row.append(preview,fields);return row;
+  row.append(preview,actions,fields);return row;
  }
  function actionRow(node,index,popups){
   const row=make('li');row.className='website-element-action';row.dataset.elementAction=String(index);
@@ -74,24 +79,19 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const apply=button(t('linkApply'),{elementLinkApply:String(index)});targets.set(String(index),target);row.append(target.node,apply);
   }
   const actions=make('div');actions.className='website-element-actions';
-  if(current.kind==='open')actions.append(button(t('popupEdit'),{popupOpen:current.target}));
+  if(current.kind==='open'){const shown=document.getElementById(current.target)?.matches(':popover-open');actions.append(button(t(shown?'popupCloseBar':'popupOpenBar'),{[shown?'popupClose':'popupOpen']:current.target}));}
   actions.append(button(t('elementNewPopup'),{elementNewPopup:String(index)}));
   row.append(actions);return row;
  }
  const targets=new Map();
  function render(){
   panel.replaceChildren();targets.clear();
-  const pictures=picturesIn(part),actions=actionsIn(part),popups=pagePopups(document);
+  const pictures=picturesIn(part),actions=actionsIn(part),popups=pagePopups(document),window=part?.closest('[popover][id]');
+  // The windows of the page are listed until a part is chosen; then the panel is about that part, and about the window it is in.
+  const listed=part?popups.filter(popup=>popup===window):popups;
   // A part that can carry a link name always shows the panel, whatever else it holds.
   const nameable=Boolean(part&&usable(part)&&part!==document.body&&!part.matches('main'));
-  panel.hidden=!pictures.length&&!actions.length&&!popups.length&&!nameable;if(panel.hidden)return;
-  const path=part&&pathOf?pathOf(part):null;
-  if(path!==null&&movableWebsiteLayer(part)){
-   const row=make('div');row.className='website-element-actions website-element-part';
-   const copy=make('button',t('partDuplicate')),drop=make('button',t('partDelete'));
-   for(const [node,action] of [[copy,'duplicate'],[drop,'remove']]){node.type='button';node.className='button';node.dataset.action='website-files-'+action;node.dataset.path=path;}
-   row.append(copy,drop);panel.append(make('h3',t('partActions')),row);
-  }
+  panel.hidden=!pictures.length&&!actions.length&&!listed.length&&!nameable;if(panel.hidden)return;
   if(pictures.length){
    panel.append(make('h3',t('elementPictures')));
    const list=make('ol');list.className='website-element-list';pictures.forEach((item,index)=>list.append(pictureRow(item,index)));panel.append(list);
@@ -103,7 +103,13 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const list=make('ol');list.className='website-element-list';actions.forEach((node,index)=>list.append(actionRow(node,index,popups)));panel.append(list);
    if(moreActions)panel.append(make('p',t('elementMore',{count:LIMIT})));
   }
-  // Every pop-up window of the page, so one that no button opens yet is still found.
+  const path=part&&pathOf?pathOf(part):null;
+  if(path!==null&&movableWebsiteLayer(part)){
+   const row=make('div');row.className='website-element-actions website-element-part';
+   const copy=make('button',t('partDuplicate')),drop=make('button',t('partDelete'));
+   for(const [node,action] of [[copy,'duplicate'],[drop,'remove']]){node.type='button';node.className='button';node.dataset.action='website-files-'+action;node.dataset.path=path;}
+   row.append(copy,drop);panel.append(make('h3',t('partActions')),row);
+  }
   // The selected part's link name, which links on this and other pages go to.
   if(part&&usable(part)&&part!==document.body&&!part.matches('main')){
    panel.append(make('h3',t('anchorHeading')));
@@ -120,22 +126,20 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const classes=make('label',t('partClasses')),list=make('input');list.value=authorClasses(part).join(' ');list.dataset.elementClasses='';list.spellcheck=false;list.autocapitalize='none';list.setAttribute('aria-label',t('partClasses'));list.placeholder=t('partClassesPlaceholder');
    classes.append(list,make('small',t('partClassesHelp')));panel.append(classes);
   }
-  panel.append(make('h3',t('popupsOnPage')));
-  if(!popups.length)panel.append(make('p',t('popupsNone')));
-  else{
+  if(listed.length){
+   panel.append(make('h3',t(part?'popupThis':'popupsOnPage')));
    const list=make('ul');list.className='website-element-list';
-   for(const popup of popups){
+   for(const popup of listed){
     const row=make('li');row.className='website-element-popup';const open=popup.matches(':popover-open');
-    row.append(make('span',popupName(popup)),open?button(t('popupCloseEditing'),{popupClose:popup.id}):button(t('popupEdit'),{popupOpen:popup.id}),button(t('popupDelete'),{popupDelete:popup.id}));
+    row.append(make('span',popupName(popup)),open?button(t('popupCloseBar'),{popupClose:popup.id}):button(t('popupOpenBar'),{popupOpen:popup.id}));if(!part)row.append(button(t('popupDelete'),{popupDelete:popup.id}));
     list.append(row);
    }
    panel.append(list);
   }
-  panel.append(button(t('popupNew'),{popupNew:''}));
  }
- const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt??control.dataset.elementFromSite)];
+ const pictureAt=control=>picturesIn(part)[Number(control.dataset.elementReplace??control.dataset.elementRemove??control.dataset.elementAlt)];
  // A card and the pop-up window it opens usually show one picture twice. A picture there is the same one when it
- // shows the same file or the same drawn placeholder (same name); choosing a picture for one puts it in the other.
+ // shows the same file, the same drawn placeholder (same name), or has the same description; choosing a picture for one puts it in the other.
  const pictureKey=node=>node.localName==='img'?'img '+node.getAttribute('src'):'svg '+(node.getAttribute('aria-label')||node.outerHTML);
  function twinsOf(item){
   const places=[],popup=item.closest('[popover]');
@@ -145,7 +149,7 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const target=opener&&document.getElementById(opener.getAttribute('popovertarget'));if(target?.matches('[popover]'))places.push(target);
   }
   const key=pictureKey(item);
-  return places.flatMap(place=>[...place.querySelectorAll('img,svg')]).filter(node=>node!==item&&!node.parentElement.closest('svg')&&pictureKey(node)===key);
+  return places.flatMap(place=>[...place.querySelectorAll('img,svg')]).filter(node=>node!==item&&!node.parentElement.closest('svg')&&(pictureKey(node)===key||node.localName==='img'&&item.localName==='img'&&Boolean(item.alt.trim())&&node.alt===item.alt));
  }
  // The new picture takes a place's own look (classes, identity, section marks) and keeps its description.
  function placeLike(target,picture){
@@ -162,11 +166,24 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   image.setAttribute('src',up+name);image.alt=item.localName==='img'?item.alt:'';image.loading='lazy';
   if(sizes){image.setAttribute('srcset',sizes.map(size=>up+size.name+' '+size.width+'w').join(', '));image.setAttribute('sizes','auto, 100vw');}
   const twins=twinsOf(item);
-  beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);change();render();panel.querySelector('[data-element-alt]')?.focus();
+  beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);replaced(item,image);
  }
  const actionAt=control=>actionsIn(part)[Number(control.dataset.elementClick??control.dataset.elementLinkApply??control.dataset.elementNewPopup)];
  // A link name starts with a letter, holds letters, digits, - and _, and is used by one part of the page only.
  function anchorProblem(value,node){if(!value)return '';if(!/^[A-Za-z][\w-]{0,63}$/.test(value))return t('anchorInvalid');const other=document.getElementById(value);return other&&other!==node?t('anchorTaken'):'';}
+ // A gallery picture's link opens the picture itself, so it follows the new one.
+ function followLink(image){
+  const link=image.closest('a[data-gallery-image]');if(!link)return;
+  const src=image.dataset.observandaEditorImage??image.getAttribute('src');
+  if(link.hasAttribute('href'))link.setAttribute('href',src);else link.dataset.galleryHref=src;
+ }
+ async function replacePicture(node){
+  const item=pictureOf(node)??(node?.matches?.('img,svg')&&usable(node)?node:null);if(!item||!choosePicture||busy)return;
+  const chosen=await choosePicture();if(!chosen||!item.isConnected)return;
+  if(chosen.file)await replace(item,chosen.file);else useSitePicture(item,chosen);
+ }
+ // After a picture takes another's place it is the chosen part, as the old one was.
+ function replaced(item,image){if(part===item)part=image;followLink(image);change();render();changed(image,item);panel.querySelector('[data-element-alt]')?.focus();}
  async function replace(item,file){
   if(!file||!pictureTypes.split(',').includes(file.type)||busy)return;
   busy=true;render();
@@ -176,18 +193,17 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    for(const {name,value} of [...item.attributes])if(!ownAttributes.has(name.toLowerCase()))image.setAttribute(name,value);
    image.alt=item.localName==='img'?item.alt:'';
    const twins=twinsOf(item);
-   beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);change();
-  }finally{busy=false;render();panel.querySelector('[data-element-alt]')?.focus();}
+   beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);busy=false;replaced(item,image);
+  }finally{if(busy){busy=false;render();}}
  }
  function showPopup(id,show){
   const popup=document.getElementById(id);if(!popup)return;
-  if(show){openPopup(popup);point(popup);}else closePopup(popup);
-  render();
+  // The opened window is chosen, as when it is opened from the page, so its parts can be edited at once.
+  if(show)openWindow(popup);else closeWindow(popup);
  }
  function newPopup(){addCSS(popupCSS);const popup=createPopup(document,t);return popup;}
  listen(panel,'change',event=>{
   const control=event.target;
-  if(control.matches('[data-element-replace]')){const item=pictureAt(control),file=control.files[0];control.value='';if(item)void replace(item,file);return;}
   if(control.matches('[data-element-click]')){
    const node=actionAt(control);if(!node)return;const [kind,target]=control.value.split(':');
    beforeChange();setClickAction(node,kind==='link'?{kind,href:node.getAttribute('href')??'#'}:{kind,target});change();render();
@@ -228,7 +244,7 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
    const node=actionAt(control),target=targets.get(data.elementLinkApply);if(!node||!target)return;const value=target.get();if(!value)return;
    beforeChange();const link=setClickAction(node,{kind:'link',href:value.href});applyLinkTab(link,value.blank);change();render();return;
   }
-  if(data.elementFromSite!==undefined){const item=pictureAt(control);if(!item)return;void choosePicture().then(chosen=>{if(chosen&&item.isConnected)useSitePicture(item,chosen);});return;}
+  if(data.elementReplace!==undefined){const item=pictureAt(control);if(item)void replacePicture(item);return;}
   if(data.elementRemove!==undefined){
    const item=pictureAt(control);if(!item)return;const figure=item.closest('figure');
    // A picture that was all a figure showed takes the figure, and its caption, with it.
@@ -239,12 +255,11 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   if(data.popupOpen!==undefined){showPopup(data.popupOpen,true);return;}
   if(data.popupClose!==undefined){showPopup(data.popupClose,false);return;}
   if(data.popupDelete!==undefined){const popup=document.getElementById(data.popupDelete);if(!popup)return;beforeChange();removePopup(popup);change();render();return;}
-  if(data.popupNew!==undefined){beforeChange();const popup=newPopup();change();showPopup(popup.id,true);return;}
   if(data.elementNewPopup!==undefined){
    const node=actionAt(control);if(!node)return;beforeChange();const popup=newPopup();setClickAction(node,{kind:'open',target:popup.id});change();showPopup(popup.id,true);
   }
  });
  // A pop-up opened or closed in the page (by Escape or a click outside it) updates its button here.
  listen(document,'toggle',event=>{if(event.target?.hasAttribute?.('popover'))render();},{capture:true});
- return {select(node){part=node;render();outgoing.select(node);}};
+ return {select(node){part=node;render();outgoing.select(node);},pictureOf,replacePicture:node=>void replacePicture(node)};
 }

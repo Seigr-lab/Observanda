@@ -54,7 +54,7 @@ test('repair rendered accessibility findings, then read and operate the exported
   await expect(panel.getByText(/reduced motion enabled/)).toBeVisible();await panel.getByRole('button',{name:'Cancel'}).press('Enter');
   await page.getByRole('button',{name:'Image gallery',exact:true}).click();
   const gallery=page.locator('[data-website-gallery-settings]');
-  await gallery.locator('[data-gallery-add]').setInputFiles(path.resolve('src/preview-assets/image.png'));
+  await gallery.locator('[data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles(path.resolve('src/preview-assets/image.png'));
   await gallery.getByLabel('Image purpose').selectOption('decorative');
   await gallery.getByLabel('Accessible link name').fill('Open station photograph');
   
