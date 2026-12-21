@@ -2327,5 +2327,6 @@
   "forwardAddHelp": "Til dømes runs/run-3.html. Besøkjande og lenkjer som brukar den adressa, kjem til denne sida. Ei offentleg side på den adressa beheld ho.",
   "forwardPartLabel": "Del av denne sida",
   "forwardPartTop": "Toppen av sida",
-  "forwardPartHelp": "Besøkjande kjem til den delen, til dømes ei oppføring som er plassert på sida. Blir ho fjerna seinare, kjem dei til toppen av sida."
+  "forwardPartHelp": "Besøkjande kjem til den delen, til dømes ei oppføring som er plassert på sida. Blir ho fjerna seinare, kjem dei til toppen av sida.",
+  "pictureDrawingInvalid": "Denne SVG-fila kunne ikkje lesast som eit bilete. Lagre ho på nytt som vanleg SVG og prøv igjen."
 }

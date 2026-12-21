@@ -1,3 +1,4 @@
+import {pictureFileName} from './web/website-picture-names.js';
 import {createHash} from 'node:crypto';
 import {AppError} from './errors.js';
 import {attr,put,descendants} from './website-migration-views.js';
@@ -95,7 +96,7 @@ export function checkInstanceOptions(main,row,files,draft){
   }else if(slot.type==='image'){
    if(!value||typeof value!=='object'||Object.keys(value).sort().join()!=='alt,src'||typeof value.alt!=='string'||value.alt.length>2048)invalid();
    const file=files.get(value.src);
-   if(!file||!file.picture||file.sourceId||file.feedAsset||file.draft&&!draft||!/^pictures\/[a-f\d-]{36}\.png$/.test(file.name))invalid();
+   if(!file||!file.picture||file.sourceId||file.feedAsset||file.draft&&!draft||!pictureFileName.test(file.name))invalid();
   }else invalid();
  }
 }

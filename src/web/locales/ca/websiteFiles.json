@@ -2327,5 +2327,6 @@
   "forwardAddHelp": "Per exemple runs/run-3.html. Els visitants i els enllaços que fan servir aquesta adreça arriben a aquesta pàgina. Una pàgina pública en aquesta adreça la conserva.",
   "forwardPartLabel": "Part d’aquesta pàgina",
   "forwardPartTop": "Inici de la pàgina",
-  "forwardPartHelp": "Els visitants arriben a aquesta part, per exemple a un registre col·locat a la pàgina. Si després se’n treu, arriben a l’inici de la pàgina."
+  "forwardPartHelp": "Els visitants arriben a aquesta part, per exemple a un registre col·locat a la pàgina. Si després se’n treu, arriben a l’inici de la pàgina.",
+  "pictureDrawingInvalid": "Aquest fitxer SVG no s’ha pogut llegir com a imatge. Torna’l a desar com a SVG simple i prova-ho de nou."
 }

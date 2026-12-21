@@ -133,7 +133,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     await store.canvasDocument(match[1],decodeURIComponent(match[3]),match[2],{signal});
     res.setHeader('Content-Security-Policy',policy);res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html><head></head><body></body></html>');return true;
    }
-   const privateResource=editor&&/^_recovery\/([a-f0-9-]{36})\/([a-f0-9]{64})\/((?:pictures\/[a-f0-9-]{36}\.png|recordings\/[a-f0-9-]{36}\.(?:mp4|wav|vtt)))$/.exec(match[3]);
+   const privateResource=editor&&/^_recovery\/([a-f0-9-]{36})\/([a-f0-9]{64})\/((?:pictures\/[a-f0-9-]{36}\.(?:png|svg)|recordings\/[a-f0-9-]{36}\.(?:mp4|wav|vtt)))$/.exec(match[3]);
    const file=privateResource?await websiteRecoveryResource(store,match[1],{path:url.searchParams.get('page'),id:privateResource[1],revision:privateResource[2],name:privateResource[3],assetStamp:match[2],signal}):await store.file(match[1],decodeURIComponent(match[3]),{revision:match[2],signal,editor});
    if(privateResource)res.setHeader('Cache-Control','no-store');
    await check();res.setHeader('Content-Security-Policy',policy);

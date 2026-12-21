@@ -3,6 +3,7 @@ export {galleryClickChoices,galleryViewerChoices,galleryViewerOptions,galleryCar
 import {earlierGalleryLookCSS} from './website-gallery-look-earlier.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
 import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,imageFrameCSS,previewImageFrame} from './website-image-frame.js';
+import {isPictureFile} from './website-picture-names.js';
 import {publicationText} from './publication-messages.js';
 
 // Everything about an image gallery is edited in one place, the Content tab of Edit
@@ -12,7 +13,6 @@ import {publicationText} from './publication-messages.js';
 // change is made in the page being edited, so the page follows at once without reloading.
 const galleries='.site-gallery,[data-image-gallery]';
 const managed='[data-observanda-source],[data-observanda-link],[data-website-feed],[data-website-source-gallery],[data-website-instance],[data-website-region]';
-const pictureTypes='image/png,image/jpeg,image/webp,image/gif,image/avif';
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const attribute=(group,name)=>'data-'+group+'-'+name;
 const remembered={key:null,open:new Set()};
@@ -205,7 +205,7 @@ export function websiteGallerySettings({host,t,make,listen,beforeChange,change,a
   await addPictures(chosen.files??[],chosen.items??[]);
  }
  async function addPictures(files,items=[]){
-  const chosen=[...files].filter(file=>pictureTypes.split(',').includes(file.type));if(!chosen.length&&!items.length||!gallery?.isConnected||busy)return;
+  const chosen=[...files].filter(isPictureFile);if(!chosen.length&&!items.length||!gallery?.isConnected||busy)return;
   const target=gallery;busy=true;repaint();
   try{
    const figures=[...(chosen.length?await store.add(target.ownerDocument,chosen):[]),...(items.length?store.use(target.ownerDocument,items):[])];if(!target.isConnected)return;

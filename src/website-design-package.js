@@ -1,3 +1,4 @@
+import {pictureFileName} from './web/website-picture-names.js';
 import {AppError} from './errors.js';
 import {WebsiteFileContent} from './website-file-store.js';
 import {websiteLocalURL} from './website-file-policy.js';
@@ -16,7 +17,7 @@ import {operationAdvance,operationTotal} from './operation-progress.js';
 // or a feed, research markup and entry bindings stay out, and private (draft)
 // components only travel when the author includes them.
 export const designFormat='observanda-design',designVersion=1;
-export const designPicture=/^pictures\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.png$/;
+export const designPicture=pictureFileName;
 export const designResource=/\.(?:png|jpe?g|gif|webp|avif|woff2?|ttf|otf)$/i;
 export const designRecording=/^recordings\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:wav|mp4|vtt)$/;
 export const researchMarkup=/data-observanda-|data-website-feed|data-website-source-gallery|data-website-entry-field|data-public-record|data-record-id/i;

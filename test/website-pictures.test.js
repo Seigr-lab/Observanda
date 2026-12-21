@@ -35,12 +35,12 @@ test('a saved gallery commits its pictures together, rejects truncated uploads, 
  for(const name of names)assert.ok(!files.has(name));
 });
 
-test('only the editing page can restore its retired image and published files exclude retired bytes',async t=>{
+for(const kind of ['png','svg'])test('only the editing page can restore its retired '+kind+' image and published files exclude retired bytes',async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-history-gallery-'));await mkdir(path.join(root,'.observanda'));
  t.after(async()=>{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const workspace=new Workspace(root,{key:randomBytes(32),id:randomUUID()}),store=new WebsiteFileStore(workspace);
- const id=randomUUID(),historyKey=randomUUID(),name='pictures/'+randomUUID()+'.png';
- const png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url)),created=await store.create({id,name:'Image history'});
+ const id=randomUUID(),historyKey=randomUUID(),name='pictures/'+randomUUID()+'.'+kind;
+ const png=kind==='svg'?Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1" width="1200" height="600"><path d="M0 0"/></svg>'):await readFile(new URL('../src/preview-assets/image.png',import.meta.url)),created=await store.create({id,name:'Image history'});
  const html=created.html.replace('</main>','<img src="'+name+'" alt="Specimen"></main>');
  const saved=await store.save(id,{expectedRevision:created.site.revision,historyKey,html,css:'',receivePictures:async function*(){yield {name,bytes:png};}});
  const removed=await store.save(id,{expectedRevision:saved.site.revision,historyKey,html:created.html,css:''}),revision=removed.site.revision;

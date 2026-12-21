@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {parseFragment,serialize} from 'parse5';
 import {AppError} from './errors.js';
 import {digest} from './storage-format.js';
-import {canonicalPNG} from './canonical-png.js';
+import {addedPicture} from './website-picture-upload.js';
 import {readDesignArchive} from './website-design-archive.js';
 import {designFormat,designVersion,designPicture,designRecording,designResource,researchMarkup} from './website-design-package.js';
 import {plainWebVTT,withPreparedRecording} from './website-recordings.js';
@@ -253,8 +253,8 @@ function importDesign(store,siteId,{expectedRevision,address,pkg,choice,prepared
       }
       taken.add(file.name);files.set(file.name,stage(file));renamed.set(resource.name.toLowerCase(),file.name);
      }else if(resource.picture){
-      let content;try{content=canonicalPNG(resource.bytes).content;}catch{bad();}
-      const name='pictures/'+randomUUID()+'.png';taken.add(name);
+      let content;try{content=addedPicture(resource.name,resource.bytes);}catch{bad();}
+      const name='pictures/'+randomUUID()+(resource.name.endsWith('.svg')?'.svg':'.png');taken.add(name);
       files.set(name,stage({...await store.siteFile(siteId,name,content,{draft:!user.public,signal}),picture:true}));renamed.set(resource.name.toLowerCase(),name);
      }else{
       const existing=files.get(resource.name);

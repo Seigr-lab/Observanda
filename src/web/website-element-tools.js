@@ -1,6 +1,7 @@
 import {pagePopups,popupName,createPopup,clickAction,setClickAction,removePopup,popupCSS} from './website-popups.js';
 import {websiteLinkTarget,applyLinkTab} from './website-link-target.js';
 import {movableWebsiteLayer} from './website-layer-model.js';
+import {isPictureFile} from './website-picture-names.js';
 import {websiteOutgoingTools} from './website-forms-embeds.js';
 
 // The selected part's pictures, buttons and links, and the page's pop-up windows, in the
@@ -9,7 +10,6 @@ import {websiteOutgoingTools} from './website-forms-embeds.js';
 // address, open or close a pop-up window); a pop-up window is opened in the page to edit it.
 const protectedArea='[data-observanda-editor],[data-observanda-source],[data-observanda-part],[data-observanda-link],[data-website-feed],[data-website-source-gallery],[data-website-instance],[data-website-region],nav,template';
 const galleries='.site-gallery,[data-image-gallery]';
-const pictureTypes='image/png,image/jpeg,image/webp,image/gif,image/avif';
 const LIMIT=12;
 // Attributes that belong to the picture itself, not to its place and look in the page.
 // Screen readers read a name given to these parts; a plain box or text has no name of its own
@@ -159,12 +159,18 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
   image.alt=target.localName==='img'?target.alt:picture.alt;
   target.replaceWith(image);return image;
  }
+ // A drawing has no size of its own that matters: in another picture's place it is as wide as that picture was.
+ function keepWidth(image,name,item){
+  const width=Math.round(item.offsetWidth||item.getBoundingClientRect().width);if(!name?.endsWith('.svg')||!width)return;
+  const ratio=image.width&&image.height?image.height/image.width:null;image.width=width;if(ratio)image.height=Math.max(1,Math.round(width*ratio));else image.removeAttribute('height');
+ }
  // The chosen site picture takes the old one's place and look, like a new file does.
  function useSitePicture(item,{name,sizes}){
   const image=document.createElement('img'),page=linkContext?.().path??'index.html',up='../'.repeat(page.split('/').length-1);
   for(const {name:attribute,value} of [...item.attributes])if(!ownAttributes.has(attribute.toLowerCase()))image.setAttribute(attribute,value);
   image.setAttribute('src',up+name);image.alt=item.localName==='img'?item.alt:'';image.loading='lazy';
   if(sizes){image.setAttribute('srcset',sizes.map(size=>up+size.name+' '+size.width+'w').join(', '));image.setAttribute('sizes','auto, 100vw');}
+  keepWidth(image,name,item);
   const twins=twinsOf(item);
   beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);replaced(item,image);
  }
@@ -185,13 +191,13 @@ export function websiteElementTools({document,host,t,make,listen,beforeChange,ch
  // After a picture takes another's place it is the chosen part, as the old one was.
  function replaced(item,image){if(part===item)part=image;followLink(image);change();render();changed(image,item);panel.querySelector('[data-element-alt]')?.focus();}
  async function replace(item,file){
-  if(!file||!pictureTypes.split(',').includes(file.type)||busy)return;
+  if(!isPictureFile(file)||busy)return;
   busy=true;render();
   try{
    const [figure]=await store.add(item.ownerDocument,[file]),image=figure?.querySelector('img');if(!image||!item.isConnected)return;
    // The new picture takes the old one's place and look: its classes, identity and section marks.
    for(const {name,value} of [...item.attributes])if(!ownAttributes.has(name.toLowerCase()))image.setAttribute(name,value);
-   image.alt=item.localName==='img'?item.alt:'';
+   image.alt=item.localName==='img'?item.alt:'';keepWidth(image,image.dataset.observandaEditorImage,item);
    const twins=twinsOf(item);
    beforeChange();item.replaceWith(image);for(const twin of twins)placeLike(twin,image);busy=false;replaced(item,image);
   }finally{if(busy){busy=false;render();}}

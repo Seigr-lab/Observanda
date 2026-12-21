@@ -1,3 +1,4 @@
+import {pictureFileName} from './web/website-picture-names.js';
 import {WEBSITE_WRITER_LEASE} from './website-upgrade-lease.js';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {AppError} from './errors.js';
@@ -14,7 +15,7 @@ const root='.observanda/website-files',catalogue=root+'/recovery-order';
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const revision=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
 const fail=(code='INVALID')=>{throw new AppError(code);};
-const pictureName=name=>/^pictures\/[a-f0-9-]{36}\.png$/.test(name);
+const pictureName=name=>pictureFileName.test(name);
 const owner=(site,id)=>root+'/sites/'+site+'/recovery/'+id;
 const pageIndex=(site,page)=>root+'/sites/'+site+'/recovery-pages/'+digest(page);
 const orderName=r=>String(9999999999999-Date.parse(r.updatedAt)).padStart(13,'0')+'-'+r.id+'.json';
@@ -91,7 +92,7 @@ async function collectFiles(store,scope,site,path,id){
    if(!parent)return;
    for await(const item of parent.entries()){
     if(item.directory||item.name===WEBSITE_WRITER_LEASE)continue;
-    const managed=child==='inputs'?/^[a-f0-9-]{36}\.bin$/:/^[a-f0-9]{64}\.(png|wav|mp4|vtt|html|css)$/;
+    const managed=child==='inputs'?/^[a-f0-9-]{36}\.bin$/:/^[a-f0-9]{64}\.(png|svg|wav|mp4|vtt|html|css)$/;
     if(!managed.test(item.name)&&!isStorageTemporary(item.name)||admitted.has(selected+'/'+item.name))continue;
     const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});
    }
@@ -158,7 +159,7 @@ export async function saveWebsiteRecovery(store,site,{id,path,baseRevision,expec
    const retained=new Set(old?[old.html,old.css,...old.pictures,...old.recordings].map(f=>f.blob):[]);
    await scope.member(store.absolute(directory+'/files/sentinel'),async parent=>{
     if(!parent)return;for await(const item of parent.entries()){
-     if(item.directory||!/^\w{64}\.(png|css|html|wav|mp4|vtt)$/.test(item.name)||retained.has(directory+'/files/'+item.name))continue;
+     if(item.directory||!/^\w{64}\.(png|svg|css|html|wav|mp4|vtt)$/.test(item.name)||retained.has(directory+'/files/'+item.name))continue;
      const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});
     }
    },{missing:true});

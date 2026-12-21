@@ -1,3 +1,4 @@
+import {pictureFileName} from './web/website-picture-names.js';
 import {createHash} from 'node:crypto';
 import {AppError} from './errors.js';
 import {researchId} from './web/research-reference.js';
@@ -7,9 +8,8 @@ import {pageStylesheet} from './website-page-style.js';
 // Only the current editing session may retain retired site-owned assets. The
 // files stay encrypted in their original owner and never enter a publication.
 const maxFiles=256,maxBytes=128*1024*1024,lifetime=24*60*60*1000;
-const png=/^pictures\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.png$/;
 function owned(file){
- return !file.sourceId&&!file.feedAsset&&(file.picture===true&&file.contentType==='image/png'&&png.test(file.name)||Boolean(websiteRecordingKind(file)));
+ return !file.sourceId&&!file.feedAsset&&(file.picture===true&&['image/png','image/svg+xml'].includes(file.contentType)&&pictureFileName.test(file.name)||Boolean(websiteRecordingKind(file)));
 }
 export function editHistory(manifest,key,page){
  if(key!==undefined&&!researchId(key))throw new AppError('INVALID');

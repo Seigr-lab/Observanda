@@ -2,7 +2,7 @@
 // pages that use them, a page of them at a time. A picture that is not there yet is added from this
 // computer in the same place. Resolves with the chosen picture ({name, sizes?}), a new file ({file}), or null.
 // With `multiple`, several are chosen at once: resolves with {items:[{name, sizes?}]}, {files:[…]} or null.
-const pictureTypes='image/png,image/jpeg,image/webp,image/gif,image/avif';
+import {isPictureFile,pictureTypes} from './website-picture-names.js';
 export function chooseSitePicture({request,pin,previewURL,t,multiple=false}){
  return new Promise(resolve=>{
   const make=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
@@ -17,7 +17,7 @@ export function chooseSitePicture({request,pin,previewURL,t,multiple=false}){
   const use=button(multiple?'pictureChooserUseMany':'pictureChooserUse',()=>{const items=[...picked.values()];done=multiple?{items}:items[0];modal.close();},true);use.disabled=true;
   const add=make('label',t('pictureChooserAdd'));add.className='button website-element-choose';
   const input=make('input');input.type='file';input.accept=pictureTypes;input.multiple=multiple;input.dataset.pictureChooserFile='';add.append(input);actions.prepend(add);
-  input.addEventListener('change',()=>{const files=[...input.files].filter(file=>pictureTypes.split(',').includes(file.type));if(!files.length)return;done=multiple?{files}:{file:files[0]};modal.close();});
+  input.addEventListener('change',()=>{const files=[...input.files].filter(isPictureFile);if(!files.length)return;done=multiple?{files}:{file:files[0]};modal.close();});
   button('cancel',()=>modal.close());
   let done=null;
   async function load(at){

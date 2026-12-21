@@ -112,12 +112,12 @@ test('page and workspace lists use distinct scoped cursors and recover only the 
  const compared=await readWebsiteRecovery(store,site,{...ref(two),compare:true});assert.match(compared.saved.html,/Another author/);assert.doesNotMatch(compared.html,/Another author/);
 });
 
-test('unfinished raw source is returned as inert text and a missing private image is reported before restoring',async t=>{
- const {store,site,make}=await fixture(t),data=make(),name='pictures/'+randomUUID()+'.png';
+for(const kind of ['png','svg'])test('unfinished raw source is returned as inert text and a missing private '+kind+' image is reported before restoring',async t=>{
+ const {store,site,make}=await fixture(t),data=make(),name='pictures/'+randomUUID()+'.'+kind;
  data.html+='<script>unfinished';data.sourceKind='html';
  const r=await saveWebsiteRecovery(store,site,data),text=await readWebsiteRecovery(store,site,ref(r));
  assert.equal(text.html,data.html);assert.equal(text.sourceOnly,'html');assert.doesNotMatch((await store.open(site)).html,/unfinished/);
- const another=make();another.html+='<img src="'+name+'">';another.receivePictures=async function*(){yield {name,bytes:png};};
+ const another=make();another.html+='<img src="'+name+'">';another.receivePictures=async function*(){yield {name,bytes:kind==='svg'?Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1" width="1200" height="600"/>'):png};};
  const photo=await saveWebsiteRecovery(store,site,another);
  await store.scope(async()=>{const info=await store.control('.observanda/website-files/sites/'+site+'/recovery/'+photo.id+'/head.json');await store.remove(info.pictures[0].blob);},{write:true});
  const refused=await readWebsiteRecovery(store,site,ref(photo));assert.equal(refused.summary.state,'missing-media');assert.equal(refused.html,undefined);

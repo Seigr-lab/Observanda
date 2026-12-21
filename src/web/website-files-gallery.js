@@ -3,6 +3,8 @@ import {publicationText} from './publication-messages.js';
 import {galleryPresets,galleryPresetOf,readGalleryLook,applyGalleryLook,galleryLookFields,readGalleryColumns,applyGalleryColumns} from './website-gallery-look.js';
 import {galleryRules,staleGalleryRules} from './website-gallery-settings.js';
 import {imageResourceURLs,displayWidths} from './website-image-candidates.js';
+import {pictureNamesIn,pictureTypes} from './website-picture-names.js';
+import {cleanSVG,SVG_MAX_BYTES} from './website-svg-picture.js';
 import {imageFrameControls,readImageFrame,applyImageFrame,changeImageFrame,previewImageFrame,showOriginalImage} from './website-image-frame.js';
 
 const selector='.site-gallery,[data-image-gallery]';
@@ -23,6 +25,7 @@ function prepareViewer(doc,grid,page){
  }
 }
 async function displayCopy(file,t){
+ if(file.type==='image/svg+xml')return drawingCopy(file,t);
  const image=await createImageBitmap(file);
  try{
   if(image.width*image.height>PDF_IMAGE_MAX_PIXELS)throw Error(t('imageLimit'));
@@ -37,6 +40,15 @@ async function displayCopy(file,t){
   }
   return copies;
  }finally{image.close();}
+}
+
+// A drawing is kept as a drawing, in one file that is sharp at every size.
+async function drawingCopy(file,t){
+ if(file.size>SVG_MAX_BYTES)throw Error(t('imageLimit'));
+ const drawing=cleanSVG(await file.text());if(!drawing)throw Error(t('pictureDrawingInvalid'));
+ const blob=new Blob([drawing.text],{type:'image/svg+xml'});if(blob.size>SVG_MAX_BYTES)throw Error(t('imageLimit'));
+ const preview=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+ return [{name:'pictures/'+crypto.randomUUID()+'.svg',width:drawing.width,height:drawing.height,blob,preview}];
 }
 
 export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,render,run,notify,getCSS,setCSS,createTarget,recoveredPicture=()=>null}){
@@ -63,11 +75,10 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
  }
  function trimHistory(activeHTML,entries){
   if(!pending.size)return;
-  const names=text=>text.matchAll(/pictures\/[a-f0-9-]{36}\.png/g);
   // Pictures are used by the page or its stylesheet; one just added from the
   // block inspector is kept until it is applied or the page is saved.
-  const active=new Set([...Array.from(names(activeHTML+'\n'+(getCSS?.()??'')),match=>match[0]),...inspectorPictures]),kept=new Set();let bytes=0;
-  for(const {html,css=''} of entries)for(const [name] of names(html+'\n'+css)){
+  const active=new Set([...pictureNamesIn(activeHTML+'\n'+(getCSS?.()??'')),...inspectorPictures]),kept=new Set();let bytes=0;
+  for(const {html,css=''} of entries)for(const name of pictureNamesIn(html+'\n'+css)){
    const item=pending.get(name);if(!item||active.has(name)||kept.has(name))continue;
    const size=item.blob.size+2*item.preview.length;
    if(kept.size<256&&size<=128*1024*1024-bytes){kept.add(name);bytes+=size;}
@@ -126,7 +137,7 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   const columns=readGalleryColumns(node?.className??'');
   return '<section class="panel website-gallery-editor"'+(createTarget?'':' data-website-page-gallery')+'><h2>'+esc(t('gallery'))+'</h2><div class="website-files-toolbar">'+(choices?'<label>'+esc(t('gallery'))+' <select data-gallery-choose>'+choices+'</select></label>':'')+(!createTarget||createTarget()?button('newGallery','new'):'')+'</div>'+
    (node?'<label>'+esc(t('columns'))+' <select data-gallery-columns>'+galleryLookFields(t).columns.options.map(([value,label])=>'<option value="'+value+'"'+(value===columns?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+lookControls(node):'')+
-   '<label class="website-gallery-drop">'+esc(t('addImages'))+' <input type="file" data-gallery-files multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>'+
+   '<label class="website-gallery-drop">'+esc(t('addImages'))+' <input type="file" data-gallery-files multiple accept="'+pictureTypes+'"></label>'+
    '<ol class="website-gallery-items">'+rows+'</ol>'+button('prevPage','prev',offset?'':'disabled')+button('nextPage','next',offset+pageSize<items.length?'':'disabled')+'</section>';
  }
  // The gallery's look, without code: a ready-made style, then each part of it.
@@ -198,7 +209,7 @@ export function websiteFilesGallery({t,esc,path,url,read,update,checkpoint,rende
   render();
  }
  // A picture used only as a background is referenced from the stylesheet.
- function cssPictures(){return new Set(Array.from((getCSS?.()??'').matchAll(/pictures\/[a-f0-9-]{36}\.png/g),match=>match[0]));}
+ function cssPictures(){return new Set(pictureNamesIn(getCSS?.()??''));}
  function body(data,ownerPath=data.path,document=read(),held=new Set()){
   if(!pending.size)return null;
   const used=new Set([...usedPictures(document,ownerPath),...cssPictures()]);

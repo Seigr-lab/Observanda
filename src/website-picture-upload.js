@@ -1,7 +1,16 @@
 import {AppError} from './errors.js';
 import {canonicalPNG} from './canonical-png.js';
+import {pictureFileName} from './web/website-picture-names.js';
+import {checkSVG,SVG_MAX_BYTES} from './web/website-svg-picture.js';
 import {PDF_IMAGE_MAX_BYTES} from './web/pdf-image-model.js';
 
+// A drawing is kept as it was sent, once it is found to hold only a picture; anything else is written again as a plain PNG.
+export function addedPicture(name,bytes){
+ if(!name.endsWith('.svg'))return canonicalPNG(bytes).content;
+ let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}catch{throw new AppError('INVALID');}
+ if(bytes.length>SVG_MAX_BYTES||!checkSVG(text))throw new AppError('INVALID');
+ return bytes;
+}
 // Length-prefixed JSON followed by the normalized pictures in document order.
 // The browser streams the Blob and the service holds at most one image at a time.
 export async function websitePictureUpload(request,signal){
@@ -21,12 +30,12 @@ export async function websitePictureUpload(request,signal){
  if(!Array.isArray(data?.pictures)||!data.pictures.length)invalid();
  const seen=new Set();
  for(const item of data.pictures){
-  if(!/^pictures\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.png$/.test(item?.name)||seen.has(item.name))invalid();
-  if(!Number.isSafeInteger(item.size)||item.size<=0||item.size>PDF_IMAGE_MAX_BYTES)throw new AppError('MEDIA_LIMIT');
+  if(!pictureFileName.test(item?.name)||seen.has(item.name))invalid();
+  if(!Number.isSafeInteger(item.size)||item.size<=0||item.size>(item.name.endsWith('.svg')?SVG_MAX_BYTES:PDF_IMAGE_MAX_BYTES))throw new AppError('MEDIA_LIMIT');
   seen.add(item.name);
  }
  async function* pictures(){
-  for(const {name,size} of data.pictures)yield {name,bytes:canonicalPNG(await read(size)).content};
+  for(const {name,size} of data.pictures)yield {name,bytes:addedPicture(name,await read(size))};
   if(chunk.length||!(await input.next()).done)invalid();
  }
  return {data,pictures};

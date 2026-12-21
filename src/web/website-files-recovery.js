@@ -17,7 +17,7 @@ function acknowledged(row,expected){
   if(typeof name!=='string'||!name.startsWith(prefix))return false;
   const [id,extension,...tail]=name.slice(prefix.length).split('.');return !tail.length&&researchId(id)&&extensions.includes(extension);
  };
- return distinct(row.pictures,name=>media(name,'pictures/',['png']))&&distinct(row.recordings,name=>media(name,'recordings/',['wav','mp4','vtt']))&&distinct(row.inputs,researchId)&&row.inputs.length===expected.inputs.length&&expected.inputs.every(id=>row.inputs.includes(id));
+ return distinct(row.pictures,name=>media(name,'pictures/',['png','svg']))&&distinct(row.recordings,name=>media(name,'recordings/',['wav','mp4','vtt']))&&distinct(row.inputs,researchId)&&row.inputs.length===expected.inputs.length&&expected.inputs.every(id=>row.inputs.includes(id));
 }
 export function websiteFilesRecovery({request,documentState,upload,restore,tr,esc,signal,now=()=>performance.now()}){
  let owner=null,offers=[],next=null,current=null,held=new Set(),heldInputs=new Set(),restored=new Set(),serial=0;

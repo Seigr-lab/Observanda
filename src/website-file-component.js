@@ -1,3 +1,4 @@
+import {pictureFileName} from './web/website-picture-names.js';
 import path from 'node:path';
 import {parse,parseFragment,serializeOuter} from 'parse5';
 import {AppError} from './errors.js';
@@ -66,7 +67,7 @@ function rewrite(root,{from,to,pages,files,themes,draft,instance,originalIds=fal
   const name=path.posix.normalize(path.posix.join(path.posix.dirname(from),value));websiteFileName(name);
   const file=files.get(name),page=pages.get(name);
   if(file?.sourceId||file?.feedAsset||file?.feedPage||file?.feedIndex||file?.feedScript||!file||file.draft&&!draft)invalid();
-  if(file.picture===true&&/^pictures\/[\da-f-]{36}\.png$/.test(name)&&['link','img'].includes(kind))pictures.set(name,file);
+  if(file.picture===true&&pictureFileName.test(name)&&['link','img'].includes(kind))pictures.set(name,file);
   else if(file.recording===true&&websiteRecordingKind(file)&&(kind==='link'||websiteRecordingKind(file)===kind))recordings.set(name,file);
   // A link may lead to any saved page, including one that shows lab book records:
   // the page stays when a record is withdrawn, and the link's words are the author's own.
