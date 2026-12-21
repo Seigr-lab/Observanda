@@ -36,7 +36,7 @@ export function applyAccessRepair(doc,issue,value,t,css){
   }
   case 'accessMain':
    if(node===doc.body){
-    const nodes=[...node.children].filter(child=>!child.matches('header,footer,nav,script,style,link,aside,.skip'));
+    const nodes=[...node.children].filter(child=>!child.matches('header,footer,nav,script,style,link,aside,.skip,[data-observanda-editor]'));
     if(!nodes.length)throw Error(t('changed'));
     const contiguous=nodes.every((el,i)=>i===0||nodes[i-1].nextElementSibling===el);
     if(!contiguous)throw Error(t('accessSelectMain'));
