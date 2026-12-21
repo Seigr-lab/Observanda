@@ -49,7 +49,8 @@ test('reorder a converted masthead, card and permitted entry from the canvas and
   await drag(page,grip,overview,'before');await expect(canvas.locator('main .page-composition > header + #overview')).toHaveCount(1);
   await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(canvas.locator('body > header')).toHaveCount(1);
   await page.getByRole('button',{name:'Redo',exact:true}).click();await expect(canvas.locator('main header')).toHaveCount(1);
-  await card.hover();await drag(page,grip,intro,'before',{capture:true});await expect(canvas.locator('#manifesto + header')).toHaveCount(1);
+  // Beside its texts, the card itself is pointed at.
+  await card.hover({position:{x:5,y:5}});await drag(page,grip,intro,'before',{capture:true});await expect(canvas.locator('#manifesto + header')).toHaveCount(1);
   await pagePanel(page,'Layers');const list=page.locator('[data-website-files-structure]');await page.getByRole('searchbox',{name:'Filter page layers'}).fill('Spore count');
   const entryHandle=list.getByRole('button',{name:/^Drag Spore count to move/}).first();
   await drag(page,entryHandle,card,'after');await expect(canvas.locator('#manifesto + [data-observanda-source]')).toHaveCount(1);

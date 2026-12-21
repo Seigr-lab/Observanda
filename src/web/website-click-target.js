@@ -37,11 +37,11 @@ export function clickTarget(target,{blocks,parts}){
  if((text.matches(textBlock)||inline.has(text.localName))&&ownText(text)&&!text.closest('table'))return text;
  return target.closest(parts);
 }
-// Moving a picture or text that is all its card shows moves the card: a picture inside a button moves
-// the button, and a list item's only content moves the item.
+// Moving a picture or text that is all its box shows moves the box, so no empty one is left behind: a
+// picture inside a button moves the button, and the only content of a card, a section or a header moves it.
 export function movedPart(node){
  if(!node)return node;
  let moved=node.parentElement?.closest('button,a[href]')??node;
- while(moved.parentElement?.matches('li,figure')&&moved.parentElement.children.length===1&&!ownText(moved.parentElement))moved=moved.parentElement;
+ while(moved.parentElement?.matches('li,figure,section,article,aside,header,footer')&&moved.parentElement.children.length===1&&!ownText(moved.parentElement))moved=moved.parentElement;
  return moved;
 }
