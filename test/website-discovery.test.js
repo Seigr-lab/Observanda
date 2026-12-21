@@ -30,13 +30,13 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  const created=await request('create',{name:'Estuary atlas',language:'en'}),siteId=created.site.id;
  const call=(operation,data)=>request(operation,{siteId,...data});
  const picture='pictures/'+randomUUID()+'.png',png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url));
- let state=await store.save(siteId,{expectedRevision:created.site.revision,path:'index.html',html:created.html.replace('</main>','<img src="'+picture+'" alt="Estuary at dawn"></main>').replace('</head>','<meta name="description" content="Field notes from the estuary">\n</head>'),css:'',receivePictures:async function*(){yield {name:picture,bytes:png};}});
+ let state=await store.save(siteId,{expectedRevision:created.site.revision,path:'index.html',html:created.html.replace('</main>','<img src="'+picture+'" alt="Estuary at dawn" data-picture-opens="on"></main>').replace('</head>','<meta name="description" content="Field notes from the estuary">\n</head>'),css:'',receivePictures:async function*(){yield {name:picture,bytes:png};}});
  state=await call('page/create',{expectedRevision:state.site.revision,path:'ca/index.html',title:'Atles de l’estuari',language:'ca',inclusion:'included'});
  state=await call('page/create',{expectedRevision:state.site.revision,path:'draft.html',title:'Unpublished draft canary',language:'en'});
  const authoredHome=(await store.open(siteId,{path:'index.html'})).html;
  // The site stylesheet was saved empty, so the published edition leaves it and the home page's link to it out;
  // the page ends with the Observanda credit.
- // A published page with a picture brings the picture viewer, which opens it at full size.
+ // A published page whose author lets a picture open at full size brings the picture viewer.
  const viewer=/<link rel="stylesheet" href="styles\/public-gallery\.css\?v=[0-9a-f]+"><script defer src="public-gallery\.js\?v=[0-9a-f]+"><\/script>/;
  const publishedHome=applyCredit(authoredHome.replace('<link rel="stylesheet" href="style.css">',''));assert.notEqual(publishedHome,authoredHome);
 

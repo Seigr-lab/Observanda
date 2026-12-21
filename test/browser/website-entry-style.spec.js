@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {Workspace} from '../../src/storage.js';
 import {WebsiteFileStore,websiteSourceId} from '../../src/website-file-store.js';
 import {setPlacementPresentation} from '../../src/website-file-placements.js';
+import {applyCredit} from '../../src/website-credit.js';
 import {WebsiteFilesCandidate} from '../../src/website-files-candidate.js';
 import {entryStyleName} from '../../src/website-entry-styles.js';
 import {closeIdleMutationFiles} from '../../src/mutation-files.js';
@@ -55,7 +56,7 @@ test('title cards publish in reviewed order with theme defaults and author overr
   },{write:true});
   opened=await store.open(site,{path:nested});expect(opened.html).toContain('../'+entryStyleName);
   expect((await raw()).revision).toBe(previous);expect((await raw()).files.some(f=>f.name===entryStyleName)).toBe(false);
-  const preview=await store.file(site,nested,{revision:previous});expect((await contentBuffer(preview.content)).toString()).toBe(opened.html);
+  const preview=await store.file(site,nested,{revision:previous});expect((await contentBuffer(preview.content)).toString()).toBe(applyCredit(opened.html));
   const edition=await WebsiteFilesCandidate.open(store,site,previous);await edition.verify({});
   expect(edition.files.has(draft)).toBe(false);
   // The published edition keeps its stylesheets in styles/.

@@ -200,8 +200,8 @@ test('an included component and feed remain protected through private edits, rev
  const started=await pageInclusion(store,id,before),sourceId=websiteSourceId(owners[0]);
  const pending=await store.beginSourceUpdate({sourceId,target:'website'});
  try{
-  await assert.rejects(pageInclusion(store,id,{...before,offset:40}),{code:'CONFLICT'});
-  await assert.rejects(pageInclusion(store,id,{...before,reviewId:started.reviewId},true),{code:'CONFLICT'});
+  await assert.rejects(pageInclusion(store,id,{...before,offset:40}),{code:'WEBSITE_SOURCES_UPDATING'});
+  await assert.rejects(pageInclusion(store,id,{...before,reviewId:started.reviewId},true),{code:'WEBSITE_SOURCES_UPDATING'});
  }finally{await store.cancelSourceUpdate({sourceId,token:pending});}
  const update=async inclusion=>{
   const opts={path:'study.html',expectedRevision:await store.siteVersion(id),inclusion};
