@@ -1,4 +1,4 @@
-import {foldLayerText} from './website-layer-model.js';
+import {foldLayerText,websitePartName} from './website-layer-model.js';
 
 const cap=8;
 const tools=new Set(['visual','html','css','left-add','left-layers','left-content','pages','new-page','menu','regions','themes','appearance','styles','preview','check-page','check-website','galleries','media','feeds','exchange','versions','presentation','folder','destination','publish-update','save','download','picker-open','component-browse']);
@@ -16,7 +16,7 @@ export function finderGroups({site,root,rows,t,openPage,selectLayer,elements=[],
   for(const page of site.pages)yield {name:page.draft?t('draftPage',{title:page.title||page.path}):page.title||page.path,detail:page.path,run:()=>openPage(page.path)};
  }});
  groups.push({title:t('finderLayers'),items:function*(){
-  for(const row of rows)yield {name:row.label,detail:row.node.localName+' · '+row.path,run:()=>selectLayer(row.path)};
+  for(const row of rows)yield {name:row.label,detail:websitePartName(row.node,t)+' · '+row.path,run:()=>selectLayer(row.path)};
  }});
  return groups;
 }

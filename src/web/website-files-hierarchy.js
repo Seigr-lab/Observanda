@@ -1,4 +1,4 @@
-import {websiteLayerAt,movableWebsiteLayer,reorderableWebsiteLayer,websiteLayerMove,layerPath,indexWebsiteLayers,refreshLayerLabel,foldLayerText} from './website-layer-model.js';
+import {websiteLayerAt,movableWebsiteLayer,reorderableWebsiteLayer,websiteLayerMove,layerPath,indexWebsiteLayers,websitePartName,refreshLayerLabel,foldLayerText} from './website-layer-model.js';
 import {finderGroups,openWebsiteFinder} from './website-files-finder.js';
 import {websiteFrameGeometry} from './website-file-viewport.js';
 import {isWithdrawnPlace} from './website-files-withdrawn.js';
@@ -81,7 +81,7 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
   // part and the open branches keep their rows by what they are, not by their old positions.
   const prior=model??previous;previous=null;let follow=null;
   const kept=prior?.byPath.get(chosen)?.node,branches=[...expanded].map(path=>prior?.byPath.get(path)?.node);
-  model=indexWebsiteLayers(doc);
+  model=indexWebsiteLayers(doc,t);
   if(kept?.ownerDocument===doc){
    expanded=new Set(branches.map(node=>model.byNode.get(node)?.path).filter(Boolean));
    const path=model.byNode.get(kept)?.path??null;if(path&&path!==chosen){follow=path;retainSelection(path);}
@@ -100,7 +100,7 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
    if(record.type==='attributes'&&!['id','aria-label','alt'].includes(record.attributeName)||record.type==='childList'&&
       [...record.addedNodes,...record.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-observanda-editor'))){
     const current=model.byPath.get(chosen)?.node,branches=[...expanded].map(path=>model.byPath.get(path)?.node);
-    model=indexWebsiteLayers(doc);expanded=new Set(branches.map(node=>model.byNode.get(node)?.path).filter(Boolean));
+    model=indexWebsiteLayers(doc,t);expanded=new Set(branches.map(node=>model.byNode.get(node)?.path).filter(Boolean));
     chosen=model.byNode.get(current)?.path??null;if(current)retainSelection(chosen);
     draw();paintTrail();return;
    }
@@ -109,7 +109,7 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
   const tokens=query?foldLayerText(query).split(/\s+/):[],matches=row=>tokens.every(token=>row.search.includes(token));
   let redraw=false,relabel=false;
   for(const row of affected){
-   const wasVisible=matches(row);if(!refreshLayerLabel(row))continue;
+   const wasVisible=matches(row);if(!refreshLayerLabel(row,t))continue;
    // The chosen row's actions follow what it is now (a place found to be withdrawn gains Remove).
    const gainsRemove=row.path===chosen&&isWithdrawnPlace(row.node)&&!list?.querySelector('li[data-path="'+row.path+'"] [data-action$="-remove-withdrawn"]');
    relabel=true;if(wasVisible!==matches(row)||gainsRemove){redraw=true;continue;}
@@ -145,12 +145,12 @@ export function websiteHierarchy({t,site,enabled,available,snapshot,read,edit,bu
  }
  function openFinder(from){
   if(!ready()||closeDialog||root.ownerDocument.querySelector('dialog[open]'))return;
-  const pin=stamp(),index=model??indexWebsiteLayers(read());
+  const pin=stamp(),index=model??indexWebsiteLayers(read(),t);
   let groups;
   if(from){
    const moving=index.byPath.get(from);if(!reorderableWebsiteLayer(moving?.node))return;
    groups=['inside','before','after'].map(position=>({title:t('layer'+position[0].toUpperCase()+position.slice(1)),items:function*(){
-    for(const row of index.rows)yield {name:row.label,detail:row.node.localName+' · '+row.path,allowed:()=>!!websiteLayerMove(moving.node,row.node,position),run:()=>dispatchMove(pin,from,row.path,position)};
+    for(const row of index.rows)yield {name:row.label,detail:websitePartName(row.node,t)+' · '+row.path,allowed:()=>!!websiteLayerMove(moving.node,row.node,position),run:()=>dispatchMove(pin,from,row.path,position)};
    }}));
   }else groups=finderGroups({site:site().site,root,rows:index.rows,t,openPage,selectLayer:path=>choose(path,true),elements:elements?.()??[],panelTools:panelTools?.()??[]});
   closeDialog=openWebsiteFinder({doc:root.ownerDocument,title:t(from?'layerMove':'finderOpen'),groups,t,valid:()=>current(pin),onClose:()=>{closeDialog=null;}});

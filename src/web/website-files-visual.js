@@ -1,3 +1,4 @@
+import {websitePartName} from './website-layer-model.js';
 import {applyVisualStyle, readVisualStyle, visualClass, visualStyleFields, writeVisualStyle, backgroundPictureValue} from './website-files-visual-style.js';
 import {applyCanvasCSS} from './website-html-document.js';
 import {websiteRichText} from './website-files-visual-rich.js';
@@ -276,7 +277,7 @@ export function bindWebsiteVisual({linkContext=null,choosePicture=null,galleryPi
     outline.hidden=actions.hidden=!visible;
     if(!visible)return;
     grip.hidden=!layerDrag?.canMove(movedPart(node));
-    grip.title=t('layerDragHint',{name:node.getAttribute('aria-label')||node.localName});
+    grip.title=t('layerDragHint',{name:node.getAttribute('aria-label')||websitePartName(node,t)});
     action.textContent=t(openMenu&&menuTarget?.(node)?'menuEdit':'sectionEdit');
     pictureAction.hidden=!elementTools.pictureOf(node);
     const pop=popupFor(node);popupAction.hidden=!pop;if(pop)popupAction.textContent=t(pop.open?'popupCloseBar':'popupOpenBar');

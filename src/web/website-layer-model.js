@@ -70,7 +70,10 @@ function shownText(node){
  for(let text=walker.nextNode();text&&value.length<200;text=walker.nextNode())if(!text.parentElement.closest('script,style,[hidden],svg'))value+=' '+text.data;
  return value.trim().replace(/\s+/g,' ');
 }
-function label(node){
+// A part without words of its own is named by what it is, in the author's language.
+const partNames={img:'Picture',svg:'Picture',picture:'Picture',figure:'Figure',div:'Box',ul:'List',ol:'List',dl:'List',li:'ListItem',section:'Section',article:'Section',aside:'Section',header:'Header',footer:'Footer',nav:'Menu',main:'Main',p:'Text',span:'Text',blockquote:'Quote',a:'Link',button:'Button',table:'Table',form:'Form',hr:'Line',video:'Video',audio:'Audio',iframe:'Embed',details:'Accordion',h1:'Heading',h2:'Heading',h3:'Heading',h4:'Heading',h5:'Heading',h6:'Heading'};
+export function websitePartName(node,t){const name=node.matches('[popover]')?'Window':partNames[node.localName];return t&&name?t('partName'+name):node.localName;}
+function label(node,t){
  // A pop-up window is named by its heading, wherever it sits inside the window.
  const heading=node.matches(leafText)?node:node.matches('[popover]')?node.querySelector('h1,h2,h3,h4,h5,h6'):node.querySelector(':scope > :is(h1,h2,h3,h4,h5,h6,summary,figcaption),:scope > .container-content > :is(h1,h2,h3,h4,h5,h6)');
  const attribute=node.getAttribute('aria-label')||node.getAttribute('alt')||node.id;
@@ -87,19 +90,19 @@ function label(node){
   value+=text.data.slice(0,90-value.length);
   if(value.length>=90||(!heading&&value.trim()))break;
  }
- return value.trim()||attribute?.slice(0,90)||node.localName;
+ return value.trim()||attribute?.slice(0,90)||websitePartName(node,t);
 }
-export function indexWebsiteLayers(doc){
+export function indexWebsiteLayers(doc,t){
  const rows=websiteVisualSections(doc,{includeContents:true}),byPath=new Map(),byNode=new WeakMap(),stack=[];
  for(const row of rows){
   stack.length=row.depth;row.parent=stack.at(-1)??null;row.branch=false;
   if(row.parent)row.parent.branch=true;
-  refreshLayerLabel(row);byPath.set(row.path,row);byNode.set(row.node,row);stack.push(row);
+  refreshLayerLabel(row,t);byPath.set(row.path,row);byNode.set(row.node,row);stack.push(row);
  }
  return {rows,byPath,byNode};
 }
-export function refreshLayerLabel(row){
- const next=label(row.node),search=foldLayerText(next+' '+row.node.localName+' '+row.node.id);
+export function refreshLayerLabel(row,t){
+ const next=label(row.node,t),search=foldLayerText(next+' '+row.node.localName+' '+row.node.id);
  if(row.label===next&&row.search===search)return false;
  row.label=next;row.search=search;return true;
 }
