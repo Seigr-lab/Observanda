@@ -60,7 +60,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','media-files/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -416,6 +416,12 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='folder/chooser'){json(folderPicker?await folderPicker.capabilities():{mode:'server'});return true;}
    if(!folderPicker)throw new AppError('FOLDER_PICKER_UNAVAILABLE');
    const selection=await folderPicker.choose({path:options.path??'',signal});await check();json(selection);return true;
+  }
+  // The media organizer: the website's pictures, recordings and files with where each is used.
+  if(operation==='media-files/list'||operation==='media-files/remove'){
+   const {websiteMediaFiles,removeWebsiteMedia}=await import('./website-media-files.js');
+   if(operation==='media-files/list'){const {kind,usage,query,offset}=options;json(await websiteMediaFiles(store,siteId,{expectedRevision,kind,usage,query,offset,signal}));return true;}
+   json(await removeWebsiteMedia(store,siteId,{expectedRevision,names:options.names,signal}));return true;
   }
   if(operation==='downloads/list'){json(await listWebsiteDownloads(store,siteId,{expectedRevision,signal}));return true;}
   if(operation==='downloads/remove'){if(typeof options.name!=='string')throw new AppError('INVALID');json(await removeWebsiteDownload(store,siteId,{expectedRevision,name:options.name,signal}));return true;}

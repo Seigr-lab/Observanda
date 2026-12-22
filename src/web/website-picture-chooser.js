@@ -3,7 +3,8 @@
 // computer in the same place. Resolves with the chosen picture ({name, sizes?}), a new file ({file}), or null.
 // With `multiple`, several are chosen at once: resolves with {items:[{name, sizes?}]}, {files:[…]} or null.
 import {isPictureFile,pictureTypes} from './website-picture-names.js';
-export function chooseSitePicture({request,pin,previewURL,t,multiple=false}){
+// `organize`, when given, opens the website's media organizer in place of choosing.
+export function chooseSitePicture({request,pin,previewURL,t,multiple=false,organize=null}){
  return new Promise(resolve=>{
   const make=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
   const modal=make('dialog');modal.className='website-author-dialog website-picture-chooser';
@@ -18,8 +19,9 @@ export function chooseSitePicture({request,pin,previewURL,t,multiple=false}){
   const add=make('label',t('pictureChooserAdd'));add.className='button website-element-choose';
   const input=make('input');input.type='file';input.accept=pictureTypes;input.multiple=multiple;input.dataset.pictureChooserFile='';add.append(input);actions.prepend(add);
   input.addEventListener('change',()=>{const files=[...input.files].filter(isPictureFile);if(!files.length)return;done=multiple?{files}:{file:files[0]};modal.close();});
+  let done=null,organizing=false;
+  if(organize)button('pictureChooserOrganize',()=>{organizing=true;modal.close();});
   button('cancel',()=>modal.close());
-  let done=null;
   async function load(at){
    status.textContent=t('pictureChooserLoading');grid.replaceChildren();
    try{
@@ -41,7 +43,7 @@ export function chooseSitePicture({request,pin,previewURL,t,multiple=false}){
    }catch(error){status.textContent=error.message;}
   }
   modal.append(heading,status,grid,actions);document.body.append(modal);
-  modal.addEventListener('close',()=>{modal.remove();resolve(done);},{once:true});
+  modal.addEventListener('close',()=>{modal.remove();resolve(done);if(organizing)organize();},{once:true});
   modal.showModal();void load(0);
  });
 }

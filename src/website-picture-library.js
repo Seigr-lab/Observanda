@@ -19,6 +19,14 @@ async function pageSizes(store,page,file,signal){
  }
  return sets;
 }
+// The pictures saved in several sizes: for each largest size, all its sizes [name, width] from the
+// smallest; and every smaller size, which is shown and removed with its largest.
+export async function pictureSizeSets(store,manifest,signal){
+ const stored=new Map(manifest.files.map(file=>[file.name,file])),sizes=new Map(),smaller=new Set();
+ // A list of sizes counts only while all its files are still in the site.
+ for(const page of manifest.pages)if(!page.archived)for(const set of await pageSizes(store,page,stored.get(page.path),signal)){if(!set.every(([name])=>stored.has(name)))continue;const largest=set.at(-1)[0];sizes.set(largest,set);for(const [name] of set.slice(0,-1))smaller.add(name);}
+ return {sizes,smaller};
+}
 export async function websitePictureLibrary(store,siteId,{expectedRevision,offset=0,limit=60,signal}){
  if(!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>120)throw new AppError('INVALID');
  return store.scope(async()=>{
@@ -30,9 +38,7 @@ export async function websitePictureLibrary(store,siteId,{expectedRevision,offse
    if(!pictureName.test(name))continue;if(!pages.has(name))pages.set(name,[]);pages.get(name).push({path:page.path,title:page.title??''});
   }
   for(const file of manifest.files)if(file.name.endsWith('.css'))for(const ref of file.references??[])if(pictureName.test(ref.name)){if(!styles.has(file.name))styles.set(file.name,new Set());styles.get(file.name).add(ref.name);}
-  const sizes=new Map(),smaller=new Set(),present=new Set(manifest.files.map(file=>file.name));
-  // A list of sizes counts only while all its files are still in the site.
-  for(const page of manifest.pages)if(!page.archived)for(const set of await pageSizes(store,page,stored.get(page.path),signal)){if(!set.every(([name])=>present.has(name)))continue;const largest=set.at(-1)[0];sizes.set(largest,set);for(const [name] of set.slice(0,-1))smaller.add(name);}
+  const {sizes,smaller}=await pictureSizeSets(store,manifest,signal);
   const files=manifest.files.filter(file=>pictureName.test(file.name)&&!file.sourceId&&!file.download&&(!smaller.has(file.name)||sizes.has(file.name))).sort((a,b)=>a.name.localeCompare(b.name));
   const items=files.slice(offset,offset+limit).map(file=>({name:file.name,size:file.size,pages:pages.get(file.name)??[],styles:[...styles].filter(([,names])=>names.has(file.name)).map(([sheet])=>sheet),...(sizes.has(file.name)?{sizes:sizes.get(file.name).map(([name,width])=>({name,width}))}:{}),draft:Boolean(file.draft)}));
   signal?.throwIfAborted();

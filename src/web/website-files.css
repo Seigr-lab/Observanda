@@ -674,3 +674,26 @@
 .website-publication-state[data-pending] { background:var(--ui-warning-soft); border-color:var(--ui-warning) }
 .website-publication-state p { margin:0 }
 .website-publication-state p+p { margin-top:var(--ui-space-1) }
+/* The media organizer: one row per picture, recording or file, with what uses it. */
+.website-media-files { display:grid; gap:var(--ui-space-3); align-content:start; min-width:0 }
+.website-media-files>p { margin:0 }
+.website-media-file-controls { display:grid; gap:var(--ui-space-2) }
+.website-media-file-controls { grid-template-columns:minmax(0,1fr) }
+.website-media-file-search { display:flex; gap:var(--ui-space-2) }
+.website-media-file-search input { flex:1; min-width:0 }
+.website-media-file-filters { display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--ui-space-2); align-items:center }
+.website-media-file-actions { flex-wrap:wrap }
+.website-media-file-list { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-2) }
+.website-media-file { display:grid; grid-template-columns:auto 4rem minmax(0,1fr); gap:var(--ui-space-2); align-items:start; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-control-radius); background:var(--ui-surface) }
+.website-media-file:not(:has(>input)) { grid-template-columns:4rem minmax(0,1fr) }
+.website-media-file[data-selected] { border-color:var(--ui-accent); background:var(--ui-tint) }
+.website-media-file>input { margin:var(--ui-space-1) 0 0 }
+.website-media-file-picture { inline-size:4rem; block-size:4rem; display:grid; place-items:center; border-radius:var(--ui-control-radius); background:var(--ui-soft); overflow:hidden }
+.website-media-file-picture img { inline-size:100%; block-size:100%; object-fit:contain }
+.website-media-file-type { font-size:.75rem; font-weight:600; color:var(--ui-muted) }
+.website-media-file-text { display:grid; gap:2px; min-width:0 }
+.website-media-file-text strong { overflow-wrap:anywhere }
+.website-media-file-text small { color:var(--ui-muted); overflow-wrap:anywhere }
+.website-media-file-uses,.website-media-file-unused { margin:var(--ui-space-1) 0 0; font-size:.85rem; display:flex; flex-wrap:wrap; gap:var(--ui-space-1); align-items:baseline }
+.website-media-file-unused { color:var(--ui-muted) }
+.website-media-file-page { padding:0 var(--ui-space-1); min-block-size:auto; font-size:.85rem }

@@ -42,6 +42,7 @@ import {websiteConflictPanel,websiteConflictReview} from './website-files-confli
 import {suggestedPagePath,websiteFilesPages} from './website-files-pages.js';
 import {websiteFilesLifecycle} from './website-files-lifecycle.js';
 import {websiteFilesVersions} from './website-files-versions.js';
+import {websiteFilesMedia} from './website-files-media.js';
 import {websiteFilesReleases} from './website-files-releases.js';
 import {websiteFilesDiscovery} from './website-files-discovery.js';
 import {websiteFilesReview} from './website-files-review.js';
@@ -236,6 +237,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const review=websiteFilesReview({request,site:()=>opened,esc,tr,signal:()=>controller?.signal,document:()=>websiteHTML(html),selection:()=>selected,
   locate:path=>{review.reset();locatedPlacement=path;mode='visual';render();}});
  const discovery=websiteFilesDiscovery({request,site:()=>opened,esc,tr,signal:()=>controller?.signal,adopt:value=>adoptRelated(value),pictureURL:name=>canvasURL(name)});
+ // The media organizer opens pages and takes in the new revision its removals give the website.
+ const mediaFiles=websiteFilesMedia({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,previewURL:name=>canvasURL(name),render,notify,
+  openPage:async path=>{const id=siteId();mediaFiles.reset();mode='visual';await open(id,path);},
+  adopt:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};}});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  const menu=websiteFilesMenu({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,baseURL,run,close:()=>{mode='visual';render();},changed:()=>{onDirty(dirty||destinationDirty||menu.dirty());paintStatus();}});
  const repository=websiteFilesRepository({request,siteId:()=>siteId(),destination:()=>destination,reload:async()=>{destination=await request('destination',{siteId:siteId()});destinationDirty=false;render();},esc,tr,render});
@@ -508,6 +513,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   document.querySelector('dialog[data-website-ranges]')?.close();
   if(stale&&awaitingAccess&&retry&&!saved&&!conflictingPage)return;
   if(mode==='versions'){versions.reset();mode='visual';}
+  if(mode==='mediaFiles'){mediaFiles.reset();mode='visual';}
   if(mode==='releases'){releases.reset();mode='visual';}
   if(mode==='discovery'){discovery.reset();mode='visual';}
   if(mode==='review'){review.reset();mode='visual';}
@@ -620,7 +626,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   await initialPage();waitForPreparation();
  }
  function clear(){
-  recovery.reset();sourcePane.reset();versions.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
+  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
   waitingView=null;openingAfterFence=false;
   presentation.close();
   viewport.reset();
@@ -659,7 +665,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   keptCanvas={holder,frame,parts};
  }
  // Every picture of the website is chosen in the same dialog: one it already has, or a new file.
- const choosePicture=options=>chooseSitePicture({...options,request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name)});
+ const choosePicture=options=>chooseSitePicture({...options,request,t:tr,pin:()=>({siteId:siteId(),expectedRevision:opened.site.revision}),previewURL:name=>canvasURL(name),
+  // The chooser closes first; the organizer opens once the step that opened the chooser has finished.
+  organize:()=>void (async()=>{await Promise.resolve();while(busy&&running)await running.catch(()=>{});await command('media-files');})()});
  // The page's content in the canvas, made editable with its tools. It runs when the canvas loads and
  // again when an undo or redo step replaces the content in the same document.
  function bindCanvasContent(doc){
@@ -989,7 +997,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p><div class="inline-actions">'+button('create','new')+archived+'</div></section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
- function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
+ function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
   flushCanvas();keepCanvas();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
@@ -1116,7 +1124,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Site tools open in a panel beside the page instead of replacing it, so the
  // author never loses the page they are building. The page is shown read-only
  // while a tool is open, because tools such as the menu and pages write into it.
- const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media']);
+ const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
  // The editor's screens, for history: the editor itself and each screen that replaces it.
  // A tool docked beside the page, like switching between visual, HTML and CSS editing,
@@ -1150,6 +1158,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='discovery')return discovery.view();
   else if(mode==='review')return review.view();
   else if(mode==='media')return recordings.view();
+  else if(mode==='mediaFiles')return mediaFiles.view();
   return '';
  }
  // Adds an element after the selected part of the page, or at the spot it was
@@ -1525,6 +1534,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='archived-sites'){mode='lifecycle';await lifecycle.archivedSites();}
    else if(mode==='lifecycle'&&operation.startsWith('life-'))await lifecycle.action(operation.slice(5),element);
    else if(operation==='versions'&&await beforeLeave(true)){mode='versions';await versions.open();}
+   else if(operation==='media-files'&&await beforeLeave(true)){mode='mediaFiles';await mediaFiles.open();}
+   else if(operation.startsWith('media-files-')&&mode==='mediaFiles')await mediaFiles.action(operation.slice(12),element);
    else if(operation==='releases'&&await beforeLeave(true)){mode='releases';releases.reset();render();await releases.open();render();releases.focus();}
    else if(operation.startsWith('releases-')&&mode==='releases')await releaseAction(operation.slice(9),element);
    else if(operation==='review'&&await beforeLeave(true)){mode='review';review.reset();render();await review.open();render();review.focus();}
@@ -1634,7 +1645,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(['visual','html','css','split-source'].includes(operation)){
     if(mode==='menu'&&!await beforeLeave(true))return;
     // Closing a docked tool clears what it held, as its own close does.
-    if(mode==='versions')versions.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
+    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
     if(sourcePane.pending&&['html','css'].includes(operation)){mode=operation;render();void sourcePane.check();return;}
     if(sourcePane.pending&&!await sourcePane.check())return;
     const next=mode==='preview'?trail[step]:null;
@@ -1729,6 +1740,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(form?.type==='page'&&element.matches('[data-website-file-field="pageStarter"]'))form.pageStarter=element.value;
   if(form?.type==='page'&&element.matches('[data-website-file-field="pageTitle"]')){clearTimeout(starterTimer);starterTimer=setTimeout(paintPageStarters,300);}
   if(mode==='versions'&&versions.input(element))return true;
+  if(mode==='mediaFiles'&&mediaFiles.input(element))return true;
   if(mode==='review'){
    const handled=review.input(element);
    if(handled?.then){void run(async()=>{await handled;render();});return true;}
