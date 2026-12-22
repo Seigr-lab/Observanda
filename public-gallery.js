@@ -33,7 +33,10 @@
   const left=picture.offsetLeft+fx*picture.offsetWidth,top=picture.offsetTop+fy*picture.offsetHeight;
   frame.scrollLeft=left-(point?point.x-area.left:frame.clientWidth/2);frame.scrollTop=top-(point?point.y-area.top:frame.clientHeight/2);
  }
- function measure(){dialog.classList.toggle('public-gallery-portrait',picture.naturalHeight>picture.naturalWidth);size(frame.classList.contains('gallery-actual-size'));frame.classList.add('gallery-zoomable');}
+ // Only a caption the author wrote is shown. A picture's description stands in for the picture for those
+ // who cannot see it; it stays on the picture and is never shown as text beside it.
+ const captionOf=node=>(node.closest('figure')?.querySelector('figcaption')?.textContent??'').trim();
+ function measure(){dialog.classList.toggle('public-gallery-portrait',!!caption.textContent&&picture.naturalHeight>picture.naturalWidth);size(frame.classList.contains('gallery-actual-size'));frame.classList.add('gallery-zoomable');}
  function show(value,direction=0){
   index=value;const item=items[index];fit();if(!picture.isConnected)frame.append(picture);
   picture.alt=item.image.alt;picture.classList.toggle('public-gallery-vector',vector(item.href));picture.src=item.href;
@@ -96,7 +99,7 @@
   const candidates=[...gallery.querySelectorAll('a[data-gallery-image][href]')].filter(item=>item.closest('[data-image-gallery]')===gallery&&item.querySelector('img'));
   const selected=candidates.indexOf(link);if(selected<0)return;
   event.preventDefault();
-  present(candidates.map(item=>{const image=item.querySelector('img');return {href:item.href,image,caption:item.closest('figure')?.querySelector('figcaption')?.textContent||image.alt};}),selected,link,gallery.dataset,
+  present(candidates.map(item=>{const image=item.querySelector('img');return {href:item.href,image,caption:captionOf(item)};}),selected,link,gallery.dataset,
    {backdrop:option(gallery,'backdrop','dark'),transition:option(gallery,'transition','none'),thumbnails:option(gallery,'thumbnails','off')==='on',interval:Number(option(gallery,'interval','5'))||5,download:option(gallery,'download','off')==='on',loop:option(gallery,'loop','off')==='on',size:option(gallery,'size','window')},
    gallery.dataset.galleryViewer==='slideshow'&&candidates.length>1);
  });
@@ -109,14 +112,16 @@
   play.hidden=!slideshow;
   show(selected);dialog.showModal();close.focus();if(slideshow&&!still())start();else stop();
  }
- // A picture of the page outside a gallery and not a link becomes, while it is shown, a button that
- // opens the viewer on it alone. Pictures too small to be more than an icon are left as they are.
+ // A lab book record's picture, and any other picture of the page its author chose to open at full
+ // size, becomes, while it is shown and is not a link, a button that opens the viewer on it alone.
+ // Pictures too small to be more than an icon are left as they are.
  const root=doc.documentElement,language=String(root.lang||'').toLowerCase().split('-')[0],words=pictures&&(pictures[language]??pictures.en);
  if(words){
-  const outside='a,button,label,header,nav,footer,.public-gallery-viewer,[data-image-gallery],[aria-hidden=true],.site-logos,.website-entry-cover';
+  const clicks='a,button,label,.public-gallery-viewer,[data-image-gallery],[aria-hidden=true]',chrome='header,nav,footer,.site-logos,.website-entry-cover';
   const full=image=>image.getAttribute('srcset')?image.src:image.currentSrc||image.src;
   const named=image=>(image.alt||image.closest('figure')?.querySelector('figcaption')?.textContent||'').trim();
-  const candidate=image=>!image.closest(outside)&&[null,'img'].includes(image.getAttribute('role'))&&!image.hasAttribute('tabindex')&&!image.hasAttribute('usemap')&&(image.closest('figure')||named(image));
+  const opens='[data-picture-opens=on]',record='.record-page,.media-figure,.website-feed-details,[data-observanda-part]';
+  const candidate=image=>(image.matches(opens)||image.closest(record)&&!image.closest(chrome))&&!image.closest(clicks)&&[null,'img'].includes(image.getAttribute('role'))&&!image.hasAttribute('tabindex')&&!image.hasAttribute('usemap')&&(image.matches(opens)||image.closest('figure')||named(image));
   const shown=image=>{const box=image.getBoundingClientRect();return box.width>=48&&box.height>=48;};
   const roles=new WeakMap();
   const mark=image=>{
@@ -125,13 +130,13 @@
    for(const name of ['data-picture-viewer','role','tabindex','aria-haspopup','aria-label'])image.removeAttribute(name);
    if(roles.get(image))image.setAttribute('role',roles.get(image));
   };
-  const images=[...(doc.querySelector('main')??doc.body).querySelectorAll('img')].filter(candidate);
+  const images=[...doc.body.querySelectorAll('img')].filter(candidate);
   const sizes=win.ResizeObserver?new win.ResizeObserver(entries=>{for(const entry of entries)mark(entry.target);}):null;
   for(const image of images){image.addEventListener('load',()=>mark(image));mark(image);sizes?.observe(image);}
   if(!sizes)win.addEventListener('resize',()=>images.forEach(mark));
   const open=image=>{
    if(!dialog&&!create())return;
-   present([{href:full(image),image,caption:(image.closest('figure')?.querySelector('figcaption')?.textContent||image.alt).trim()}],0,image,
+   present([{href:full(image),image,caption:captionOf(image)}],0,image,
     {viewer:words.viewer,close:words.close,zoom:words.zoom,download:words.download,previous:words.viewer,next:words.viewer,position:''},
     {backdrop:'dark',transition:'none',thumbnails:false,interval:5,download:false,loop:false,size:'full',single:true},false);
   };
