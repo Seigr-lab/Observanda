@@ -79,9 +79,10 @@ for(const kind of ['copy','record','failed-record'])test(`${kind} activity remai
   await preferences(page,kind==='copy'?'General':'Storage & access');
   await expect(page.locator('#main [data-owned-activity] .operation-progress')).toHaveCount(0);
   await page.locator('.app-activity [data-toggle]').click();await expect(panel.locator('[data-status]')).toHaveText('Running');
-  await expect(panel.locator('.operation-progress')).toHaveCount(0);
-  expect(await panel.locator('article').evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(180);
-  await panel.getByRole('link',{name:'Show progress'}).click();await expect(panel).toBeHidden();
+  // The panel shows how far the task is itself, and offers the page it belongs to, which is not the one open.
+  await expect(panel.locator('.operation-progress')).toBeVisible();
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await panel.getByRole('link',{name:'Go to its page'}).click();await expect(panel).toBeHidden();
   await expect(owned.locator('.operation-progress')).toBeVisible();
   await page.setViewportSize({width:800,height:600});
   expect(await owned.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
@@ -125,7 +126,10 @@ test('queued and cancelled saves stay compact and never count as running work',a
   const owned=page.locator('#main [data-owned-activity]');await expect(owned).toContainText('Waiting for: Copying workspace');await expect(owned.locator('progress')).toHaveCount(0);
   await page.locator('.app-activity [data-toggle]').click();const panel=page.locator('#app-activity-panel');
   await expect(panel.locator('article').first().locator('[data-title]')).toHaveText('Copying workspace');
-  await expect(panel.locator('progress')).toHaveCount(0);await expect(panel).not.toContainText('No progress reported');
+  // The running copy shows its progress in the panel; the queued save says what it waits for and shows no progress.
+  await expect(panel.locator('article').first().locator('.operation-progress')).toBeVisible();
+  await expect(panel.locator('article').last().locator('[data-waiting]')).toHaveText('Waiting for: Copying workspace');
+  await expect(panel.locator('article').last().locator('progress')).toHaveCount(0);await expect(panel).not.toContainText('No progress reported');
   await page.evaluate(()=>window.queuedSave.abort());await expect(panel.locator('article').last().locator('[data-status]')).toHaveText('Cancelled');
   await expect(panel.locator('article').last().locator('[data-error]')).toBeHidden();await expect(page.locator('.app-activity [data-toggle]')).toHaveText('Activity (1 running)');
   release();await expect(panel.locator('article').filter({has:page.locator('[data-title]',{hasText:'Copying workspace'})}).locator('[data-status]')).toHaveText('Completed',{timeout:45000});

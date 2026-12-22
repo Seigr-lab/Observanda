@@ -274,7 +274,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   };
   const startJobs=ctx=>{if(ctx.workspace&&ctx.vault.key&&!ctx.manualLock&&!shuttingDown&&!changing){ctx.publicationSourceAccess??=new PublicationSourceAccess();ctx.jobs??=workspaceJobs(ctx.workspace,ctx.publisher,{sourceAccess:ctx.publicationSourceAccess,observe:job=>activities.job(ctx.id,job)});ctx.jobs.worker.start();void ctx.jobs.recover().catch(error=>diagnostic('worker-claim',{error}));startDashboardEdits(ctx);}};
   const projectApplication=ctx=>ctx.projects??=new ProjectApplication(ctx.workspace,{publicationConversion:ctx.publicationConversion??=new PublicationConversion(ctx.workspace),deviceStore,authenticate,workspaceLocations:()=>workspaceDirectory.list(),publisherOptions:storage=>({...publishingOptions,connection:github?.forWorkspace(storage.root)})});
-  const websitePreparation=ctx=>ctx.websitePreparation??=new WorkspaceWebsitePreparation(ctx.workspace,{activity:()=>activities.begin(ctx.id,'website-preparation',{view:'#/website'})});
+  // Preparation has no page of its own: the Activity panel shows how far it is.
+  const websitePreparation=ctx=>ctx.websitePreparation??=new WorkspaceWebsitePreparation(ctx.workspace,{activity:()=>activities.begin(ctx.id,'website-preparation')});
   // A person resuming preparation from the website editor still holds research access.
   const prepareWebsites=(ctx,client,{retry=false,resume=false}={})=>{
    if(!ctx.workspace||!ctx.vault.key||ctx.manualLock||shuttingDown||changing||client.filesOnly&&!resume||!client.access)return;

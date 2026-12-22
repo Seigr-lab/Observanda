@@ -63,6 +63,7 @@
   "queuedCount": "Actividad ({count} en cola)",
   "counts": "Actividad ({running} en curso, {queued} en cola)",
   "showProgress": "Mostrar el progreso",
+  "openOwner": "Ir a su página",
   "saveDraft": "Guardando el borrador",
   "saveModule": "Guardando los cambios del módulo",
   "waitingFor": "Esperando a: {operation}",

@@ -63,6 +63,7 @@
   "queuedCount": "Aktivitet ({count} i kø)",
   "counts": "Aktivitet ({running} i gang, {queued} i kø)",
   "showProgress": "Vis framdrift",
+  "openOwner": "Gå til sida",
   "saveDraft": "Lagrar utkast",
   "saveModule": "Lagrar modulendringar",
   "waitingFor": "Ventar på: {operation}",

@@ -84,9 +84,12 @@ export function activityUI({onChange=()=>{}}={}){
  function clear(map){for(const card of map.values()){card.progress?.close();card.node.remove();}map.clear();}
  function create(entry,target,detailed){
   const node=document.createElement('article');node.dataset.operation=entry.id;
-  node.innerHTML='<h3 data-title></h3><p data-status role="status"></p><p data-error></p>'+(detailed?'<p data-waiting></p><div data-progress></div>':'<a data-owner></a>');
+  // Every card shows its own progress, so the Activity panel never sends a person elsewhere to
+  // see how far a task is; the panel's card offers the page the task belongs to only when that
+  // page is not the one already open.
+  node.innerHTML='<h3 data-title></h3><p data-status role="status"></p><p data-error></p><p data-waiting></p><div data-progress></div><div class="inline-actions" data-actions>'+(detailed?'':'<a class="button" data-owner></a>')+'</div>';
   // Saved website preparation resumes from its journals, so a person may stop it at any time.
-  if(entry.kind==='website-preparation'){const stop=document.createElement('button');stop.type='button';stop.className='button';stop.dataset.cancelPreparation='';stop.addEventListener('click',()=>void cancelPreparation(stop));node.append(stop);}
+  if(entry.kind==='website-preparation'){const stop=document.createElement('button');stop.type='button';stop.className='button';stop.dataset.cancelPreparation='';stop.addEventListener('click',()=>void cancelPreparation(stop));node.querySelector('[data-actions]').append(stop);}
   target.append(node);return {node};
  }
  function update(card,entry,detailed){
@@ -94,7 +97,8 @@ export function activityUI({onChange=()=>{}}={}){
   const stop=node.querySelector('[data-cancel-preparation]');if(stop){updateText(stop,text('cancelWebsitePreparation'));updateProperty(stop,'hidden',entry.state!=='running');}
   updateText(node.querySelector('[data-status]'),text(activityState(entry)));
   const error=node.querySelector('[data-error]');updateText(error,entry.state==='failed'&&!entry.resolvedAt?(entry.error?.message??''):'');updateProperty(error,'hidden',!error.textContent);
-  if(!detailed){const link=node.querySelector('[data-owner]'),view=owner(entry);updateProperty(link,'hidden',!view);updateText(link,text('showProgress'));updateAttribute(link,'href',view);return;}
+  if(!detailed){const link=node.querySelector('[data-owner]'),view=owner(entry);updateProperty(link,'hidden',!view||activityViewMatches(view,location.hash));updateText(link,text('openOwner'));updateAttribute(link,'href',view??'');}
+  const actions=node.querySelector('[data-actions]');updateProperty(actions,'hidden',![...actions.children].some(child=>!child.hidden));
   const waiting=node.querySelector('[data-waiting]'),blocker=activityBlocker(entry,snapshot.operations);
   updateText(waiting,activityWait(entry,blocker));updateProperty(waiting,'hidden',!waiting.textContent);
   if(entry.state==='running'){
@@ -135,7 +139,7 @@ export function activityUI({onChange=()=>{}}={}){
   const empty=host.querySelector('[data-empty]');updateText(empty,text('empty'));updateProperty(empty,'hidden',!!snapshot.operations.length);
   const ids=new Set(snapshot.operations.map(entry=>entry.id));for(const [id,card] of cards)if(!ids.has(id)){card.node.remove();cards.delete(id);}
   for(const [index,entry] of ordered().entries()){let card=cards.get(entry.id);if(!card){card=create(entry,list,false);cards.set(entry.id,card);}update(card,entry,false);placeAt(list,card.node,index);}
-  updateProperty(host.querySelector('[data-clear]'),'disabled',!snapshot.operations.some(entry=>!active(entry)));visibility();bind();
+  updateProperty(host.querySelector('[data-clear]'),'hidden',!snapshot.operations.some(entry=>!active(entry)));visibility();bind();
  }
  async function cancelPreparation(control){
   control.disabled=true;

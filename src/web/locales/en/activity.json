@@ -63,6 +63,7 @@
   "queuedCount": "Activity ({count} queued)",
   "counts": "Activity ({running} running, {queued} queued)",
   "showProgress": "Show progress",
+  "openOwner": "Go to its page",
   "saveDraft": "Saving draft",
   "saveModule": "Saving module changes",
   "waitingFor": "Waiting for: {operation}",

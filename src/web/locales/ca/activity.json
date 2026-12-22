@@ -63,6 +63,7 @@
   "queuedCount": "Activitat ({count} a la cua)",
   "counts": "Activitat ({running} en curs, {queued} a la cua)",
   "showProgress": "Mostra el progrés",
+  "openOwner": "Ves a la seva pàgina",
   "saveDraft": "S'està guardant l'esborrany",
   "saveModule": "S'estan guardant els canvis del mòdul",
   "waitingFor": "S'està esperant: {operation}",
