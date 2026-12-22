@@ -659,6 +659,8 @@
 .website-picture-library .website-picture-choice { aspect-ratio:auto; grid-template-rows:6.5rem auto; align-content:start }
 .website-picture-library .website-picture-choice img { block-size:6.5rem }
 .website-picture-library small { color:var(--ui-muted); overflow-wrap:anywhere }
+.website-picture-library .website-picture-choice { grid-template-rows:6.5rem auto auto }
+.website-picture-choice-name { font-size:.85rem; overflow-wrap:anywhere }
 
 /* The page for missing addresses and the old addresses of moved pages, under the page list. */
 .website-page-addresses { display:grid; gap:var(--ui-space-2); margin-block:var(--ui-space-3); padding-block-start:var(--ui-space-3); border-block-start:1px solid var(--ui-border) }
@@ -697,3 +699,9 @@
 .website-media-file-uses,.website-media-file-unused { margin:var(--ui-space-1) 0 0; font-size:.85rem; display:flex; flex-wrap:wrap; gap:var(--ui-space-1); align-items:baseline }
 .website-media-file-unused { color:var(--ui-muted) }
 .website-media-file-page { padding:0 var(--ui-space-1); min-block-size:auto; font-size:.85rem }
+/* Rename and Replace sit under the file; the open one shows its field and buttons there. */
+.website-media-file-tools { margin-block-start:var(--ui-space-1); flex-wrap:wrap }
+.website-media-file-edit { display:grid; gap:var(--ui-space-1); margin-block-start:var(--ui-space-2); padding-block-start:var(--ui-space-2); border-block-start:1px solid var(--ui-border) }
+.website-media-file-edit input { min-width:0; inline-size:100% }
+.website-media-file-edit p { margin:0 }
+.website-media-file-edit .inline-actions { flex-wrap:wrap }

@@ -480,5 +480,8 @@
   "VIEW_PAGE": "Este PDF no tiene ninguna página con ese número.",
   "VIEW_FAILED": "No se pudo dibujar la página y no se hizo ninguna imagen. Vuelve a intentarlo.",
   "SERVICE_UNREACHABLE": "El servicio de Observanda no ha respondido. Tu trabajo en esta ventana se conserva; vuelve a intentarlo en un momento. Si sigue pasando, reinicia Observanda.",
-  "WEBSITE_PLACEMENT_MISSING": "Falta un registro colocado en esta página en la página que se guarda. Quite un registro colocado con «Eliminar esta aparición» y después guarde la página."
+  "WEBSITE_PLACEMENT_MISSING": "Falta un registro colocado en esta página en la página que se guarda. Quite un registro colocado con «Eliminar esta aparición» y después guarde la página.",
+  "WEBSITE_MEDIA_TYPE": "El archivo nuevo debe ser del mismo tipo que el que sustituye, con el mismo tipo de archivo.",
+  "WEBSITE_MEDIA_EXISTS": "Ya hay un archivo con este nombre en el sitio web. Elija otro nombre.",
+  "WEBSITE_MEDIA_NAME": "Un nombre de archivo no puede contener espacios ni los caracteres % : ? \\ * < > | \". Use - o _ entre palabras."
 }

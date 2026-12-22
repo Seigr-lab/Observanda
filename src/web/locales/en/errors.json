@@ -480,5 +480,8 @@
   "VIEW_PAGE": "This PDF has no page with that number.",
   "VIEW_FAILED": "The page could not be drawn, so no picture was taken. Try again.",
   "SERVICE_UNREACHABLE": "Observanda's service did not answer. Your work in this window is kept; try again in a moment. If this keeps happening, restart Observanda.",
-  "WEBSITE_PLACEMENT_MISSING": "A record placed on this page is missing from the page being saved. Remove a placed record with “Remove this placement”, then save the page."
+  "WEBSITE_PLACEMENT_MISSING": "A record placed on this page is missing from the page being saved. Remove a placed record with “Remove this placement”, then save the page.",
+  "WEBSITE_MEDIA_TYPE": "The new file must be the same kind of file as the one it replaces, with the same file type.",
+  "WEBSITE_MEDIA_EXISTS": "A file with this name is already in the website. Choose another name.",
+  "WEBSITE_MEDIA_NAME": "A file name can't contain spaces or the characters % : ? \\ * < > | \". Use - or _ between words."
 }

@@ -40,7 +40,7 @@ export async function websitePictureLibrary(store,siteId,{expectedRevision,offse
   for(const file of manifest.files)if(file.name.endsWith('.css'))for(const ref of file.references??[])if(pictureName.test(ref.name)){if(!styles.has(file.name))styles.set(file.name,new Set());styles.get(file.name).add(ref.name);}
   const {sizes,smaller}=await pictureSizeSets(store,manifest,signal);
   const files=manifest.files.filter(file=>pictureName.test(file.name)&&!file.sourceId&&!file.download&&(!smaller.has(file.name)||sizes.has(file.name))).sort((a,b)=>a.name.localeCompare(b.name));
-  const items=files.slice(offset,offset+limit).map(file=>({name:file.name,size:file.size,pages:pages.get(file.name)??[],styles:[...styles].filter(([,names])=>names.has(file.name)).map(([sheet])=>sheet),...(sizes.has(file.name)?{sizes:sizes.get(file.name).map(([name,width])=>({name,width}))}:{}),draft:Boolean(file.draft)}));
+  const items=files.slice(offset,offset+limit).map(file=>({name:file.name,size:file.size,pages:pages.get(file.name)??[],styles:[...styles].filter(([,names])=>names.has(file.name)).map(([sheet])=>sheet),...(sizes.has(file.name)?{sizes:sizes.get(file.name).map(([name,width])=>({name,width}))}:{}),draft:Boolean(file.draft),...(file.label?{label:file.label}:{})}));
   signal?.throwIfAborted();
   return {revision:manifest.revision,items,total:files.length,next:offset+limit<files.length?offset+limit:null};
  },{signal});

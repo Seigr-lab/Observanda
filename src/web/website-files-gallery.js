@@ -24,7 +24,9 @@ function prepareViewer(doc,grid,page){
   const link=doc.createElement('link');link.rel='stylesheet';link.href=relative(page,'public-gallery.css');doc.head.append(link);
  }
 }
-async function displayCopy(file,t){
+// The picture as the website shows it: its sizes as PNG, or one cleaned drawing; also used to
+// replace a picture from the media organizer.
+export async function displayCopy(file,t){
  if(file.type==='image/svg+xml')return drawingCopy(file,t);
  const image=await createImageBitmap(file);
  try{

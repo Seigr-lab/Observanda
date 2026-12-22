@@ -240,7 +240,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The media organizer opens pages and takes in the new revision its removals give the website.
  const mediaFiles=websiteFilesMedia({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,previewURL:name=>canvasURL(name),render,notify,
   openPage:async path=>{const id=siteId();mediaFiles.reset();mode='visual';await open(id,path);},
-  adopt:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};}});
+  adopt:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},
+  // A rename or replacement changes the pages that use the file: the open page is saved first and read again after.
+  prepare:()=>beforeLeave(true),reload:async()=>{await open(siteId(),opened?.path??'index.html');}});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  const menu=websiteFilesMenu({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,baseURL,run,close:()=>{mode='visual';render();},changed:()=>{onDirty(dirty||destinationDirty||menu.dirty());paintStatus();}});
  const repository=websiteFilesRepository({request,siteId:()=>siteId(),destination:()=>destination,reload:async()=>{destination=await request('destination',{siteId:siteId()});destinationDirty=false;render();},esc,tr,render});
@@ -1535,7 +1537,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(mode==='lifecycle'&&operation.startsWith('life-'))await lifecycle.action(operation.slice(5),element);
    else if(operation==='versions'&&await beforeLeave(true)){mode='versions';await versions.open();}
    else if(operation==='media-files'&&await beforeLeave(true)){mode='mediaFiles';await mediaFiles.open();}
-   else if(operation.startsWith('media-files-')&&mode==='mediaFiles')await mediaFiles.action(operation.slice(12),element);
+   else if(operation.startsWith('media-files-')&&mode==='mediaFiles'){await mediaFiles.action(operation.slice(12),element);render();mediaFiles.focus();}
    else if(operation==='releases'&&await beforeLeave(true)){mode='releases';releases.reset();render();await releases.open();render();releases.focus();}
    else if(operation.startsWith('releases-')&&mode==='releases')await releaseAction(operation.slice(9),element);
    else if(operation==='review'&&await beforeLeave(true)){mode='review';review.reset();render();await review.open();render();review.focus();}

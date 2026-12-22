@@ -31,11 +31,12 @@ export function chooseSitePicture({request,pin,previewURL,t,multiple=false,organ
      const label=make('label');label.className='website-picture-choice';
      const radio=make('input');radio.type=multiple?'checkbox':'radio';radio.name='site-picture';radio.value=item.name;radio.checked=picked.has(item.name);
      const where=item.pages.map(page=>page.title||page.path).slice(0,3).join(', ');
-     radio.setAttribute('aria-label',t('pictureChooserItem',{number:at+i+1,pages:where||t('pictureChooserUnused')}));
+     // A picture named in the media organizer is called by its name.
+     radio.setAttribute('aria-label',item.label?t('pictureChooserNamedItem',{name:item.label,pages:where||t('pictureChooserUnused')}):t('pictureChooserItem',{number:at+i+1,pages:where||t('pictureChooserUnused')}));
      radio.addEventListener('change',()=>{if(!multiple)picked.clear();if(radio.checked)picked.set(item.name,item);else picked.delete(item.name);use.disabled=!picked.size;});
      const image=make('img');image.loading='lazy';image.alt='';image.src=previewURL(item.name);
      const caption=make('small',where||t('pictureChooserUnused'));
-     label.append(radio,image,caption);grid.append(label);
+     if(item.label){const named=make('strong',item.label);named.className='website-picture-choice-name';label.append(radio,image,named,caption);}else label.append(radio,image,caption);grid.append(label);
     }
     back.disabled=offset===0;forward.disabled=next===null;
     // Paging shows only when the pictures do not fit on one page.

@@ -480,5 +480,8 @@
   "VIEW_PAGE": "Denne PDF-en har ingen side med det nummeret.",
   "VIEW_FAILED": "Siden kunne ikke tegnes, så det ble ikke laget noe bilde. Prøv igjen.",
   "SERVICE_UNREACHABLE": "Observanda-tjenesten svarte ikke. Arbeidet i dette vinduet er beholdt; prøv igjen om et øyeblikk. Hvis det fortsetter, start Observanda på nytt.",
-  "WEBSITE_PLACEMENT_MISSING": "En post som er plassert på denne siden, mangler i siden som lagres. Fjern en plassert post med «Fjern denne forekomsten», og lagre siden etterpå."
+  "WEBSITE_PLACEMENT_MISSING": "En post som er plassert på denne siden, mangler i siden som lagres. Fjern en plassert post med «Fjern denne forekomsten», og lagre siden etterpå.",
+  "WEBSITE_MEDIA_TYPE": "Den nye filen må være samme slags fil som den den erstatter, med samme filtype.",
+  "WEBSITE_MEDIA_EXISTS": "Det finnes allerede en fil med dette navnet på nettstedet. Velg et annet navn.",
+  "WEBSITE_MEDIA_NAME": "Et filnavn kan ikke inneholde mellomrom eller tegnene % : ? \\ * < > | \". Bruk - eller _ mellom ordene."
 }

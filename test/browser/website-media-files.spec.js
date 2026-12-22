@@ -59,6 +59,30 @@ test('the media organizer shows where media is used and deletes what nothing use
   const chooser=browser.getByRole('dialog',{name:'Pictures in this website'});await expect(chooser.getByRole('radio')).toHaveCount(2);
   await chooser.getByRole('button',{name:'Organize media',exact:true}).click();await expect(chooser).toHaveCount(0);
   await expect(organizer.getByText('3 files, all in use',{exact:true})).toBeVisible();
+  // An imported file is renamed, and the page that links to it follows.
+  await row('report.pdf').getByRole('button',{name:'Rename report.pdf',exact:true}).click();
+  const fileName=organizer.getByLabel('File name, with its folder',{exact:true});await expect(fileName).toBeFocused();await expect(fileName).toHaveValue('files/report.pdf');
+  await fileName.fill('files/annual-report.pdf');await browser.screenshot({path:test.info().outputPath('4-rename.png')});
+  await organizer.getByRole('button',{name:'Save name',exact:true}).click();
+  await expect(organizer.getByRole('status')).toContainText('Renamed to files/annual-report.pdf.');
+  await expect(row('annual-report.pdf')).toContainText('Used on: Hives');await expect(row('report.pdf')).toHaveCount(0);
+  // The picture on the open page is replaced by another; the page shows the new one at once.
+  await row('meadow.svg').getByRole('button',{name:'Replace meadow.svg',exact:true}).click();
+  await organizer.getByLabel('Choose the new file',{exact:true}).setInputFiles({name:'field.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg('#2a7'))});
+  await expect(organizer.getByText(/^Chosen: field\.svg \(/)).toBeVisible();await browser.screenshot({path:test.info().outputPath('5-replace.png')});
+  await organizer.getByRole('button',{name:'Replace the file',exact:true}).click();
+  await expect(organizer.getByRole('status')).toContainText('Replaced with field.svg.');
+  await expect(canvas.locator('img')).toHaveAttribute('src',/^pictures\/[a-f0-9-]{36}\.svg$/);await expect(canvas.locator('img')).toHaveAttribute('alt','Meadow');
+  // The new picture is called by the old one's name, and can be given a name of its own.
+  await row('meadow.svg').getByRole('button',{name:'Rename meadow.svg',exact:true}).click();
+  const shownName=organizer.getByLabel('Name shown in the editor',{exact:true});await expect(shownName).toHaveValue('meadow.svg');
+  await shownName.fill('Meadow in June');await organizer.getByRole('button',{name:'Save name',exact:true}).click();
+  await expect(organizer.getByRole('status')).toContainText('Named Meadow in June.');
+  await expect(row('Meadow in June')).toContainText('Used on: About');
+  // The page read again after the change is shown, with the new picture.
+  await expect(canvas.locator('h1')).toBeVisible();await expect(canvas.locator('img')).toBeVisible();
+  await browser.locator('#website-files-canvas').screenshot({path:test.info().outputPath('6-page.png')});
+  await expect(organizer.getByText('3 files, all in use',{exact:true})).toBeVisible();
   // The panel fits beside the page: nothing scrolls sideways.
   expect(await organizer.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
   await browser.screenshot({path:test.info().outputPath('3-after.png')});

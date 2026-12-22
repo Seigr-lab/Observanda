@@ -60,7 +60,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','media-files/remove','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -165,6 +165,23 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
    onWrite();await check();const upload=await readWebsiteImportUpload(req,{signal});
    json(await importStaticWebsite(store,{name:upload.name,source:'zip',read:async()=>readWebsiteZip(upload.zip),signal}));return true;
+  }
+  // A picture or file replaced from the media organizer.
+  if(operation==='media-files/replace-picture'&&req.method==='POST'){
+   if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
+   onWrite();await check();
+   const {data,pictures}=await websitePictureUpload(req,signal);
+   if(!researchId(data.siteId)||!revision(data.expectedRevision)||typeof data.name!=='string')throw new AppError('INVALID');
+   const {replaceWebsitePicture}=await import('./website-media-files.js');
+   json(await replaceWebsitePicture(store,data.siteId,{expectedRevision:data.expectedRevision,name:data.name,pictures:data.pictures,receivePictures:pictures,signal}));return true;
+  }
+  if(operation==='media-files/replace-file'&&req.method==='POST'){
+   if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
+   onWrite();await check();
+   const {replaceWebsiteFile,readMediaReplacement}=await import('./website-media-files.js');
+   const {data,bytes}=await readMediaReplacement(req,signal);
+   if(!researchId(data.siteId)||!revision(data.expectedRevision)||typeof data.name!=='string')throw new AppError('INVALID');
+   json(await replaceWebsiteFile(store,data.siteId,{expectedRevision:data.expectedRevision,name:data.name,fileName:data.fileName,size:data.size,bytes,signal}));return true;
   }
   if(operation==='downloads/save'&&req.method==='POST'){
    if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
@@ -418,8 +435,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    const selection=await folderPicker.choose({path:options.path??'',signal});await check();json(selection);return true;
   }
   // The media organizer: the website's pictures, recordings and files with where each is used.
-  if(operation==='media-files/list'||operation==='media-files/remove'){
-   const {websiteMediaFiles,removeWebsiteMedia}=await import('./website-media-files.js');
+  if(operation==='media-files/list'||operation==='media-files/remove'||operation==='media-files/rename'){
+   const {websiteMediaFiles,removeWebsiteMedia,renameWebsiteMedia}=await import('./website-media-files.js');
+   if(operation==='media-files/rename'){json(await renameWebsiteMedia(store,siteId,{expectedRevision,name:options.name,to:options.to,signal}));return true;}
    if(operation==='media-files/list'){const {kind,usage,query,offset}=options;json(await websiteMediaFiles(store,siteId,{expectedRevision,kind,usage,query,offset,signal}));return true;}
    json(await removeWebsiteMedia(store,siteId,{expectedRevision,names:options.names,signal}));return true;
   }
