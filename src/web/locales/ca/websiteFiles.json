@@ -1045,6 +1045,8 @@
   "pickerRemoved": "S’ha suprimit aquesta aparició de la pàgina desada.",
   "withdrawnPlace": "Registre del llibre de laboratori que ja no es comparteix",
   "withdrawnPlaceHelp": "El registre col·locat aquí s’ha fet privat o el seu llibre de laboratori s’ha traslladat a un altre projecte. Aquest espai buit no mostra res al lloc web publicat.",
+  "updatingPlace": "S'està actualitzant des del quadern",
+  "updatingPlaceHelp": "Aquest registre ha canviat al seu quadern de laboratori. La còpia nova apareixerà aquí sola; el lloc web es podrà publicar quan hagi arribat.",
   "withdrawnRemove": "Suprimeix l’espai",
   "withdrawnRemoved": "S’ha suprimit l’espai buit de la pàgina desada.",
   "protectedSave": "Aquesta pàgina no s’ha desat: suprimeix o canvia contingut del llibre de laboratori, cosa que l’edició de la pàgina no pot fer. Desfés aquest canvi. Per treure un registre del llibre de laboratori de la pàgina, utilitza Suprimeix l’espai.",

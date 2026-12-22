@@ -7,6 +7,7 @@ import {websiteFilesRecovery} from './website-files-recovery.js';
 import {websiteFilesFolder} from './website-files-folder.js';
 import {websiteAnalysisReview} from './website-analysis-review.js';
 import {websiteRecordUpdates} from './website-record-updates.js';
+import {markUpdatingPlaces} from './website-files-updating.js';
 import {githubConnectionUI} from './github-connection-ui.js';
 import {websiteDestination} from './website-destination.js';
 import {downloadResource} from './session-download.js';
@@ -95,6 +96,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The reviewed plan the person confirmed; any new plan needs its own confirmation, and a redraw keeps it.
  let confirmedPlan=null;
  let remoteEdition='website';
+ // Record copies the open website shows that are being updated from their lab books.
+ let updating=new Set();
  // The left sidebar's open sections and both side panels' collapsed state, as each viewer last left them.
  const layout=websiteEditorLayout();let shownTool=null;
  let visual=null,selected=null,anchor='',trail=[],step=-1;
@@ -491,6 +494,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  function adopt(value,{savedCheckpoint=false}={}){
   if(!value?.site?.id||typeof value.site.revision!=='string'||!Array.isArray(value.site.pages)||typeof value.html!=='string'||typeof value.css!=='string'||typeof value.path!=='string')throw Error(tr('failed'));
+  updating=new Set(Array.isArray(value.updating)?value.updating:[]);
   conflicts.select(null);
   const switched=value.path!==opened?.path||value.site.id!==siteId();
   if(switched){rememberPage(value.site.id,value.path);sourcePane.reset();forgetSelection();picker.reset();components.pageChange(value.site.id===siteId());recordings.reset();gallery.reset();figures.reset();}
@@ -698,6 +702,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   inspector.insertAdjacentHTML('beforebegin',button('feedEdit','feeds','data-feed-context hidden'));
   doc.body.addEventListener('beforeinput',()=>checkpoint());doc.body.addEventListener('input',()=>canvasInput(doc));
   void withdrawn.mark(doc,{signal:controller?.signal});
+  markUpdatingPlaces(doc,updating,tr);
  }
  // An undo or redo step is shown in the page already in the canvas: nothing is loaded, and the
  // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
@@ -888,6 +893,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const observed=opened,path=observed.path;
    const current=await request('version',{siteId:id,path,expectedRevision:revision},{signal:controller.signal});
    if(!samePage())return;
+   // Copies still updating are marked where the page shows them; the marks go as the copies arrive.
+   updating=new Set(Array.isArray(current.updating)?current.updating:[]);markUpdatingPlaces(document.getElementById('website-files-canvas')?.contentDocument,updating,tr);
    if(opened!==observed||busy)return;
    if(openingAfterFence){
     const value=await request('open',{siteId:id,path},{signal:controller.signal});

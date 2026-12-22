@@ -1045,6 +1045,8 @@
   "pickerRemoved": "Førekomsten er fjerna frå den lagra sida.",
   "withdrawnPlace": "Oppføring frå labboka som ikkje lenger blir delt",
   "withdrawnPlaceHelp": "Oppføringa som er plassert her, er gjord privat, eller labboka er flytt til eit anna prosjekt. Denne tomme plassen viser ingenting på den publiserte nettstaden.",
+  "updatingPlace": "Blir oppdatert frå labboka",
+  "updatingPlaceHelp": "Denne posten er endra i labboka. Den nye kopien dukkar opp her av seg sjølv; nettstaden kan publiserast når han er komen.",
   "withdrawnRemove": "Fjern plassen",
   "withdrawnRemoved": "Den tomme plassen er fjerna frå den lagra sida.",
   "protectedSave": "Sida vart ikkje lagra: ho fjernar eller endrar innhald frå labboka, og det kan ikkje gjerast ved å redigere sida. Angre endringa. Bruk Fjern plassen for å ta ei oppføring frå labboka bort frå sida.",

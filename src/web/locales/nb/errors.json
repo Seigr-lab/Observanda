@@ -7,7 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "En oppføringsstrøm overskrider grensen for én HTML-side. Åpne oppføringsstrømmene på den aktuelle siden, og velg en mindre utforming før publisering.",
   "WEBSITE_CHANGED": "Innholdet på nettstedet eller tilgangene er endret. Last inn visningen på nytt før du fortsetter.",
   "WEBSITE_COPY_FAILED": "Endringen er lagret, men kopien til nettsteder og PDF-er kunne ikke lages, så posten er utelatt fra dem inntil videre. Lagre posten på nytt for å prøve igjen.",
-  "WEBSITE_SOURCES_UPDATING": "Nylige endringer i poster i labboken kopieres fortsatt til nettsteder og PDF-er. Prøv igjen om et øyeblikk.",
+  "WEBSITE_SOURCES_UPDATING": "Noen poster fra labboken som dette nettstedet viser, oppdateres fortsatt. Det kan publiseres når de er klare; redigeringsprogrammet merker dem på sidene deres.",
   "WEBSITE_BUSY": "En annen oppgave endrer nettsteder i dette arbeidsområdet, for eksempel publisering av et nettsted. Den fortsetter av seg selv; prøv igjen når den er ferdig.",
   "WEBSITE_COPY_PRIVATE": "Endringen er lagret, men en del av posten ser ut som en lokal filbane eller privat informasjon, så posten er utelatt fra nettsteder og PDF-er. Endre den delen og lagre posten på nytt.",
   "INSTALL_FILE_MISSING": "En installasjonsfil for Observanda mangler. Reparer eller installer Observanda på nytt.",

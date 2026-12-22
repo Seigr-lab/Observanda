@@ -7,7 +7,7 @@
   "WEBSITE_FEED_CAPACITY": "Una llista de registres supera el límit d’una pàgina HTML. Obriu les llistes de registres del llibre de laboratori a la pàgina afectada i trieu un disseny més petit abans de publicar.",
   "WEBSITE_CHANGED": "El contingut del lloc web o els seus permisos han canviat. Torna a carregar la vista actual abans de continuar.",
   "WEBSITE_COPY_FAILED": "El canvi s'ha desat, però no s'ha pogut fer la còpia per a llocs web i PDF, de manera que el registre en queda fora de moment. Torna a desar el registre per tornar-ho a provar.",
-  "WEBSITE_SOURCES_UPDATING": "Els canvis recents dels registres del quadern de laboratori encara s'estan copiant als llocs web i als PDF. Torna-ho a provar d'aquí a un moment.",
+  "WEBSITE_SOURCES_UPDATING": "Alguns registres del quadern de laboratori que mostra aquest lloc web encara s'estan actualitzant. Es podrà publicar quan estiguin a punt; l'editor els marca a les seves pàgines.",
   "WEBSITE_BUSY": "Una altra tasca està canviant llocs web d'aquest espai de treball, per exemple la publicació d'un lloc web. Continua sola; torneu-ho a provar quan hagi acabat.",
   "WEBSITE_COPY_PRIVATE": "El canvi s'ha desat, però una part del registre sembla una ruta de fitxer local o informació privada, de manera que el registre queda fora dels llocs web i els PDF. Canvia aquesta part i torna a desar el registre.",
   "INSTALL_FILE_MISSING": "Falta un fitxer de la instal·lació de l’Observanda. Repareu o torneu a instal·lar l’Observanda.",

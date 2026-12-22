@@ -82,7 +82,11 @@ test('a previously unplaced grant refreshes subscribed feeds, scoped assets and 
   return write(name,...rest);
  };
  await assert.rejects(publish(first,'Withdrawn',false),/Simulated feed head interruption/);store.writeControl=write;
- for(const id of [a,b]){await assert.rejects(store.open(id,{path:host}),{code:'WEBSITE_SOURCES_UPDATING'});await assert.rejects(store.export(id),{code:'WEBSITE_SOURCES_UPDATING'});}
+ // The interrupted update left a record on these lists updating: the editor keeps working on the lists as
+ // they are and names that record where a list shows it, and both wait for its copy before they publish.
+ // Whether the second list already took the record depends on where the update stopped.
+ const counts=await Promise.all([a,b].map(async id=>(await store.open(id,{path:host})).updating?.length??0));assert.ok(counts.includes(1)&&counts.every(n=>n<=1),String(counts));
+ for(const id of [a,b]){await assert.rejects(store.export(id),{code:'WEBSITE_SOURCES_UPDATING'});}
  const independent=await store.open(unrelated,{path:host}),out=root+'-publication';await mkdir(out);
  t.after(async()=>{if(path.dirname(out)!==path.resolve(os.tmpdir())||!path.basename(out).startsWith('website-feed-durable-'))throw Error('Unexpected publication');await rm(out,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  const listing=await store.list();assert.ok(listing.items.find(s=>s.id===a).pending);assert.ok(!listing.items.find(s=>s.id===unrelated).pending);
@@ -107,7 +111,8 @@ test('a previously unplaced grant refreshes subscribed feeds, scoped assets and 
  const pdfId=websiteSourceId({...third,target:'pdf'}),pdf=await store.beginSourceUpdate({sourceId:pdfId,target:'pdf',provenance:third});
  assert.equal((await status(b,two.feedId)).feed.total,2);await store.cancelSourceUpdate({sourceId:pdfId,token:pdf});
  const unknown='e'.repeat(64);await store.scope(()=>store.fence(unknown,true),{write:true});
- await assert.rejects(store.open(unrelated),{code:'WEBSITE_SOURCES_UPDATING'});await store.scope(()=>store.fence(unknown,false),{write:true});
+ // An update of a record no one can place yet may belong to any list: the editor opens, publishing waits.
+ assert.equal((await store.open(unrelated)).updating,undefined);await assert.rejects(store.export(unrelated),{code:'WEBSITE_SOURCES_UPDATING'});await store.scope(()=>store.fence(unknown,false),{write:true});
 });
 
 test('large allowed articles split at the supported HTML byte budget without dropping either article',async t=>{

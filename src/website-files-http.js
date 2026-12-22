@@ -472,7 +472,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='menu/save'){await observed(()=>operationStage('menuSave',{unit:'files'},async()=>{const saved=await store.saveMenu(siteId,{...options,expectedRevision,signal});return {...saved,panel:await store.menu(siteId,{expectedRevision:saved.site.revision,menuId:options.remove?null:options.menuId??null,signal})};}));return true;}
   if(operation==='version'){
    if(options.path!==undefined&&(typeof options.path!=='string'||!options.path.endsWith('.html')||!revision(expectedRevision)))throw new AppError('INVALID');
-   json(await store.versionStatus(siteId,{path:options.path,historyKey:options.historyKey,media:options.media,expectedRevision,signal}));return true;
+   json(await store.versionStatus(siteId,{path:options.path,historyKey:options.historyKey,media:options.media,expectedRevision,updating:true,signal}));return true;
   }
   if(operation==='save'){
    if(Object.hasOwn(options,'recordings')||Object.hasOwn(options,'receivePictures'))throw new AppError('INVALID');

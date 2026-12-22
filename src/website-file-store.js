@@ -469,9 +469,11 @@ export class WebsiteFileStore{
  async assertSources(manifest,{base}={}){
   if(!manifest.sources.length)return;
   const pending=await this.pendingSources();
-  if(manifest.sources.some(source=>pending.has(source.id)))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(base===undefined)base=manifest.id?await this.raw(manifest.id,{missing:true}):null;
   const placed=new Set((base?.sources??[]).map(source=>source.id+'@'+source.revision)),unchecked=manifest.sources.filter(source=>!placed.has(source.id+'@'+source.revision));
+  // A copy the website already places at the same version may be updating: the save keeps it as
+  // it is, and the update replaces it when it is ready. A copy newly placed must be complete.
+  if(unchecked.some(source=>pending.has(source.id)))throw new AppError('WEBSITE_SOURCES_UPDATING');
   let next=0;
   const check=async()=>{
    while(next<unchecked.length){
@@ -540,13 +542,16 @@ export class WebsiteFileStore{
   if(entries.size)await this.writeControl(ROOT+'/pending.json',[...entries],{signal});else await this.remove(ROOT+'/pending.json');
   if(!set)await this.remove(pendingScopeFile(sourceId));
  }
- async current(id,revision,{archived=false}={}){
+ // `updating` is for the editor: it works on the copies the website already holds while some of
+ // them are being updated. Everything that publishes, exports or releases a website reads it
+ // without, and waits for those copies.
+ async current(id,revision,{archived=false,updating=false}={}){
   const manifest=await this.raw(id);if(revision!==undefined&&revision!==manifest.revision)throw new AppError('CONFLICT');
   if(manifest.archived&&!archived)throw new AppError('NOT_FOUND');
   // A permission writer publishes this fence *before* changing research and
   // clears it only after every affected HTML/page manifest is committed. An
   // ordinary read checks one tiny file regardless of the number of sources.
-  if((manifest.sources.length||manifest.feeds?.length)&&await siteHasPendingSources(this,manifest,await this.pendingSources()))throw new AppError('WEBSITE_SOURCES_UPDATING');
+  if(!updating&&(manifest.sources.length||manifest.feeds?.length)&&await siteHasPendingSources(this,manifest,await this.pendingSources()))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(manifest.pages.some(p=>!p.pageId))return {...manifest,pages:manifest.pages.map(p=>p.pageId?p:{...p,pageId:websitePageIdentity(id,p)})};
   return manifest;
  }
@@ -665,7 +670,7 @@ export class WebsiteFileStore{
     if(items.length===limit)return {items,next:last};
     const manifest=await this.revisionManifest(name==='default'?null:name,head.revision);
     const item=archived?{id:manifest.id,name:manifest.name,revision:manifest.revision}:this.site(manifest);
-    if(await siteHasPendingSources(this,manifest,pending,cache)){item.pages=[];delete item.feedPages;item.pending=true;}
+    if(await siteHasPendingSources(this,manifest,pending,cache))item.pending=true;
     items.push(item);last=name;
    }
   }while(cursor);
@@ -703,7 +708,18 @@ export class WebsiteFileStore{
   const placements=[...sources.values()],candidate={id,name,pages,cssPath:siteStylesheets.find(name=>files.has(name))??'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements};await this.assertSources(candidate);
   return this.present(await this.commit(candidate,{signal}),'index.html',{signal});
  },{write:true,signal});}
- open(id,{path:page='index.html',signal}={}){return this.scope(async()=>this.present(await this.current(id),page,{signal}),{signal});}
+ open(id,{path:page='index.html',signal}={}){return this.scope(async()=>{
+  const manifest=await this.current(id,undefined,{updating:true});
+  const updating=await this.updatingSources(manifest);
+  return {...await this.present(manifest,page,{signal}),...(updating.length?{updating}:{})};
+ },{signal});}
+ // The record copies a website places, or lists, that are being updated now: the editor marks them.
+ // Answers name them only when there are any.
+ async updatingSources(manifest,pending){
+  pending??=await this.pendingSources();if(!pending.size)return [];
+  const used=new Set([...manifest.sources.map(row=>row.id),...(manifest.feeds??[]).flatMap(feed=>feed.members.map(row=>row.id))]);
+  return [...pending].filter(id=>used.has(id)).sort();
+ }
  menu(id,options){return readSiteMenu(this,id,options);}
  saveMenu(id,options){return saveSiteMenu(this,id,options);}
  async inspectPageSource(manifest,page,html,css,signal,designInstances,creation,diagnose=false){
@@ -745,7 +761,7 @@ export class WebsiteFileStore{
  }
  checkDraft(id,{expectedRevision,path:page,html,css,signal}){return this.scope(async()=>{
   if(!hex(expectedRevision))throw new AppError('INVALID');
-  const manifest=await this.current(id,expectedRevision);
+  const manifest=await this.current(id,expectedRevision,{updating:true});
   let former;
   try{({former}=await this.inspectPageSource(manifest,page,html,css,signal,undefined,undefined,true));}
   catch(error){
@@ -759,14 +775,14 @@ export class WebsiteFileStore{
  },{signal});}
  locateSource(id,{expectedRevision,path:page,html,query,signal}){return this.scope(async()=>{
   if(!hex(expectedRevision))throw new AppError('INVALID');
-  const manifest=await this.current(id,expectedRevision);
+  const manifest=await this.current(id,expectedRevision,{updating:true});
   if(!manifest.pages.some(item=>item.path===page&&!item.archived))throw new AppError('NOT_FOUND');
   return {revision:expectedRevision,location:websiteSourceLocation(html,query)};
  },{signal});}
  createPage(id,{expectedRevision,path:page,title:pageTitle,language,inclusion='private',signal},design){return this.scope(async()=>{
   if(!hex(expectedRevision)||!['private','included'].includes(inclusion))throw new AppError('INVALID');
   websiteFileName(page);pageTitle=title(pageTitle);
-  const manifest=await this.current(id,expectedRevision);
+  const manifest=await this.current(id,expectedRevision,{updating:true});
   if(!page.endsWith('.html'))throw new AppError('CONFLICT');
   assertPageDestination(manifest,page,'CONFLICT');
   const stylePath=newPageStylesheet(manifest),baseStyle=sourceURL(page,manifest.cssPath);
@@ -777,7 +793,7 @@ export class WebsiteFileStore{
  },{write:true,signal});}
  save(id,{expectedRevision,path:page='index.html',html,css,title:pageTitle,receivePictures,recordings,historyKey,recovery,signal}={},designInstances,creation,restoration){return this.scope(async()=>{
   if(!hex(expectedRevision))throw new AppError('INVALID');
-  let manifest=await this.current(id,expectedRevision);
+  let manifest=await this.current(id,expectedRevision,{updating:true});
   if(restoration){
    const files=new Map(manifest.files.map(f=>[f.name,f]));
    for(const f of restoration.resources)files.set(f.name,f);
@@ -849,7 +865,7 @@ export class WebsiteFileStore{
  },{write:true,signal});}
  checkRevision(id,revision){return this.scope(async()=>this.site(await this.current(id,revision)));}
  canvasDocument(id,page,token,{signal}={}){return this.scope(async()=>{
-  const manifest=await this.current(id);
+  const manifest=await this.current(id,undefined,{updating:true});
   if(!hex(token)||manifest.revision!==token&&this.assetStamp(manifest,page)!==token&&editHistoryStamp(manifest)!==token&&issuedPage(this.workspace.root,id,token)!==page)throw new AppError('CONFLICT');
   if(!manifest.pages.some(p=>p.path===page&&!p.archived))throw new AppError('NOT_FOUND');
  },{signal});}
@@ -864,18 +880,20 @@ export class WebsiteFileStore{
   sourceUses.set(vault,{root:this.workspace.root,id,revision,use});return use;
  }
  siteVersion(id,options={}){return this.versionStatus(id,options).then(value=>value.revision);}
- versionStatus(id,{path,expectedRevision,historyKey,media,signal}={}){return this.scope(async()=>{
-  const head=await this.control(ROOT+'/sites/'+siteName(id)+'/head.json',{limit:1024});
+ versionStatus(id,{path,expectedRevision,historyKey,media,updating=false,signal}={}){return this.scope(async()=>{
+  let head=await this.control(ROOT+'/sites/'+siteName(id)+'/head.json',{limit:1024});
   if(!hex(head?.revision))throw new AppError('FORMAT');
   if(head.archived)throw new AppError('NOT_FOUND');
   const pending=await this.pendingSources(),changed=path&&expectedRevision!==head.revision;
   if(media!==undefined&&(!Array.isArray(media)||media.some(n=>typeof n!=='string'||!n.startsWith('pictures/')&&!n.startsWith('recordings/'))))throw new AppError('INVALID');
   if(!changed&&!media?.length){
+   if(updating){const ids=await this.updatingSources(await this.sourceUse(id,head.revision),pending);return ids.length?{...head,updating:ids}:head;}
    if(pending.size&&await siteHasPendingSources(this,await this.sourceUse(id,head.revision),pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
    return head;
   }
   const manifest=await this.revisionManifest(id,head.revision);
-  if(await siteHasPendingSources(this,manifest,pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
+  if(updating){const ids=await this.updatingSources(manifest,pending);if(ids.length)head={...head,updating:ids};}
+  else if(await siteHasPendingSources(this,manifest,pending))throw new AppError('WEBSITE_SOURCES_UPDATING');
   if(!changed){
    const page=manifest.pages.find(p=>p.path===path);
    const held=editHistory(manifest,historyKey,path);
@@ -888,7 +906,7 @@ export class WebsiteFileStore{
  file(id,name,{revision,signal,editor=false}={}){return this.scope(async()=>{
   websiteFileName(name);
   const follow=editor&&hex(revision)&&!name.endsWith('.html');
-  const manifest=await this.current(id,follow?undefined:revision),historyAccess=follow&&editHistoryStamp(manifest)===revision;
+  const manifest=await this.current(id,follow?undefined:revision,{updating:editor===true}),historyAccess=follow&&editHistoryStamp(manifest)===revision;
   const original=manifest.files.find(file=>file.name===name)??(historyAccess&&manifest.editHistory.expires>Date.now()?manifest.editHistory.files.find(file=>file.name===name):null);
   const descriptor=(!editor&&manifest.publicPageFiles?.find(row=>row.file.name===name)?.file)||original;
   if(editor&&name.endsWith('.html')){
@@ -905,7 +923,7 @@ export class WebsiteFileStore{
   if(name===entryStyleName&&(!descriptor||descriptor.draft&&!editor)){
    const files=new Map(manifest.files.map(f=>[f.name,f]));
    for(const page of manifest.pages)if((editor||!page.draft)&&(usesEntryStyle(page)||await fileHasEditorMenu(this,files.get(page.path),signal))){
-    await this.current(id,manifest.revision);return {bytes:Buffer.from(entryCSS),contentType:'text/css; charset=utf-8',revision:manifest.revision,sha256:entryStyleHash,size:Buffer.byteLength(entryCSS)};
+    await this.current(id,manifest.revision,{updating:editor===true});return {bytes:Buffer.from(entryCSS),contentType:'text/css; charset=utf-8',revision:manifest.revision,sha256:entryStyleHash,size:Buffer.byteLength(entryCSS)};
    }
   }
   // The picture viewer leaves in its current version, whichever one the site saved.

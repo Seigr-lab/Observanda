@@ -32,9 +32,11 @@ test('saving a small website change does not read every record copy the website 
  const save=(value,css)=>store.save(value.site.id,{expectedRevision:value.site.revision,path:value.path,html:value.html,css});
  const saved=await save(opened,opened.css+'\n.lead{align-self:center}');
  assert.deepEqual(heads,[],'A save read the copies the website already places');
- // A copy being updated still holds every website change back until its copy is written.
+ // A copy being updated does not hold the author back: the page saves with the copy it holds, and
+ // the website is published only once the new copy is written.
  const token=await store.beginSourceUpdate({sourceId:copies[0].id,target:'website'});
- await assert.rejects(save({...opened,...saved,site:saved.site},opened.css+'\n.lead{align-self:end}'),{code:'WEBSITE_SOURCES_UPDATING'});
+ const during=await save({...opened,...saved,site:saved.site},opened.css+'\n.lead{align-self:end}');assert.match(during.css,/align-self:end/);
+ await assert.rejects(store.export(site.id),{code:'WEBSITE_SOURCES_UPDATING'});
  store.control=control;
  await store.putSource({sourceId:copies[0].id,provenance:{...owner,recordId:records[0],recordRevision:randomBytes(32).toString('hex')},target:'website',visible:true,title:'Hive',html:'<p>Inspection 0, revised.</p>'},{token});
  // A copy a change places at a version it does not have is refused, and a copy the saved website
