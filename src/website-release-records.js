@@ -29,6 +29,28 @@ export async function placedReleaseRecords(store,siteId,revision,{signal}={}){
  },{signal});
 }
 
+// A record copy's version is the hash of its whole content, the record it shows included, so what
+// one version shows never changes: each is read from storage once while the application runs. A
+// website shows hundreds of copies, and asking again after every save cost a read of each one.
+const knownCopies=new Map(),knownLimit=50000,parallelReads=8;
+async function placedRecords(store,rows,signal){
+ const results=new Array(rows.length),missing=[];
+ rows.forEach((row,index)=>{const key=row.id+'@'+row.revision;if(knownCopies.has(key))results[index]=knownCopies.get(key);else missing.push(index);});
+ if(!missing.length)return results;
+ const pending=await store.pendingSources();let next=0;
+ const read=async()=>{
+  while(next<missing.length){
+   signal?.throwIfAborted();const index=missing[next++],row=rows[index];
+   if(pending.has(row.id))throw new AppError('WEBSITE_SOURCES_UPDATING');
+   const source=await store.source(row.id,{pending:true}),owner=source?.provenance;
+   const record=source?.target==='website'&&source.visible&&researchId(owner?.workspaceId)&&researchId(owner?.recordId)&&revisionId(owner?.recordRevision)?{workspaceId:owner.workspaceId,recordId:owner.recordId,recordRevision:owner.recordRevision}:null;
+   if(source?.revision){if(knownCopies.size>=knownLimit)knownCopies.delete(knownCopies.keys().next().value);knownCopies.set(row.id+'@'+source.revision,record);}
+   results[index]=record;
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(parallelReads,missing.length)},read));
+ return results;
+}
 // Whether a website's saved draft has changed since its last published edition, read from the
 // release ledger and the site's own placements; nothing is exported, built or fetched. Lab book
 // saves update a website's draft by themselves, so this is how the author learns there is
@@ -44,11 +66,7 @@ export async function websiteReleasePending(store,siteId,metadata,{records=false
   const pending=manifest.revision!==latest.revision;let changed=null;
   if(pending&&released){
    const shown=new Map(released.map(row=>[recordKey(row),row.recordRevision]));changed=0;
-   for(const row of manifest.sources){
-    signal?.throwIfAborted();
-    const record=await placedRecord(store,row);
-    if(record&&shown.get(recordKey(record))!==record.recordRevision)changed++;
-   }
+   for(const record of await placedRecords(store,manifest.sources,signal))if(record&&shown.get(recordKey(record))!==record.recordRevision)changed++;
   }
   return {published:true,withdrawn:false,pending,publishedAt:latest.completedAt,records:changed};
  },{signal});

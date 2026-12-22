@@ -386,11 +386,27 @@ export class WebsiteFileStore{
   }
   return [...files.values()];
  }
- async assertSources(manifest){
-  for(const source of manifest.sources){
-   if(await this.control(ROOT+'/sources/'+source.id+'/pending.json',{missing:true}))throw new AppError('WEBSITE_SOURCES_UPDATING');
-   const current=await this.control(ROOT+'/sources/'+source.id+'/head.json');if(current.target!=='website'||current.revision!==source.revision)throw new AppError('CONFLICT');
-  }
+ // Before a website change is written: no record copy it places is being updated, and each is the
+ // version it names. A copy updated later rewrites every website placing it, under the same writer,
+ // before its entry leaves the shared list of copies being updated. So the copies the saved website
+ // already places at the same version are covered by that one list; only copies it newly places,
+ // or places at another version, are read one by one, several at a time. `base` is the website as
+ // saved before this change, when the caller has it; a new website has none.
+ async assertSources(manifest,{base}={}){
+  if(!manifest.sources.length)return;
+  const pending=await this.pendingSources();
+  if(manifest.sources.some(source=>pending.has(source.id)))throw new AppError('WEBSITE_SOURCES_UPDATING');
+  if(base===undefined)base=manifest.id?await this.raw(manifest.id,{missing:true}):null;
+  const placed=new Set((base?.sources??[]).map(source=>source.id+'@'+source.revision)),unchecked=manifest.sources.filter(source=>!placed.has(source.id+'@'+source.revision));
+  let next=0;
+  const check=async()=>{
+   while(next<unchecked.length){
+    const source=unchecked[next++];
+    if(await this.control(ROOT+'/sources/'+source.id+'/pending.json',{missing:true}))throw new AppError('WEBSITE_SOURCES_UPDATING');
+    const current=await this.control(ROOT+'/sources/'+source.id+'/head.json');if(current.target!=='website'||current.revision!==source.revision)throw new AppError('CONFLICT');
+   }
+  };
+  await Promise.all(Array.from({length:Math.min(8,unchecked.length)},check));
  }
  // A group of source updates under one writer shares one write of the global fence list
  // and one library generation change. Each source still writes its journal and fence
@@ -740,7 +756,7 @@ export class WebsiteFileStore{
   // A new page takes its address over from a moved page's forward.
   if(!former&&manifest.forwards)candidate.forwards=withoutForwardAt(manifest,page);
   if(creation?.styleTokens?.length)candidate.styleBook={...manifest.styleBook,pages:{...manifest.styleBook.pages,[page]:creation.styleTokens}};
-  await this.assertSources(candidate);
+  await this.assertSources(candidate,{base:manifest});
   const recovered=recovery?await recoveryAssets(this,manifest,page,recovery,new Set([...htmlPictures,...cssPictures]),recordingNames):null;
   async function* savedPictures(){
    yield* recovered.pictures;
