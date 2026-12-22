@@ -29,6 +29,7 @@ export function isWithdrawalRelease(releaseId){
 export async function websiteEdition(store,siteId,revision,edition='website',options){
  if(!websiteEditions.has(edition))throw new AppError('INVALID');
  if(edition==='website'){const candidate=await WebsiteFilesCandidate.open(store,siteId,revision,options);candidate.edition='website';return candidate;}
- await store.checkRevision(siteId,revision);
+ // An edition opened for sending was checked when its publication began; the website may change meanwhile.
+ if(!options?.upload)await store.checkRevision(siteId,revision);
  return withdrawalCandidate(store,siteId,revision,options);
 }

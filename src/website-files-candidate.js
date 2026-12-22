@@ -63,6 +63,6 @@ export class WebsiteFilesCandidate {
    }
    await onFile?.(contentSize(content));
   });
-  await this.store.checkRevision(this.siteId,this.revision);
+  if(!this.upload)await this.store.checkRevision(this.siteId,this.revision);
  }
 }

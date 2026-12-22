@@ -8,6 +8,7 @@ import {Workspace} from '../src/storage.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {websiteFilesHttp} from '../src/website-files-http.js';
 import {EventEmitter} from 'node:events';
+import {Writable} from 'node:stream';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {githubFixture,sha} from './github-fixture.js';
 import {defaultPublishing} from '../src/publishing.js';
@@ -159,6 +160,67 @@ test('a publication sends the release it started with while the website is edite
   await assert.rejects(stat(stored),{code:'ENOENT'});
   assert.equal((await call('destination',{})).transfer.state,'completed');
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
+});
+
+// A website with a page and a picture, and a way to change it from outside a running export or publication.
+async function apiary(root){
+ const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace),siteId=randomUUID();
+ const png=Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000','hex'),Buffer.from('hive')]);
+ const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hives</title></head><body><main><h1>Hives</h1><img alt="Hive" src="pictures/hive.png"></main></body></html>';
+ const {site}=await store.importFiles(siteId,{name:'Apiary',files:new Map([['index.html',page],['pictures/hive.png',png]])});
+ const blob=(await store.export(siteId)).files.get('pictures/hive.png').descriptor.blob;
+ const edit=async()=>{
+  const began=Date.now(),opened=await store.open(siteId,{path:'index.html'});
+  const edited=await store.save(siteId,{expectedRevision:site.revision,html:opened.html.replace('<h1>Hives</h1>','<h1>Hives, edited</h1>'),css:opened.css});
+  assert.ok(Date.now()-began<10000,'Saving the website waited for the export');
+  // A cleanup removes the picture's stored file: it stays until the export ends.
+  await store.scope(()=>store.remove(blob),{write:true});await stat(store.absolute(blob));return edited;
+ };
+ return {workspace,store,siteId,revision:site.revision,blob,edit};
+}
+
+test('a ZIP download sends the release it started with while the website is edited, and keeps its files until it ends',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'obs-site-zip-'));await mkdir(path.join(root,'.observanda'));let resume=()=>{};
+ try{
+  const {workspace,store,siteId,revision,blob,edit}=await apiary(root);
+  // The download stops at its first bytes while the website is changed from elsewhere, as another request would.
+  let reached;const downloading=new Promise(resolve=>{reached=resolve;}),resumed=new Promise(resolve=>{resume=resolve;});
+  const chunks=[],res=new Writable({write(chunk,_encoding,done){chunks.push(chunk);if(chunks.length===1){reached();resumed.then(()=>done());}else done();}});
+  Object.assign(res,{writeHead(){},setHeader(){},setTimeout(){}});
+  const url=new URL('/api/website-files/export?siteId='+siteId+'&revision='+revision,'http://localhost');
+  const exporting=websiteFilesHttp({method:'GET',socket:{timeout:60000,destroyed:false,setTimeout(){}}},res,{url,workspace,check:async()=>{},json:()=>{}});exporting.catch(()=>{});
+  await downloading;await edit();
+  resume();await exporting;
+  const zip=Buffer.concat(chunks).toString('latin1');
+  assert.ok(zip.includes('<h1>Hives</h1>'),'The release as it started was not downloaded');assert.ok(!zip.includes('Hives, edited'),'An edit made during the download was sent');
+  assert.ok(zip.includes('pictures/hive.png'),'The picture was not downloaded');
+  await assert.rejects(stat(store.absolute(blob)),{code:'ENOENT'});
+ }finally{resume();await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
+});
+
+test('a folder publication writes the release it started with while the website is edited, and keeps its files until it ends',async t=>{
+ const area=await mkdtemp(path.join(os.tmpdir(),'obs-site-folder-')),root=path.join(area,'workspace'),folder=path.join(area,'published');let resume=()=>{};
+ try{
+  await mkdir(path.join(root,'.observanda'),{recursive:true});await mkdir(folder);
+  const {workspace,store,siteId,revision,blob,edit}=await apiary(root);
+  const call=async(operation,data)=>{let result;await websiteFilesHttp({method:'POST'},new EventEmitter(),{url:new URL('/api/website-files/'+operation,'http://localhost'),workspace,contextId:'test',body:async()=>({siteId,expectedRevision:revision,directory:folder,...data}),check:async()=>{},json:value=>{result=value;}});return result;};
+  const plan=await call('folder/plan',{});
+  // The folder is written only after its publication has checked the website's revision: it stops
+  // there while the website is changed from elsewhere.
+  let reached,armed=false;const writing=new Promise(resolve=>{reached=resolve;}),resumed=new Promise(resolve=>{resume=resolve;});
+  // The request opens its own store, so the pause is set on every store while it runs.
+  const {scope,checkRevision}=WebsiteFileStore.prototype;
+  WebsiteFileStore.prototype.scope=function(operation,options){return scope.call(this,options?.publication&&'signal' in options?async(...values)=>{armed=true;return operation(...values);}:operation,options);};
+  WebsiteFileStore.prototype.checkRevision=async function(...values){const result=await checkRevision.apply(this,values);if(armed){armed=false;reached();await resumed;}return result;};
+  t.after(()=>{Object.assign(WebsiteFileStore.prototype,{scope,checkRevision});});
+  const applying=call('folder/apply',{id:plan.id,reviewed:true});applying.catch(()=>{});
+  await writing;await edit();
+  resume();assert.equal((await applying).state,'completed');
+  const written=await readFile(path.join(folder,'index.html'),'utf8');
+  assert.match(written,/<h1>Hives<\/h1>/);assert.doesNotMatch(written,/Hives, edited/);
+  assert.ok((await readFile(path.join(folder,'pictures','hive.png'))).toString('latin1').endsWith('hive'),'The picture was not written');
+  await assert.rejects(stat(store.absolute(blob)),{code:'ENOENT'});
+ }finally{resume();await closeIdleMutationFiles();await rm(area,{recursive:true,force:true});}
 });
 
 test('a file waiting to be removed after an upload is kept when it is written again',async()=>{

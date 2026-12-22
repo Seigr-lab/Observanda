@@ -145,8 +145,10 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(req.method==='GET'&&operation==='export'){
    const siteId=url.searchParams.get('siteId'),expectedRevision=url.searchParams.get('revision');
    if(!researchId(siteId)||!revision(expectedRevision))throw new AppError('INVALID');
-   await store.withSite(siteId,expectedRevision,()=>publicationExportHttp(req,res,async options=>{
-    await check();const candidate=await WebsiteFilesCandidate.open(store,siteId,expectedRevision,{blockedValues});await candidate.verify(options);return candidate.files;
+   // An export sends the saved release it started with, read by checksum, so websites stay editable while it downloads.
+   await store.protectUpload(new Map(),protect=>publicationExportHttp(req,res,async options=>{
+    await check();await store.checkRevision(siteId,expectedRevision);
+    const candidate=await WebsiteFilesCandidate.open(store,siteId,expectedRevision,{blockedValues,upload:true});protect(candidate.files);await candidate.verify(options);return candidate.files;
    }));return true;
   }
   if(req.method==='GET'&&operation==='designs/export'){
@@ -232,7 +234,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   // path, an unpublishable file) is explained instead of ending as a cancelled download.
   if(operation==='export/check'&&req.method==='POST'){
    if(!researchId(data.siteId)||!revision(data.revision)||Object.keys(data).length!==2)throw new AppError('INVALID');
-   await store.withSite(data.siteId,data.revision,async()=>{await check();const candidate=await WebsiteFilesCandidate.open(store,data.siteId,data.revision,{blockedValues});await candidate.verify({signal});});
+   await check();await store.checkRevision(data.siteId,data.revision);
+   await store.protectUpload(new Map(),async protect=>{const candidate=await WebsiteFilesCandidate.open(store,data.siteId,data.revision,{blockedValues,upload:true});protect(candidate.files);await candidate.verify({signal});});
    json({ready:true});return true;
   }
   if((operation==='preparation/cancel'||operation==='preparation/resume')&&req.method==='POST'){if(!preparationControl)throw new AppError('INVALID');json({preparation:await preparationControl[operation.slice(12)]()});return true;}
@@ -536,8 +539,11 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   }
   if(operation.startsWith('folder/')){
    if(!revision(expectedRevision))throw new AppError('INVALID');
+   // Folder publishing holds only this website's publication writer: the reviewed release is read by
+   // checksum and its stored files are kept until the request ends, so websites stay editable meanwhile.
+   return store.protectUpload(new Map(),async protect=>{
    const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId));
-   const editions=new Map(),edition=name=>{if(!editions.has(name))editions.set(name,websiteEdition(store,siteId,expectedRevision,name,{blockedValues}));return editions.get(name);};
+   const editions=new Map(),edition=name=>{if(!editions.has(name))editions.set(name,websiteEdition(store,siteId,expectedRevision,name,{blockedValues,upload:true}));return editions.get(name);};
    // A plan records only the reviewed release. Resolve the withdrawal notice
    // first: it needs no export and is never mistaken for saved website bytes.
    const reviewedEdition=async reviewId=>{
@@ -546,15 +552,19 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     throw new AppError('STALE');
    };
    const version=operation==='folder/apply'?await savedVersion(siteId,expectedRevision):null;
-   const local=new LocalExport(metadata,{fileOwner:{locked:(_directory,task)=>store.withSite(siteId,expectedRevision,task),
+   // The lab book records placed in this saved revision, read before the website can change.
+   const placed=operation==='folder/apply'?await releaseRecords(siteId,expectedRevision):undefined;
+   // Writing a folder keeps the saved release's files from the start, before its plan is opened.
+   if(operation==='folder/apply')protect((await edition('website')).files);
+   const local=new LocalExport(metadata,{fileOwner:{locked:(_directory,task)=>store.scope(async()=>{await store.checkRevision(siteId,expectedRevision);return task();},{publication:siteId,signal}),
     completed:async plan=>{
      await rememberPublishTarget(metadata,'folder',plan.directory,plan.completedAt);
-     // The site lock holds this saved revision, so its placed records are exact.
-     const withdrawal=isWithdrawalRelease(plan.releaseId),records=withdrawal?null:await placedReleaseRecords(store,siteId,expectedRevision,{signal});
+     const withdrawal=isWithdrawalRelease(plan.releaseId),records=withdrawal?null:placed!==undefined?placed:await releaseRecords(siteId,expectedRevision);
      await recordRelease(metadata,{releaseId:plan.releaseId,revision:expectedRevision,version,edition:withdrawal?'withdrawal':'website',destination:{kind:'folder',directory:plan.directory},completedAt:plan.completedAt},{records});
     },candidate:async(reviewId,{fresh=false}={})=>{
     const value=await reviewedEdition(reviewId);
     if(fresh)await assertPublicationApproval(metadata,value);
+    protect(value.files);
     await operationStage('folderVerify',{unit:'files',total:value.files.size},()=>value.verify({signal,onFile:()=>operationAdvance()}));return value;
    }}});
    if(operation==='folder/plan')await observed(()=>operationStage('folderCompare',{unit:'files'},async()=>{
@@ -564,6 +574,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    else if(operation==='folder/discard')json(await local.discard({id:options.id}));
    else if(operation==='folder/apply')await observed(()=>operationStage('folderWrite',{unit:'files'},()=>local.apply({id:options.id,reviewed:options.reviewed})));
    else throw new AppError('NOT_FOUND');return true;
+   });
   }
   if(operation==='publish/settle'){
    if(!revision(expectedRevision)||!researchId(options.id))throw new AppError('INVALID');

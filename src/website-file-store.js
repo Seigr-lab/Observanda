@@ -287,13 +287,15 @@ export class WebsiteFileStore{
   if(this.uploadNeeds(relative))return this.#deferRemoval(relative);
   return held.scope.remove(this.absolute(relative),{missing:true});
  }
- // A publication reads the stored files of the release it uploads for minutes while websites stay
+ // A publication or export reads the stored files of the release it sends for minutes while websites stay
  // editable. A file it reads is not removed before it ends: the removal waits in a list kept with
  // the websites, and a file written again meanwhile leaves that list, so only unused files go.
  async protectUpload(files,operation){
-  const blobs=new Set([...files.values()].filter(content=>content instanceof WebsiteFileContent).map(content=>content.descriptor.blob));
+  // operation receives protect(files), for files it learns of later (folder publishing opens the
+  // reviewed release partway through).
+  const blobs=new Set(),protect=more=>{for(const content of more.values())if(content instanceof WebsiteFileContent)blobs.add(content.descriptor.blob);};protect(files);
   const root=this.workspace.root,token=Symbol();let held=uploads.get(root);if(!held)uploads.set(root,held=new Map());held.set(token,blobs);
-  try{return await operation();}
+  try{return await operation(protect);}
   finally{
    held.delete(token);if(!held.size)uploads.delete(root);
    // Cleaning up must not change how the publication ended: removals still waiting are done
