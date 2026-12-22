@@ -38,6 +38,7 @@
   "activityUpdate": "{key} endra «{title}»",
   "activityLink": "{key} la til ei lenkje i «{title}»",
   "activityUnlink": "{key} fjerna ei lenkje frå «{title}»",
+  "activityDelete": "{key} fjerna «{title}»",
   "activityAttach": "{key} la ved filer i «{title}»",
   "activityResearch": "{key} endra data i ei laboratoriebok ({title})",
   "activityWebsite": "{key} endra ein nettstad ({title})",

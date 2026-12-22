@@ -38,6 +38,7 @@
   "activityUpdate": "{key} changed “{title}”",
   "activityLink": "{key} added a link to “{title}”",
   "activityUnlink": "{key} removed a link from “{title}”",
+  "activityDelete": "{key} removed “{title}”",
   "activityAttach": "{key} attached files to “{title}”",
   "activityResearch": "{key} changed lab book data ({title})",
   "activityWebsite": "{key} changed a website ({title})",

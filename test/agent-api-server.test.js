@@ -263,3 +263,36 @@ test('agents link a run to its investigation with the app\'s workflow roles',{ti
  const stored=(await result(await f.owner('/api/projects/'+project.projectId+'/lab-books/'+book.labBookId+'/workspace/read/selection',{workspaceId:(await result(await f.owner('/api/projects/'+project.projectId+'/lab-books/'+book.labBookId+'/workspace/read/start',{}))).metadata.id,ids:[run.id]}))).book.entries[0];
  assert.equal(stored.relations.find(item=>item.role==='uses-method').target.revision,(await get(method.id)).revision);
 });
+
+test('agents remove a record made by mistake, as Remove record does in the app',{timeout:600000},async t=>{
+ const f=await agentServerFixture(t),{create}=await keys(f),project=await f.createProject('Field notes'),book=await f.createBook(project.projectId,'Hive log'),other=await f.createBook(project.projectId,'Weather');
+ const key=await create({kind:'workspace'}),place={projectId:project.projectId,labBookId:book.labBookId};
+ // The description names the operation, what it needs and what stays after it.
+ const described=(await result(await f.agent('/api/v1/openapi.json'))).paths['/api/v1/agent/records/delete'].post;
+ assert.equal(described.requestBody.content['application/json'].schema.required.join(),'projectId,labBookId,recordId,expectedRevision');
+ assert.match(described.description,/saved revisions and original evidence stay/);assert.match(described.description,/read and write access/);
+ const make=async title=>result(await f.agent('/api/v1/agent/records/create',{key,data:{...place,record:{type:'note',title}}}));
+ const get=async (recordId,status=200)=>result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId}}),status);
+ const remove=async (data,status=200,with_=key)=>result(await f.agent('/api/v1/agent/records/delete',{key:with_,data}),status);
+ const kept=await make('Inspection, hive 3'),duplicate=await make('Inspection, hive 3 (copy)');
+ // Another record links to the duplicate.
+ const linked=await result(await f.agent('/api/v1/agent/records/link',{key,data:{...place,recordId:kept.id,expectedRevision:(await get(kept.id)).revision,link:{recordId:duplicate.id}}}));
+ const read=await get(duplicate.id),request={...place,recordId:duplicate.id,expectedRevision:read.revision};
+ // Only a write key that reaches the lab book may remove, and only the revision last read.
+ assert.equal((await remove(request,403,await create({kind:'workspace'},'read'))).code,'AGENT_KEY_SCOPE');
+ assert.equal((await remove(request,403,await create({kind:'lab-book',projectId:project.projectId,labBookId:other.labBookId}))).code,'AGENT_KEY_SCOPE');
+ assert.equal((await remove({...request,expectedRevision:'0'.repeat(64)},409)).code,'RECORD_CHANGED');
+ assert.equal((await remove({...request,extra:true},422)).code,'INVALID');
+ assert.equal((await get(duplicate.id)).revision,read.revision);
+ assert.deepEqual(await remove(request),{id:duplicate.id,title:'Inspection, hive 3 (copy)'});
+ // The record has left its lab book, exactly as the app's own removal leaves it.
+ assert.equal((await get(duplicate.id,404)).code,'NOT_FOUND');
+ assert.deepEqual((await result(await f.agent('/api/v1/agent/records/list',{key,data:place}))).records.map(item=>item.id),[kept.id]);
+ const prefix='/api/projects/'+project.projectId+'/lab-books/'+book.labBookId,workspaceId=(await result(await f.owner(prefix+'/workspace/read/start',{}))).metadata.id;
+ assert.deepEqual((await result(await f.owner(prefix+'/workspace/read/selection',{workspaceId,ids:[duplicate.id]}))).recordScope.missing,[duplicate.id]);
+ // Links from other records keep pointing at it; removing it again finds nothing.
+ assert.deepEqual((await get(kept.id)).links.map(item=>[item.id,item.recordId]),[[linked.linkId,duplicate.id]]);
+ assert.equal((await remove(request,404)).code,'NOT_FOUND');
+ // The owner sees the removal under the key's name.
+ assert.deepEqual((await result(await f.owner('/api/security/agent-keys/activity',{}))).activity.slice(0,2).map(entry=>[entry.operation,entry.recordId,entry.title]),[['records/delete',duplicate.id,'Inspection, hive 3 (copy)'],['records/link',kept.id,'Inspection, hive 3']]);
+});

@@ -38,6 +38,7 @@
   "activityUpdate": "{key} cambió «{title}»",
   "activityLink": "{key} añadió un enlace a «{title}»",
   "activityUnlink": "{key} quitó un enlace de «{title}»",
+  "activityDelete": "{key} quitó «{title}»",
   "activityAttach": "{key} adjuntó archivos a «{title}»",
   "activityResearch": "{key} cambió datos de un cuaderno de laboratorio ({title})",
   "activityWebsite": "{key} cambió un sitio web ({title})",

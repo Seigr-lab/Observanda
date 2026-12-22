@@ -66,5 +66,16 @@ test('agent changes are kept per workspace, newest first, and a damaged log is r
  assert.deepEqual((await keys.activity(workspaceId)).map(value=>[value.operation,value.at,value.keyName]),[['records/update','2026-11-24T10:02:00.000Z','Release agent'],['records/create','2026-11-24T10:01:00.000Z','Release agent']]);
  assert.deepEqual((await keys.activity(other)).map(value=>value.title),['Elsewhere']);
  await assert.rejects(keys.recordActivity({key:agentKey,operation:'records/remove',projectId,labBookId,recordId:first,title:'x'},{now}),{code:'INVALID'});
+ // A removed record is listed like any other change.
+ await entry(first,'records/delete',3);assert.deepEqual((await keys.activity(workspaceId))[0].operation,'records/delete');
+ // A change a newer Observanda names, and this one does not, keeps the log readable:
+ // it is kept when the log is written again and is not listed here.
+ const newer={format:1,at:'2026-11-24T10:04:00.000Z',workspaceId,keyId:agentKey.id,keyName:'Release agent',operation:'records/archive',projectId,labBookId,recordId:first,title:'Release 1.2'};
+ await writeFile(keys.activityFile(),await readFile(keys.activityFile(),'utf8')+JSON.stringify(newer)+'\n');
+ assert.deepEqual((await keys.activity(workspaceId)).map(value=>value.operation),['records/delete','records/update','records/create']);
+ await entry(first,'records/update',5);
+ assert.deepEqual((await readFile(keys.activityFile(),'utf8')).trim().split('\n').map(line=>JSON.parse(line).operation),['records/create','records/update','records/create','records/delete','records/archive','records/update']);
+ assert.deepEqual((await keys.activity(workspaceId)).map(value=>value.operation),['records/update','records/delete','records/update','records/create']);
+ await writeFile(keys.activityFile(),JSON.stringify({...newer,operation:'Not an operation'})+'\n');await assert.rejects(keys.activity(workspaceId),{code:'AGENT_KEY_DAMAGED'});
  await writeFile(keys.activityFile(),'{"format":1}\n');await assert.rejects(keys.activity(workspaceId),{code:'AGENT_KEY_DAMAGED'});
 });

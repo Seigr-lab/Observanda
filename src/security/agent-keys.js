@@ -14,7 +14,7 @@ import {refuseNewerFormat} from '../stored-format.js';
 import {preparePrivateDirectory} from './private-directory.js';
 
 export const AGENT_KEY_LIMIT=64;
-const LINE=String.fromCharCode(10),ACTIVITY_LIMIT=500,ACTIVITY_BYTES=4*1024*1024,ACTIVITY_OPERATIONS=['lab-books/create','records/create','records/update','records/link','records/unlink','files/attach','app/research','app/website','app/pdf'];
+const LINE=String.fromCharCode(10),ACTIVITY_LIMIT=500,ACTIVITY_BYTES=4*1024*1024,ACTIVITY_OPERATIONS=['lab-books/create','records/create','records/update','records/link','records/unlink','records/delete','files/attach','app/research','app/website','app/pdf'];
 const PREFIX='obsk_',uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const instant=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)&&new Date(value).toISOString()===value;
 const secretHash=secret=>createHash('sha256').update(secret).digest('hex');
@@ -34,9 +34,15 @@ function validRecord(value,id){
   validName(value.name)&&validAgentScope(value.scope)&&['read','write'].includes(value.access)&&instant(value.createdAt)&&(value.expiresAt===null||instant(value.expiresAt))&&
   (value.lastUsedAt===null||instant(value.lastUsedAt))&&/^[a-f0-9]{64}$/.test(value.sha256);
 }
-function validActivity(value){
- return value&&Object.keys(value).sort().join()==='at,format,keyId,keyName,labBookId,operation,projectId,recordId,title,workspaceId'&&value.format===1&&instant(value.at)&&
-  [value.workspaceId,value.keyId].every(uuid)&&ACTIVITY_OPERATIONS.includes(value.operation)&&(value.operation.startsWith('app/')?[value.projectId,value.labBookId,value.recordId].every(id=>id===null||uuid(id)):value.operation==='lab-books/create'?[value.projectId,value.labBookId].every(uuid)&&value.recordId===null:[value.projectId,value.labBookId,value.recordId].every(uuid))&&validName(value.keyName)&&ACTIVITY_OPERATIONS.includes(value.operation)&&typeof value.title==='string'&&value.title.length<=180;
+// An entry this build does not know, written by a newer one, is kept and not shown:
+// the activity stays readable, and only what this build can name is listed.
+const knownActivity=operation=>ACTIVITY_OPERATIONS.includes(operation);
+function validActivity(value,{known=true}={}){
+ if(!(value&&Object.keys(value).sort().join()==='at,format,keyId,keyName,labBookId,operation,projectId,recordId,title,workspaceId'&&value.format===1&&instant(value.at)&&
+  [value.workspaceId,value.keyId].every(uuid)&&validName(value.keyName)&&typeof value.title==='string'&&value.title.length<=180))return false;
+ const ids=[value.projectId,value.labBookId,value.recordId];
+ if(!knownActivity(value.operation))return !known&&typeof value.operation==='string'&&value.operation.length<=80&&/^[a-z-]+(?:\/[a-z-]+)*$/.test(value.operation)&&ids.every(id=>id===null||uuid(id));
+ return value.operation.startsWith('app/')?ids.every(id=>id===null||uuid(id)):value.operation==='lab-books/create'?[value.projectId,value.labBookId].every(uuid)&&value.recordId===null:ids.every(uuid);
 }
 // What the app shows and an agent may learn about a key; never its hash.
 export const agentKeySummary=({sha256,format,...summary})=>(void sha256,void format,structuredClone(summary));
@@ -113,7 +119,7 @@ export class AgentKeyStore{
   if(info.size>ACTIVITY_BYTES)throw new AppError('AGENT_KEY_DAMAGED');
   return (await readFile(file,'utf8')).split(LINE).filter(Boolean).map(line=>{
    let value;try{value=JSON.parse(line);}catch{throw new AppError('AGENT_KEY_DAMAGED');}
-   refuseNewerFormat(value?.format,1);if(!validActivity(value))throw new AppError('AGENT_KEY_DAMAGED');return value;
+   refuseNewerFormat(value?.format,1);if(!validActivity(value,{known:false}))throw new AppError('AGENT_KEY_DAMAGED');return value;
   });
  }
  async recordActivity({key,operation,projectId,labBookId,recordId,title},{now=new Date()}={}){
@@ -128,7 +134,7 @@ export class AgentKeyStore{
  async activity(workspaceId,{limit=50}={}){
   if(!uuid(workspaceId)||!Number.isSafeInteger(limit)||limit<1||limit>ACTIVITY_LIMIT)throw new AppError('INVALID');
   if(!await assertRegular(this.directory,{directory:true,missing:true}))return [];
-  await this.prepare();return (await this.readActivity()).filter(entry=>entry.workspaceId===workspaceId).slice(-limit).reverse().map(({format,...entry})=>(void format,entry));
+  await this.prepare();return (await this.readActivity()).filter(entry=>entry.workspaceId===workspaceId&&knownActivity(entry.operation)).slice(-limit).reverse().map(({format,...entry})=>(void format,entry));
  }
  // Unknown, revoked, expired and malformed keys give the same answer.
  async authenticate(token,{now=new Date()}={}){

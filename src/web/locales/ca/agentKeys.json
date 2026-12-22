@@ -38,6 +38,7 @@
   "activityUpdate": "{key} ha canviat «{title}»",
   "activityLink": "{key} ha afegit un enllaç a «{title}»",
   "activityUnlink": "{key} ha tret un enllaç de «{title}»",
+  "activityDelete": "{key} ha tret «{title}»",
   "activityAttach": "{key} ha adjuntat fitxers a «{title}»",
   "activityResearch": "{key} ha canviat dades d'un quadern de laboratori ({title})",
   "activityWebsite": "{key} ha canviat un lloc web ({title})",

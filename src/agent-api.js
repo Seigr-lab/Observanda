@@ -84,6 +84,11 @@ export const AGENT_OPERATIONS=Object.freeze([
  {name:'records/unlink',method:'POST',access:'write',summary:'Remove a link from a record.',
   input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision','linkId'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'},linkId:id}},
   output:written},
+ {name:'records/delete',method:'POST',access:'write',summary:'Remove a record from its lab book, as Remove record does in the app: for a record made by mistake, such as a duplicate or a wrong entry.',
+  description:'expectedRevision must be the revision you last read; a record changed since is refused with RECORD_CHANGED. The app\'s own removal runs: the record leaves its lab book, its lists and the website content made from it. '+
+   'Its saved revisions and original evidence stay in the workspace, and links from other records keep pointing at it and read as removed. Observanda has no command to bring a removed record back, so read it first and remove only a record you mean to.',
+  input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'}}},
+  output:{type:'object',properties:{id,title:{type:'string',description:'The removed record\'s title.'}}}},
  {name:'files/attach',method:'POST',access:'write',activity:null,summary:'Bring files from a folder on this computer into a record. Observanda checks and copies them in the background; then call files/apply.',
   description:'The folder must be outside the workspace. Each path is relative to it, with forward slashes. The files are hashed now and checked again before they are copied; a file that changes stops the attachment.',
   input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision','source','paths','title'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'},
@@ -379,6 +384,13 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
   if(!record.relations.some(link=>link.id===input.linkId))throw new AppError('NOT_FOUND');
   return save(record.id,revision,{...record,relations:record.relations.filter(link=>link.id!==input.linkId),updatedAt:at});
+ }
+ if(operation.name==='records/delete'){
+  // The app's Remove record command checks the revision again as it removes.
+  const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
+  const removed=await run(prefix+'/research/records/remove',{workspaceId,recordId:record.id,expectedRevision:revision});
+  if(!removed?.recordScope?.missing?.includes(record.id))throw new AppError('RECORD_CHANGED');
+  return {id:record.id,title:record.title};
  }
  if(operation.name==='records/update'){
   const {record,revision}=await read(input.recordId);
