@@ -19,7 +19,7 @@ export class WorkspaceWebsitePreparation{
   return library?{...progress,library}:progress;
  }
  start(client,options){
-  const {check,discover,retry=false,requested=false}=options;
+  const {check,finish,discover,retry=false,requested=false}=options;
   if(this.clients.has(client)&&!retry)return;
   if(this.task){this.next=[client,options];return;}
   this.clients.add(client);this.cancelled=false;
@@ -34,6 +34,13 @@ export class WorkspaceWebsitePreparation{
    withDatabaseRequest(signal,()=>backgroundWriterWait(async()=>{
     this.progress={state:'preparing',stage:'discovering-library',total:0,done:0};
     await check();
+    // Copies left updating by an earlier run are finished first: until then every website
+    // showing those records waits for them. One that cannot be finished now does not stop
+    // the library from being found; the next preparation tries it again.
+    if(finish){
+     try{await finish({signal,onProgress:value=>{if(value.total)report({stage:'finishing-updates',completed:value.completed,stageTotal:value.total});}});}
+     catch(error){if(signal.aborted)throw error;}
+    }
     if(discover){
      this.library={state:'preparing'};report({stage:'discovering-library'});
      try{this.library=await discover({signal});}

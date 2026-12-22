@@ -1100,6 +1100,14 @@ export class WebsiteFileStore{
   if(!seed)await this.fence(sourceId,false,signal);
   if(target==='pdf')await this.advancePdfVersion(signal);
  }
+ // Releases an update that no running work holds (see website-leftover-updates.js): the copy
+ // stays as last written, and a mark without its update record is removed.
+ releaseSourceUpdate(sourceId,{signal}={}){return this.scope(async()=>{
+  if(!hex(sourceId))throw new AppError('INVALID');
+  const pending=await this.control(ROOT+'/sources/'+sourceId+'/pending.json',{missing:true});
+  if(pending)return this.finishSourceUpdate(sourceId,pending.target??(await this.source(sourceId,{pending:true}))?.target,signal,pending.seed===true);
+  if((await this.pendingSources()).has(sourceId))await this.fence(sourceId,false,signal);
+ },{write:true,signal});}
  cancelSourceUpdate({sourceId,token,signal}={}){return this.scope(async()=>{
   if(!hex(sourceId)||!uuid(token))throw new AppError('INVALID');
   const pending=await this.control(ROOT+'/sources/'+sourceId+'/pending.json'),current=await this.source(sourceId,{pending:true});

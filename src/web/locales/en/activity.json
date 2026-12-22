@@ -110,5 +110,6 @@
   "inventoryStage:stale": "Waiting for a retry",
   "website-preparation": "Preparing saved websites",
   "cancelWebsitePreparation": "Stop preparing websites",
-  "preparation-discovering-library": "Finding entries for the website library"
+  "preparation-discovering-library": "Finding entries for the website library",
+  "preparation-finishing-updates": "Finishing copies of records that were left unfinished"
 }

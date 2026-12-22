@@ -110,5 +110,6 @@
   "inventoryStage:stale": "Esperando un nuevo intento",
   "website-preparation": "Preparación de los sitios web guardados",
   "cancelWebsitePreparation": "Detener la preparación de los sitios web",
-  "preparation-discovering-library": "Buscando entradas para la biblioteca del sitio web"
+  "preparation-discovering-library": "Buscando entradas para la biblioteca del sitio web",
+  "preparation-finishing-updates": "Terminando las copias de registros que quedaron a medias"
 }

@@ -91,6 +91,7 @@ import {websiteFilesHttp} from './website-files-http.js';
 import {websiteAnalysisCheck} from './website-analysis-check.js';
 import {WebsiteFileStore} from './website-file-store.js';
 import {WorkspaceWebsitePreparation} from './workspace-website-preparation.js';
+import {finishLeftoverSourceUpdates} from './website-leftover-updates.js';
 import {PublicationConversion} from './publication-conversion.js';
 import {websiteRecordUpdates,refreshWebsiteRecords} from './website-record-updates.js';
 import {jobSummary} from './jobs.js';
@@ -279,7 +280,11 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    if(!ctx.workspace||!ctx.vault.key||ctx.manualLock||shuttingDown||changing||client.filesOnly&&!resume||!client.access)return;
    const check=async()=>{if(context!==ctx||ctx.manualLock||shuttingDown||client.expires<=Date.now()||![...sessions.values()].includes(client)||(await status(client)).locked)throw new AppError('ACCESS_LOCKED');};
    const projects=projectApplication(ctx),sourceReader=publicationSourceFactory(projects,client,ctx.workspace,{check});
-   websitePreparation(ctx).start(client,{check,retry,requested:resume,discover:async({signal})=>{
+   websitePreparation(ctx).start(client,{check,retry,requested:resume,finish:async({signal,onProgress})=>{
+    const reader=await sourceReader({signal});
+    try{return await finishLeftoverSourceUpdates(ctx.publicationConversion.files,ctx.publicationConversion,reader,{signal,onProgress});}
+    finally{await reader.close();}
+   },discover:async({signal})=>{
     const reader=await sourceReader({signal});
     try{return await discoverEligibleWebsiteSources(ctx.publicationConversion.files,reader,{signal});}
     finally{await reader.close();}

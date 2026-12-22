@@ -110,5 +110,6 @@
   "inventoryStage:stale": "Ventar på eit nytt forsøk",
   "website-preparation": "Klargjer lagra nettstader",
   "cancelWebsitePreparation": "Stopp klargjeringa av nettstader",
-  "preparation-discovering-library": "Finn oppføringar til nettstadbiblioteket"
+  "preparation-discovering-library": "Finn oppføringar til nettstadbiblioteket",
+  "preparation-finishing-updates": "Fullfører kopiar av oppføringar som ikkje vart ferdige"
 }

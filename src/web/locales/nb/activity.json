@@ -110,5 +110,6 @@
   "inventoryStage:stale": "Venter på et nytt forsøk",
   "website-preparation": "Klargjør lagrede nettsteder",
   "cancelWebsitePreparation": "Stopp klargjøringen av nettsteder",
-  "preparation-discovering-library": "Finner oppføringer til nettstedsbiblioteket"
+  "preparation-discovering-library": "Finner oppføringer til nettstedsbiblioteket",
+  "preparation-finishing-updates": "Fullfører kopier av oppføringer som ikke ble ferdige"
 }
