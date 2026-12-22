@@ -166,3 +166,24 @@ test('work that fails after the command answered marks its finished activity as 
  const cleared=registry.begin('c','/api/research/records/media');cleared.finish();registry.clear('c');assert.equal(registry.list('c').length,0);
  cleared.failAfterAnswer(new AppError('WEBSITE_COPY_FAILED'));assert.equal(registry.list('c')[0].state,'failed');
 });
+
+test('a save that answers before its website copies stays running until they are made, and fails with them',async()=>{
+ const registry=new OperationActivity(),req={socket:{timeout:60000,setTimeout(){}},headers:{},operationActivity:()=>registry.begin('a','/api/research/records/values/save')};
+ const entry=()=>registry.list('a').at(-1);
+ let finishCopies;const copies=new Promise(resolve=>finishCopies=resolve);
+ const answer=await operationResponse(req,{setTimeout(){}},async({continueAfterAnswer})=>{continueAfterAnswer(copies);return {revision:'saved'};},value=>value);
+ assert.deepEqual(answer,{revision:'saved'});
+ assert.equal(entry().state,'running');assert.equal(entry().progress.stage,'update-publication-copies');
+ finishCopies();await copies;await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(entry().state,'completed');
+
+ // Copies that fail after the answer turn the same entry into a failure the author sees.
+ let failCopies;const failing=new Promise(resolve=>failCopies=resolve);
+ await operationResponse(req,{setTimeout(){}},async({continueAfterAnswer,failAfterAnswer})=>{continueAfterAnswer(failing.then(()=>failAfterAnswer(new AppError('STORAGE_INTERRUPTED'))));return {};},value=>value);
+ assert.equal(entry().state,'running');
+ failCopies();await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(entry().state,'failed');assert.equal(entry().error.code,'STORAGE_INTERRUPTED');
+
+ // A command with nothing left to do completes as before.
+ await operationResponse(req,{setTimeout(){}},async()=>({}),value=>value);assert.equal(entry().state,'completed');
+});

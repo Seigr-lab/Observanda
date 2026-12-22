@@ -2370,5 +2370,6 @@
   "partNameAccordion": "Acordeón",
   "partNameHeading": "Título",
   "partNameWindow": "Ventana emergente",
-  "recordingChange": "Cambiar la grabación o los subtítulos"
+  "recordingChange": "Cambiar la grabación o los subtítulos",
+  "waitingForCopies": "Esperando a que los cambios recientes de los registros se copien a este sitio web. Continuará por sí solo."
 }

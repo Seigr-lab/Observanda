@@ -2370,5 +2370,6 @@
   "partNameAccordion": "Trekkspel",
   "partNameHeading": "Overskrift",
   "partNameWindow": "Hurtigvindauge",
-  "recordingChange": "Endre opptak eller teksting"
+  "recordingChange": "Endre opptak eller teksting",
+  "waitingForCopies": "Ventar på at nylege endringar i postar blir kopierte til denne nettstaden. Det held fram av seg sjølv."
 }

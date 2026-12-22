@@ -110,7 +110,22 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  let undo=[],redo=[],lastCheckpoint=0,historyBytes=0,historyKey;
  let pendingHistoryFocus=null;
  let recoveringSource=false;
- const request=(operation,data,options={})=>api('/api/website-files/'+operation,data,{...options,owner:null,adopt:false});
+ // A website whose records are still being copied after a save refuses to be read until the copies
+ // are made. An action the author started waits for them, says so, and continues by itself.
+ const COPY_WAIT_MS=10*60*1000;
+ const request=async(operation,data,options={})=>{
+  const started=Date.now(),action=busy;
+  try{
+   for(;;){
+    try{return await api('/api/website-files/'+operation,data,{...options,owner:null,adopt:false});}
+    catch(reason){
+     if(reason?.code!=='WEBSITE_SOURCES_UPDATING'||!action||![action,'waitingForCopies'].includes(busy)||Date.now()-started>COPY_WAIT_MS)throw reason;
+     if(busy!=='waitingForCopies'){busy='waitingForCopies';paintStatus();}
+     await new Promise((resolve,reject)=>{const signal=options.signal,timer=setTimeout(done,2000);function done(){signal?.removeEventListener('abort',stop);resolve();}function stop(){clearTimeout(timer);reject(signal.reason??new DOMException('Aborted','AbortError'));}signal?.addEventListener('abort',stop,{once:true});});
+    }
+   }
+  }finally{if(busy==='waitingForCopies'){busy=action;paintStatus();}}
+ };
  const siteId=()=>opened?.site.id;
  // The checks of placed records redraw the panel while a review or transfer runs: its progress stays.
  let remoteProgress=null;

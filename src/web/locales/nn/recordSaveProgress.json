@@ -11,5 +11,6 @@
   "write-records": "Skriv oppføringar og historikk",
   "write-record-blocks": "Skriv oppføringsinnhald",
   "index-records": "Oppdaterer søk og navigasjon",
-  "read-saved-records": "Lastar inn lagra oppføringar"
+  "read-saved-records": "Lastar inn lagra oppføringar",
+  "update-publication-copies": "Oppdaterer kopiane på nettstader og i PDF-ar"
 }

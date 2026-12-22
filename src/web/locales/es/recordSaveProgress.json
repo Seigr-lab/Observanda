@@ -11,5 +11,6 @@
   "write-records": "Escribiendo los registros y el historial",
   "write-record-blocks": "Escribiendo el contenido de los registros",
   "index-records": "Actualizando la búsqueda y la navegación",
-  "read-saved-records": "Cargando los registros guardados"
+  "read-saved-records": "Cargando los registros guardados",
+  "update-publication-copies": "Actualizando las copias de los sitios web y los PDF"
 }

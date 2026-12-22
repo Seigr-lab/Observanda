@@ -2370,5 +2370,6 @@
   "partNameAccordion": "Accordion",
   "partNameHeading": "Heading",
   "partNameWindow": "Pop-up window",
-  "recordingChange": "Change recording or captions"
+  "recordingChange": "Change recording or captions",
+  "waitingForCopies": "Waiting for recent record changes to be copied to this website. This continues by itself."
 }

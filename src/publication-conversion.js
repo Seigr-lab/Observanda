@@ -492,7 +492,7 @@ export class PublicationConversion{
    throw error;
   }
  }
- async mutate(storage,{route,data},operation,{background=false,failAfterAnswer}={}){
+ async mutate(storage,{route,data},operation,{background=false,failAfterAnswer,continueAfterAnswer}={}){
   const targets=commandTargets(route,data);if(!targets)return operation();
   if(!background||!deferredRoutes.has(route)){
    // The answer states what was stored. Once the change is committed, a failure while its copies are
@@ -503,7 +503,7 @@ export class PublicationConversion{
    catch(error){
     if(!committed||['WEBSITE_COPY_FAILED','WEBSITE_COPY_PRIVATE'].includes(error?.code))throw error;
     const rebuild=this.recover(storage,{route,data})?.catch(failure=>failAfterAnswer?.(failure)).finally(()=>this.rebuilds.delete(rebuild));
-    if(rebuild)this.rebuilds.add(rebuild);
+    if(rebuild){this.rebuilds.add(rebuild);continueAfterAnswer?.(rebuild);}
     return saved;
    }
   }
@@ -513,7 +513,7 @@ export class PublicationConversion{
   const work=this.withProducer(storage,()=>this.mutateTargets(storage,{route,data},targets,operation,{committed:result=>{committed=true;answer(result);}}));
   // A rebuild that still fails once resumed is reported to the author, who was already answered.
   const rebuild=work.then(()=>{},async()=>{if(committed)await this.recover(storage,{route,data}).catch(error=>failAfterAnswer?.(error));}).finally(()=>this.rebuilds.delete(rebuild));
-  this.rebuilds.add(rebuild);
+  this.rebuilds.add(rebuild);continueAfterAnswer?.(rebuild);
   return Promise.race([answered,work]);
  }
  // An interrupted rebuild leaves its fence pending. Changing nothing on the

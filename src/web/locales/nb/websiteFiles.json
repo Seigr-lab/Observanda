@@ -2370,5 +2370,6 @@
   "partNameAccordion": "Trekkspill",
   "partNameHeading": "Overskrift",
   "partNameWindow": "Hurtigvindu",
-  "recordingChange": "Endre opptak eller teksting"
+  "recordingChange": "Endre opptak eller teksting",
+  "waitingForCopies": "Venter på at nylige endringer i poster kopieres til dette nettstedet. Det fortsetter av seg selv."
 }

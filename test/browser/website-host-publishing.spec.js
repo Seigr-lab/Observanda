@@ -13,6 +13,7 @@ import {serverLoginRequest} from '../../src/server-login-requests.js';
 import {closeIdleMutationFiles} from '../../src/mutation-files.js';
 import {memoryHost} from '../remote-host-fixture.js';
 import {mountFilesEditor} from './mount-files-editor.js';
+import {AppError} from '../../src/errors.js';
 import {publishPanel} from './website-site-menu-helper.js';
 
 // Shared hosting from the website editor. The server login is set up once for
@@ -30,9 +31,12 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   let answer;const held=new Promise(resolve=>{answer=resolve;});let analysisHeld=true;
   // The order in which the review's checks begin and end.
   const events=[];
+  // Records saved just before are still being copied: the first reviews are refused until they are.
+  let copying=2;
   const request=async(route,data={})=>{
    if(route==='/api/website-analysis/check'){events.push('analysis');if(analysisHeld){analysisHeld=false;await held;}return {items:[],total:0,records:0};}
    if(route.startsWith('/api/server-logins/'))return serverLoginRequest(route.slice('/api/server-logins/'.length),data,{workspace,hostCredentials,ftp});
+   if(route.endsWith('/plan')&&copying>0){copying--;throw new AppError('WEBSITE_SOURCES_UPDATING');}
    let reply;
    await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{url:new URL(route,'https://website.test'),workspace,contextId:id,title:'Research offline',body:async()=>data,check:async()=>{},preparation:async()=>({state:'ready'}),json:value=>{reply=value;},publisherOptions:{ftp,hostCredentials}});
    if(route.endsWith('/plan'))events.push('plan');
@@ -54,7 +58,13 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   await form.getByLabel("This website's folder on the server").fill('/public_html/atlas');
   await form.getByRole('button',{name:'Save destination',exact:true}).click();
   await form.getByRole('button',{name:'Review publication',exact:true}).click();
+  // The review waits for the copies, says so without an error, and continues by itself.
+  const status=page.locator('[data-website-files-status]');
+  await expect(status).toHaveText('Waiting for recent record changes to be copied to this website. This continues by itself.');
+  await expect(status).toHaveAttribute('role','status');
   const review=page.locator('[data-website-files-review]');
+  await expect(review).toBeVisible({timeout:15000});expect(copying).toBe(0);
+  await expect(status).not.toHaveClass(/website-files-error/);
   await expect(review).toContainText('Shared hosting · account@shared.example:/public_html/atlas');
   await expect(review.getByRole('button',{name:'Publish website'})).toBeDisabled();
   // The placed research is checked at the same time as the files, not only once the file review is drawn.

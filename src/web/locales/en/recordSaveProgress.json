@@ -11,5 +11,6 @@
  "write-records":"Writing records and history",
  "write-record-blocks":"Writing record content",
  "index-records":"Updating search and navigation",
- "read-saved-records":"Loading saved records"
+ "read-saved-records":"Loading saved records",
+ "update-publication-copies":"Updating website and PDF copies"
 }

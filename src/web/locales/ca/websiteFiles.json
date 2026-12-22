@@ -2370,5 +2370,6 @@
   "partNameAccordion": "Acordió",
   "partNameHeading": "Títol",
   "partNameWindow": "Finestra emergent",
-  "recordingChange": "Canvia la gravació o els subtítols"
+  "recordingChange": "Canvia la gravació o els subtítols",
+  "waitingForCopies": "S'està esperant que els canvis recents dels registres es copiïn a aquest lloc web. Continuarà tot sol."
 }

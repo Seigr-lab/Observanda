@@ -11,5 +11,6 @@
   "write-records": "S'estan escrivint els registres i l'historial",
   "write-record-blocks": "S'està escrivint el contingut dels registres",
   "index-records": "S'estan actualitzant la cerca i la navegació",
-  "read-saved-records": "S'estan carregant els registres guardats"
+  "read-saved-records": "S'estan carregant els registres guardats",
+  "update-publication-copies": "Actualitzant les còpies dels llocs web i dels PDF"
 }
