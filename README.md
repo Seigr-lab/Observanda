@@ -134,10 +134,11 @@ The **Website editor** builds independent websites: a personal site, portfolio, 
 - **Add** places elements such as text, images, galleries, audio and video, buttons and download links.
 - **Layers** shows the page's structure.
 - **Lab book content** places records you have shared for websites.
+- **Media** lists every picture, recording and file of the website with where it is used. It deletes what nothing uses, and renames or replaces a file while every page that uses it follows.
 - Further tools cover **Website pages**, **Website menu**, **Site appearance**, **Themes**, **Style library**, **Header, footer and sidebar**, **Image gallery**, **Audio and video**, **Export or import design** and **Version history**.
 - You can also edit the HTML and CSS directly.
 
-**Place lab book work safely.** In a record, choose what may appear on websites; anything not chosen stays private. Placed content follows those choices. If you later share a private methods section, it appears in the placed record. If you withdraw a permission, the content leaves the page and the next publication. Edits made in the editor belong to the website and never change the lab book.
+**Place lab book work safely.** In a record, choose what may appear on websites; anything not chosen stays private, and a record whose progress is still **Draft** is never published. Placed content follows those choices. If you later share a private methods section, it appears in the placed record. If you withdraw a permission, the content leaves the page and the next publication. Edits made in the editor belong to the website and never change the lab book.
 
 **Publish.** The **Publishing** page in the side menu lists every website with its destination, its last publication and whether it has changed since, and every PDF document with its last export. A website's **Publish** button opens its publishing panel:
 
