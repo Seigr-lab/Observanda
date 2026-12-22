@@ -13,16 +13,19 @@ const FILE_CHECKS=8;
 
 // This candidate owns saved website bytes. It has no research snapshot, reader,
 // catalogue or renderer; its authority is the file store's current revision.
+// An upload candidate is that revision as it was when the publication started: its
+// stored files are read by their own checksums, so the website can change meanwhile
+// (WebsiteFileStore.protectUpload keeps those files until the upload ends).
 export class WebsiteFilesCandidate {
- constructor(store,siteId,revision,files,{blockedValues=[]}={}){
-  this.store=store;this.siteId=siteId;this.revision=revision;this.files=new Map(files);this.blockedValues=blockedValues;
+ constructor(store,siteId,revision,files,{blockedValues=[],upload=false}={}){
+  this.store=store;this.siteId=siteId;this.revision=revision;this.files=new Map(files);this.blockedValues=blockedValues;this.upload=upload;
   this.files.delete('publication.json');
   const members=[...this.files].map(([name,value])=>({path:outputName(name),bytes:contentSize(value),sha256:contentHash(value)}));
   this.id=digest(serialize(members));this.reviewId=this.id;this.designOnly=false;this.defaultPage='index.html';
   this.files.set('publication.json',serialize({formatVersion:2,generator:'Observanda',releaseId:this.id,projects:[],entries:[],files:members}));
  }
  static async open(store,siteId,revision,options){
-  const value=await store.export(siteId,{expectedRevision:revision});
+  const value=await store.export(siteId,{expectedRevision:revision,upload:options?.upload===true});
   return new WebsiteFilesCandidate(store,siteId,value.revision,value.files,options);
  }
  // One storage session covers the whole check: each file still confirms the site's saved
@@ -36,7 +39,7 @@ export class WebsiteFilesCandidate {
   await checks.files?.save(checks);
  }
  async checkFiles(checks,{signal,onFile}){
-  await this.store.checkRevision(this.siteId,this.revision);
+  if(!this.upload)await this.store.checkRevision(this.siteId,this.revision);
   checks.files=await WebsiteCheckedFiles.open(this.store,this.siteId,this.files);
   await eachConcurrently(this.files,FILE_CHECKS,async([name,content])=>{
    signal?.throwIfAborted();outputName(name);

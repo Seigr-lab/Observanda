@@ -342,6 +342,7 @@
   "remoteIncomplete": "Overføringa vart ikkje fullført. Du kan prøve den same gjennomgåtte versjonen på nytt.",
   "remoteProgress": "Lasta opp {done} av {total} element.",
   "remoteStoppedAt": "Stoppa ved {file} etter at {uploaded} av {total} filer var sende. Den publiserte nettstaden er ikkje endra enno; hald fram for å sende resten.",
+  "remoteUploading": "Denne nettstaden blir publisert no. Du kan halde fram med å redigere; publiseringa held fram av seg sjølv.",
   "githubAnswer": "GitHub svara {status} medan {step}: «{message}». Hald fram for å prøve igjen derifrå.",
   "githubAnswerStatus": "GitHub svara {status} medan {step}. Hald fram for å prøve igjen derifrå.",
   "githubAnswerMismatch": "Svaret frå GitHub medan {step} stemde ikkje med det Observanda sende. Hald fram for å prøve igjen derifrå.",

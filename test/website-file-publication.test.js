@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
@@ -83,10 +83,10 @@ test('GitHub destination review, ownership and upload use the file revision with
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
 });
 
-test('a snapshot of publication details reads a change still waiting to be written, and cannot write',async()=>{
- const files=new Map([['.observanda/settings.json','old'],['.observanda/receipts.json','kept']]);
- const base={root:'unused',withLock:()=>assert.fail('A snapshot took the writer'),readMetadata:async name=>files.get(name)??null,writeMetadata:()=>assert.fail('A snapshot wrote'),removeMetadata:()=>assert.fail('A snapshot removed')};
- const view=websitePublicationMetadata(base,{snapshot:true});
+test('reading publication details takes no writer and reads a change still waiting to be written',async()=>{
+ const files=new Map([['.observanda/settings.json','old'],['.observanda/receipts.json','kept']]);let locks=0;
+ const base={root:'unused',withLock:async operation=>{locks++;return operation();},readMetadata:async name=>files.get(name)??null,writeMetadata:async(name,value)=>{files.set(name,value);},removeMetadata:async name=>{files.delete(name);}};
+ const view=websitePublicationMetadata(base);
  assert.equal(await view.readMetadata('.observanda/settings.json'),'old');
  // The redo record holds a change that is not yet in its files.
  files.set('.observanda/file-publication-transaction.json',JSON.stringify({version:1,rows:[['.observanda/settings.json','new'],['.observanda/transfer.json',null]]}));
@@ -95,31 +95,87 @@ test('a snapshot of publication details reads a change still waiting to be writt
  assert.equal(await view.readMetadata('.observanda/transfer.json'),null);
  assert.equal(await view.readMetadata('.observanda/receipts.json'),'kept');
  await assert.rejects(view.readMetadata('.observanda/settings.json',2),{code:'LIMIT'});
- for(const write of [()=>view.writeMetadata('.observanda/settings.json','x'),()=>view.removeMetadata('.observanda/settings.json'),()=>view.withLock(()=>{})])await assert.rejects(write(),{code:'INVALID'});
+ assert.equal(locks,0,'Reading took the publication writer');
+ // A change takes the writer and finishes the waiting one first.
+ await view.writeMetadata('.observanda/receipts.json','changed');assert.equal(locks,1);
+ assert.deepEqual([files.get('.observanda/settings.json'),files.has('.observanda/transfer.json'),files.get('.observanda/receipts.json'),files.has('.observanda/file-publication-transaction.json')],['new',false,'changed',false]);
  files.set('.observanda/file-publication-transaction.json','{"version":2}');
  await assert.rejects(view.readMetadata('.observanda/settings.json'),{code:'LOCAL_EXPORT_DAMAGED'});
 });
 
-test('while a publication holds the websites, its destination can still be read and a change says the websites are busy',async()=>{
+test('while a publication holds its website\'s publishing details, they can be read, a change to them says the websites are busy, and websites stay editable',async()=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'obs-site-busy-'));await mkdir(path.join(root,'.observanda'));
  let release;const held=new Promise(resolve=>{release=resolve;});let holding;
  try{
   const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),remote=githubFixture();
-  const initial=await new WebsiteFileStore(workspace).create({name:'Busy website'}),siteId=initial.site.id,expectedRevision=initial.site.revision;
+  const initial=await new WebsiteFileStore(workspace).create({name:'Busy website'}),siteId=initial.site.id;
   const publisherOptions={request:remote.request,connection:{summary:async()=>({connected:true}),token:async()=>'synthetic_session_secret_1234567890'}};
   const call=async(operation,options={})=>{let result;await websiteFilesHttp({method:'POST'},new EventEmitter(),{url:new URL('/api/website-files/'+operation,'http://localhost'),workspace,publisherOptions,body:async()=>({siteId,...options}),check:async()=>{},json:value=>{result=value;}});return result;};
   const config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',branch:'observanda-site',pages:true});
   const saved=await call('destination/save',{config,etag:'new'});
-  // A publication keeps the website writer for its whole upload, as this does.
+  // A publication keeps this writer for its whole upload, as this does.
   let started;const entered=new Promise(resolve=>{started=resolve;});
-  holding=new WebsiteFileStore(workspace).withSite(siteId,expectedRevision,async()=>{started();await held;});
+  holding=new WebsiteFileStore(workspace).scope(async()=>{started();await held;},{publication:siteId});
   await entered;
-  const began=Date.now(),destination=await call('destination');
-  assert.equal(destination.configured,true);assert.equal(destination.etag,saved.etag);assert.ok(Date.now()-began<10000,'reading the destination waited for the publication');
+  let began=Date.now();const destination=await call('destination');
+  assert.equal(destination.configured,true);assert.equal(destination.etag,saved.etag);assert.ok(Date.now()-began<10000,'Reading the destination waited for the publication');
+  began=Date.now();const edited=await new WebsiteFileStore(workspace).save(siteId,{expectedRevision:initial.site.revision,html:initial.html.replace('</main>','<p>Edited while publishing.</p></main>'),css:initial.css});
+  assert.notEqual(edited.site.revision,initial.site.revision);assert.ok(Date.now()-began<10000,'Saving the website waited for the publication');
   await assert.rejects(call('destination/save',{config,etag:saved.etag}),{code:'WEBSITE_BUSY'});
   release();await holding;
   assert.equal((await call('destination/save',{config,etag:saved.etag})).configured,true);
  }finally{release();await holding?.catch(()=>{});await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
+});
+
+test('a publication sends the release it started with while the website is edited, and keeps that release\'s files until it ends',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'obs-site-upload-'));await mkdir(path.join(root,'.observanda'));
+ try{
+  const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),remote=githubFixture(),store=new WebsiteFileStore(workspace),siteId=randomUUID();
+  const png=name=>Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000','hex'),Buffer.from(name)]);
+  const page=body=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hives</title></head><body><main><h1>Hives</h1>'+body+'</main></body></html>';
+  const imported=(await store.importFiles(siteId,{name:'Apiary',files:new Map([['index.html',page('<img alt="Hive" src="pictures/hive.png">')],['pictures/hive.png',png('hive')]])})).site;
+  const expectedRevision=imported.revision,blob=(await store.export(siteId)).files.get('pictures/hive.png').descriptor.blob,stored=store.absolute(blob);
+  const publisherOptions={request:remote.request,connection:{summary:async()=>({connected:true}),token:async()=>'synthetic_session_secret_1234567890'}};
+  const call=async(operation,options={})=>{let result;await websiteFilesHttp({method:'POST'},new EventEmitter(),{url:new URL('/api/website-files/'+operation,'http://localhost'),workspace,publisherOptions,body:async()=>({siteId,expectedRevision,...options}),check:async()=>{},json:value=>{result=value;}});return result;};
+  const config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',branch:'observanda-site',pages:true});
+  const saved=await call('destination/save',{config,etag:'new'}),reviewed=await call('plan',{configEtag:saved.etag});
+  // The upload stops at its first file while the website is changed from elsewhere, as another request would.
+  let reached,resume;const uploading=new Promise(resolve=>{reached=resolve;}),resumed=new Promise(resolve=>{resume=resolve;});
+  remote.setHook(async(request,phase)=>{if(phase==='before'&&request.method==='POST'&&request.route.endsWith('/git/blobs')){reached();await resumed;}});
+  const publishing=call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:true});publishing.catch(()=>{});
+  await uploading;
+  const began=Date.now(),opened=await store.open(siteId,{path:'index.html'});
+  const edited=await store.save(siteId,{expectedRevision,html:opened.html.replace('<h1>Hives</h1>','<h1>Hives, edited</h1>'),css:opened.css});
+  assert.ok(Date.now()-began<10000,'Saving the website waited for the publication');
+  // A cleanup removes the picture's stored file: it stays until the upload ends.
+  await store.scope(()=>store.remove(blob),{write:true});await stat(stored);
+  resume();const {receipt}=await publishing;
+  assert.equal(receipt.status,'uploaded-awaiting-pages');assert.ok(edited,'The website was not edited during the upload');
+  const sent=[...remote.blobs.values()].map(bytes=>bytes.toString('latin1'));
+  assert.ok(sent.some(text=>text.includes('<h1>Hives</h1>')),'The release as it started was not sent');
+  assert.ok(!sent.some(text=>text.includes('Hives, edited')),'An edit made during the upload was sent');
+  assert.ok(sent.some(text=>text.endsWith('hive')),'The picture was not sent');
+  // The removal waited for the upload to end.
+  await assert.rejects(stat(stored),{code:'ENOENT'});
+  assert.equal((await call('destination',{})).transfer.state,'completed');
+ }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
+});
+
+test('a file waiting to be removed after an upload is kept when it is written again',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'obs-site-kept-'));await mkdir(path.join(root,'.observanda'));
+ try{
+  const store=new WebsiteFileStore(new Workspace(root,{id:randomUUID(),key:randomBytes(32)})),siteId=randomUUID();
+  const png=Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000','hex'),Buffer.from('hive')]);
+  const page=body=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hives</title></head><body><main>'+body+'</main></body></html>';
+  await store.importFiles(siteId,{name:'Apiary',files:new Map([['index.html',page('<img alt="Hive" src="pictures/hive.png">')],['pictures/hive.png',png]])});
+  const files=(await store.export(siteId,{upload:true})).files,blob=files.get('pictures/hive.png').descriptor.blob;
+  await store.protectUpload(files,async()=>{
+   await store.scope(()=>store.remove(blob),{write:true});
+   // The same picture is added again while the upload runs: it is in use once more.
+   await store.scope(()=>store.siteFile(siteId,'pictures/again.png',png),{write:true});
+  });
+  await stat(store.absolute(blob));
+ }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
 });
 
 test('SSH update review pages the exact outgoing files without connecting to the destination',async()=>{

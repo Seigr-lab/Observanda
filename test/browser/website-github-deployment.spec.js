@@ -45,6 +45,33 @@ test('the first upload to main keeps the repository’s other files and turns on
  }finally{await page.close();await e.close();}
 });
 
+test('the website stays editable while it uploads, and the upload sends the release it started with',async({page})=>{
+ test.setTimeout(150000);const remote=githubFixture({branch:'main',initialFiles:{'README.md':'About this repository'}}),e=await githubEditor(page,remote);
+ let resume=()=>{};
+ try{
+  await destination(e,{});await mountFilesEditor(page);
+  await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();
+  // The upload stops at its first file until the website has been edited and saved.
+  let reached;const uploading=new Promise(resolve=>{reached=resolve;}),resumed=new Promise(resolve=>{resume=resolve;});
+  remote.setHook(async(call,phase)=>{if(phase==='before'&&call.method==='POST'&&call.route.endsWith('/git/blobs')){reached();await resumed;}});
+  const before=remote.head,review=page.locator('[data-website-files-review]');await review.getByRole('checkbox').check();await review.getByRole('button',{name:'Publish website'}).click();
+  await uploading;
+  await page.getByRole('button',{name:'Back to the page',exact:true}).click();
+  const canvas=page.frameLocator('#website-files-canvas'),heading=canvas.getByRole('heading').first(),original=(await heading.textContent()).trim();
+  await heading.click();await page.keyboard.press('End');await page.keyboard.type(' edited while publishing');
+  await page.getByRole('button',{name:'Save website',exact:true}).click();
+  // A save waits for no publication: it finishes well inside the time a busy writer is waited for.
+  await expect(page.getByRole('status').filter({hasText:'Website saved.'})).toBeVisible({timeout:20000});
+  const saved=await e.request('/api/website-files/open',{siteId:e.site.id});expect(saved.html).toContain('edited while publishing');
+  resume();await expect.poll(()=>remote.head,{timeout:60000}).not.toBe(before);
+  const sent=[...remote.blobs.values()].map(bytes=>bytes.toString('utf8'));
+  expect(sent.some(text=>text.includes(original))).toBe(true);expect(sent.some(text=>text.includes('edited while publishing'))).toBe(false);
+  // The website's later change is shown as not online yet.
+  await (await publishPanel(page)).getByRole('button',{name:'Publishing destination',exact:true}).click();
+  await expect(page.locator('[data-website-files-unpublished]')).toBeVisible();
+ }finally{resume();await page.close();await e.close();}
+});
+
 test('replacing an old application archives its branch first and keeps the domain and license files',async({page})=>{
  test.setTimeout(150000);
  const remote=githubFixture({branch:'main',initialFiles:{'index.html':'Old application','CNAME':'field.example\n','LICENSE.md':'Keep these terms',...Object.fromEntries(Array.from({length:12},(_,i)=>['old-app/file-'+i+'.js','Old application source']))}}),initial=remote.head,e=await githubEditor(page,remote);

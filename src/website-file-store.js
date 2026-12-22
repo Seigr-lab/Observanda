@@ -159,6 +159,9 @@ function canvasStyles(manifest){
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const siteName=id=>{if(id===null)return 'default';if(!uuid(id))throw new AppError('INVALID');return id;};
+const publicationDirectory=id=>ROOT+'/sites/'+siteName(id)+'/publication';
+// Stored files a running upload still reads, per workspace, and removals waiting for those uploads to end.
+const uploads=new Map(),deferredRemovals=new Map(),DEFERRED_REMOVALS=ROOT+'/deferred-removals.json';
 const contentType=name=>name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'application/javascript; charset=utf-8':({'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp','gif':'image/gif','svg':'image/svg+xml','mp4':'video/mp4','mp3':'audio/mpeg','woff2':'font/woff2','pdf':'application/pdf'})[name.split('.').at(-1)]??'application/octet-stream';
 const plain=value=>JSON.stringify(value);
 const title=value=>{if(typeof value!=='string'||!value.trim()||value.length>200)throw new AppError('INVALID');return value.trim();};
@@ -229,16 +232,43 @@ export class WebsiteFileStore{
  constructor(workspace,{actor}={}){this.workspace=workspace;this.versionActor=actor??{kind:'workspace'};}
  absolute(relative){return path.join(this.workspace.root,...relative.split('/'));}
  writerToken(){const held=active.getStore();return held?.root===this.workspace.root?held.writerToken:null;}
- async scope(operation,{write=false,signal}={}){
-  const prior=active.getStore();if(prior?.root===this.workspace.root){if(write&&!prior.write)throw new AppError('LOCKED');return operation(prior.scope);}
+ // write holds the writer shared by every website. publication (a website id) holds only that
+ // website's publication writer, which guards its publishing details: a publication keeps it for its
+ // whole upload while websites stay editable. Take the shared writer first, never inside a
+ // publication writer, so the two cannot wait on each other.
+ async scope(operation,{write=false,publication,signal}={}){
+  if(publication!==undefined)siteName(publication);
+  const prior=active.getStore();if(prior?.root===this.workspace.root){
+   if(write&&!prior.write)throw new AppError('LOCKED');
+   if(publication===undefined||prior.publications.has(publication))return operation(prior.scope);
+   const lease=await this.#lease(prior.scope,publicationDirectory(publication),signal);
+   const held={...prior,publications:new Set([...prior.publications,publication])};
+   try{return await active.run(held,()=>operation(prior.scope));}finally{await lease.close();}
+  }
   signal?.throwIfAborted();await this.workspace.requireStorageKey();if(!this.workspace.vault?.id||!Buffer.isBuffer(this.workspace.vault.key))throw new AppError('ACCESS_LOCKED');await assertWorkspaceAvailable(this.workspace.root);
   return withNativeDestination(this.workspace.root,async scope=>{
-   await scope.admit();let lease;
-   if(write){await scope.ensure(ROOT);const deadline=Date.now()+30000;for(;;){try{lease=await scope.member(this.absolute(ROOT+'/'+WEBSITE_WRITER_LEASE),(directory,name)=>directory.lease(name));break;}catch(error){if(error.code!=='EBUSY')throw error;if(Date.now()>=deadline)throw new AppError('WEBSITE_BUSY');await delay(25,undefined,{signal});}}}
-   const held={root:this.workspace.root,scope,write,writerToken:write?Symbol():null};
-   try{await assertWorkspaceAvailable(this.workspace.root);const run=admission=>{held.admission=admission;return active.run(held,()=>operation(scope));};return await (write?withStagingCapacity(this.workspace,run,{signal}):run());}
-   finally{held.writerToken=null;await lease?.close();}
+   await scope.admit();const leases=[];
+   try{
+    if(write)leases.push(await this.#lease(scope,ROOT,signal));
+    if(publication!==undefined)leases.push(await this.#lease(scope,publicationDirectory(publication),signal));
+    const held={root:this.workspace.root,scope,write,publications:new Set(publication===undefined?[]:[publication]),writerToken:write?Symbol():null};
+    try{await assertWorkspaceAvailable(this.workspace.root);const run=admission=>{held.admission=admission;return active.run(held,()=>operation(scope));};return await (write||publication!==undefined?withStagingCapacity(this.workspace,run,{signal}):run());}
+    finally{held.writerToken=null;}
+   }finally{for(const lease of leases.reverse())await lease.close();}
   });
+ }
+ // Another writer may hold it for a while: wait half a minute, then say the websites are busy.
+ async #lease(scope,directory,signal){
+  await scope.ensure(directory);const deadline=Date.now()+30000;
+  for(;;){
+   try{return await scope.member(this.absolute(directory+'/'+WEBSITE_WRITER_LEASE),(parent,name)=>parent.lease(name));}
+   catch(error){if(error.code!=='EBUSY')throw error;if(Date.now()>=deadline)throw new AppError('WEBSITE_BUSY');await delay(25,undefined,{signal});}
+  }
+ }
+ // A scope that holds only publication writers may change only those websites' publishing details.
+ #writable(relative){
+  const held=active.getStore();if(!held?.write&&![...held?.publications??[]].some(id=>relative.startsWith(publicationDirectory(id)+'/')))throw new AppError('LOCKED');
+  return held;
  }
  async bytes(relative,{limit=CONTROL_LIMIT,missing=false}={}){
   const scope=active.getStore()?.scope;if(!scope)throw new AppError('LOCKED');const file=this.absolute(relative);
@@ -248,11 +278,51 @@ export class WebsiteFileStore{
  }
  async control(relative,{missing=false,limit}={}){const bytes=await this.bytes(relative,{missing,limit});if(bytes===null)return null;try{return JSON.parse(bytes.toString('utf8'));}catch{throw new AppError('FORMAT');}}
  async writeBytes(relative,bytes,{signal}={}){
-  const scope=active.getStore()?.scope;if(!active.getStore()?.write)throw new AppError('LOCKED');const file=this.absolute(relative);await scope.ensure(relative.slice(0,relative.lastIndexOf('/')));
+  const scope=this.#writable(relative).scope;const file=this.absolute(relative);await scope.ensure(relative.slice(0,relative.lastIndexOf('/')));
   return writeSegmentedContent(this.workspace,file,[bytes],{expected:{size:bytes.length,sha256:hash(bytes)},signal,admission:active.getStore()?.admission,reserveBytes:64*1024*1024});
  }
  writeControl(relative,value,options){return this.writeBytes(relative,Buffer.from(plain(value)),options);}
- async remove(relative){return active.getStore().scope.remove(this.absolute(relative),{missing:true});}
+ async remove(relative){
+  const held=this.#writable(relative);
+  if(this.uploadNeeds(relative))return this.#deferRemoval(relative);
+  return held.scope.remove(this.absolute(relative),{missing:true});
+ }
+ // A publication reads the stored files of the release it uploads for minutes while websites stay
+ // editable. A file it reads is not removed before it ends: the removal waits in a list kept with
+ // the websites, and a file written again meanwhile leaves that list, so only unused files go.
+ async protectUpload(files,operation){
+  const blobs=new Set([...files.values()].filter(content=>content instanceof WebsiteFileContent).map(content=>content.descriptor.blob));
+  const root=this.workspace.root,token=Symbol();let held=uploads.get(root);if(!held)uploads.set(root,held=new Map());held.set(token,blobs);
+  try{return await operation();}
+  finally{
+   held.delete(token);if(!held.size)uploads.delete(root);
+   // Cleaning up must not change how the publication ended: removals still waiting are done
+   // when the next publication ends.
+   await this.releaseDeferredRemovals().catch(()=>{});
+  }
+ }
+ uploadNeeds(relative){for(const blobs of uploads.get(this.workspace.root)?.values()??[])if(blobs.has(relative))return true;return false;}
+ // Removes a file found by a folder sweep, unless an upload still reads it.
+ async removeFound(relative,remove){if(this.uploadNeeds(relative))return this.#deferRemoval(relative);return remove();}
+ async #deferred(){
+  let known=deferredRemovals.get(this.workspace.root);
+  if(!known){const saved=await this.control(DEFERRED_REMOVALS,{missing:true});known=new Set(Array.isArray(saved?.files)?saved.files.filter(name=>typeof name==='string'&&name.startsWith(ROOT+'/')&&!name.includes('/../')):[]);deferredRemovals.set(this.workspace.root,known);}
+  return known;
+ }
+ async #deferRemoval(relative){
+  if(!active.getStore()?.write)throw new AppError('LOCKED');
+  const known=await this.#deferred();if(known.has(relative))return;
+  known.add(relative);await this.writeControl(DEFERRED_REMOVALS,{format:1,files:[...known]});
+ }
+ async #keep(blob){const known=await this.#deferred();if(known.delete(blob))await this.writeControl(DEFERRED_REMOVALS,{format:1,files:[...known]});}
+ async releaseDeferredRemovals(){
+  if(!(await this.scope(async()=>(await this.#deferred()).size)))return;
+  await this.scope(async scope=>{
+   const known=await this.#deferred(),before=known.size;
+   for(const relative of [...known])if(!this.uploadNeeds(relative)){await scope.remove(this.absolute(relative),{missing:true});known.delete(relative);}
+   if(known.size!==before)await this.writeControl(DEFERRED_REMOVALS,{format:1,files:[...known]});
+  },{write:true});
+ }
  async discardStaged(blob){
   // A retry can reuse an old encrypted blob that is still held by an earlier
   // version. Only files physically created by this writer are rollback work.
@@ -284,6 +354,8 @@ export class WebsiteFileStore{
   // Repeated saves of unchanged pages and assets share the exact same encrypted
   // file in this owner. Authenticate an existing descriptor before using it.
   const exists=await scope.stat(file,{missing:true});let saved=expected;
+  // A file waiting to be removed after an upload is in use again.
+  if(exists)await this.#keep(blob);
   if(exists)await scope.member(file,async(directory,member)=>{const handle=await directory.file(member);try{await segmentedFileHeader(handle,this.workspace.vault.key,this.workspace.fileAAD(file),expected);}finally{await handle.close();}});
   else{
    const writer=active.getStore();
@@ -872,9 +944,10 @@ export class WebsiteFileStore{
   }
   return {content,contentType:descriptor.contentType,revision:manifest.revision,size:content.size,sha256:content.sha256};
  },{signal});}
- export(id,{expectedRevision,signal}={}){return this.scope(async()=>{
+ export(id,{expectedRevision,signal,upload=false}={}){return this.scope(async()=>{
   const manifest=await this.current(id,expectedRevision),{site,descriptors,styles}=await this.publicationFiles(manifest,signal,true);
-  const files=new Map([...descriptors].map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
+  // An upload reads each stored file by its checksum, not by the website's revision.
+  const files=new Map([...descriptors].map(([name,file])=>[name,new WebsiteFileContent(this,upload?undefined:id,manifest.revision,file)]));
   if(styles.length&&!files.has(entryStyleName))files.set(entryStyleName,Buffer.from(entryCSS));
   for(const file of styles)if(file.entryStyle!==entryStyleHash)files.set(file.name,await RenderedWebsiteFile.bytes(this,file,signal));
   if(manifest.publicPageFiles===undefined){
@@ -1155,12 +1228,12 @@ export class WebsiteFileStore{
   siteName(id);const store=this,base=this.workspace,prefix=ROOT+'/sites/'+siteName(id)+'/publication';
   const relative=name=>{if(typeof name!=='string'||!name.startsWith('.observanda/'))throw new AppError('UNSAFE');websiteFileName(name.slice(12));return prefix+'/'+name.slice(12);};
   return {root:base.root,vault:base.vault,websiteId:id,websiteContext:true,baseWorkspace:base,
-   withLock:operation=>store.scope(()=>operation(),{write:true}),
+   withLock:operation=>store.scope(()=>operation(),{publication:id}),
    // A website's remote destinations are owned by the website itself.
    async deploymentOwnerId(){return id;},
    readMetadata:(name,limit=CONTROL_LIMIT)=>store.scope(async()=>{const bytes=await store.bytes(relative(name),{missing:true,limit});return bytes?.toString('utf8')??null;}),
-   writeMetadata:(name,text)=>store.scope(()=>store.writeBytes(relative(name),Buffer.from(text)),{write:true}),
-   removeMetadata:name=>store.scope(()=>store.remove(relative(name)),{write:true}),
+   writeMetadata:(name,text)=>store.scope(()=>store.writeBytes(relative(name),Buffer.from(text)),{publication:id}),
+   removeMetadata:name=>store.scope(()=>store.remove(relative(name)),{publication:id}),
    metadataPath:name=>store.absolute(relative(name)),
    requireStorageKey:()=>base.requireStorageKey(),fileAAD:file=>base.fileAAD(file),
    async *metadataNames(name){let after=null;do{const page=await store.scope(()=>store.names(relative(name),{after,directories:false,limit:100}));yield* page.items;after=page.next;}while(after!==null);},

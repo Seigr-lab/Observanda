@@ -35,6 +35,6 @@ export class WebsiteCheckedFiles{
   if(next.size===this.known.size&&[...next].every(([blob,mark])=>this.known.get(blob)===mark))return;
   try{await this.metadata.writeMetadata(KEY,JSON.stringify({format:FORMAT,files:[...next]}));}
   // Another change to the workspace is being written: the next check reads these files again.
-  catch(error){if(!['LOCKED','EBUSY'].includes(error.code))throw error;}
+  catch(error){if(!['LOCKED','EBUSY','WEBSITE_BUSY'].includes(error.code))throw error;}
  }
 }

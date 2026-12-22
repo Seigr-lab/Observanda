@@ -97,22 +97,25 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  // Each listed website says whether its saved draft has changes not yet published. A site whose
  // publication state cannot be read is listed without it.
  const publicationStates=items=>Promise.all(items.map(async site=>({...site,publication:await websiteReleasePending(store,site.id,store.publicationWorkspace(site.id),{signal}).catch(()=>null)})));
- const publisher=async(siteId,{snapshot=false}={})=>{
-  const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId),{snapshot});
+ const publisher=async siteId=>{
+  const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId));
   return new Publisher(workspace.root,{...publisherOptions,workspace:metadata,authorizeCandidate:async candidate=>{
    if(!(candidate instanceof WebsiteFilesCandidate)||candidate.store!==store||candidate.siteId!==siteId)throw new AppError('STALE');
-   await check();await store.checkRevision(siteId,candidate.revision);
+   // An upload candidate was the saved revision when the publication started (WebsiteFilesCandidate).
+   await check();if(!candidate.upload)await store.checkRevision(siteId,candidate.revision);
   }},workspace.vault);
  };
  // The history version that holds this saved revision, recorded with each
  // completed delivery so the edition can later be reopened from history.
  const savedVersion=(siteId,expectedRevision)=>store.scope(async()=>(await readVersionIndex(store,await store.current(siteId,expectedRevision))).entries[0]?.id??null,{signal});
- const recordRemoteRelease=async(target,transfer,version,expectedRevision,siteId)=>{
+ // Placed records are known only while the delivered revision is still the saved one, so a
+ // publication reads them as it starts.
+ const releaseRecords=(siteId,revision)=>placedReleaseRecords(store,siteId,revision,{signal}).catch(error=>{if(['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(error.code))return null;throw error;});
+ const recordRemoteRelease=async(target,transfer,version,expectedRevision,siteId,placed)=>{
   if(!transfer?.receipt||!['completed','settled'].includes(transfer.state))return;
   const saved=await target.read();if(!saved.destinationKey)return;
-  // Placed records are known only while the delivered revision is still the saved one.
   const withdrawal=isWithdrawalRelease(transfer.releaseId),current=transfer.revision===expectedRevision;
-  const records=!withdrawal&&current?await placedReleaseRecords(store,siteId,transfer.revision,{signal}).catch(error=>{if(['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(error.code))return null;throw error;}):null;
+  const records=!withdrawal&&current?(placed!==undefined?placed:await releaseRecords(siteId,transfer.revision)):null;
   await recordRelease(target.workspace,{releaseId:transfer.releaseId,revision:transfer.revision,version:current?version:null,edition:withdrawal?'withdrawal':'website',destination:{kind:saved.config.kind,key:saved.destinationKey},completedAt:transfer.receipt.at??transfer.updatedAt},{records});
  };
  try{
@@ -505,18 +508,16 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   // the website writer the publication holds.
   if(operation==='destination'){
    await store.siteVersion(siteId,{signal});
-   const target=await publisher(siteId,{snapshot:true}),saved=await target.read();
+   const target=await publisher(siteId),saved=await target.read();
    json({...saved,transfer:await remoteTransferStatus(target,saved)});return true;
   }
   if(operation==='destination/save'){
-   json(await store.withSite(siteId,undefined,async()=>{
-    const target=await publisher(siteId);
-    return target.workspace.withLock(async()=>{
-     const previous=await target.read(),transfer=await remoteTransferStatus(target,previous);
-     if(transfer?.uncertain)throw new AppError('PUBLISH_PENDING');
-     const saved=await target.save(options.config,options.etag);
-     await rememberPublishTarget(target.workspace,'remote');return saved;
-    });
+   await store.siteVersion(siteId,{signal});const target=await publisher(siteId);
+   json(await target.workspace.withLock(async()=>{
+    const previous=await target.read(),transfer=await remoteTransferStatus(target,previous);
+    if(transfer?.uncertain)throw new AppError('PUBLISH_PENDING');
+    const saved=await target.save(options.config,options.etag);
+    await rememberPublishTarget(target.workspace,'remote');return saved;
    }));return true;
   }
   if(operation==='plan/page'){
@@ -567,9 +568,11 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='publish/settle'){
    if(!revision(expectedRevision)||!researchId(options.id))throw new AppError('INVALID');
    const target=await publisher(siteId),version=await savedVersion(siteId,expectedRevision);
-   await observed(()=>operationStage('remoteSettleProgress',{},()=>withPublication(()=>store.withSite(siteId,expectedRevision,async()=>{
+   // Settling holds only this website's publication writer, so websites stay editable meanwhile.
+   await observed(()=>operationStage('remoteSettleProgress',{},()=>withPublication(async()=>{
+    await store.checkRevision(siteId,expectedRevision);
     const transfer=await settleWebsiteTransfer(target,{...options,signal});await recordRemoteRelease(target,transfer,version,expectedRevision,siteId);return transfer;
-   }))));return true;
+   })));return true;
   }
   if(operation==='publish/verify'){
    if(!revision(expectedRevision)||typeof options.configEtag!=='string'||typeof options.commit!=='string')throw new AppError('INVALID');
@@ -587,7 +590,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     // Resuming a transfer continues the edition it started with.
     let edition=options.edition,prior=null;
     if(operation==='publish'){prior=await remoteTransferStatus(target,await target.read());if(edition===undefined&&prior?.id===options.destinationReview&&isWithdrawalRelease(prior.releaseId))edition='withdrawal';}
-    const candidate=await websiteEdition(store,siteId,expectedRevision,edition,{blockedValues});await check();
+    const candidate=await websiteEdition(store,siteId,expectedRevision,edition,{blockedValues,upload:operation==='publish'});await check();
     if(operation==='publish'&&prior?.id!==options.destinationReview)await assertPublicationApproval(target.workspace,candidate);
     const saved=await target.read();if(!saved.configured||saved.etag!==options.configEtag)throw new AppError('PUBLISH_STALE');
     if(operation==='plan'&&hostKinds.includes(saved.config.kind)){
@@ -596,17 +599,22 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
      await operationStage('remoteIndexFiles',{unit:'files',total:candidate.files.size},async()=>{for(const [name,content] of candidate.files){signal.throwIfAborted();await files.append({path:name,bytes:contentSize(content),sha256:contentHash(content)});operationAdvance();}});
      const inventory=await files.finish(),count=candidate.files.size;
      const review={id:randomUUID(),kind:saved.config.kind,requiresReview:true,files:count,revision:expectedRevision,configEtag:options.configEtag};
-     await store.withSite(siteId,expectedRevision,()=>target.workspace.writeMetadata(sshReviewKey,JSON.stringify({...review,inventory})));
+     await store.checkRevision(siteId,expectedRevision);await target.workspace.writeMetadata(sshReviewKey,JSON.stringify({...review,inventory}));
      const rows=await list.page(inventory,{offset:0,limit:32});
      return {...review,counts:{included:count},included:rows.map(row=>row.path),windows:{included:{offset:0,next:count>rows.length?rows.length:null}}};
     }
     if(operation==='plan')return target.reviewDestination(candidate,options.configEtag,{signal,replaceExisting:options.replaceExisting===true,archiveBranch:options.archiveBranch??null,beforeCommit:()=>store.checkRevision(siteId,expectedRevision)});
-    return withPublication(()=>store.withSite(siteId,expectedRevision,async()=>{
+    const placed=candidate.edition==='website'?await releaseRecords(siteId,expectedRevision):null;
+    // The upload holds only this website's publication writer, so every website stays editable
+    // while it runs. It sends the release as saved when it started, and keeps that release's
+    // stored files until it ends.
+    return withPublication(()=>store.protectUpload(candidate.files,async()=>{
+     await store.checkRevision(siteId,expectedRevision);
      await rememberPublishTarget(target.workspace,'remote');
      // A publication an agent started continues when the agent stops waiting; website-files/destination
      // reports its state. One started in the app's window stops when the window goes away.
      const result=await publishWebsiteTransfer(target,candidate,{configEtag:options.configEtag,id:options.destinationReview,ownerId:workspace.vault?.id,signal:req.agentCommand?undefined:signal,retryPages:options.retryPages===true,validateSSH:()=>sshReview(target.workspace,options.destinationReview,expectedRevision,saved.etag)});
-     await recordRemoteRelease(target,result.transfer,version,expectedRevision,siteId);return result;
+     await recordRemoteRelease(target,result.transfer,version,expectedRevision,siteId,placed);return result;
     }));
    }));
    return true;

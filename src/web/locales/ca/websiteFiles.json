@@ -342,6 +342,7 @@
   "remoteIncomplete": "La transferència no ha acabat. Pots tornar a intentar-ho amb la mateixa versió revisada.",
   "remoteProgress": "S’han pujat {done} de {total} elements.",
   "remoteStoppedAt": "S’ha aturat a {file}, després d’enviar {uploaded} de {total} fitxers. El lloc web publicat encara no ha canviat; reprèn per enviar la resta.",
+  "remoteUploading": "S’està publicant aquest lloc web. Podeu continuar editant; la publicació continua sola.",
   "githubAnswer": "GitHub ha respost {status} mentre {step}: «{message}». Reprèn per tornar-ho a provar des d’aquí.",
   "githubAnswerStatus": "GitHub ha respost {status} mentre {step}. Reprèn per tornar-ho a provar des d’aquí.",
   "githubAnswerMismatch": "La resposta de GitHub mentre {step} no coincidia amb el que Observanda havia enviat. Reprèn per tornar-ho a provar des d’aquí.",

@@ -342,6 +342,7 @@
   "remoteIncomplete": "The transfer did not finish. You can retry the same reviewed version.",
   "remoteProgress": "Uploaded {done} of {total} items.",
   "remoteStoppedAt": "Stopped at {file}, after {uploaded} of {total} files were sent. The live website has not changed yet; resume to send the rest.",
+  "remoteUploading": "This website is being published. You can keep editing; the publication continues by itself.",
   "githubAnswer": "GitHub answered {status} while {step}: “{message}”. Resume to try again from there.",
   "githubAnswerStatus": "GitHub answered {status} while {step}. Resume to try again from there.",
   "githubAnswerMismatch": "GitHub’s answer while {step} did not match what Observanda sent. Resume to try again from there.",

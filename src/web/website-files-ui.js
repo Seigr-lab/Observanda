@@ -129,7 +129,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  };
  const siteId=()=>opened?.site.id;
  // The checks of placed records redraw the panel while a review or transfer runs: its progress stays.
- let remoteProgress=null;
+ let remoteProgress=null,uploading=null;
  const remoteRequest=(operation,data,options={})=>remoteProgressRequest(request,operation,data,{signal:controller?.signal,t,tr,shown:element=>{remoteProgress=element;},...options});
  function keepRemoteProgress(){if(remoteProgress&&!remoteProgress.isConnected)document.querySelector('.website-files-publish > h2')?.after(remoteProgress);}
  // A publication's file review; the checks of placed lab book records run alongside it.
@@ -481,7 +481,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(back)back.disabled=!!busy;
   for(const node of document.querySelectorAll('[data-website-file-requires-clean]'))node.disabled=stale;
   const transfer=document.querySelector('[data-action="website-files-publish"]');
-  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!publishReview.ready();
+  if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!publishReview.ready()||Boolean(uploading);
   const folderWrite=document.querySelector('[data-action="website-files-folder-apply"]');
   if(folderWrite)folderWrite.disabled=!folder.canApply();
   const saveButton=document.querySelector('[data-action="website-files-save"]');
@@ -1439,40 +1439,61 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return select+notes+destinationForm.serverCheckView(chosen)+folder+(kind==='ssh'?'':'<label class="checkbox"><input type="checkbox" data-website-file-field="allowExisting" data-destination-group="'+kind+'" '+(v.allowExisting?'checked':'')+'> '+esc(tr('allowExisting'))+'</label><p class="muted">'+esc(tr('allowExistingHelp'))+'</p>');
  }
  async function saveDestination(){if(!destination)return;destination=await destinationForm.save();destinationDirty=false;onDirty(dirty);plan=null;render();}
+ // The publishing steps: choosing where, reviewing what goes there, and the destination itself.
+ const publishingPage=()=>['publish-choose','publish-review','destination'].includes(mode);
  async function remoteAction(operation){
   if(stale||dirty||destinationDirty||!destination)throw Error(tr('changed'));
   const id=siteId(),transfer=destination.transfer,epoch=generation,signal=controller?.signal;
   const data={siteId:id,expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'&&operation==='publish'?{edition:'withdrawal'}:{})};
   const active=()=>epoch===generation&&id===opened?.site.id&&!signal?.aborted&&!stale;
   const refresh=async()=>{const latest=await request('destination',{siteId:id},{signal});if(active())destination=latest;};
-  try{
-   if(operation==='publish'||operation==='publish-retry'||operation==='publish-pages'){
-    const retry=operation!=='publish';
-    if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||confirmedPlan!==plan||!publishReview.ready()))throw Error(tr('confirm'));
+  const upload=operation==='publish'||operation==='publish-retry'||operation==='publish-pages';
+  const finish=async task=>{
+   try{return await task();}
+   catch(reason){
+    // A refused upload names the file it stopped at and how far it went.
+    const stopped=Array.isArray(reason?.details)?reason.details.find(item=>typeof item?.file==='string'&&Number.isSafeInteger(item.uploaded)&&Number.isSafeInteger(item.total)):null;
+    if(stopped)reason.message=[reason.message,tr('remoteStoppedAt',{file:stopped.file,uploaded:stopped.uploaded,total:stopped.total})].filter(Boolean).join(' ');
+    const answer=Array.isArray(reason?.details)?reason.details.find(item=>item?.github)?.github:null;
+    if(answer)reason.message=[reason.message,githubAnswerText(answer,tr)].filter(Boolean).join(' ');
+    if(active()&&!['ACCESS_LOCKED','AUTH','CONFLICT','WEBSITE_CHANGED','PUBLICATION_PERMISSIONS_CHANGED'].includes(reason.code)){
+     try{await refresh();}catch{/* Retain the last authenticated destination if disconnected. */}
+    }
+    throw reason;
+   }finally{
+    // A publication changes the release record, not the website's revision: read its state again.
+    // An upload that ends while pages are being edited redraws only the publishing page.
+    if(active()){plan=null;publicationKey='';if(!upload||publishingPage())render();else paintStatus();}
+   }
+  };
+  if(upload){
+   const retry=operation!=='publish';
+   if(retry?(!transfer||transfer.revision!==data.expectedRevision||transfer.configEtag!==data.configEtag):(!plan||confirmedPlan!==plan||!publishReview.ready()))throw Error(tr('confirm'));
+   if(uploading)throw Error(tr('remoteUploading'));
+   // The upload runs on its own, so the editor stays free: pages can be edited and saved while it
+   // runs. Its progress stays on the publishing page, and the Activity panel shows it elsewhere.
+   const edition=remoteEdition;
+   const task=finish(async()=>{
     const result=await remoteRequest('publish',{...data,destinationReview:retry?transfer.id:(plan.plan??plan).id,destinationReviewed:true,...(operation==='publish-pages'?{retryPages:true}:{})},{signal});
     if(!active())return;
     destination={...destination,receipt:result.receipt,transfer:result.transfer};
-    if(remoteEdition==='withdrawal'&&operation==='publish'){remoteEdition='website';notify(tr('releaseWithdrawn'));}else notify(t('publication','livePending'));
-   }else if(operation==='publish-settle'){
+    if(edition==='withdrawal'&&operation==='publish'){remoteEdition='website';notify(tr('releaseWithdrawn'));}else notify(t('publication','livePending'));
+   });
+   uploading=task;
+   task.catch(reason=>{
+    if(reason?.name==='AbortError'||!active())return;
+    if(publishingPage()){error=reason.message||tr('failed');paintStatus();}else notify(reason.message||tr('failed'),true);
+   }).finally(()=>{if(uploading===task)uploading=null;paintStatus();});
+   paintStatus();return;
+  }
+  return finish(async()=>{
+   if(operation==='publish-settle'){
     if(!transfer)throw Error(tr('changed'));
     await remoteRequest('publish/settle',{...data,id:transfer.id},{signal});if(active())await refresh();
    }else{
     await remoteRequest('publish/verify',{...data,commit:destination.receipt.commit},{signal});if(active())await refresh();
    }
-  }catch(reason){
-   // A refused upload names the file it stopped at and how far it went.
-   const stopped=Array.isArray(reason?.details)?reason.details.find(item=>typeof item?.file==='string'&&Number.isSafeInteger(item.uploaded)&&Number.isSafeInteger(item.total)):null;
-   if(stopped)reason.message=[reason.message,tr('remoteStoppedAt',{file:stopped.file,uploaded:stopped.uploaded,total:stopped.total})].filter(Boolean).join(' ');
-   const answer=Array.isArray(reason?.details)?reason.details.find(item=>item?.github)?.github:null;
-   if(answer)reason.message=[reason.message,githubAnswerText(answer,tr)].filter(Boolean).join(' ');
-   if(active()&&!['ACCESS_LOCKED','AUTH','CONFLICT','WEBSITE_CHANGED','PUBLICATION_PERMISSIONS_CHANGED'].includes(reason.code)){
-    try{await refresh();}catch{/* Retain the last authenticated destination if disconnected. */}
-   }
-   throw reason;
-  }finally{
-   // A publication changes the release record, not the website's revision: read its state again.
-   if(active()){plan=null;publicationKey='';render();}
-  }
+  });
  }
  async function releaseAction(operation,element){
   if(operation==='close'){releases.reset();mode='visual';render();return;}

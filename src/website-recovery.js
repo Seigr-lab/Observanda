@@ -94,7 +94,7 @@ async function collectFiles(store,scope,site,path,id){
     if(item.directory||item.name===WEBSITE_WRITER_LEASE)continue;
     const managed=child==='inputs'?/^[a-f0-9-]{36}\.bin$/:/^[a-f0-9]{64}\.(png|svg|wav|mp4|vtt|html|css)$/;
     if(!managed.test(item.name)&&!isStorageTemporary(item.name)||admitted.has(selected+'/'+item.name))continue;
-    const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});
+    await store.removeFound(selected+'/'+item.name,async()=>{const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});});
    }
   },{missing:true});
  }
@@ -160,7 +160,7 @@ export async function saveWebsiteRecovery(store,site,{id,path,baseRevision,expec
    await scope.member(store.absolute(directory+'/files/sentinel'),async parent=>{
     if(!parent)return;for await(const item of parent.entries()){
      if(item.directory||!/^\w{64}\.(png|svg|css|html|wav|mp4|vtt)$/.test(item.name)||retained.has(directory+'/files/'+item.name))continue;
-     const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});
+     await store.removeFound(directory+'/files/'+item.name,async()=>{const stat=await parent.stat(item.name);await parent.remove(item.name,{identity:stat.identity});});
     }
    },{missing:true});
    if(typeof interrupted.order==='string'&&/^\d{13}-[a-f0-9-]{36}\.json$/.test(interrupted.order)&&interrupted.order!==(old&&orderName(old))){await store.remove(catalogue+'/'+interrupted.order);await store.remove(pageIndex(site,path)+'/'+interrupted.order);}
