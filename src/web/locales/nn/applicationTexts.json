@@ -28,6 +28,7 @@
   "activityNext": "Neste oppføringar",
   "activityRefresh": "Oppdater historikk",
   "activityLinked": "Tilknytte oppføringar",
+  "activityLinksHere": "Lenkjer til denne oppføringa som «{type}»",
   "activitySubject": "post for det som blir følgt opp",
   "activityNewRelated": "Ny relatert post",
   "activityAdd": "Legg til tilknytt post",

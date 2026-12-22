@@ -28,6 +28,7 @@
   "activityNext": "Registros siguientes",
   "activityRefresh": "Actualizar el historial",
   "activityLinked": "Registros enlazados",
+  "activityLinksHere": "Enlaza a este registro como «{type}»",
   "activitySubject": "registro del objeto de seguimiento",
   "activityNewRelated": "Nuevo registro relacionado",
   "activityAdd": "Añadir un registro enlazado",

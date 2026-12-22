@@ -27,11 +27,17 @@ export function recordDetailsUI({state,esc,showDialog,notify,navigate}){
     }
     if(!name.startsWith('record-'))return false;
     if(name==='record-copy-reference'&&state.selected){await copyReference({workspaceId:state.book.id,kind:'record',id:state.selected});return true;}
+    if(name==='record-copy-id'){await copyText(control.dataset.id??'',msg('idCopied'),msg('recordId'));return true;}
     const entry=record();
     if(!entry)return false;
     if(name==='record-link-open'){const link=entry.relations.find(item=>item.id===control.dataset.id);if(link)await navigate(link.target);return true;}
     if(name==='record-backlink-open'){await navigate({workspaceId:state.book.id,kind:'record',id:control.dataset.id});return true;}
     return false;
+  }
+  // A record's ID, as shown on its page.
+  async function copyText(value,copied,title){
+    try{await navigator.clipboard.writeText(value);notify(copied);}
+    catch{showDialog(`<h2 id="dialog-title">${esc(title)}</h2><p class="research-reference">${esc(value)}</p><div class="dialog-actions">${button(text('close'),'close-dialog')}</div>`);}
   }
   async function copyReference(target){
     const reference=researchReference(target),context=state.storage?.contextId,selected=state.selected,page=state.page;

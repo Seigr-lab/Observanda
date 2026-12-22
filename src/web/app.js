@@ -944,7 +944,7 @@ async function rawAction(button) {
    if(name?.startsWith('migration-provenance-')){await migrationProvenance.action(button);return;}
    if(name?.startsWith('review-')){await reviews.action(button);return;}
    if(name==='record-content-reference'){await bookReferences.action(button);return;}
-   if(name==='record-copy-reference'){await recordDetails.action(button);return;}
+   if(name==='record-copy-reference'||name==='record-copy-id'){await recordDetails.action(button);return;}
    if(name?.startsWith('media-import-')){await mediaImports.action(button);return;}
    if(name?.startsWith('record-history-')){await recordHistory.action(button);return;}
    // Inspect the pinned reference directly from the reading projection. Its

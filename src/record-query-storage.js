@@ -1,3 +1,4 @@
+import {recordIdSearch} from './web/record-query.js';
 // Large derived documents share the record's authenticated value-block owner.
 // Browse requests read their chosen fields, not every label, reference or byte
 // of searchable prose belonging to the selected record.
@@ -54,7 +55,8 @@ export async function queryTextMatches(chunks,needle,{signal}={}){
 }
 export async function readQueryValue(store,value,source,row,options){
  return withQueryValue(store,value,source,row,async({value,tree})=>{
-  if(options.matching){
+  // A record found by its ID needs no matching text.
+  if(options.matching&&!(recordIdSearch(options.matching)&&row.id.startsWith(recordIdSearch(options.matching)))){
    const chunks=tree?tree.text(value.root,['searchText'],options):[value.searchText];
    if(!tree&&typeof value.searchText!=='string')fail();
    if(!await queryTextMatches(chunks,options.matching,options))return null;

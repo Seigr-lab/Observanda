@@ -5,7 +5,7 @@ import {SOURCE_PUBLICATION_VERSION} from './web/source-publication-permissions.j
 import {AppError} from './errors.js';
 import {digest,serialize} from './storage-format.js';
 import {historicalRecordValue,recordRevision} from './research.js';
-import {recordQueryDocument} from './web/record-query.js';
+import {recordIdSearch,recordQueryDocument} from './web/record-query.js';
 import {recordPublicationSummary} from './web/record-publication-summary.js';
 import {publicationCard} from './web/publication-card.js';
 import {recordEditionInventory} from './web/publication-inventory.js';
@@ -80,7 +80,7 @@ export class RecordQueryDocuments{
  }
  async *read(rows,metadata,{signal,references=false,revisions=false,cardSources=false,publication=false,cards=false,inventory=false,inventoryFallback=true,publicationDetails=false,search=true,stored=false,matching=''}={}){
   const owner=this;
-  matching=matching.trim().toLocaleLowerCase();
+  matching=matching.trim().toLocaleLowerCase();const idSearch=recordIdSearch(matching);
   const options={signal,references,revisions,cardSources,publication,cards,inventory,publicationDetails,search,stored,matching};
   const missing=value=>Object.entries(details).some(([option,field])=>options[option]&&(option!=='inventory'||inventoryFallback)&&!Object.hasOwn(value,field));
   const descriptor=row=>{
@@ -100,7 +100,7 @@ export class RecordQueryDocuments{
     if(!source||!stored&&(missing(value)||publicationDetails&&value.publicationDescriptor?.sourcePermissionVersion!==SOURCE_PUBLICATION_VERSION||inventory&&inventoryFallback&&value.editionInventory?.sourcePermissionVersion!==SOURCE_PUBLICATION_VERSION)){
      const display=historicalRecordValue(metadata,await owner.store.record(row.id,row.revision));
      const revision=recordRevision(display);value={...recordQueryDocument(display),publication:recordPublicationSummary(display),publicationCard:publicationCard(display),publicationDescriptor:{...publicationDescriptorDetails(display),revision},editionInventory:recordEditionInventory(display,revision),recordRevision:revision};
-     if(matching&&!value.searchText.includes(matching))continue;
+     if(matching&&!value.searchText.includes(matching)&&!(idSearch&&row.id.startsWith(idSearch)))continue;
     }
     const {recordRevision:displayRevision,...document}=search?value:browseDocument(value);
     if(!references&&!stored)delete document.referenceTargets;

@@ -59,6 +59,9 @@
 .record-meta li{padding:.2rem .65rem;font-size:.8rem;font-weight:600;line-height:1.4;border-radius:999px;color:var(--ui-text);background:var(--ui-tint)}
 .record-meta .record-meta-type{color:var(--ui-on-accent);background:var(--ui-accent)}
 .record-meta .record-meta-date{font-weight:500;color:var(--ui-muted);background:none;border:1px solid var(--ui-border)}
+.record-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem;margin:.75rem 0 0;font-size:.85rem;color:var(--ui-muted)}
+.record-identity code{font-size:.8rem;color:var(--ui-text);overflow-wrap:anywhere}
+.record-identity .text-button{font-size:inherit}
 .record-tag-list li{padding:.15rem .6rem;font-size:.8rem;line-height:1.4;border:1px solid var(--ui-border);border-radius:999px;color:var(--ui-muted)}
 .record-tag-list li::before{content:'#';margin-inline-end:.1em;opacity:.6}
 .record-availability{margin:.9rem 0 0;font-size:.85rem;color:var(--ui-muted)}

@@ -28,6 +28,7 @@
   "activityNext": "Next records",
   "activityRefresh": "Refresh history",
   "activityLinked": "Linked records",
+  "activityLinksHere": "Links to this record as “{type}”",
   "activitySubject": "subject record",
   "activityNewRelated": "New related record",
   "activityAdd": "Add linked record",

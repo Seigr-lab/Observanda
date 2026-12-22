@@ -20,7 +20,7 @@ import {validateAttemptChange} from './attempts.js';
 import {validateResultSources} from './result-statements.js';
 import {validateFigureSources} from './figure-provenance.js';
 import {recordRevision,historicalBook,historicalRecordValue} from './research.js';
-import {recordQueryDocument} from './web/record-query.js';
+import {recordIdSearch,recordQueryDocument} from './web/record-query.js';
 import {RecordQueryDocuments,browseDocument} from './record-query-documents.js';
 import {publicationDescriptor} from './publication-record-descriptor.js';
 import {ReviewScopeIndex} from './review-scope-index.js';
@@ -159,6 +159,14 @@ export class ResearchCatalogue{
  queryDocuments(rows,metadata,options){return new RecordQueryDocuments(this).read(rows,metadata,options);}
  async *searchMembers(snapshot,notebookIds,search,{signal,relatedTo=null}={}){
   const needle=search.trim().toLocaleLowerCase();
+  const idSearch=relatedTo?null:recordIdSearch(needle);
+  if(snapshot.searchIndex&&idSearch){
+   // Words and an ID prefix: the records whose text matches, then any other record whose ID starts with it.
+   const found=new Set();
+   for await(const row of new RecordSearchIndex(this).candidates(snapshot.searchIndex,notebookIds,needle,{signal})){found.add(row.id);yield row;}
+   for await(const row of this.members(snapshot,{signal,notebookIds}))if(row.id.startsWith(idSearch)&&!found.has(row.id))yield row;
+   return;
+  }
   if(snapshot.searchIndex&&(needle||relatedTo)){yield* new RecordSearchIndex(this).candidates(snapshot.searchIndex,notebookIds,needle,{signal,relatedTo});return;}
   // Without a search term every member in scope is a candidate.
   yield* this.members(snapshot,{signal,notebookIds});

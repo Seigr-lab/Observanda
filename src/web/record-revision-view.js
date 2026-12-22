@@ -7,7 +7,7 @@ import {sectionAnchor} from './record-workflow.js';
 import {renderProse} from './prose-model.js';
 import {STATUSES} from './record-types.js';
 import {recordTypeLabel} from './record-type-presentation.js';
-import {t} from './i18n/index.js';
+import {language as appLanguage,t} from './i18n/index.js';
 // Attempt facts in the reader's language.
 const attemptMessage=(key,args)=>t('attempts',key,args);
 import {revisionText} from './revision-model.js';
@@ -25,6 +25,15 @@ const statusLabel=status=>STATUSES.includes(status)?t('recordValues','status_'+s
 const same=(a,b)=>revisionText(a??null)===revisionText(b??null);
 export const recordChanges=(previous,current)=>fields.filter(key=>!same(previous[key],current[key])).map(key=>({key,label:fieldLabel(key)}));
 const typeName=record=>record.template?.label??recordTypeLabel(record.type);
+// When the record was created and last changed, and its ID: what an agent's report or a reference names it by,
+// so two records that read alike can be told apart and found again.
+const momentText=value=>{const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString(appLanguage(),{dateStyle:'medium',timeStyle:'short'}):'';};
+function recordIdentity(record,esc){
+ if(typeof record.id!=='string')return '';
+ const moment=(key,value)=>{const text=momentText(value);return text?'<span>'+esc(msg(key))+' <time datetime="'+esc(value)+'">'+esc(text)+'</time></span>':'';};
+ return '<p class="record-identity">'+moment('recordCreated',record.createdAt)+moment('recordChanged',record.updatedAt)+
+  '<span>'+esc(msg('recordId'))+' <code>'+esc(record.id)+'</code> <button type="button" class="text-button" data-action="record-copy-id" data-id="'+esc(record.id)+'">'+esc(msg('copyId'))+'</button></span></p>';
+}
 const emptyFieldValue=v=>v===undefined||v===null||v===''||Array.isArray(v)&&!v.length;
 const value=(v,esc)=>v?.type==='doc'?renderProse(v):esc(typeof v==='object'?JSON.stringify(v):String(v??''));
 
@@ -57,7 +66,7 @@ export function recordRevisionView(record,esc,{title=null,headExtra='',captionRe
  const figures=fieldView('figures'),details=[...(title===null?['tags']:[]),'contributors',...(relations?['relations']:[]),'attachments'].filter(k=>record[k]?.length||fieldsHtml[k]).map(k=>({key:k,html:fieldView(k)})).filter(v=>v.html);
  const facts=[['type',typeName(record)],['status',statusLabel(record.status)],['date',recordDateLabel(record.occurredOn)]].filter(([,text])=>text);
  const head=title===null?'<p class="scope-kicker">'+esc(typeName(record))+' &middot; '+esc(statusLabel(record.status))+' &middot; '+esc(recordDateLabel(record.occurredOn))+'</p>'
-  :'<header class="record-document-head"><ul class="record-meta">'+facts.map(([key,text])=>'<li class="record-meta-'+key+'">'+esc(text)+'</li>').join('')+'</ul><h1>'+esc(title)+'</h1>'+(record.tags?.length?recordRevisionField('tags',record,esc):'')+headExtra+'</header>';
+  :'<header class="record-document-head"><ul class="record-meta">'+facts.map(([key,text])=>'<li class="record-meta-'+key+'">'+esc(text)+'</li>').join('')+'</ul><h1>'+esc(title)+'</h1>'+(record.tags?.length?recordRevisionField('tags',record,esc):'')+recordIdentity(record,esc)+headExtra+'</header>';
  return '<article class="record-revision">'+head+
   (record.outcome?'<p><strong>'+esc(msg('revisionOutcomeCaption'))+'</strong> '+esc(record.outcome)+'</p>':'')+'<div class="prose">'+recordRevisionField('body',record,esc,{anchors,figure})+(record.sections.length?(sectionsHtml?sectionsHtml(figure):recordRevisionField('sections',record,esc,{anchors,figure})):'' )+'</div>'+
   (fieldsHtml.attempt??attemptView(record.attempt,esc,{message:attemptMessage,reference:attemptReference,window:attemptWindow}))+(fieldsHtml.results??resultStatementsView(record.results,esc,{reference:resultReference}))+(record.template?'<section><h3>'+esc(fieldLabel('template'))+'</h3>'+fieldView('template')+'</section>':'')+

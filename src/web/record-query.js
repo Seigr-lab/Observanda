@@ -20,10 +20,13 @@ export function browseIssue(value) {
  if([value.from,value.to].some(s=>s&&!calendarDate(s)))return 'invalidRecordDate';
  return value.from&&value.to&&value.from>value.to?'reversedDateRange':'';
 }
+// A search that looks like a record ID, whole or its first eight characters or more, also finds the record
+// with that ID. IDs are matched from their start, so an ordinary word never matches part of an ID.
+export const recordIdSearch=needle=>/^[0-9a-f]{8}[0-9a-f-]{0,28}$/.test(needle)?needle:null;
 // Shared semantics for local previews and encrypted catalogue queries.
 export const recordSearchText=e=>[e.title,proseText(e.body),e.outcome??'',...e.tags,...e.sections.flatMap(s=>[s.title,proseText(s.body)]),...e.contributors.flatMap(c=>[c.name,c.role]),e.template?.label??'',...Object.values(e.template?.values??{}).filter(value=>!Array.isArray(value)),...(e.attempt?[attemptSearchText(e.attempt)]:[]),...(e.results?.statements??[]).flatMap(s=>[s.title,s.text,s.limitations])].join(' ').toLocaleLowerCase();
 export function recordQueryMatcher({notebook='all',filter='all',search='',browse={},relatedTo=null,referenceNamespaces=null}={}) {
- const b=recordBrowse(browse),tags=browseTags(b),needle=search.trim().toLocaleLowerCase(),outcome=b.outcome.trim().toLocaleLowerCase();
+ const b=recordBrowse(browse),tags=browseTags(b),needle=search.trim().toLocaleLowerCase(),outcome=b.outcome.trim().toLocaleLowerCase(),idSearch=recordIdSearch(needle);
  return e=>{
   if(browseIssue(b))return false;
   if(b.journey&&b.journey!=='all'&&readingJourney(e)!==b.journey)return false;
@@ -34,7 +37,7 @@ export function recordQueryMatcher({notebook='all',filter='all',search='',browse
   if(outcome&&!(e.outcome??'').toLocaleLowerCase().includes(outcome))return false;
   if(b.dateKnowledge!=='all'&&dateKnowledge(e.occurredOn)!==b.dateKnowledge||!dateInRange(e.occurredOn,b.from,b.to))return false;
   if(tags.length){const recordTags=new Set(e.tags);if(!(b.tagMode==='any'?tags.some(t=>recordTags.has(t)):tags.every(t=>recordTags.has(t))))return false;}
-  return !needle||(e.searchText??recordSearchText(e)).includes(needle);
+  return !needle||(e.searchText??recordSearchText(e)).includes(needle)||Boolean(idSearch&&e.id?.startsWith(idSearch));
  };
 }
 export function recordQueryOrder(browse={}){

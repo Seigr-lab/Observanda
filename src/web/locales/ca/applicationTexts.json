@@ -28,6 +28,7 @@
   "activityNext": "Registres següents",
   "activityRefresh": "Actualitza l'historial",
   "activityLinked": "Registres enllaçats",
+  "activityLinksHere": "Enllaça a aquest registre com a «{type}»",
   "activitySubject": "registre de l’objecte de seguiment",
   "activityNewRelated": "Registre relacionat nou",
   "activityAdd": "Afegeix un registre enllaçat",
