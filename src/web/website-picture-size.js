@@ -9,6 +9,12 @@ const sizeProperties=['width','min-width','max-width','height','aspect-ratio'],p
 const presets=[['pictureSizeSmall',25],['pictureSizeMedium',50],['pictureSizeLarge',75],['pictureSizeFull',100]];
 const places=[['pictureLeft','0px','auto',0],['pictureCentre','auto','auto',.5],['pictureRight','auto','0px',1]];
 const least=16;
+// Up and down, a picture moves within the height of the row it stands in: the part that holds it
+// (its column, or the picture with its caption) keeps its own height and sits at the top, middle or
+// bottom of that row. The website's own rule for that part counts as the top unless it says otherwise.
+const heights=[['pictureTop',null,['normal','stretch','start','flex-start','self-start','auto']],['pictureMiddle','center',['center']],['pictureBottom','end',['end','flex-end','self-end']]];
+const roomNeeded=12;
+const stops='body,main,article,header,footer,nav,aside,[data-website-instance]';
 export function websitePictureSize({document,host,shadow,t,make,listen,signal,layout,isPicture,selected,mark,redraw}){
  const win=document.defaultView;
  const section=make('section');section.className='website-picture-size';section.dataset.pictureSize='';section.hidden=true;host.prepend(section);
@@ -17,11 +23,12 @@ export function websitePictureSize({document,host,shadow,t,make,listen,signal,la
  amount.type='number';amount.step='1';amount.dataset.pictureWidth='';amount.setAttribute('aria-label',t('pictureWidth'));name.className='website-hidden-label';unit.setAttribute('aria-hidden','true');label.append(name,amount,unit);row.append(slider,label);
  const group=text=>{const node=make('div');node.className='website-picture-buttons';node.setAttribute('role','group');node.setAttribute('aria-label',text);return node;};
  const choice=(key,data)=>{const node=make('button',t(key));node.type='button';node.className='button';Object.assign(node.dataset,data);return node;};
- const sizes=group(t('pictureSize')),place=group(t('picturePlace')),placeTitle=make('h3',t('picturePlace'));
+ const sizes=group(t('pictureSize')),place=group(t('picturePlace')),placeTitle=make('h3',t('picturePlace')),height=group(t('pictureHeightPlace')),heightTitle=make('h3',t('pictureHeightPlace')),heightNote=make('p');
  for(const [key,share] of presets)sizes.append(choice(key,{pictureShare:String(share)}));
  for(const [index,[key]] of places.entries())place.append(choice(key,{picturePlace:String(index)}));
+ for(const [index,[key]] of heights.entries())height.append(choice(key,{pictureHeight:String(index)}));heightNote.dataset.pictureHeightNote='';
  const note=make('p'),screen=make('p'),reset=choice('pictureSizeReset',{pictureReset:''});note.dataset.pictureNote='';
- section.append(heading,row,sizes,note,screen,placeTitle,place,reset);
+ section.append(heading,row,sizes,note,screen,placeTitle,place,heightTitle,height,heightNote,reset);
 
  // The corners of the chosen picture, and how large it is while it is dragged.
  const handles=['nw','ne','sw','se'].map(corner=>{const node=document.createElement('span');node.className='corner '+corner;node.dataset.corner=corner;node.hidden=true;node.setAttribute('aria-hidden','true');return node;});
@@ -54,6 +61,29 @@ export function websitePictureSize({document,host,shadow,t,make,listen,signal,la
   const strong=Math.abs(ours.width-third.width)>1||Math.abs(ours.height-third.height)>1&&!ratio;
   return {share,full:full.width,ratio,strong,anchor:share&&grown>1?Math.min(1,Math.max(0,(half.left-full.left)/grown)):0,most:share?100:Math.max(Math.round(shown.width),item.naturalWidth||0,400)};
  }
+ // The nearest part holding the picture that stands in a row with room above or below it.
+ function rowPart(item){
+  let first=null;
+  for(let part=item;part&&part.parentElement&&!part.matches(stops);part=part.parentElement){
+   const parent=win.getComputedStyle(part.parentElement),kind=parent.display;
+   const across=kind.endsWith('grid')||kind.endsWith('flex')&&!parent.flexDirection.startsWith('column');
+   if(!across||part.closest(layoutProtected))continue;
+   // How tall its content is, measured without changing the page: the edit history sees every change.
+   const stood=part.getBoundingClientRect().height,range=document.createRange();range.selectNodeContents(part);
+   const box=win.getComputedStyle(part),edges=['padding-top','padding-bottom','border-top-width','border-bottom-width'].reduce((sum,name)=>sum+(parseFloat(box.getPropertyValue(name))||0),0);
+   const content=range.getBoundingClientRect().height+edges;
+   // A picture in a line of text leaves a few pixels of line spacing under it: that is no room to move in.
+   if(Math.max(stood,rowHeight(part))-content>roomNeeded)return {part,room:true};
+   first??=part;
+  }
+  return {part:first,room:false};
+ }
+ // The height of the row: from the highest to the lowest edge of the parts that share it.
+ function rowHeight(part){
+  const own=part.getBoundingClientRect();let top=own.top,bottom=own.bottom;
+  for(const other of part.parentElement.children){const r=other.getBoundingClientRect();if(r.height&&r.top<own.bottom&&r.bottom>own.top){top=Math.min(top,r.top);bottom=Math.max(bottom,r.bottom);}}
+  return bottom-top;
+ }
  const value=()=>node?facts.share?Math.min(100,Math.round(node.getBoundingClientRect().width/facts.full*100)):Math.round(node.getBoundingClientRect().width):0;
  const written=amount=>facts.share?amount+'%':amount+'px';
  const described=amount=>{const {width,height}=node.getBoundingClientRect();return (facts.share?t('pictureShown',{share:amount,width:Math.round(width),height:Math.round(height)}):t('pictureShownPixels',{width:Math.round(width),height:Math.round(height)}));};
@@ -71,6 +101,9 @@ export function websitePictureSize({document,host,shadow,t,make,listen,signal,la
   const at=places.reduce((best,entry,index)=>Math.abs(entry[3]-facts.anchor)<Math.abs(places[best][3]-facts.anchor)?index:best,0);
   for(const item of place.children)item.setAttribute('aria-pressed',String(Number(item.dataset.picturePlace)===at));
   placeTitle.hidden=place.hidden=!facts.share;
+  const {part,room}=rowPart(node),align=part?win.getComputedStyle(part).alignSelf:'normal',up=Math.max(0,heights.findIndex(entry=>entry[2].includes(align)));
+  for(const item of height.children){item.disabled=!room;item.setAttribute('aria-pressed',String(room&&Number(item.dataset.pictureHeight)===up));}
+  heightNote.textContent=room?'':t('pictureHeightFull');heightNote.hidden=room;
   note.textContent=described(now)+' '+t('pictureDragHint');
   screen.hidden=layout.shownView()==='desktop';screen.textContent=t('pictureSizeScreen',{screen:layout.shownLabel()});
   const style=layout.styles(layout.shownView())(node);reset.disabled=![...sizeProperties,'margin-left','margin-right'].some(property=>style.getPropertyValue(property));
@@ -133,6 +166,15 @@ export function websitePictureSize({document,host,shadow,t,make,listen,signal,la
   const control=event.target.closest('button');if(!control||!node)return;
   if(control.dataset.pictureShare)resize(Number(control.dataset.pictureShare));
   else if(control.dataset.picturePlace){const [,left,right]=places[Number(control.dataset.picturePlace)];save({display:'block','margin-left':left,'margin-right':right});}
+  else if(control.dataset.pictureHeight){
+   const {part}=rowPart(node);if(!part)return;
+   const [,wanted,tops]=heights[Number(control.dataset.pictureHeight)],ours=layout.styles(layout.shownView())(part).getPropertyValue('align-self');
+   // The top is the website's own place unless the website itself puts the part elsewhere.
+   const top=ours?null:tops.includes(win.getComputedStyle(part).alignSelf)?undefined:'start';
+   const chosen=wanted??top;if(chosen===undefined)return;
+   if(!layout.applyNodes([{node:part,properties:{'align-self':chosen}}],null,'',layout.shownView()))note.textContent=t('pictureSizeFailed');else{seen='';follow();}
+   redraw();
+  }
   else if(control.dataset.pictureReset!==undefined)save(Object.fromEntries([...sizeProperties,...placeProperties].map(property=>[property,null])));
  });
  return {select,position,refresh(){seen='';select(selected());},busy:()=>Boolean(drag)};
