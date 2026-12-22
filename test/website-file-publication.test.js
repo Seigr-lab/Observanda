@@ -18,6 +18,7 @@ import {createNotebook} from '../src/model.js';
 import {applyCredit} from '../src/website-credit.js';
 const fingerprint=text=>createHash('sha256').update(text).digest('hex').slice(0,12);
 import {clearVault} from '../src/encryption.js';
+import {websitePublicationMetadata} from '../src/website-publication-metadata.js';
 
 test('website folder selection requires the same live grant when the native dialog returns',async()=>{
  const siteId=randomUUID(),workspace={catalogue:()=>assert.fail('Folder selection opened research')};
@@ -80,6 +81,45 @@ test('GitHub destination review, ownership and upload use the file revision with
   const {receipt}=await call('publish',{configEtag:saved.etag,destinationReview:reviewed.id,destinationReviewed:true});assert.equal(receipt.status,'uploaded-awaiting-pages');
   assert.ok(remote.blobs.has(sha('blob',Buffer.from(applyCredit(initial.html.replace('href="style.css"','href="styles/style.css?v='+fingerprint(initial.css)+'"'))))));assert.ok(remote.blobs.has(sha('blob',Buffer.from(initial.css))));
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
+});
+
+test('a snapshot of publication details reads a change still waiting to be written, and cannot write',async()=>{
+ const files=new Map([['.observanda/settings.json','old'],['.observanda/receipts.json','kept']]);
+ const base={root:'unused',withLock:()=>assert.fail('A snapshot took the writer'),readMetadata:async name=>files.get(name)??null,writeMetadata:()=>assert.fail('A snapshot wrote'),removeMetadata:()=>assert.fail('A snapshot removed')};
+ const view=websitePublicationMetadata(base,{snapshot:true});
+ assert.equal(await view.readMetadata('.observanda/settings.json'),'old');
+ // The redo record holds a change that is not yet in its files.
+ files.set('.observanda/file-publication-transaction.json',JSON.stringify({version:1,rows:[['.observanda/settings.json','new'],['.observanda/transfer.json',null]]}));
+ files.set('.observanda/transfer.json','stopped');
+ assert.equal(await view.readMetadata('.observanda/settings.json'),'new');
+ assert.equal(await view.readMetadata('.observanda/transfer.json'),null);
+ assert.equal(await view.readMetadata('.observanda/receipts.json'),'kept');
+ await assert.rejects(view.readMetadata('.observanda/settings.json',2),{code:'LIMIT'});
+ for(const write of [()=>view.writeMetadata('.observanda/settings.json','x'),()=>view.removeMetadata('.observanda/settings.json'),()=>view.withLock(()=>{})])await assert.rejects(write(),{code:'INVALID'});
+ files.set('.observanda/file-publication-transaction.json','{"version":2}');
+ await assert.rejects(view.readMetadata('.observanda/settings.json'),{code:'LOCAL_EXPORT_DAMAGED'});
+});
+
+test('while a publication holds the websites, its destination can still be read and a change says the websites are busy',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'obs-site-busy-'));await mkdir(path.join(root,'.observanda'));
+ let release;const held=new Promise(resolve=>{release=resolve;});let holding;
+ try{
+  const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),remote=githubFixture();
+  const initial=await new WebsiteFileStore(workspace).create({name:'Busy website'}),siteId=initial.site.id,expectedRevision=initial.site.revision;
+  const publisherOptions={request:remote.request,connection:{summary:async()=>({connected:true}),token:async()=>'synthetic_session_secret_1234567890'}};
+  const call=async(operation,options={})=>{let result;await websiteFilesHttp({method:'POST'},new EventEmitter(),{url:new URL('/api/website-files/'+operation,'http://localhost'),workspace,publisherOptions,body:async()=>({siteId,...options}),check:async()=>{},json:value=>{result=value;}});return result;};
+  const config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',branch:'observanda-site',pages:true});
+  const saved=await call('destination/save',{config,etag:'new'});
+  // A publication keeps the website writer for its whole upload, as this does.
+  let started;const entered=new Promise(resolve=>{started=resolve;});
+  holding=new WebsiteFileStore(workspace).withSite(siteId,expectedRevision,async()=>{started();await held;});
+  await entered;
+  const began=Date.now(),destination=await call('destination');
+  assert.equal(destination.configured,true);assert.equal(destination.etag,saved.etag);assert.ok(Date.now()-began<10000,'reading the destination waited for the publication');
+  await assert.rejects(call('destination/save',{config,etag:saved.etag}),{code:'WEBSITE_BUSY'});
+  release();await holding;
+  assert.equal((await call('destination/save',{config,etag:saved.etag})).configured,true);
+ }finally{release();await holding?.catch(()=>{});await closeIdleMutationFiles();await rm(root,{recursive:true,force:true});}
 });
 
 test('SSH update review pages the exact outgoing files without connecting to the destination',async()=>{

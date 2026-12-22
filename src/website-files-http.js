@@ -97,8 +97,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  // Each listed website says whether its saved draft has changes not yet published. A site whose
  // publication state cannot be read is listed without it.
  const publicationStates=items=>Promise.all(items.map(async site=>({...site,publication:await websiteReleasePending(store,site.id,store.publicationWorkspace(site.id),{signal}).catch(()=>null)})));
- const publisher=async siteId=>{
-  const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId));
+ const publisher=async(siteId,{snapshot=false}={})=>{
+  const metadata=websitePublicationMetadata(await store.publicationWorkspace(siteId),{snapshot});
   return new Publisher(workspace.root,{...publisherOptions,workspace:metadata,authorizeCandidate:async candidate=>{
    if(!(candidate instanceof WebsiteFilesCandidate)||candidate.store!==store||candidate.siteId!==siteId)throw new AppError('STALE');
    await check();await store.checkRevision(siteId,candidate.revision);
@@ -501,10 +501,16 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='destination/repositories'){json(await githubRepositories(target,{owner:options.owner,query:options.query??''}));return true;}
    json(await checkGithubDestination(target,{owner:options.owner??'',repository:options.repository??''}));return true;
   }
-  if(operation==='destination'||operation==='destination/save'){
+  // Reading the destination is how a running publication is followed, so it never waits for
+  // the website writer the publication holds.
+  if(operation==='destination'){
+   await store.siteVersion(siteId,{signal});
+   const target=await publisher(siteId,{snapshot:true}),saved=await target.read();
+   json({...saved,transfer:await remoteTransferStatus(target,saved)});return true;
+  }
+  if(operation==='destination/save'){
    json(await store.withSite(siteId,undefined,async()=>{
     const target=await publisher(siteId);
-    if(operation==='destination'){const saved=await target.read();return {...saved,transfer:await remoteTransferStatus(target,saved)};}
     return target.workspace.withLock(async()=>{
      const previous=await target.read(),transfer=await remoteTransferStatus(target,previous);
      if(transfer?.uncertain)throw new AppError('PUBLISH_PENDING');

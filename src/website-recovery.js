@@ -224,7 +224,7 @@ async function list(store,directory,{site,path,limit=25,cursor:token,signal}){
  try{await collectInterrupted(store,signal);}catch(error){
   // Existing acknowledgements remain readable when the volume refuses the
   // optional collection pass. In-progress discard tombstones still apply.
-  if(!['EROFS','ENOSPC','EACCES','EBUSY','IO','LOCKED','STORAGE_FULL'].includes(error.code))throw error;
+  if(!['EROFS','ENOSPC','EACCES','EBUSY','WEBSITE_BUSY','IO','LOCKED','STORAGE_FULL'].includes(error.code))throw error;
  }
  return store.scope(async()=>{
   const items=[],sites=new Map();let after=readCursor(store,directory,limit,token),last=null;
