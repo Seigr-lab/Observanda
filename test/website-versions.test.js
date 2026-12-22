@@ -71,7 +71,7 @@ test('a named authored revision survives reopening and older source regions comp
  const current=await websiteVersions(store,id,'compare',{expectedRevision:active.site.revision,version:after});
  assert.equal(current.updated,0);assert.equal(current.unavailable,0);
  const token=await store.beginSourceUpdate({sourceId});
- await assert.rejects(websiteVersions(store,id,'compare',{expectedRevision:active.site.revision,version:named.id}),{code:'CONFLICT'});
+ await assert.rejects(websiteVersions(store,id,'compare',{expectedRevision:active.site.revision,version:named.id}),{code:'WEBSITE_SOURCES_UPDATING'});
  await store.cancelSourceUpdate({sourceId,token});
 });
 test('interruption before or after the site head replacement recovers the visible version and collects abandoned manifests',async t=>{
