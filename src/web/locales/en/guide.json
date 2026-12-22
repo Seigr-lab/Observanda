@@ -239,6 +239,7 @@
           "title": "Write and connect records",
           "paragraphs": [
             "Open a lab book, choose {ui:applicationTexts.newRecord} and pick a record type. The lab book's own types come first; {ui:recordAuthoring.generalTypes} are always available, and {ui:recordStarters.library} starts from a template. The new record opens as a draft dated today. Give it a title and write with {ui:recordContent.editSummary} and {ui:recordContent.editSection}. Choose {ui:configurationEditor.saveRecord} to add it to the lab book, or {ui:configurationEditor.discardRecord} to drop it: until that first save, nothing is added. User-written titles, prose, numbers and evidence are never translated when you change the interface language.",
+            "A record whose {ui:applicationTexts.progress} is {ui:recordValues.status_draft} never reaches a website or a PDF, even when it is available for them; the record page then says {ui:recordValues.publicationDraftBlocked}. Its choices take effect once its progress moves on, and setting it back to {ui:recordValues.status_draft} withdraws its copies.",
             "After the first save, each change is saved on its own, for example with {ui:recordWriting.save} in a section editor; {ui:recordWriting.keepDraft} keeps an unfinished edit as a draft. Use {ui:recordValues.addRelation} to connect related work: a link to the current item follows later edits, while a link to an exact saved revision stays fixed, as a run's method link does. Create a separate run or take record for each repetition, and document changed parameters, deviations and incomplete outcomes."
           ]
         },
@@ -385,6 +386,15 @@
             "Lab book research reaches a website only through {ui:websiteFiles.railContent}, and only records, sections, figures and media allowed for websites in the lab book are offered. {ui:websiteFiles.pickerBrowse} opens the website content library: search and filter, tick records, choose the {ui:websiteFiles.pickerPosition} and insert them, or drag a record onto the page. Select a placed record and choose {ui:websiteFiles.placementTitle} to show it as a full record, a compact card or a single section.",
             "For a list that follows new records, add {ui:websiteFiles.element_feed}: choose all eligible records or a matching search, choose how each record is shown, and save the list. {ui:websiteFiles.element_labBookFigures} keeps a gallery of record images and graphs up to date. When a record or one of its parts becomes private, it leaves the saved website; publish an update to remove it from the destination.",
             "{ui:websiteFiles.checkPage}, in the screen size control, checks the open page for missing image descriptions, skipped heading levels, broken links and similar problems. {ui:websiteFiles.checkWebsite}, in the {ui:websiteFiles.publishOpen} panel, checks every saved public page and offers a repair or opens the finding in the editor. {ui:websiteFiles.versionsTitle} keeps earlier saved versions; restoring one creates a new version."
+          ]
+        },
+        {
+          "id": "media",
+          "title": "Organize a website's media",
+          "paragraphs": [
+            "{ui:websiteFiles.mediaFiles}, in {ui:websiteFiles.siteTools}, lists every picture, recording and file of the website with where it is used: pages, stylesheets and the website's own settings. Choose a page in the list to open it. {ui:websiteFiles.pictureChooserOrganize}, in the picture chooser, opens the same list. Pictures and files of lab book records are not listed; they stay with their records.",
+            "Narrow the list with {ui:websiteFiles.mediaFilesSearch}, {ui:websiteFiles.mediaFilesKind} and {ui:websiteFiles.mediaFilesUsage}. Tick files nothing uses, or choose {ui:websiteFiles.mediaFilesSelectUnused}, and delete them after confirming. A file in use cannot be deleted, and earlier versions of the website keep their own copies.",
+            "{ui:websiteFiles.mediaFilesRename} gives an imported file a new name or folder and changes every page and stylesheet that uses it; a picture or recording added in the editor gets a name shown in the editor instead. {ui:websiteFiles.mediaFilesReplace} puts a new file in its place wherever it is used: any picture for a picture, a recording of the same kind for a recording, otherwise a file of the same type."
           ]
         },
         {

@@ -314,6 +314,7 @@
           "title": "Skriv og knytt sammen oppføringer",
           "paragraphs": [
             "Åpne en labbok, velg {ui:applicationTexts.newRecord} og velg en oppføringstype. Labbokens egne typer kommer først; {ui:recordAuthoring.generalTypes} er alltid tilgjengelige, og {ui:recordStarters.library} starter fra en mal. Den nye oppføringen åpnes som et utkast datert i dag. Gi den en tittel og skriv med {ui:recordContent.editSummary} og {ui:recordContent.editSection}. Velg {ui:configurationEditor.saveRecord} for å legge den til i labboken, eller {ui:configurationEditor.discardRecord} for å forkaste den: før den første lagringen blir ingenting lagt til. Titler, tekst, tall og dokumentasjon som du har skrevet, oversettes aldri når du endrer grensesnittspråket.",
+            "En post med {ui:applicationTexts.progress} {ui:recordValues.status_draft} kommer aldri på et nettsted eller i en PDF, selv om den er tilgjengelig for dem; postsiden viser da {ui:recordValues.publicationDraftBlocked}. Valgene gjelder når fremdriften går videre, og å sette den tilbake til {ui:recordValues.status_draft} trekker tilbake kopiene.",
             "Etter den første lagringen lagres hver endring for seg, for eksempel med {ui:recordWriting.save} i en seksjonsredigerer; {ui:recordWriting.keepDraft} beholder en uferdig redigering som et utkast. Bruk {ui:recordValues.addRelation} for å koble sammen relatert arbeid: en lenke til det gjeldende elementet følger senere endringer, mens en lenke til en bestemt lagret revisjon forblir fast, slik en kjørings metodelenke gjør. Opprett en egen kjørings- eller opptaksoppføring for hver gjentakelse, og dokumenter endrede parametere, avvik og ufullstendige utfall."
           ]
         },
@@ -460,6 +461,15 @@
             "Forskning fra labbøkene kommer bare inn på et nettsted gjennom {ui:websiteFiles.railContent}, og bare oppføringer, seksjoner, figurer og medier som er tillatt for nettsteder i labboken, tilbys. {ui:websiteFiles.pickerBrowse} åpner nettstedets innholdsbibliotek: søk og filtrer, merk oppføringer, velg {ui:websiteFiles.pickerPosition} og sett dem inn, eller dra en oppføring inn på siden. Velg en plassert oppføring og velg {ui:websiteFiles.placementTitle} for å vise den som hel oppføring, kompakt kort eller én enkelt seksjon.",
             "For en liste som følger nye oppføringer, legger du til {ui:websiteFiles.element_feed}: velg alle kvalifiserte oppføringer eller et samsvarende søk, velg hvordan hver oppføring vises, og lagre listen. {ui:websiteFiles.element_labBookFigures} holder et galleri med bilder og grafer fra oppføringer oppdatert. Når en oppføring eller en del av den blir privat, forsvinner den fra det lagrede nettstedet; publiser en oppdatering for å fjerne den fra målet.",
             "{ui:websiteFiles.checkPage}, i skjermstørrelseskontrollen, kontrollerer den åpne siden for manglende bildebeskrivelser, hoppede overskriftsnivåer, brutte lenker og lignende problemer. {ui:websiteFiles.checkWebsite}, i panelet {ui:websiteFiles.publishOpen}, kontrollerer hver lagrede offentlige side og tilbyr en reparasjon eller åpner funnet i redigereren. {ui:websiteFiles.versionsTitle} tar vare på tidligere lagrede versjoner; å gjenopprette en av dem lager en ny versjon."
+          ]
+        },
+        {
+          "id": "media",
+          "title": "Ordne mediefilene på et nettsted",
+          "paragraphs": [
+            "{ui:websiteFiles.mediaFiles}, i {ui:websiteFiles.siteTools}, viser alle bilder, opptak og filer på nettstedet og hvor de brukes: sider, stilark og nettstedets innstillinger. Velg en side i listen for å åpne den. {ui:websiteFiles.pictureChooserOrganize} i bildevelgeren åpner den samme listen. Bilder og filer fra poster i labbøker vises ikke; de hører til postene sine.",
+            "Begrens listen med {ui:websiteFiles.mediaFilesSearch}, {ui:websiteFiles.mediaFilesKind} og {ui:websiteFiles.mediaFilesUsage}. Merk filer som ingenting bruker, eller velg {ui:websiteFiles.mediaFilesSelectUnused}, og slett dem etter å ha bekreftet. En fil som er i bruk, kan ikke slettes, og tidligere versjoner av nettstedet beholder sine egne kopier.",
+            "{ui:websiteFiles.mediaFilesRename} gir en importert fil et nytt navn eller en ny mappe og endrer alle sider og stilark som bruker den; et bilde eller opptak lagt til i redigeringsprogrammet får i stedet et navn som vises der. {ui:websiteFiles.mediaFilesReplace} setter en ny fil i stedet overalt der den brukes: hvilket som helst bilde for et bilde, et opptak av samme slag for et opptak, ellers en fil av samme type."
           ]
         },
         {
