@@ -1047,7 +1047,7 @@
   "withdrawnPlaceHelp": "The record placed here was made private or its lab book moved to another project. This empty place shows nothing on the published website.",
   "updatingPlace": "Updating from the lab book",
   "updatingPlaceHelp": "This record changed in its lab book. Its new copy appears here by itself; the website can be published once it has arrived.",
-  "withdrawnRemove": "Remove place",
+  "withdrawnRemove": "Remove this placement",
   "withdrawnRemoved": "Removed the empty place from the saved page.",
   "protectedSave": "This page was not saved: it removes or changes lab book content, which editing the page cannot do. Undo that change. To take a lab book record off the page, use Remove place.",
   "pickerEligibleCount": "{count} records available for websites",

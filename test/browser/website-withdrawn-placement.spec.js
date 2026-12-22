@@ -53,7 +53,7 @@ test('the empty place of a record no longer shared is shown in the editor and re
   // Layers names them too; the chosen one offers Remove, which asks in the place itself.
   await pagePanel(page,'Layers');const list=page.locator('[data-website-files-structure]');
   const rows=list.getByRole('button',{name:'Lab book record no longer shared',exact:true});await expect(rows).toHaveCount(2);
-  await rows.nth(1).click();await list.getByRole('button',{name:'Remove place',exact:true}).click();
+  await rows.nth(1).click();await list.getByRole('button',{name:'Remove this placement',exact:true}).click();
   const confirm=notes.nth(1).getByRole('button',{name:'Confirm removal',exact:true});await expect(confirm).toBeFocused();
   await expect(notes.first().getByRole('button',{name:'Confirm removal',exact:true})).toBeHidden();
   await confirm.click();
@@ -63,7 +63,7 @@ test('the empty place of a record no longer shared is shown in the editor and re
   // Deleting the other place by editing the page is refused: the message says why and what to use.
   await canvas.locator('section['+marker+']').evaluate(section=>{const body=section.ownerDocument.body;section.remove();body.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   await page.getByRole('button',{name:'Save website',exact:true}).click();
-  await expect(page.locator('[data-website-files-status]')).toHaveText('This page was not saved: it removes or changes lab book content, which editing the page cannot do. Undo that change. To take a lab book record off the page, use Remove place.');
+  await expect(page.locator('[data-website-files-status]')).toHaveText('A record placed on this page is missing from the page being saved. Remove a placed record with “Remove this placement”, then save the page.');
   expect(await places()).toBe(1);
  }finally{await closeIdleMutationFiles();await rm(directory,{recursive:true,force:true,maxRetries:6,retryDelay:100});}
 });

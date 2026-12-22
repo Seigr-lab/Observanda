@@ -1047,7 +1047,7 @@
   "withdrawnPlaceHelp": "Oppføringen som er plassert her, er gjort privat, eller labboken er flyttet til et annet prosjekt. Denne tomme plassen viser ingenting på det publiserte nettstedet.",
   "updatingPlace": "Oppdateres fra labboken",
   "updatingPlaceHelp": "Denne posten er endret i labboken. Den nye kopien dukker opp her av seg selv; nettstedet kan publiseres når den er kommet.",
-  "withdrawnRemove": "Fjern plassen",
+  "withdrawnRemove": "Fjern denne forekomsten",
   "withdrawnRemoved": "Den tomme plassen ble fjernet fra den lagrede siden.",
   "protectedSave": "Siden ble ikke lagret: den fjerner eller endrer innhold fra labboken, og det kan ikke gjøres ved å redigere siden. Angre endringen. Bruk Fjern plassen for å ta en oppføring fra labboken bort fra siden.",
   "pickerEligibleCount": "{count} oppføringer tilgjengelige for nettsteder",

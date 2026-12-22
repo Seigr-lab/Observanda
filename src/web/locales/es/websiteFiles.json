@@ -1047,7 +1047,7 @@
   "withdrawnPlaceHelp": "El registro colocado aquí se ha hecho privado o su cuaderno se ha trasladado a otro proyecto. Este espacio vacío no muestra nada en el sitio web publicado.",
   "updatingPlace": "Actualizando desde el cuaderno",
   "updatingPlaceHelp": "Este registro ha cambiado en su cuaderno de laboratorio. La copia nueva aparecerá aquí sola; el sitio web se podrá publicar cuando haya llegado.",
-  "withdrawnRemove": "Eliminar espacio",
+  "withdrawnRemove": "Eliminar esta aparición",
   "withdrawnRemoved": "Se ha eliminado el espacio vacío de la página guardada.",
   "protectedSave": "Esta página no se ha guardado: elimina o cambia contenido del cuaderno, algo que la edición de la página no puede hacer. Deshaz ese cambio. Para quitar un registro del cuaderno de la página, usa Eliminar espacio.",
   "pickerEligibleCount": "{count} registros disponibles para los sitios web",
