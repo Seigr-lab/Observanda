@@ -86,7 +86,8 @@
 .website-editor-bar>.website-page-controls { order:1; flex:1 1 22rem; min-width:0 }
 .website-editor-bar>.website-authoring-tools { order:2; flex:0 1 auto }
 .website-editor-bar>.website-workspace-utilities { order:4; border:0; padding:0 }
-.website-editor-bar>.website-primary-actions { order:5 }
+/* Room at the end for the mark Publish shows over its corner when changes are not published, so the bar never runs past its width. */
+.website-editor-bar>.website-primary-actions { order:5; padding-inline-end:4px }
 .website-editor-bar>.website-leave { order:0 }
 .website-editor-bar>.website-workspace-identity { order:0 }
 .website-editor-bar>.website-hidden-identity,.website-files-app .website-hidden-label { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
