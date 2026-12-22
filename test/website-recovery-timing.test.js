@@ -5,7 +5,10 @@ import {websiteFilesRecovery,recoveryIdleMs,recoveryMaxWaitMs} from '../src/web/
 
 test('the recovery window is bounded under continuous input, while a delayed or lost response never acknowledges newer text',async t=>{
  t.mock.timers.enable({apis:['Date','setTimeout'],now:0});
- const host={innerHTML:''},prior=globalThis.document;globalThis.document={querySelector:()=>host};
+ // The status line and the recovery offers are separate parts of the page (src/web/website-files-recovery.js);
+ // host is the status line, and the offers keep keyboard focus where it was.
+ const element=()=>({innerHTML:'',hidden:false,contains:()=>false,querySelector:()=>null,setAttribute(){},classList:{toggle(){}}});
+ const host=element(),offers=element(),prior=globalThis.document;globalThis.document={querySelector:selector=>selector==='[data-website-recovery-status]'?host:offers};
  t.after(()=>{if(prior)globalThis.document=prior;else delete globalThis.document;});
  const workspaceId=randomUUID(),siteId=randomUUID(),path='index.html',calls=[];let html='initial';
  const controller=websiteFilesRecovery({request:async(op,data)=>{
