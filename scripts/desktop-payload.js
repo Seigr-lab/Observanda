@@ -44,7 +44,7 @@ export async function verifyDesktopPayload(root,{sourceRoot}={}){
  for(const name of ['service/src/desktop-service.js','service/node_modules/pg/package.json',process.platform==='win32'?'runtime/node.exe':'runtime/bin/node','postgresql/bin/postgres'+(process.platform==='win32'?'.exe':''),'media/bin/ffmpeg'+(process.platform==='win32'?'.exe':''),'media/bin/ffprobe'+(process.platform==='win32'?'.exe':''),'media/LICENSE'])if(!manifest.files.some(f=>f.path===name))throw Error('Missing desktop dependency: '+name);
  if(sourceRoot){
   const sourceFiles=(await payloadFiles(path.join(sourceRoot,'src'))).map(f=>({...f,path:'service/src/'+f.path}));
-  const applicationAssets=['package.json','package-lock.json','desktop/icon_black.svg','desktop/icon_white.svg'];
+  const applicationAssets=['package.json','package-lock.json','desktop/icon.svg'];
   for(const relative of applicationAssets){
    const bytes=await readFile(path.join(sourceRoot,relative));sourceFiles.push({path:'service/'+relative,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
   }

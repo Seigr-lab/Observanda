@@ -29,7 +29,7 @@ test('desktop payload inspection refuses directory links that can include outsid
 test('packaging refuses a valid but stale payload and mismatched application versions',async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-payload-source-')),root=path.join(directory,'payload'),sourceRoot=path.join(directory,'source');t.after(()=>rm(directory,{recursive:true,force:true}));
  const write=async(base,name,value)=>{await mkdir(path.dirname(path.join(base,name)),{recursive:true});await writeFile(path.join(base,name),value);};
- for(const [name,value] of Object.entries({'src/desktop-service.js':'Synthetic service','src/web/locales/en/test.json':'{"label":"Original"}','package.json':'{"version":"0.3.0"}','package-lock.json':'{}','desktop/icon_black.svg':'<svg/>','desktop/icon_white.svg':'<svg/>','desktop/package.json':'{"version":"0.3.0"}'}))await write(sourceRoot,name,value);
+ for(const [name,value] of Object.entries({'src/desktop-service.js':'Synthetic service','src/web/locales/en/test.json':'{"label":"Original"}','package.json':'{"version":"0.3.0"}','package-lock.json':'{}','desktop/icon.svg':'<svg/>','desktop/package.json':'{"version":"0.3.0"}'}))await write(sourceRoot,name,value);
  for(const [name,value] of Object.entries({'src/web/index.html':'<head><link rel="stylesheet" href="/app.css"></head><script type="module" src="/app.js"></script>','src/web/app.js':'document.body.dataset.started="yes";','src/web/app.css':'body { color: #123456; }'}))await write(sourceRoot,name,value);
  for(const name of desktopLocalizationFiles())await write(sourceRoot,name.slice('service/'.length),'Synthetic localization bytes');
  await cp(sourceRoot,path.join(root,'service'),{recursive:true});
@@ -43,8 +43,8 @@ test('packaging refuses a valid but stale payload and mismatched application ver
  await write(root,'payload.json',JSON.stringify({format:1,platform:process.platform,arch:process.arch,files:await payloadFiles(root)}));
  await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/browser payload is stale/);
  await write(root,chunk,original);await write(root,'payload.json',JSON.stringify({format:1,platform:process.platform,arch:process.arch,files:await payloadFiles(root)}));
- await write(sourceRoot,'desktop/icon_white.svg','<svg><!-- Updated artwork --></svg>');await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/stale/);
- await write(sourceRoot,'desktop/icon_white.svg','<svg/>');
+ await write(sourceRoot,'desktop/icon.svg','<svg><!-- Updated artwork --></svg>');await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/stale/);
+ await write(sourceRoot,'desktop/icon.svg','<svg/>');
  await write(sourceRoot,'src/web/locales/en/test.json','{"label":"Updated"}');await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/stale/);
  await write(sourceRoot,'src/web/locales/en/test.json','{"label":"Original"}');await write(sourceRoot,'src/new-owner.js','New owner');await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/stale/);
  await rm(path.join(sourceRoot,'src/new-owner.js'));await rm(path.join(sourceRoot,'src/desktop-service.js'));await assert.rejects(verifyDesktopPayload(root,{sourceRoot}),/stale/);

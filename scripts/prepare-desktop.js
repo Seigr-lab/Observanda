@@ -87,7 +87,7 @@ const service=path.join(out,'service');await mkdir(service);await cp(path.join(r
 await prepareFilesystem({out:path.join(service,'runtime/mutation-files.node'),run});
 await buildBrowser({root,out:path.join(service,'src/web-build')});
 await mkdir(path.join(service,'desktop'));
-for(const name of ['icon_black.svg','icon_white.svg'])await copyFile(path.join(root,'desktop',name),path.join(service,'desktop',name));
+for(const name of ['icon.svg'])await copyFile(path.join(root,'desktop',name),path.join(service,'desktop',name));
 await copyFile(path.join(root,'package.json'),path.join(service,'package.json'));await copyFile(path.join(root,'package-lock.json'),path.join(service,'package-lock.json'));
 const npm=process.env.npm_execpath;if(!npm)throw Error('Run with npm run prepare:desktop so the locked dependency installer is available.');
 await run(process.execPath,[npm,'ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],service);

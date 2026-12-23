@@ -64,7 +64,7 @@ html[data-editor-page=website] .main:not(:has([data-website-page])){max-width:no
 html[data-editor-page=website] .section-save{margin-top:.65rem;padding-top:.65rem}
 #main-navigation{padding:.85rem .7rem;background:var(--ui-surface);border-right:1px solid var(--ui-border)}
 #main-navigation .brand{margin:0 .3rem .85rem;font-size:1.2rem}
-.app-logo{width:31px;height:31px;flex:none;object-fit:contain}
+.app-logo{width:31px;height:31px;flex:none}
 #main-navigation .workspace-navigation{gap:.8rem}
 #main-navigation nav,#main-navigation section{margin:0;padding:0}
 #main-navigation .nav-group-label,#main-navigation .workspace-label{display:flex;margin:.15rem .6rem .3rem;font-size:.73rem;line-height:1.4;letter-spacing:.045em}

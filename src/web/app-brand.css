@@ -1,6 +1,2 @@
-.app-logo{display:inline-grid;width:31px;height:31px;flex:none}
-.app-logo img{grid-area:1/1;width:100%;height:100%;object-fit:contain}
-.app-logo-black{display:var(--app-logo-surface-black,block)}
-.app-logo-white{display:var(--app-logo-surface-white,none)}
-.setup-shell .app-logo-black{display:var(--app-logo-background-black,block)}
-.setup-shell .app-logo-white{display:var(--app-logo-background-white,none)}
+.app-logo{display:block;width:31px;height:31px;flex:none;--logo-ink:var(--app-logo-surface-ink,var(--ui-text));--logo-eyes:var(--app-logo-surface-eyes,transparent)}
+.setup-shell .app-logo{--logo-ink:var(--app-logo-background-ink,var(--ui-text));--logo-eyes:var(--app-logo-background-eyes,transparent)}
