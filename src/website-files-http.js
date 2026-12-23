@@ -93,7 +93,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  const store=new WebsiteFileStore(workspace,{actor}),operation=url.pathname.slice(prefix.length);
  const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();},releaseClose=onResponseClose(res,abort);
  const signal=controller.signal;
- const observed=task=>req.headers?.accept==='application/x-ndjson'?operationResponse(req,res,task,json):task().then(json);
+ // Long website work is recorded in Activity whoever started it: a plain answer (an agent's call) is
+ // recorded too, not only a streamed one, so Activity and the close question can always name it.
+ const observed=task=>req.headers?.accept==='application/x-ndjson'||req.operationActivity?operationResponse(req,res,task,json):task().then(json);
  // Each listed website says whether its saved draft has changes not yet published. A site whose
  // publication state cannot be read is listed without it.
  const publicationStates=items=>Promise.all(items.map(async site=>({...site,publication:await websiteReleasePending(store,site.id,store.publicationWorkspace(site.id),{signal}).catch(()=>null)})));

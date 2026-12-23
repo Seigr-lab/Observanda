@@ -188,3 +188,18 @@ test('changing a shared part reports its progress while every page is written, s
  let answered;await websiteFilesHttp({...req},new EventEmitter(),{workspace,url:new URL('http://localhost/api/website-files/components/list'),body:async()=>({siteId:id,expectedRevision:last.result.site.revision,path:'index.html'}),check:async()=>{},json:value=>{answered=value;}});
  assert.equal(answered.items[0].name,'Support');
 });
+
+test('a shared part changed with a plain answer, as an agent changes it, is recorded in Activity until it ends',async t=>{
+ const {OperationActivity}=await import('../src/operation-activity.js');
+ const {workspace,id,op,opened}=await fixture(t,'<section><h2>Support</h2><p>Help</p></section>');
+ const state=await op('create',opened.site.revision,{blockPath:'0/0',name:'Support'});
+ const main=(await op('list',state.site.revision)).items[0],value=await op('main',state.site.revision,{component:main.id});
+ const data={component:main.id,name:'Support',html:value.html.replace('<p>Help</p>','<p>Help us</p>'),css:'',slots:[],variants:[]};
+ const review=await op('review',state.site.revision,{path:'index.html',...data});
+ const registry=new OperationActivity(),route='/api/website-files/components/update',seen=[];
+ const req={method:'POST',headers:{},socket:{timeout:60000,setTimeout(){}},operationActivity:()=>{const entry=registry.begin('workspace',route);seen.push(registry.list('workspace').map(item=>item.state));return entry;}};
+ let answered;await websiteFilesHttp(req,Object.assign(new EventEmitter(),{setTimeout(){}}),{workspace,url:new URL('http://localhost'+route),body:async()=>({siteId:id,expectedRevision:state.site.revision,path:'index.html',...data,reviewId:review.reviewId}),check:async()=>{},json:result=>{answered=result;}});
+ assert.match(answered.html,/<p>Help us<\/p>/);
+ assert.deepEqual(seen,[['running']]);
+ const [entry]=registry.list('workspace');assert.equal(entry.kind,route);assert.equal(entry.state,'completed');
+});
