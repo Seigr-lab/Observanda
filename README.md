@@ -129,13 +129,12 @@ The **Website editor** builds independent websites: a personal site, portfolio, 
 - **A blank website**, with a starting layout: blank, research journal, project portfolio, handbook or documentation, course, or laboratory.
 - **An existing website folder** or **a website ZIP file.** Every page, stylesheet, picture and script is checked before anything is copied, and each file that cannot be accepted is listed.
 
-**Edit visually.** The editor shows the live page with its tools beside it:
+**Edit visually.** The editor shows the live page, with **Site tools** on one side and the selected part's properties on the other. Site tools are grouped:
 
-- **Add** places elements such as text, images, galleries, audio and video, buttons and download links.
-- **Layers** shows the page's structure.
-- **Lab book content** places records you have shared for websites.
-- **Media** lists every picture, recording and file of the website with where it is used. It deletes what nothing uses, and renames or replaces a file while every page that uses it follows.
-- Further tools cover **Website pages**, **Website menu**, **Site appearance**, **Themes**, **Style library**, **Header, footer and sidebar**, **Image gallery**, **Audio and video**, **Export or import design** and **Version history**.
+- **This page:** **Elements** places text, images, galleries, audio and video, buttons and download links, and ready-made sections. **Layers** shows the page's structure. **Lab book content** places records you have shared for websites. Select a gallery or a recording on the page to change it.
+- **Website:** **Website pages**, **Website menu**, **Website logo**, **Header, footer and sidebar**, and **Media library**, which lists every picture, recording and file of the website with where it is used. It deletes what nothing uses, and renames or replaces a file while every page that uses it follows.
+- **Design:** **Site appearance**, **Themes**, **Style library** and **Export or import design**.
+- **History:** **Version history**.
 - You can also edit the HTML and CSS directly.
 
 **Place lab book work safely.** In a record, choose what may appear on websites; anything not chosen stays private, and a record whose progress is still **Draft** is never published. Placed content follows those choices. If you later share a private methods section, it appears in the placed record. If you withdraw a permission, the content leaves the page and the next publication. Edits made in the editor belong to the website and never change the lab book.
