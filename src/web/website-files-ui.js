@@ -45,6 +45,7 @@ import {suggestedPagePath,websiteFilesPages} from './website-files-pages.js';
 import {websiteFilesLifecycle} from './website-files-lifecycle.js';
 import {websiteFilesVersions} from './website-files-versions.js';
 import {websiteFilesMedia} from './website-files-media.js';
+import {websiteFilesCookies} from './website-files-cookies.js';
 import {websiteFilesReleases} from './website-files-releases.js';
 import {websiteFilesDiscovery} from './website-files-discovery.js';
 import {websiteFilesReview} from './website-files-review.js';
@@ -249,6 +250,9 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   adopt:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},
   // A rename or replacement changes the pages that use the file: the open page is saved first and read again after.
   prepare:()=>beforeLeave(true),reload:async()=>{await open(siteId(),opened?.path??'index.html');}});
+ // The cookie check writes the notice page and keeps the page shown as it is after each change.
+ const cookies=websiteFilesCookies({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),
+  openPage:async path=>{const id=siteId();cookies.reset();mode='visual';await open(id,path);},prepare:()=>beforeLeave(true)});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
  const menu=websiteFilesMenu({request,site:()=>opened,esc,tr,render,adopt:adoptRelated,baseURL,run,close:()=>{mode='visual';render();},changed:()=>{onDirty(dirty||destinationDirty||menu.dirty());paintStatus();}});
  const repository=websiteFilesRepository({request,siteId:()=>siteId(),destination:()=>destination,reload:async()=>{destination=await request('destination',{siteId:siteId()});destinationDirty=false;render();},esc,tr,render});
@@ -524,6 +528,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(stale&&awaitingAccess&&retry&&!saved&&!conflictingPage)return;
   if(mode==='versions'){versions.reset();mode='visual';}
   if(mode==='mediaFiles'){mediaFiles.reset();mode='visual';}
+  if(mode==='cookies'){cookies.reset();mode='visual';}
   if(mode==='releases'){releases.reset();mode='visual';}
   if(mode==='discovery'){discovery.reset();mode='visual';}
   if(mode==='review'){review.reset();mode='visual';}
@@ -636,7 +641,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   await initialPage();waitForPreparation();
  }
  function clear(){
-  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
+  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();cookies.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
   waitingView=null;openingAfterFence=false;
   presentation.close();
   viewport.reset();
@@ -1018,7 +1023,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p><div class="inline-actions">'+button('create','new')+archived+'</div></section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
- function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
+ function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',cookies:'cookies',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
   flushCanvas();keepCanvas();keepSheet();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
@@ -1145,7 +1150,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Site tools open in a panel beside the page instead of replacing it, so the
  // author never loses the page they are building. The page is shown read-only
  // while a tool is open, because tools such as the menu and pages write into it.
- const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles']);
+ const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles','cookies']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
  // The editor's screens, for history: the editor itself and each screen that replaces it.
  // A tool docked beside the page, like switching between visual, HTML and CSS editing,
@@ -1180,6 +1185,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='review')return review.view();
   else if(mode==='media')return recordings.view();
   else if(mode==='mediaFiles')return mediaFiles.view();
+  else if(mode==='cookies')return cookies.view();
   return '';
  }
  // Adds an element after the selected part of the page, or at the spot it was
@@ -1608,6 +1614,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='versions'&&await beforeLeave(true)){mode='versions';await versions.open();}
    else if(operation==='media-files'&&await beforeLeave(true)){mode='mediaFiles';await mediaFiles.open();}
    else if(operation.startsWith('media-files-')&&mode==='mediaFiles'){await mediaFiles.action(operation.slice(12),element);render();mediaFiles.focus();}
+   else if(operation==='cookies'&&await beforeLeave(true)){mode='cookies';await cookies.open();}
+   else if(operation.startsWith('cookies-')&&mode==='cookies'){await cookies.action(operation.slice(8),element);render();cookies.focus();}
    else if(operation==='releases'&&await beforeLeave(true)){mode='releases';releases.reset();render();await releases.open();render();releases.focus();}
    else if(operation.startsWith('releases-')&&mode==='releases')await releaseAction(operation.slice(9),element);
    else if(operation==='review'&&await beforeLeave(true)){mode='review';review.reset();render();await review.open();render();review.focus();}
@@ -1707,7 +1715,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(['visual','html','css','split-source'].includes(operation)){
     if(mode==='menu'&&!await beforeLeave(true))return;
     // Closing a docked tool clears what it held, as its own close does.
-    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
+    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='cookies')cookies.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
     if(sourcePane.pending&&['html','css'].includes(operation)){mode=operation;render();void sourcePane.check();return;}
     if(sourcePane.pending&&!await sourcePane.check())return;
     const next=mode==='preview'?trail[step]:null;
@@ -1819,6 +1827,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(form?.type==='page'&&element.matches('[data-website-file-field="pageTitle"]')){clearTimeout(starterTimer);starterTimer=setTimeout(paintPageStarters,300);}
   if(mode==='versions'&&versions.input(element))return true;
   if(mode==='mediaFiles'&&mediaFiles.input(element))return true;
+  if(mode==='cookies'&&cookies.input(element))return true;
   if(mode==='review'){
    const handled=review.input(element);
    if(handled?.then){void run(async()=>{await handled;render();});return true;}

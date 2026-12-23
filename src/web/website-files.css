@@ -721,3 +721,14 @@
 .website-media-file-edit input { min-width:0; inline-size:100% }
 .website-media-file-edit p { margin:0 }
 .website-media-file-edit .inline-actions { flex-wrap:wrap }
+/* Cookies and privacy notice: what was found, by kind, then the notice and where it shows. */
+.website-cookies h3 { margin-block:var(--ui-space-3) var(--ui-space-1) }
+.website-cookies h4 { margin-block:var(--ui-space-2) var(--ui-space-1); font-size:.95rem }
+.website-cookie-list { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-1) }
+.website-cookie-list li { display:grid; gap:2px; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-control-radius); background:var(--ui-surface); overflow-wrap:anywhere }
+.website-cookie-list small { color:var(--ui-muted) }
+.website-cookie-pages { margin:var(--ui-space-1) 0 0; font-size:.85rem; display:flex; flex-wrap:wrap; gap:var(--ui-space-1); align-items:baseline }
+.website-cookie-page { padding:0 var(--ui-space-1); min-block-size:auto; font-size:.85rem }
+.website-cookie-warning { padding:var(--ui-space-2); border-inline-start:3px solid var(--ui-warning); background:var(--ui-warning-soft); border-radius:var(--ui-control-radius) }
+.website-cookie-places,.website-cookie-links { display:grid; gap:var(--ui-space-1); margin:var(--ui-space-2) 0; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-control-radius) }
+.website-cookies .inline-actions { flex-wrap:wrap }
