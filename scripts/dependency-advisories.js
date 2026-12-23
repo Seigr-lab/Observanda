@@ -1,13 +1,11 @@
 // Advisories accepted one by one, each with the reason it cannot reach Observanda's users and the
 // condition under which it stops applying. Anything else, any other version, or the same package
 // shipped inside the application, still stops packaging.
-export const acceptedAdvisories=Object.freeze([{
- advisory:'GHSA-rwwr-mcmf-whxp',
- package:'plist',
- versions:['3.1.0'],
- // Remove this entry once the packaging tools depend on plist 5.0.1 or later.
- reason:'The flaw is in plist\'s reader for binary property lists, which plist 3.1.0 does not contain. Only the packaging tools use plist, to read and write the macOS settings files a build makes itself; it is not part of the installed application, and no packaging tool release yet uses a fixed plist.'
-}]);
+// None is accepted now. GHSA-rwwr-mcmf-whxp (plist) was accepted until its advisory was narrowed on
+// 2026-12-23 to plist 5.0.0, which no package here uses.
+// An entry is {advisory:'GHSA-…',package,versions:[exact versions],reason}, with the condition under
+// which it is removed written beside it.
+export const acceptedAdvisories=Object.freeze([]);
 
 const advisoryId=item=>/\/(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})$/.exec(item?.url??'')?.[1]??null;
 

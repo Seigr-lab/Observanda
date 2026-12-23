@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {remainingAdvisories} from '../scripts/dependency-advisories.js';
+import {remainingAdvisories as decide,acceptedAdvisories} from '../scripts/dependency-advisories.js';
 
 // The shape of npm audit's report: a package with its own advisory, and the packages that use it.
 const plist={name:'plist',title:'plist has uncontrolled recursion in its binary property-list parser',url:'https://github.com/advisories/GHSA-rwwr-mcmf-whxp',severity:'high',range:'<5.0.1'};
@@ -9,10 +9,18 @@ const report=(extra={})=>({vulnerabilities:{
  'app-builder-lib':{name:'app-builder-lib',severity:'high',via:['plist','dmg-builder']},
  'dmg-builder':{name:'dmg-builder',severity:'high',via:['app-builder-lib']},
  ...extra}});
+// An accepted advisory of the kind the list holds: one advisory, one build-tool package, exact versions.
+const accepted=[{advisory:'GHSA-rwwr-mcmf-whxp',package:'plist',versions:['3.1.0'],reason:'Example: only the packaging tools use this version.'}];
+const remainingAdvisories=(report,lock)=>decide(report,lock,accepted);
 const lock=(changes={})=>({packages:{'':{},'node_modules/plist':{version:'3.1.0',dev:true},'node_modules/app-builder-lib':{version:'27.0.0-alpha.14',dev:true},'node_modules/dmg-builder':{version:'27.0.0-alpha.14',dev:true},'node_modules/parse5':{version:'8.0.0'},...changes}});
 
-test('the accepted plist advisory in the packaging tools lets packaging continue',()=>{
+test('an accepted advisory in the packaging tools lets packaging continue',()=>{
  assert.deepEqual(remainingAdvisories(report(),lock()),[]);
+});
+
+test('with no advisory accepted, the same report stops packaging',()=>{
+ assert.deepEqual(acceptedAdvisories,[]);
+ assert.deepEqual(decide(report(),lock()),['plist: GHSA-rwwr-mcmf-whxp']);
 });
 
 test('any other advisory, version or use still stops packaging',()=>{
