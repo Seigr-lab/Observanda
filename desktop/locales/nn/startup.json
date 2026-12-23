@@ -1,0 +1,6 @@
+{
+  "title": "Observanda kunne ikkje starte",
+  "message": "Nokre av programfilene til Observanda manglar eller blir bytte ut.",
+  "detail": "Viss Observanda blir installert eller oppdatert, vent til det er ferdig, og start programmet igjen. Viss denne meldinga kjem tilbake, installerer du Observanda på nytt. Det lagra arbeidet ditt er ikkje endra.",
+  "ok": "OK"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Observanda no se ha podido iniciar",
+  "message": "Faltan algunos archivos del programa Observanda o se están sustituyendo.",
+  "detail": "Si Observanda se está instalando o actualizando, espera a que termine y vuelve a iniciarlo. Si este mensaje vuelve a aparecer, instala Observanda de nuevo. El trabajo guardado no se ha modificado.",
+  "ok": "Aceptar"
+}

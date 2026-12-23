@@ -1,0 +1,6 @@
+{
+  "title": "Observanda could not start",
+  "message": "Some of Observanda’s program files are missing or are being replaced.",
+  "detail": "If Observanda is being installed or updated, wait until that has finished, then start it again. If this message comes back, install Observanda again. Your saved work has not been changed.",
+  "ok": "OK"
+}

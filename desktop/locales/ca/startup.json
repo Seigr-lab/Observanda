@@ -1,0 +1,6 @@
+{
+  "title": "Observanda no s’ha pogut iniciar",
+  "message": "Falten alguns fitxers del programa Observanda o s’estan substituint.",
+  "detail": "Si s’està instal·lant o actualitzant Observanda, espera que acabi i torna’l a iniciar. Si aquest missatge torna a aparèixer, torna a instal·lar Observanda. La feina guardada no s’ha modificat.",
+  "ok": "D’acord"
+}
