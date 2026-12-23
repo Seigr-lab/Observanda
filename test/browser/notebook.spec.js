@@ -124,6 +124,8 @@ test('create, edit, persist, customize, review, and download an independent note
   await expect(page.locator('.record-reader')).toContainText('Two leaves opened today.');
   await expect(page.locator('.record-reader')).toContainText('The soil was still damp.');
   page.off('request',trackOwnerRead);expect(ownerReads).toHaveLength(1);
+  // A draft never reaches a website: the observation is marked completed.
+  const progress=await openRecordDetail(page,'status');await progress.locator('[data-record-value]').selectOption('completed');await saveRecordValue(progress);
   // Lab book records reach a website through a records list placed on its page.
   await navigate(page,'Website editor');
   const files=page.locator('[data-website-files-app]'),siteCanvas=page.frameLocator('#website-files-canvas'),feedDialog=page.locator('dialog[data-website-feed-dialog]');
@@ -259,6 +261,8 @@ test('build a project with structured research and playable media, place it on a
   await shareOnWebsites(page);
   await saveNewRecord(page);
   await expect(page.locator('.record-editing, .record-reader').first()).toContainText('Comparing two room positions',{timeout:60000});
+  // A draft never reaches a website: the study is marked completed.
+  const progress=await openRecordDetail(page,'status');await progress.locator('[data-record-value]').selectOption('completed');await saveRecordValue(progress);
   await page.screenshot({ path:test.info().outputPath('research-editor.png'), fullPage: true });
   // The website places the record through a records list and has a page of its own.
   await navigate(page,'Website editor');
