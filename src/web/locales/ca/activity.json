@@ -117,5 +117,7 @@
   "websiteVerify": "S'està comprovant el lloc web publicat",
   "websiteSettle": "S'està acabant una publicació anterior del lloc web",
   "websitePlan": "S'està preparant la publicació del lloc web",
-  "websiteWork": "S'està treballant en el lloc web"
+  "websiteWork": "S'està treballant en el lloc web",
+  "websitePagePlan": "Preparant la publicació de la pàgina",
+  "websitePagePublish": "Publicant la pàgina"
 }

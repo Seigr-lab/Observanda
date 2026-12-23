@@ -508,6 +508,14 @@
           ]
         },
         {
+          "id": "page-release",
+          "title": "Publica una sola pàgina",
+          "paragraphs": [
+            "Un cop el lloc web sencer s'ha publicat una vegada, {ui:websiteFiles.pagePublish}, al costat de {ui:websiteFiles.saveShort}, envia només la pàgina oberta a la destinació del lloc web, de manera que una pàgina canviada es publica sense esperar tots els altres canvis. Els canvis sense desar es desen primer, i l'editor continua obert mentre s'envia la pàgina; la línia sota la barra diu quan ja és publicada.",
+            "La pàgina s'emporta les imatges i els fitxers nous que necessita. Un full d'estil o un script canviat, o una imatge canviada que també fan servir altres pàgines publicades, canviaria també aquestes pàgines, per això {ui:websiteFiles.pagePublishSharedTitle} els anomena: tria {ui:websiteFiles.pagePublishPageOnly} o {ui:websiteFiles.pagePublishWithFiles}. Un enllaç a una pàgina que no està publicada atura la pàgina i anomena aquesta pàgina; publica-la primer o tria {ui:websiteFiles.pagePublishWhole}. Mai no s'elimina res del lloc web publicat, i tots els altres canvis esperen la propera publicació completa."
+          ]
+        },
+        {
           "id": "repository-files",
           "title": "Publica en un servidor o al costat d'un lloc web existent",
           "paragraphs": [

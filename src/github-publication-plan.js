@@ -49,6 +49,13 @@ export async function writeGithubOwnership(workspace,key,journal){
  const owned={version:2,document:{version:1,collections:{entries:journal.document.collections.entries}}};
  await workspace.writeMetadata(ownershipPath(key),serialize({...owned,repositoryId:journal.repositoryId,commit:journal.receipt.commit,releaseId:journal.receipt.releaseId}));
 }
+// The owned files after a page published on its own (website-page-publication.js): the earlier owned
+// entries with the sent paths replaced or added, as one indexed entries collection.
+export async function writeGithubOwnedEntries(workspace,key,{entries,repositoryId,commit,releaseId}){
+ if(!Number.isSafeInteger(repositoryId)||typeof commit!=='string'||typeof releaseId!=='string')throw new AppError('PUBLISH_OWNERSHIP');
+ const document=requireGithubPlanCollections({version:1,collections:{entries}},{ownership:true});
+ await workspace.writeMetadata(ownershipPath(key),serialize({version:2,document,repositoryId,commit,releaseId}));
+}
 // Stream remote, owned and desired entries through independently counted rows.
 // Intermediate rows remain private and no review header exists until all roots
 // are durable. Every provider write subsequently uses this immutable plan.

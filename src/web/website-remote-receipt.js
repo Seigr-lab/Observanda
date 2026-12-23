@@ -35,7 +35,8 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  const {transfer,receipt,config}=destination;
  if(!transfer&&!receipt)return '';
  const unfinished=transfer&&['running','failed'].includes(transfer.state);
- const same=transfer?.revision===revision&&transfer?.configEtag===destination.etag&&!transfer?.destinationChanged;
+ // A page published on its own is never resumed as a publication of the whole website: it is settled.
+ const same=transfer?.scope!=='page'&&transfer?.revision===revision&&transfer?.configEtag===destination.etag&&!transfer?.destinationChanged;
  const line=(label,value)=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>';
  const statusKeys={'uploaded-remote-verified':'pubSshUploaded','uploaded-repository-only':'pubRepositoryUploaded','uploaded-pages-setup-required':'pubPagesFailed','uploaded-awaiting-pages':'pubPagesPending'};
  const status=receipt&&(statusKeys[receipt.status]?t('websiteAuthoring',statusKeys[receipt.status]):t('publication','livePending'));
@@ -45,6 +46,7 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
  const behind=transfer?.state==='completed'&&receipt&&transfer.revision!==revision;
  return '<section data-website-files-transfer><h3>'+esc(t('websiteAuthoring','pubLastOperation'))+'</h3>'+
   (behind?'<p role="alert" data-website-files-unpublished>'+esc(tr('remoteBehind'))+'</p>':'')+
+  (transfer?.scope==='page'&&transfer.page?'<p data-website-files-page-transfer>'+esc(tr('remotePageTransfer',{page:transfer.page}))+'</p>':'')+
   (unfinished?'<p role="status">'+esc(tr(transfer.uncertain?'remoteUnknown':'remoteIncomplete'))+'</p>'+(transfer.total===null?'':'<p>'+esc(tr('remoteProgress',{done:transfer.uploaded,total:transfer.total}))+'</p>')+
    (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode))+'</p>':'')+(transfer.githubAnswer?'<p data-website-files-github-answer>'+esc(githubAnswerText(transfer.githubAnswer,tr))+'</p>':'')+
    (same?button('remoteResume','publish-retry'):'<p>'+esc(tr('remoteChanged'))+'</p>')+

@@ -732,3 +732,10 @@
 .website-cookie-warning { padding:var(--ui-space-2); border-inline-start:3px solid var(--ui-warning); background:var(--ui-warning-soft); border-radius:var(--ui-control-radius) }
 .website-cookie-places,.website-cookie-links { display:grid; gap:var(--ui-space-1); margin:var(--ui-space-2) 0; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-control-radius) }
 .website-cookies .inline-actions { flex-wrap:wrap }
+/* Publishing one page on its own: the shared files or unpublished pages it names (website-page-publish.js). */
+dialog.confirm-action.website-page-publish-dialog { width:min(34rem,calc(100% - 30px)) }
+.website-page-publish-dialog>p { margin:0 0 var(--ui-space-2); color:var(--ui-muted) }
+.website-page-publish-list { margin:0 0 var(--ui-space-3); padding-inline-start:1.2rem; display:grid; gap:var(--ui-space-1); max-height:40vh; overflow:auto }
+.website-page-publish-list strong { overflow-wrap:anywhere }
+.website-page-publish-list span { color:var(--ui-muted) }
+.website-primary-actions [data-action="website-files-publish-page"][aria-disabled="true"] { color:var(--ui-muted); border-style:dashed }

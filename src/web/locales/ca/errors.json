@@ -484,5 +484,10 @@
   "WEBSITE_PLACEMENT_MISSING": "Falta un registre col·locat en aquesta pàgina a la pàgina que es desa. Traieu un registre col·locat amb «Suprimeix aquesta aparició» i després deseu la pàgina.",
   "WEBSITE_MEDIA_TYPE": "El fitxer nou ha de ser del mateix tipus que el que substitueix, amb el mateix tipus de fitxer.",
   "WEBSITE_MEDIA_EXISTS": "Ja hi ha un fitxer amb aquest nom al lloc web. Trieu un altre nom.",
-  "WEBSITE_MEDIA_NAME": "Un nom de fitxer no pot contenir espais ni els caràcters % : ? \\ * < > | \". Feu servir - o _ entre paraules."
+  "WEBSITE_MEDIA_NAME": "Un nom de fitxer no pot contenir espais ni els caràcters % : ? \\ * < > | \". Feu servir - o _ entre paraules.",
+  "PAGE_PUBLISH_FIRST": "Publica tot el lloc web en aquesta destinació una vegada abans de publicar pàgines soles.",
+  "PAGE_PUBLISH_DESTINATION": "Tria on es publica el lloc web a Publica abans de publicar una sola pàgina.",
+  "PAGE_PUBLISH_CHANGED": "El lloc web o el que hi ha publicat ha canviat des que es va comprovar aquesta pàgina. Torna a publicar la pàgina per comprovar-la de nou.",
+  "PAGE_PUBLISH_BLOCKED": "Aquesta pàgina enllaça amb pàgines que no estan publicades. Publica primer aquestes pàgines, o publica tot el lloc web.",
+  "PAGE_PUBLISH_BUSY": "Hi ha una altra publicació en curs. Publica aquesta pàgina quan acabi."
 }

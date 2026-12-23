@@ -17,7 +17,7 @@ export function websiteFilesReleases({request,site,esc,tr,t,signal}){
   if(['github','ssh','sftp','ftp'].includes(destination.kind))return esc({github:'GitHub',ssh:'SSH',sftp:'SFTP',ftp:'FTP'}[destination.kind]+' · '+remoteAddress(destination.config,destination.server));
   return esc(tr('releaseNoDestination'));
  }
- function editionLabel(edition){return esc(tr(edition==='withdrawal'?'releaseEditionWithdrawal':'releaseEditionWebsite'));}
+ function editionLabel(edition,entry){if(entry?.scope==='page'&&typeof entry.page==='string')return esc(tr('releaseEditionPage',{page:entry.page}));return esc(tr(edition==='withdrawal'?'releaseEditionWithdrawal':'releaseEditionWebsite'));}
  function deliveredView(value){
   const {delivered,transfer,pending,destination}=value;
   if(!delivered)return '<p>'+esc(tr(destination.kind==='choose'?'releaseChooseDestination':'releaseNothingDelivered'))+'</p>';
@@ -45,7 +45,7 @@ export function websiteFilesReleases({request,site,esc,tr,t,signal}){
  }
  function historyView(value){
   if(!value.releases.length)return '';
-  const items=value.releases.map((entry,i)=>'<li data-release-entry="'+i+'"><strong>'+editionLabel(entry.edition)+'</strong> · '+esc(date(entry.completedAt))+' · '+code(entry.releaseId)+
+  const items=value.releases.map((entry,i)=>'<li data-release-entry="'+i+'"'+(entry.scope==='page'?' data-release-page':'')+'><strong>'+editionLabel(entry.edition,entry)+'</strong> · '+esc(date(entry.completedAt))+' · '+code(entry.releaseId)+
    (entry.edition==='website'?entry.versionAvailable?' '+button('releaseOpenVersion','version','data-index="'+i+'"'):' <span class="hint">'+esc(tr('releaseVersionGone'))+'</span>':'')+'</li>').join('');
   return '<section class="website-release-history"><h3>'+esc(tr('releaseHistory'))+'</h3><p class="hint">'+esc(tr('releaseRestoreHelp'))+'</p><ol>'+items+'</ol></section>';
  }

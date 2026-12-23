@@ -117,5 +117,7 @@
   "websiteVerify": "Comprobando el sitio web publicado",
   "websiteSettle": "Terminando una publicación anterior del sitio web",
   "websitePlan": "Preparando la publicación del sitio web",
-  "websiteWork": "Trabajando en el sitio web"
+  "websiteWork": "Trabajando en el sitio web",
+  "websitePagePlan": "Preparando la publicación de la página",
+  "websitePagePublish": "Publicando la página"
 }

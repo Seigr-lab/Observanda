@@ -13,6 +13,11 @@ test('website work is named for what it does, never as workspace work',async()=>
  assert.equal(title('/api/website-files/publish/verify'),activity.websiteVerify);
  assert.equal(title('/api/website-files/publish/settle'),activity.websiteSettle);
  assert.equal(title('/api/website-files/plan'),activity.websitePlan);
+ // Publishing one page on its own is named apart from a full publication, with its own steps.
+ assert.equal(title('/api/website-files/page/plan'),activity.websitePagePlan);
+ assert.equal(title('/api/website-files/page/publish'),activity.websitePagePublish);
+ assert.notEqual(activity.websitePagePublish,activity.websitePublish);
+ assert.equal(stageName('/api/website-files/page/publish','pagePublishSend'),catalogues.websiteFiles.pagePublishSend);
  // Opening a website used to read as opening the workspace, because only the route's last word was used.
  assert.equal(title('/api/website-files/open'),activity.websiteWork);
  assert.notEqual(title('/api/website-files/open'),activity.open);

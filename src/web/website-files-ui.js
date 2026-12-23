@@ -73,6 +73,7 @@ import {websitePageFinder} from './website-page-finder.js';
 import {websiteOutgoingReview} from './website-outgoing-review.js';
 import {chooseSitePicture} from './website-picture-chooser.js';
 import {galleryGridCSS} from './website-gallery-grid.js';
+import {websitePagePublish} from './website-page-publish.js';
 
 const tr=(key,args)=>t('websiteFiles',key,args);
 
@@ -162,7 +163,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(target.kind==='remote'){
    destination=target.destination;destinationDirty=false;mode='publish-review';render();
    const prior=destination.transfer;
-   if(prior&&(['running','failed'].includes(prior.state)||prior.revision===opened.site.revision&&prior.configEtag===destination.etag))return;
+   // One page published on its own does not publish its revision: the review of the whole website still runs.
+   if(prior&&(['running','failed'].includes(prior.state)||prior.scope!=='page'&&prior.revision===opened.site.revision&&prior.configEtag===destination.etag))return;
    // An empty repository needs a first commit; open the destination ready to give it one.
    try{plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag});}
    catch(error){if(error.code!=='PUBLISH_EMPTY_REPO')throw error;repository.markEmpty();mode='destination';render();await repository.refresh();return;}
@@ -187,6 +189,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // instead of the record checks starting only when the file review is drawn.
  const publishReview={view:()=>recordUpdates.view()+analysis.view()+outgoing.view(),ready:()=>analysis.ready()&&outgoing.ready(),prepare:()=>{recordUpdates.ensure();analysis.ensure();}};
  const folder=websiteFilesFolder({request,site:()=>opened,esc,render,current:()=>!stale&&!dirty,gate:publishReview});
+ // The open page published on its own, beside Save: it saves first, and other changes wait for the full publication.
+ const pagePublish=websitePagePublish({request,tr,esc,notify,site:()=>opened,publishWhole:()=>showPublishUpdate(),
+  save:async()=>{await saveAuthoring();return opened&&!stale&&!dirty?opened:null;},
+  // Nothing can go before the whole website was published once, nor while another publication runs.
+  reason:()=>{const state=publicationState();if(uploading)return 'pagePublishBusy';if(state&&(!state.published||state.withdrawn))return 'pagePublishFirst';if(draftPage())return 'pagePublishDraft';return '';},
+  // What is live changed: the editor bar reads the publication state again.
+  finished:()=>{publicationKey='';paintStatus();}});
  const directory=(stamp=opened.site.revision,route='preview')=>new URL('/api/website-files/'+route+'/'+siteId()+'/'+stamp+'/',location.origin);
  const baseURL=(path=opened.path)=>new URL(path,directory()).href;
  const canvasURL=(path=opened.path)=>new URL(path,directory(opened.historyAssetStamp??opened.assetStamp)).href;
@@ -493,6 +502,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   for(const node of document.querySelectorAll('[data-website-file-requires-clean]'))node.disabled=stale;
   const transfer=document.querySelector('[data-action="website-files-publish"]');
   if(transfer)transfer.disabled=stale||dirty||destinationDirty||!plan||confirmedPlan!==plan||!publishReview.ready()||Boolean(uploading);
+  pagePublish.paint();
   const folderWrite=document.querySelector('[data-action="website-files-folder-apply"]');
   if(folderWrite)folderWrite.disabled=!folder.canApply();
   const saveButton=document.querySelector('[data-action="website-files-save"]');
@@ -1036,7 +1046,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const currentTask=taskLabel();
   // Save, preview and one way to publish: the Publish panel holds every publishing step.
   // While the saved website is previewed, the same button takes the author back to editing, in the same place.
-  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
+  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+pagePublish.button()+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
   // Inside the application the title bar holds Help with this task; the editor on its own, before a workspace
   // is open, keeps the same control in its own bar.
   const utilities=leave?'<div class="website-workspace-utilities"><button type="button" class="button subtle website-icon-button" data-action="context-help" aria-haspopup="dialog" aria-label="'+esc(t('experience','contextHelp'))+'" title="'+esc(t('experience','contextHelp'))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.2h.01"/></svg></button></div>':'';
@@ -1061,7 +1071,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // page being edited. The editor's own full-width frame holds the page and the tools docked beside it.
   const unopened=!opened&&!stale,label=unopened&&currentTask==='title'?'':'<span class="website-task-label">'+esc(tr(currentTask))+'</span>';
   const ordinary=unopened||Boolean(opened)&&!stale&&!form&&(choosingTarget||mode==='destination'||mode==='folder');
-  return (ordinary?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(ordinary?' data-website-page':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring?publicationStatus():'')+'<p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
+  return (ordinary?'<div class="page-frame" data-page-width="column">':'')+'<fieldset class="website-file-controls" data-website-file-controls'+(ordinary?' data-website-page':'')+'><header class="website-workspace-heading'+(authoring||tools?' website-editor-bar':'')+'">'+back+'<div class="website-workspace-identity'+(authoring?' website-hidden-identity':'')+'">'+label+'<h1>'+esc(title)+'</h1></div>'+places+tools+(authoring||tools?'<div class="website-status-slot">':'')+'<p class="website-files-status" role="status" data-website-files-status></p>'+(authoring?publicationStatus()+pagePublish.statusView():'')+'<p class="website-files-message" data-website-recovery-status hidden></p><p class="website-files-message" data-website-files-notice hidden></p>'+(authoring||tools?'</div>':'')+utilities+headerActions+'</header>'+
    (toolbar?'<nav class="website-files-toolbar website-page-controls" aria-label="'+esc(tr('site'))+'">'+toolbar+'</nav>':'')+
    (opened&&!stale&&!form?'<div data-website-recovery></div>':'')+
    (!form&&draftPage()?'<p class="hint">'+esc(tr('draftNotice'))+'</p>':'')+
@@ -1626,6 +1636,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation.startsWith('discovery-')&&mode==='discovery'){await discovery.action(operation.slice(10));render();discovery.focus();}
    else if(operation.startsWith('versions-')&&mode==='versions')await versions.action(operation.slice(9));
    else if(operation==='save'){await saveAuthoring();render();}
+   else if(operation==='publish-page'){await pagePublish.start();render();}
    else if((operation==='undo'||operation==='redo')&&(operation==='undo'?undo:redo).at(-1)?.presentation){
     // A presentation step is undone and redone by the server, since placed
     // copies are protected from hand edits.
@@ -1817,7 +1828,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation.startsWith('repository-'))await repository.action(operation.slice('repository-'.length));
    else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
    else if(['publish','publish-retry','publish-pages','publish-settle','publish-verify'].includes(operation))await remoteAction(operation);
-  },operation==='save'||operation==='save-destination'?'saving':operation==='publish'?'publishing':opening?'opening':'working');return true;
+  },operation==='save'||operation==='save-destination'||operation==='publish-page'?'saving':operation==='publish'?'publishing':opening?'opening':'working');return true;
  }
  function input(element){
   if(mode==='destination'&&repository.input(element))return true;

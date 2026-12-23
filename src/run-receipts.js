@@ -40,7 +40,7 @@ function websiteFiles(files){if(!files||typeof files.list!=='function')throw new
 async function releaseRows(files,websiteId){
  if(websiteId!==null&&!researchId(websiteId))throw new AppError('INTAKE_INVALID');
  const metadata=websitePublicationMetadata(await files.publicationWorkspace(websiteId));
- return {metadata,rows:(await readReleaseLedger(metadata)).filter(row=>row.edition==='website')};
+ return {metadata,rows:(await readReleaseLedger(metadata)).filter(row=>row.edition==='website'&&row.scope!=='page')};
 }
 async function releaseRecord(metadata,row,{workspaceId,recordId}){
  const records=await readReleaseRecords(metadata,row.releaseId);

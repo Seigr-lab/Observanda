@@ -508,6 +508,14 @@
           ]
         },
         {
+          "id": "page-release",
+          "title": "Publiser éi side åleine",
+          "paragraphs": [
+            "Når heile nettstaden er publisert éin gong, sender {ui:websiteFiles.pagePublish} ved sida av {ui:websiteFiles.saveShort} berre den opne sida til målet for nettstaden, slik at éi endra side vert publisert utan å venta på alle andre endringar. Ulagra endringar vert lagra først, og redigeringsprogrammet er ope medan sida vert send; lina under knapperada seier når ho er publisert.",
+            "Sida tek med nye bilete og filer ho treng. Eit endra stilark eller skript, eller eit endra bilete som andre publiserte sider òg brukar, ville endra dei sidene òg, så {ui:websiteFiles.pagePublishSharedTitle} nemner dei: vel {ui:websiteFiles.pagePublishPageOnly} eller {ui:websiteFiles.pagePublishWithFiles}. Ei lenkje til ei side som ikkje er publisert, stoppar sida og nemner den sida; publiser ho først eller vel {ui:websiteFiles.pagePublishWhole}. Ingenting vert nokon gong fjerna frå den publiserte nettstaden, og alle andre endringar ventar på neste fullstendige publisering."
+          ]
+        },
+        {
           "id": "repository-files",
           "title": "Publiser til ein tenar eller ved sida av ein eksisterande nettstad",
           "paragraphs": [

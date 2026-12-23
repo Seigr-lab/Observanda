@@ -44,7 +44,7 @@ function stoppedAt(error,file,uploaded,total){
  error.details=[...(Array.isArray(error.details)?error.details:[]),{file,uploaded,total}];return error;
 }
 
-export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={},save=async()=>{},guard=async()=>{},progress=async()=>{},signal,uploads,previousFiles=null,allowExisting=false,indexedFiles=true}={}){
+export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={},save=async()=>{},guard=async()=>{},progress=async()=>{},signal,uploads,previousFiles=null,allowExisting=false,indexedFiles=true,keepOthers=false}={}){
  await verifyPublicationCandidate(candidate,{signal,remoteProgress:!!uploads});
  if(!owner(ownerId))throw new AppError('PUBLISH_CONFIG');
  const checkpoint=async()=>{await guard(journal.receipt?{phase:'receipt'}:undefined);signal?.throwIfAborted();await save(structuredClone(journal));};
@@ -131,7 +131,8 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
   }
   if(journal.phase==='remove'){
    await report('remoteRemove');
-   const gone=[];for(const name of Object.keys(journal.remote))if(!await candidate.files.has(name))gone.push(name);
+   // A page published on its own (keepOthers) leaves every other published file in place.
+   const gone=[];if(!keepOthers)for(const name of Object.keys(journal.remote))if(!await candidate.files.has(name))gone.push(name);
    // The folders those files may leave empty, recorded before any is removed so a resumed publication still knows them.
    if(!journal.emptied){journal.emptied=[...new Set(gone.flatMap(parents))];await checkpoint();}
    for(let at=0;at<gone.length;at+=BATCH){

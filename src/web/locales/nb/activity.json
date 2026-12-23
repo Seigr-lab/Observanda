@@ -117,5 +117,7 @@
   "websiteVerify": "Kontrollerer publisert nettsted",
   "websiteSettle": "Fullfører tidligere publisering av nettsted",
   "websitePlan": "Forbereder publisering av nettsted",
-  "websiteWork": "Arbeider med nettsted"
+  "websiteWork": "Arbeider med nettsted",
+  "websitePagePlan": "Forbereder publisering av siden",
+  "websitePagePublish": "Publiserer siden"
 }

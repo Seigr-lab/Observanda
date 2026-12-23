@@ -1,6 +1,6 @@
 import {AppError} from './errors.js';
 import {githubAnswerOf} from './github-answer.js';
-import {admitGithubPlan,writeGithubOwnership} from './github-publication-plan.js';
+import {admitGithubPlan,writeGithubOwnership,writeGithubOwnedEntries} from './github-publication-plan.js';
 import {recordDeploymentInventory} from './publication-live.js';
 import {reviewedManifest} from './publication-live-budget.js';
 import {settleSSHTransfer} from './ssh-deployment.js';
@@ -25,7 +25,8 @@ function summary(value){
  if(!value)return null;
  const {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,journal}=value;
  // githubAnswer is what GitHub answered to the request a failed transfer stopped at (older transfers have none).
- return {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,githubAnswer:value.githubAnswer??null,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
+ // scope is page for one page published on its own (website-page-publication.js), with page its path.
+ return {state,id,revision,configEtag,releaseId,kind,scope:value.scope==='page'?'page':'website',page:value.scope==='page'?value.page??null:null,startedAt,updatedAt,errorCode,githubAnswer:value.githubAnswer??null,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
 }
 // An attempt over SFTP or FTP is bound to the server and account it started
 // with. Once the login names another server or account it cannot be resumed;
@@ -50,7 +51,9 @@ function uploadProgress(){
   confirmed(files,bytes){operationTransferred({files,bytes});}};
 }
 
-export async function publishWebsiteTransfer(target,candidate,{configEtag,id,validateSSH,ownerId,signal,retryPages=false}){
+// page, for one page published on its own: {path,fileInventory,deploy(options)}. Its transfer is recorded
+// here like any other, so a page and a full publication never overlap and an open outcome is settled the same way.
+export async function publishWebsiteTransfer(target,candidate,{configEtag,id,validateSSH,ownerId,signal,retryPages=false,page=null}){
  return target.workspace.withTransferLease(async()=>{
   const saved=await target.read();if(!saved.configured||saved.etag!==configEtag)throw new AppError('PUBLISH_STALE');
   let value=await read(target,saved);
@@ -62,21 +65,23 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
   }else{
    if(retryPages)throw new AppError('PUBLISH_STALE');
    if(value&&needsSettlement(value))throw new AppError('PUBLISH_PENDING');
-   const plan=saved.config.kind==='github'?await target.readDestinationPlan(candidate,configEtag,{destinationReview:id,destinationReviewed:true}):null;
+   const plan=!page&&saved.config.kind==='github'?await target.readDestinationPlan(candidate,configEtag,{destinationReview:id,destinationReviewed:true}):null;
    let fileInventory;
-   if(['ssh','sftp','ftp'].includes(saved.config.kind))fileInventory=(await validateSSH()).inventory;
+   if(page)fileInventory=page.fileInventory;
+   else if(['ssh','sftp','ftp'].includes(saved.config.kind))fileInventory=(await validateSSH()).inventory;
    else{
     const builder=new LocalExportManifest(target.workspace).builder('files');
     await operationStage('remoteIndexFiles',{unit:'files',total:candidate.files.size},async()=>{for(const [path,content] of candidate.files){signal?.throwIfAborted();await builder.append({path,bytes:contentSize(content),sha256:contentHash(content)});operationAdvance();}});
     fileInventory=await builder.finish();
    }
    const now=new Date().toISOString();
-   value={version:1,siteId:candidate.siteId,id,revision:candidate.revision,releaseId:candidate.id,configEtag,destination:saved.destinationKey,kind:saved.config.kind,startedAt:now,updatedAt:now,state:'running',plan,journal:{},manifest:await reviewedManifest(candidate),fileInventory};
+   value={version:1,siteId:candidate.siteId,id,revision:candidate.revision,releaseId:candidate.id,configEtag,destination:saved.destinationKey,kind:saved.config.kind,startedAt:now,updatedAt:now,state:'running',plan,journal:{},manifest:await reviewedManifest(candidate),fileInventory,...(page?{scope:'page',page:page.path}:{})};
   }
   value.state='running';value.errorCode=null;delete value.githubAnswer;await write(target,value);
   const save=async journal=>{value.journal=journal;value.updatedAt=new Date().toISOString();await write(target,value);};
   try{
-   const receipt=await target.deploy(candidate,configEtag,ownerId,{destinationReviewed:true},{plan:value.plan,journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()});
+   const receipt=page?await page.deploy({journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()})
+    :await target.deploy(candidate,configEtag,ownerId,{destinationReviewed:true},{plan:value.plan,journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()});
    value.journal.receipt=receipt;value.state='completed';await save(value.journal);
    return {receipt,transfer:summary(value)};
   }catch(error){
@@ -105,11 +110,12 @@ export async function settleWebsiteTransfer(target,{configEtag,id,signal}){
    // or replaces them; the publication counts as delivered only with its receipt.
    active=!!journal.receipt;
   }else if(value.kind==='github'&&(journal.pushAttempted||journal.archiveAttempted)){
-   const c=saved.config.github,base='/repos/'+c.owner+'/'+c.repository,plan=admitGithubPlan(value.plan);
+   // A page published on its own has no reviewed plan: its journal names the repository and parent commit.
+   const c=saved.config.github,base='/repos/'+c.owner+'/'+c.repository,plan=value.scope==='page'?null:admitGithubPlan(value.plan);
    const repo=await target.github(base,'GET',undefined,false,signal);
-   if(repo.id!==plan.repositoryId||!repo.permissions?.push)throw new AppError('PUBLISH_STALE');
+   if(repo.id!==(plan?plan.repositoryId:journal.repositoryId)||!repo.permissions?.push)throw new AppError('PUBLISH_STALE');
    if(journal.archiveAttempted){
-    const name=plan.replacement?.archiveBranch;if(!name)throw new AppError('JOB_DAMAGED');
+    const name=plan?.replacement?.archiveBranch;if(!name)throw new AppError('JOB_DAMAGED');
     const archive=await target.github(base+'/git/ref/heads/'+name,'GET',undefined,true,signal);
     if(archive&&archive.object?.sha!==journal.parent||!archive&&journal.archive)throw new AppError('PUBLISH_ARCHIVE_BRANCH');
     if(archive)journal.archive={branch:name,commit:journal.parent};
@@ -124,7 +130,8 @@ export async function settleWebsiteTransfer(target,{configEtag,id,signal}){
    if(active){
     journal.receipt??={releaseId:value.releaseId,commit:journal.commit,at:new Date().toISOString(),status:value.kind==='ssh'?'uploaded-remote-verified':value.kind==='sftp'||value.kind==='ftp'?'uploaded-remote':saved.config.github.pages===false?'uploaded-repository-only':'uploaded',...value.manifest};
     journal.receipt.fileInventory=value.fileInventory;
-    if(value.kind==='github')await writeGithubOwnership(target.workspace,value.destination,journal);
+    if(value.kind==='github'&&value.scope==='page')await writeGithubOwnedEntries(target.workspace,value.destination,{entries:journal.owned,repositoryId:journal.repositoryId,commit:journal.receipt.commit,releaseId:journal.receipt.releaseId});
+    else if(value.kind==='github')await writeGithubOwnership(target.workspace,value.destination,journal);
     await recordDeploymentInventory(target.workspace,value.destination,journal.receipt,journal.liveInventory);
     const receipts=await target.readFile(target.receiptsFile,{});
     receipts[value.destination]=journal.receipt;await target.workspace.writeMetadata('.observanda/publishing-receipts.json',JSON.stringify(receipts));

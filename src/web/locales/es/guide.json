@@ -508,6 +508,14 @@
           ]
         },
         {
+          "id": "page-release",
+          "title": "Publicar una sola página",
+          "paragraphs": [
+            "Una vez publicado el sitio web completo, {ui:websiteFiles.pagePublish}, junto a {ui:websiteFiles.saveShort}, envía solo la página abierta al destino del sitio web, de modo que una página cambiada se publica sin esperar a todos los demás cambios. Los cambios sin guardar se guardan primero, y el editor sigue abierto mientras se envía la página; la línea bajo la barra indica cuándo ya está publicada.",
+            "La página lleva consigo las imágenes y los archivos nuevos que necesita. Una hoja de estilo o un script cambiado, o una imagen cambiada que también usan otras páginas publicadas, cambiaría también esas páginas, por eso {ui:websiteFiles.pagePublishSharedTitle} los nombra: elige {ui:websiteFiles.pagePublishPageOnly} o {ui:websiteFiles.pagePublishWithFiles}. Un enlace a una página que no está publicada detiene la página y nombra esa página; publícala primero o elige {ui:websiteFiles.pagePublishWhole}. Nunca se elimina nada del sitio web publicado, y todos los demás cambios esperan a la próxima publicación completa."
+          ]
+        },
+        {
           "id": "repository-files",
           "title": "Publicar en un servidor o junto a un sitio web existente",
           "paragraphs": [

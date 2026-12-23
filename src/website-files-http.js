@@ -42,6 +42,7 @@ import {websiteVersions} from './website-versions.js';
 import {restoreWebsitePageVersion} from './website-version-restore.js';
 import {websiteVersionDesign} from './website-version-design.js';
 import {websiteEdition,isWithdrawalRelease} from './website-withdrawal-edition.js';
+import {websitePagePublication} from './website-page-publication.js';
 import {placedReleaseRecords,websiteReleasePending} from './website-release-records.js';
 import {recordRelease} from './website-release-ledger.js';
 import {websiteReleaseOverview} from './website-release-overview.js';
@@ -60,7 +61,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -116,9 +117,10 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  const recordRemoteRelease=async(target,transfer,version,expectedRevision,siteId,placed)=>{
   if(!transfer?.receipt||!['completed','settled'].includes(transfer.state))return;
   const saved=await target.read();if(!saved.destinationKey)return;
-  const withdrawal=isWithdrawalRelease(transfer.releaseId),current=transfer.revision===expectedRevision;
-  const records=!withdrawal&&current?(placed!==undefined?placed:await releaseRecords(siteId,transfer.revision)):null;
-  await recordRelease(target.workspace,{releaseId:transfer.releaseId,revision:transfer.revision,version:current?version:null,edition:withdrawal?'withdrawal':'website',destination:{kind:saved.config.kind,key:saved.destinationKey},completedAt:transfer.receipt.at??transfer.updatedAt},{records});
+  const withdrawal=isWithdrawalRelease(transfer.releaseId),current=transfer.revision===expectedRevision,page=transfer.scope==='page'&&typeof transfer.page==='string';
+  // One page published on its own is recorded as a page update, without the records of a whole release.
+  const records=!withdrawal&&!page&&current?(placed!==undefined?placed:await releaseRecords(siteId,transfer.revision)):null;
+  await recordRelease(target.workspace,{releaseId:transfer.releaseId,revision:transfer.revision,version:current?version:null,edition:withdrawal?'withdrawal':'website',...(page?{scope:'page',page:transfer.page}:{}),destination:{kind:saved.config.kind,key:saved.destinationKey},completedAt:transfer.receipt.at??transfer.updatedAt},{records});
  };
  try{
   if(req.method==='GET'&&operation.startsWith('gallery/image/')){
@@ -605,6 +607,19 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     let completed=0,bytes=0,total;return target.verifyLive({configEtag:options.configEtag,commit:options.commit,signal,beforeCommit:()=>store.checkRevision(siteId,expectedRevision),
      progress:value=>{operationAdvance(value.done-completed);completed=value.done;operationWork({bytes:value.bytes-bytes});bytes=value.bytes;if(total===undefined){total=value.total;operationTotal(total);}}});
    }));return true;
+  }
+  // One saved page published on its own, without waiting for the whole website (website-page-publication.js).
+  // plan says what would go; publish sends it, at once when nothing needs a choice.
+  if(operation==='page/plan'||operation==='page/publish'){
+   const allowed=operation==='page/plan'?['path']:['path','planId','includeShared'];
+   if(!revision(expectedRevision)||Object.keys(options).some(key=>!allowed.includes(key)))throw new AppError('INVALID');
+   const target=await publisher(siteId),version=operation==='page/publish'?await savedVersion(siteId,expectedRevision):null;
+   const pages=websitePagePublication({store,siteId,revision:expectedRevision,path:options.path,target,blockedValues,signal,check,withPublication,version,ownerId:workspace.vault?.id,
+    // A page publication an agent started goes on when the agent stops waiting, as a full one does.
+    uploadSignal:req.agentCommand?undefined:signal,
+    recordRemote:transfer=>recordRemoteRelease(target,transfer,version,expectedRevision,siteId,null)});
+   await observed(()=>operationStage(operation==='page/plan'?'pagePublishPlan':'pagePublishSend',{},()=>operation==='page/plan'?pages.plan():pages.publish({planId:options.planId??null,includeShared:options.includeShared??false})));
+   return true;
   }
   if(operation==='plan'||operation==='publish'){
    if(!revision(expectedRevision))throw new AppError('INVALID');

@@ -59,7 +59,10 @@ export class LocalExport {
  // owner holds that website's lock and supplies the reviewed edition.
  async locked(directory,operation){if(!this.fileOwner)throw new AppError('INVALID');return this.fileOwner.locked(directory,operation);}
  async candidate(id,{fresh=false}={}){if(!this.fileOwner)throw new AppError('INVALID');return this.fileOwner.candidate(id,{fresh});}
- async plan({reviewId,directory}){
+ // page, when given ({path,releaseId}), plans one page published on its own (website-page-publication.js):
+ // only the candidate's files change, nothing is removed, and the folder must still hold that release.
+ async plan({reviewId,directory,page=null}){
+  if(page!==null&&(typeof page?.releaseId!=='string'||typeof page.path!=='string'))throw new AppError('INVALID');if(page)outputName(page.path);
   const candidate=await this.candidate(reviewId,{fresh:true});directory=await this.directory(directory);
   return this.locked(directory,()=>withNativeExport({directory},async root=>{
    const owner=await this.read(ownerFile(directory))??{version:2,directory,directoryIdentity:root.identity,files:{version:1,type:'files',root:null},pending:null};
@@ -67,8 +70,9 @@ export class LocalExport {
    if(owner.directoryIdentity!==root.identity)throw new AppError('LOCAL_EXPORT_CHANGED');
    if(owner.pending){
     const prior=await this.get(owner.pending);
-    if(prior.state!=='planned')return {...this.summary(prior),lastRecordedRelease:owner.releaseId??null};
+    if(prior.state!=='planned'){if(page)throw new AppError('PUBLISH_PENDING');return {...this.summary(prior),lastRecordedRelease:owner.releaseId??null};}
    }
+   if(page&&owner.releaseId!==page.releaseId)throw new AppError('PAGE_PUBLISH_CHANGED');
    let before=owner.files;
    const changes=this.manifest.builder('changes'),counts=emptyExportCounts();
    const add=async(name,previous,next)=>{
@@ -82,8 +86,8 @@ export class LocalExport {
     if(previous&&previous.path!==name)throw new AppError('UNSAFE');
     await add(name,previous?{bytes:previous.bytes,sha256:previous.sha256}:null,{bytes:contentSize(content),sha256:contentHash(content)});
    }
-   for await(const previous of this.manifest.entries(before))if(!await candidate.files.has(previous.path))await add(previous.path,{bytes:previous.bytes,sha256:previous.sha256},null);
-   const plan={version:2,id:randomUUID(),reviewId,releaseId:candidate.id,defaultPage:candidate.defaultPage,directory,directoryIdentity:root.identity,state:'planned',createdAt:new Date().toISOString(),changes:await changes.finish(),counts,cleaned:false,applied:0};
+   if(!page)for await(const previous of this.manifest.entries(before))if(!await candidate.files.has(previous.path))await add(previous.path,{bytes:previous.bytes,sha256:previous.sha256},null);
+   const plan={version:2,id:randomUUID(),reviewId,releaseId:candidate.id,defaultPage:candidate.defaultPage,directory,directoryIdentity:root.identity,state:'planned',createdAt:new Date().toISOString(),changes:await changes.finish(),counts,cleaned:false,applied:0,...(page?{page:page.path}:{})};
    await this.save(plan,{...owner,version:2,directoryIdentity:root.identity,files:before,pending:plan.id});
    return {...this.summary(plan),lastRecordedRelease:owner.releaseId??null};
   }));
@@ -101,7 +105,7 @@ export class LocalExport {
   if(plan.version!==2||plan.id!==id||!states.includes(plan.state)||!hash(plan.reviewId)||!hash(plan.releaseId)||!storedDirectory(plan.directory)||typeof plan.cleaned!=='boolean'||!Number.isSafeInteger(plan.applied)||plan.applied<0)throw new AppError('LOCAL_EXPORT_DAMAGED');
   if(!exportDirectoryIdentity(plan.directoryIdentity))throw new AppError('LOCAL_EXPORT_DAMAGED');
   this.manifest.validate(plan.changes,'changes');if(!validExportCounts(plan.counts,this.total(plan)))throw new AppError('LOCAL_EXPORT_DAMAGED');
-  if(plan.applied>this.total(plan))throw new AppError('LOCAL_EXPORT_DAMAGED');outputName(plan.defaultPage);
+  if(plan.applied>this.total(plan))throw new AppError('LOCAL_EXPORT_DAMAGED');outputName(plan.defaultPage);if(plan.page!==undefined)outputName(plan.page);
   const entry=await this.manifest.find(plan.changes,plan.defaultPage);
   if(!entry?.after||entry.path!==plan.defaultPage)throw new AppError('LOCAL_EXPORT_DAMAGED');
   return plan;
@@ -119,7 +123,7 @@ export class LocalExport {
   if(!validExportCounts(counts,this.total(plan))||Object.keys(counts).some(kind=>counts[kind]!==this.counts(plan)[kind]))throw new AppError('LOCAL_EXPORT_DAMAGED');
  }
  summary(plan){
-  return {id:plan.id,reviewId:plan.reviewId,releaseId:plan.releaseId,previewUrl:'/preview/'+plan.reviewId+'/'+plan.defaultPage,directory:plan.directory,state:plan.state,createdAt:plan.createdAt,completedAt:plan.completedAt??null,cleaned:plan.cleaned,counts:this.counts(plan),total:this.total(plan),applied:plan.applied};
+  return {id:plan.id,reviewId:plan.reviewId,releaseId:plan.releaseId,previewUrl:'/preview/'+plan.reviewId+'/'+plan.defaultPage,directory:plan.directory,state:plan.state,createdAt:plan.createdAt,completedAt:plan.completedAt??null,cleaned:plan.cleaned,counts:this.counts(plan),total:this.total(plan),applied:plan.applied,...(plan.page?{page:plan.page}:{})};
  }
  async current({reviewId}){const pointer=await this.read(reviewFile(reviewId));return {plan:pointer?this.summary(await this.get(pointer.id)):null};}
  async deliveredMember(directory,name){
@@ -177,7 +181,13 @@ export class LocalExport {
    await applyFiles(plan,this.checkpoint,async count=>{operationAdvance(count-observed,'folderWrite');observed=count;if(count-plan.applied>=32||count===this.total(plan)&&count>plan.applied){plan.applied=count;await this.save(plan);}},changes);
    await this.checkpoint('verified');
    plan.state='completed';plan.completedAt=new Date().toISOString();
-   const files=this.manifest.builder('files');for await(const change of changes())if(change.after)await files.append({path:change.path,...change.after});
+   const files=this.manifest.builder('files');
+   if(plan.page){
+    // One page published on its own: every file the folder held stays recorded, with the written ones replaced or added.
+    const written=new Map();for await(const change of changes())if(change.after)written.set(change.path,change.after);
+    for await(const row of this.manifest.entries(owner.files)){const after=written.get(row.path);written.delete(row.path);await files.append({path:row.path,...(after??{bytes:row.bytes,sha256:row.sha256})});}
+    for(const [path,after] of written)await files.append({path,...after});
+   }else for await(const change of changes())if(change.after)await files.append({path:change.path,...change.after});
    const receipt={version:2,directory,directoryIdentity:root.identity,releaseId:plan.releaseId,files:await files.finish(),pending:id};
    await this.save(plan,receipt);await this.checkpoint('committed');
    await cleanFiles(plan,changes);plan.cleaned=true;await this.save(plan,{...receipt,pending:null});return this.summary(plan);

@@ -67,7 +67,10 @@ export async function settleSSHTransfer(host,c,owner,attempt,{signal,checksums}=
 // checkpoint precedes every possible current-link switch.
 // Upload batches are copied into the workspace's own staging folder, never
 // the system temporary folder, and removed after each batch.
-export async function deploySSH(host,c,candidate,owner,{journal={},save=async()=>{},guard=async()=>{},progress=async()=>{},signal,indexedFiles=false,uploads,staging}={}){
+// base, for a page published on its own ({files,checksums}): the new release starts as a copy, made on the
+// server, of the release that is live, and only the candidate's files are uploaded over it. files counts
+// every file of the new release, checksums yields its sha256sum lines and release names the live release.
+export async function deploySSH(host,c,candidate,owner,{journal={},save=async()=>{},guard=async()=>{},progress=async()=>{},signal,indexedFiles=false,uploads,staging,base=null}={}){
  await verifyPublicationCandidate(candidate,{signal,remoteProgress:!!uploads});if(!/^[a-f0-9-]{36}$/.test(owner))throw new AppError('PUBLISH_CONFIG');
  if(typeof staging!=='string'||!path.isAbsolute(staging))throw new AppError('INVALID');
  const checkpoint=async()=>{await guard(journal.receipt?{phase:'receipt'}:undefined);signal?.throwIfAborted();await save(structuredClone(journal));};
@@ -83,8 +86,8 @@ export async function deploySSH(host,c,candidate,owner,{journal={},save=async()=
  const checkOwner=`safe_file ${marker}; test "$(cat ${marker})" = ${q(owner)}; `;
  const readCurrent=`if test -L ${q(current)}; then readlink ${q(current)}; else test ! -e ${q(current)}; printf '%s\\n' '-'; fi`;
  const checksumRows=async function*(){for await(const [name,content] of candidate.files)yield contentHash(content)+'  '+name+'\n';};
- const checksums=()=>indexed?checksumRows():[...candidate.files].map(([name,content])=>contentHash(content)+'  '+name).join('\n')+'\n';
- const verify=(directory,readOnly=false)=>`${pathGuards}safe_tree ${q(directory)}; cd ${q(directory)}; test "$(find . -type f | wc -l | tr -d ' ')" = ${candidate.files.size}; sha256sum -c - >/dev/null; `+(readOnly?'':'find . -type f -exec chmod 644 {} +; find . -type d -exec chmod 755 {} +; ');
+ const checksums=()=>base?base.checksums():indexed?checksumRows():[...candidate.files].map(([name,content])=>contentHash(content)+'  '+name).join('\n')+'\n';
+ const verify=(directory,readOnly=false)=>`${pathGuards}safe_tree ${q(directory)}; cd ${q(directory)}; test "$(find . -type f | wc -l | tr -d ' ')" = ${base?base.files:candidate.files.size}; sha256sum -c - >/dev/null; `+(readOnly?'':'find . -type f -exec chmod 644 {} +; find . -type d -exec chmod 755 {} +; ');
  const receipt=async()=>({releaseId:candidate.id,commit:candidate.id,previousRelease:journal.parent==='-'?null:journal.parent.slice(9),at:new Date().toISOString(),status:'uploaded-remote-verified',...await reviewedManifest(candidate)});
  const releaseClaim=()=>call(`set -eu; test "$(readlink ${q(current)})" = ${q('releases/'+candidate.id)}; if test -e ${q(lock)} || test -L ${q(lock)}; then ${owned}rm ${q(lock)}; fi;`,'','reconcile');
  await guard({phase:'read'});await host.check(c,{signal});
@@ -117,6 +120,12 @@ export async function deploySSH(host,c,candidate,owner,{journal={},save=async()=
  const remote=initial.trim();if(!pointer(remote))throw new AppError('PUBLISH_SSH');
  if(journal.parent===undefined){journal.parent=remote;await checkpoint();}
  if(!pointer(journal.parent)||remote!==journal.parent&&remote!=='releases/'+candidate.id)throw new AppError('PUBLISH_STALE');
+ // A page is published only over the release it was checked against. Checked before any stage folder
+ // exists, and the claim is given back, so a refused page publication leaves nothing to settle.
+ if(base&&!journal.seeded&&remote===journal.parent&&(!/^releases\/[a-f0-9]{64}$/.test(journal.parent)||base.release&&journal.parent!=='releases/'+base.release)){
+  await call(`set -eu; ${pathGuards}${owned}rm ${q(lock)};`);
+  throw new AppError(/^releases\//.test(journal.parent)?'PAGE_PUBLISH_CHANGED':'PAGE_PUBLISH_FIRST');
+ }
  const exists=(await call(`set -eu; ${pathGuards}${owned}
   if test -e ${q(release)} || test -L ${q(release)}; then
    printf sealed
@@ -127,6 +136,12 @@ export async function deploySSH(host,c,candidate,owner,{journal={},save=async()=
   fi`)).trim();
  if(!['sealed','staged','new'].includes(exists))throw new AppError('PUBLISH_SSH');
  if(exists==='new'){if(indexed)journal.uploadedCount=0;else journal.uploaded=[];await checkpoint();uploads?.start(0,candidate.files.size);}
+ if(base&&exists!=='sealed'&&!journal.seeded){
+  // Only the live release (checked above) seeds the new one; copying it on the server sends none of its bytes again.
+  const from=q(root+'/'+journal.parent);
+  await call(`set -eu; ${pathGuards}${owned}command -v cp >/dev/null; safe_dir ${releases}; safe_tree ${from}; safe_dir ${q(stage)}; cp -pR ${from}/. ${q(stage)}/;`);
+  journal.seeded=true;await checkpoint();
+ }
  if(exists!=='sealed'){
   const upload=async batch=>{
    await mkdir(staging,{recursive:true,mode:0o700});const temp=await mkdtemp(path.join(staging,'ssh-')),directories=new Set(),written=[];

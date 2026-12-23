@@ -226,12 +226,14 @@ export class Publisher {
     if(pagesChange&&!plan&&!reviewExisting)throw new AppError('PUBLISH_PAGES');
     return { message: `${repo.private ? 'Private' : 'Public'} repository verified. ${ref ? ref.object.sha===previous?.commit?'Publication branch verified.':'Existing branch files will be reviewed before the first upload.' : 'The selected branch will be created.'} ${c.github.pages===false ? 'Upload only; Pages settings will not be changed.' : pagesChange ? 'Review the Pages source change before publishing.' : pages ? 'Pages source verified.' : 'Pages will be enabled on publication.'}` };
   }
+  // The public address the destination serves: the configured one, or the GitHub Pages address.
+  liveBase(c){return c.publicUrl || (c.kind === 'github' ? `https://${c.github.owner}.github.io/${c.github.repository.toLowerCase() === c.github.owner.toLowerCase() + '.github.io' ? '' : c.github.repository + '/'}${c.github.directory?c.github.directory+'/':''}` : '');}
   async verifyLive({configEtag,commit,deploymentId,signal,progress,beforeCommit=async()=>{}}={}) {
     const saved = await this.read(); if (!saved.configured) throw new AppError('PUBLISH_CONFIG');
     const receipts = await this.readFile(this.receiptsFile, {}), receipt = receipts[this.destinationKey(saved.config)];
     if (!receipt) throw new AppError('PUBLISH_REMOTE');
     if(configEtag!==undefined&&configEtag!==saved.etag||commit!==undefined&&commit!==receipt.commit)throw new AppError('PUBLISH_STALE');
-    const c = saved.config, base = c.publicUrl || (c.kind === 'github' ? `https://${c.github.owner}.github.io/${c.github.repository.toLowerCase() === c.github.owner.toLowerCase() + '.github.io' ? '' : c.github.repository + '/'}${c.github.directory?c.github.directory+'/':''}` : '');
+    const c = saved.config, base = this.liveBase(c);
     if (!base) throw new AppError('PUBLISH_CONFIG');
     const key=this.destinationKey(c),inventory=await deploymentInventory(this.workspace,key);
     if(inventory&&(inventory.commit!==receipt.commit||inventory.releaseId!==receipt.releaseId))throw new AppError('PUBLISH_STALE');

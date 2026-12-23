@@ -2,7 +2,7 @@ import {activityResource,activityCommand} from './activity-owner.js';
 
 // Names of running work, shared by the Activity page and the desktop window's close message. `lookup(namespace,key,parameters)`
 // answers the text in the person's language, or '' when that catalogue has no such text (or is not loaded).
-const websiteOperations={publish:'websitePublish','publish/verify':'websiteVerify','publish/settle':'websiteSettle',plan:'websitePlan'};
+const websiteOperations={publish:'websitePublish','publish/verify':'websiteVerify','publish/settle':'websiteSettle',plan:'websitePlan','page/plan':'websitePagePlan','page/publish':'websitePagePublish'};
 export function activityNames(lookup){
  const text=(key,parameters)=>lookup('activity',key,parameters)||key,optional=(namespace,key)=>lookup(namespace,key);
  function title(kind,view){

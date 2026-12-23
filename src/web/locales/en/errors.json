@@ -484,5 +484,10 @@
   "WEBSITE_PLACEMENT_MISSING": "A record placed on this page is missing from the page being saved. Remove a placed record with “Remove this placement”, then save the page.",
   "WEBSITE_MEDIA_TYPE": "The new file must be the same kind of file as the one it replaces, with the same file type.",
   "WEBSITE_MEDIA_EXISTS": "A file with this name is already in the website. Choose another name.",
-  "WEBSITE_MEDIA_NAME": "A file name can't contain spaces or the characters % : ? \\ * < > | \". Use - or _ between words."
+  "WEBSITE_MEDIA_NAME": "A file name can't contain spaces or the characters % : ? \\ * < > | \". Use - or _ between words.",
+  "PAGE_PUBLISH_FIRST": "Publish the whole website to this destination once before publishing single pages.",
+  "PAGE_PUBLISH_DESTINATION": "Choose where the website is published in Publish before publishing a single page.",
+  "PAGE_PUBLISH_CHANGED": "The website or what is live changed since this page was checked. Publish the page again to check it anew.",
+  "PAGE_PUBLISH_BLOCKED": "This page links to pages that are not published. Publish those pages first, or publish the whole website.",
+  "PAGE_PUBLISH_BUSY": "Another publication is running. Publish this page when it ends."
 }

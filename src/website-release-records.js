@@ -1,7 +1,7 @@
 import {AppError} from './errors.js';
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
-import {maxReleaseRecords,readReleaseLedger,readReleaseRecords} from './website-release-ledger.js';
+import {maxReleaseRecords,readReleaseLedger,readReleaseRecords,latestWebsiteRelease} from './website-release-ledger.js';
 
 // The lab book record a placed source shows, with the record revision its copy was made from.
 async function placedRecord(store,row,{exact=false}={}){
@@ -57,11 +57,13 @@ async function placedRecords(store,rows,signal){
 // something to publish. `records` (when asked for) counts the records the draft shows in a version
 // the published edition did not show; it is null when that edition recorded no record list.
 export async function websiteReleasePending(store,siteId,metadata,{records=false,signal}={}){
- const latest=(await readReleaseLedger(metadata))[0]??null;
+ // Pages published on their own do not publish the rest of the draft: the latest release of the whole
+ // website decides whether changes wait. Page updates after it never make the draft count as published.
+ const ledger=await readReleaseLedger(metadata),latest=latestWebsiteRelease(ledger);
  const released=records&&latest?.edition==='website'?await readReleaseRecords(metadata,latest.releaseId):null;
  return store.scope(async()=>{
   const manifest=await store.raw(siteId,{missing:true});if(!manifest)throw new AppError('NOT_FOUND');
-  if(!latest)return {published:false,withdrawn:false,pending:false,publishedAt:null,records:null};
+  if(!latest)return ledger.length?{published:true,withdrawn:false,pending:true,publishedAt:ledger[0].completedAt,records:null}:{published:false,withdrawn:false,pending:false,publishedAt:null,records:null};
   if(latest.edition==='withdrawal')return {published:false,withdrawn:true,pending:false,publishedAt:latest.completedAt,records:null};
   const pending=manifest.revision!==latest.revision;let changed=null;
   if(pending&&released){

@@ -484,5 +484,10 @@
   "WEBSITE_PLACEMENT_MISSING": "Falta un registro colocado en esta página en la página que se guarda. Quite un registro colocado con «Eliminar esta aparición» y después guarde la página.",
   "WEBSITE_MEDIA_TYPE": "El archivo nuevo debe ser del mismo tipo que el que sustituye, con el mismo tipo de archivo.",
   "WEBSITE_MEDIA_EXISTS": "Ya hay un archivo con este nombre en el sitio web. Elija otro nombre.",
-  "WEBSITE_MEDIA_NAME": "Un nombre de archivo no puede contener espacios ni los caracteres % : ? \\ * < > | \". Use - o _ entre palabras."
+  "WEBSITE_MEDIA_NAME": "Un nombre de archivo no puede contener espacios ni los caracteres % : ? \\ * < > | \". Use - o _ entre palabras.",
+  "PAGE_PUBLISH_FIRST": "Publica todo el sitio web en este destino una vez antes de publicar páginas sueltas.",
+  "PAGE_PUBLISH_DESTINATION": "Elige dónde se publica el sitio web en Publicar antes de publicar una sola página.",
+  "PAGE_PUBLISH_CHANGED": "El sitio web o lo que está publicado ha cambiado desde que se comprobó esta página. Vuelve a publicar la página para comprobarla de nuevo.",
+  "PAGE_PUBLISH_BLOCKED": "Esta página enlaza con páginas que no están publicadas. Publica primero esas páginas, o publica todo el sitio web.",
+  "PAGE_PUBLISH_BUSY": "Hay otra publicación en curso. Publica esta página cuando termine."
 }

@@ -42,12 +42,21 @@ export async function readReleaseRecords(metadata,releaseId){
 // Recording is idempotent: resuming or settling an operation that was already
 // recorded does not create another row. Records of releases that leave the
 // ledger are removed with them.
+// A row with scope page is one page published on its own (website-page-publication.js): it changed the
+// live website but is not a release of the whole saved website, so pageRelease rows never answer what the
+// latest release is. Rows are read tolerantly: a row without scope, or with another value, is a release.
+export const pageRelease=row=>row?.scope==='page';
+export const latestWebsiteRelease=entries=>entries.find(row=>!pageRelease(row))??null;
 export async function recordRelease(metadata,entry,{records=null}={}){
  if(!valid(entry)||records!==null&&(entry.edition!=='website'||!validReleaseRecords(records)))throw new AppError('INVALID');
+ if(entry.scope!==undefined&&(entry.scope!=='page'||entry.edition!=='website'||typeof entry.page!=='string'||!entry.page||entry.page.length>500||records!==null))throw new AppError('INVALID');
  await metadata.withLock(async()=>{
   const entries=await readReleaseLedger(metadata);
   if(entries.some(row=>row.releaseId===entry.releaseId&&row.completedAt===entry.completedAt&&sameDestination(row.destination,entry.destination)))return;
-  const next=[entry,...entries].slice(0,maxReleaseEntries),kept=new Set(next.map(row=>row.releaseId));
+  let next=[entry,...entries].slice(0,maxReleaseEntries);
+  // Page updates never push the latest release of the whole website out of the ledger.
+  const latest=latestWebsiteRelease([entry,...entries]);if(latest&&!next.includes(latest))next=[...next.slice(0,maxReleaseEntries-1),latest];
+  const kept=new Set(next.map(row=>row.releaseId));
   if(records!==null)await metadata.writeMetadata(recordsKey(entry.releaseId),JSON.stringify({version:1,releaseId:entry.releaseId,records}));
   await metadata.writeMetadata(key,JSON.stringify({version:1,entries:next}));
   for(const row of entries)if(!kept.has(row.releaseId))await metadata.removeMetadata(recordsKey(row.releaseId));

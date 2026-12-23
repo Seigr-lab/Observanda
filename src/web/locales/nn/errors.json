@@ -484,5 +484,10 @@
   "WEBSITE_PLACEMENT_MISSING": "Ein post som er plassert på denne sida, manglar i sida som blir lagra. Fjern ein plassert post med «Fjern denne førekomsten», og lagre sida etterpå.",
   "WEBSITE_MEDIA_TYPE": "Den nye fila må vere same slags fil som den ho erstattar, med same filtype.",
   "WEBSITE_MEDIA_EXISTS": "Det finst alt ei fil med dette namnet på nettstaden. Vel eit anna namn.",
-  "WEBSITE_MEDIA_NAME": "Eit filnamn kan ikkje innehalde mellomrom eller teikna % : ? \\ * < > | \". Bruk - eller _ mellom orda."
+  "WEBSITE_MEDIA_NAME": "Eit filnamn kan ikkje innehalde mellomrom eller teikna % : ? \\ * < > | \". Bruk - eller _ mellom orda.",
+  "PAGE_PUBLISH_FIRST": "Publiser heile nettstaden til dette målet éin gong før du publiserer einskildsider.",
+  "PAGE_PUBLISH_DESTINATION": "Vel kvar nettstaden blir publisert under Publiser før du publiserer éi side.",
+  "PAGE_PUBLISH_CHANGED": "Nettstaden eller det som er publisert, er endra sidan denne sida vart kontrollert. Publiser sida på nytt for å kontrollere ho igjen.",
+  "PAGE_PUBLISH_BLOCKED": "Denne sida lenkjer til sider som ikkje er publiserte. Publiser dei sidene først, eller publiser heile nettstaden.",
+  "PAGE_PUBLISH_BUSY": "Ei anna publisering går. Publiser denne sida når ho er ferdig."
 }
