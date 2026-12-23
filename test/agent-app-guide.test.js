@@ -31,7 +31,8 @@ test('every command in the published agent guide works as documented, in order, 
  }
  for(const step of AGENT_APP_GUIDE)assert.ok(Object.values(operations).some(operation=>(operation['x-observanda-guide']??[]).some(item=>item.id===step.id&&item.command===step.command)),step.id);
  const project=await f.createProject('Field trials'),book=await f.createBook(project.projectId,'Coil measurements');
- const record=await result(await f.agent('/api/v1/agent/records/create',{key,data:{projectId:project.projectId,labBookId:book.labBookId,record:{type:'experiment',title:'Coil test'}}}));
+ const record=await result(await f.agent('/api/v1/agent/records/create',{key,data:{projectId:project.projectId,labBookId:book.labBookId,record:{type:'experiment',title:'Coil test',status:'completed'}}}));
+ // A record starts as a draft, and a draft never reaches a website: the guide's record is a finished one.
  // The lab book has its own record types: a release whose Tracks field lists recordings.
  const field=(key,label,type,extra={})=>({key,label,type,unit:'',required:false,choices:[],...extra});
  const recording={id:randomUUID(),profileId:null,key:'recording',label:'Recording',description:'',enabled:true,fields:[field('length','Length','text',{format:'duration'})]};
