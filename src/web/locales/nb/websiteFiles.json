@@ -1831,7 +1831,7 @@
   "element_logos": "Logoer",
   "element_logosText": "Logoene til denne siden eller nettstedets logoer, fra sideinnstillingene.",
   "logosTitle": "Logoer",
-  "logosHelp": "Viser logoer: sidens egne (valgt i sideinnstillingene) eller nettstedets logo når den ikke har egne. En side uten logoblokk viser dem der Nettstedets logo sier.",
+  "logosHelp": "Viser logoer: sidens egne (valgt i sideinnstillingene) eller nettstedets logo når den ikke har egne. Hver side viser dem også der Nettstedets logo sier.",
   "logosScope": "Vis logoene til",
   "logosAuto": "Denne siden (automatisk)",
   "logosHome": "Nettstedet",

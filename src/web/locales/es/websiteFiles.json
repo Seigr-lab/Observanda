@@ -1831,7 +1831,7 @@
   "element_logos": "Logotipos",
   "element_logosText": "Los logotipos de esta página o los del sitio web, definidos en la configuración de la página.",
   "logosTitle": "Logotipos",
-  "logosHelp": "Muestra logotipos: los propios de esta página (definidos en su configuración) o el logotipo del sitio web si no tiene. Una página sin bloque de logotipos los muestra donde indica Logotipo del sitio web.",
+  "logosHelp": "Muestra logotipos: los propios de esta página (definidos en su configuración) o el logotipo del sitio web si no tiene. Cada página también los muestra donde indica Logotipo del sitio web.",
   "logosScope": "Mostrar los logotipos de",
   "logosAuto": "Esta página (automático)",
   "logosHome": "El sitio web",

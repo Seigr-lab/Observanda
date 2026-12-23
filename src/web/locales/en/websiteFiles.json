@@ -1831,7 +1831,7 @@
   "element_logos": "Logos",
   "element_logosText": "This page's logos or the website's logos, from page settings.",
   "logosTitle": "Logos",
-  "logosHelp": "Shows logos: this page's own (set in its page settings), or the website logo when it has none. A page without a Logos block shows them where Website logo says.",
+  "logosHelp": "Shows logos: this page's own (set in its page settings), or the website logo when it has none. Every page also shows them where Website logo says.",
   "logosScope": "Show the logos of",
   "logosAuto": "This page (automatic)",
   "logosHome": "The website",

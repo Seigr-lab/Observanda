@@ -10,8 +10,8 @@ import {LOGOS_CSS,isHomeLink,logoOptions,logoImageStyle} from './web/website-log
 // each page may keep up to four in an inert template, and the home page's
 // logos are the website's logos. They are placed when the site is previewed or
 // published, from the website's own files; no research storage is read.
-// A Logos block shows this page's logos or the website's; a page without one
-// shows its logos beside the website's name in its header (src/web/website-logo-place.js).
+// A Logos block shows this page's logos or the website's; every page also shows its logos where
+// their place says, beside the website's name by default (src/web/website-logo-place.js).
 export const LOGOS_ATTRIBUTE='data-observanda-logos';
 export const LOGOS_STYLESHEET='website-logos.css';
 export {LOGOS_CSS};
@@ -40,7 +40,7 @@ export async function websiteLogoPlan(store,manifest,entries,{signal}={}){
  return file?plan(await store.readText(file,{signal})):{home:[],homeOptions:{place:'name',height:null}};
 }
 
-// Fills each Logos block, or adds the automatic one at the top of the page,
+// Fills each Logos block and adds the logos where their place says,
 // keeping every authored byte around them.
 export function applyPageLogos(html,file,{home=[],homeOptions={place:'name',height:null}}={}){
  const {document,nodes,templates,own,options}=markers(html),prefix='../'.repeat(file.split('/').length-1);
@@ -56,7 +56,7 @@ export function applyPageLogos(html,file,{home=[],homeOptions={place:'name',heig
   edits.push([location.startTag.endOffset,location.endTag.startOffset,markup]);
  }
  const body=[...descendants(document)].find(node=>node.tagName==='body');
- if(!nodes.length&&body?.sourceCodeLocation?.startTag){
+ if(body?.sourceCodeLocation?.startTag){
   const markup=automatic(),where=(ownMarkup?options:homeOptions)?.place??'name';
   if(markup&&where!=='blocks'){
    const place=automaticPlace(body,file,where);

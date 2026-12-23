@@ -1831,7 +1831,7 @@
   "element_logos": "Logotips",
   "element_logosText": "Els logotips d’aquesta pàgina o els del lloc web, definits a la configuració de la pàgina.",
   "logosTitle": "Logotips",
-  "logosHelp": "Mostra logotips: els propis d’aquesta pàgina (definits a la configuració de la pàgina) o el logotip del lloc web si no en té. Una pàgina sense bloc de logotips els mostra on indica Logotip del lloc web.",
+  "logosHelp": "Mostra logotips: els propis d’aquesta pàgina (definits a la configuració de la pàgina) o el logotip del lloc web si no en té. Cada pàgina també els mostra on indica Logotip del lloc web.",
   "logosScope": "Mostra els logotips de",
   "logosAuto": "Aquesta pàgina (automàtic)",
   "logosHome": "El lloc web",

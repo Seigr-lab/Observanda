@@ -1831,7 +1831,7 @@
   "element_logos": "Logoar",
   "element_logosText": "Logoane til denne sida eller logoane til nettstaden, frå sideinnstillingane.",
   "logosTitle": "Logoar",
-  "logosHelp": "Viser logoar: dei eigne logoane til sida (valde i sideinnstillingane) eller logoen til nettstaden når ho ikkje har eigne. Ei side utan logoblokk viser dei der Logoen til nettstaden seier.",
+  "logosHelp": "Viser logoar: dei eigne logoane til sida (valde i sideinnstillingane) eller logoen til nettstaden når ho ikkje har eigne. Kvar side viser dei òg der Logoen til nettstaden seier.",
   "logosScope": "Vis logoane til",
   "logosAuto": "Denne sida (automatisk)",
   "logosHome": "Nettstaden",

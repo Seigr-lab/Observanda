@@ -1,7 +1,8 @@
 // Where logos appear on a website page, shared by publishing (src/website-logos.js) and the
 // editor, which shows the same logos in the same places without saving them.
-// A page without a Logos block shows its logos inside the header's link to the home page, before
-// the website's name; without such a link at the start of the header; without a header at the top.
+// Besides its Logos blocks, a page shows its logos where their place says: by default inside the
+// header's link to the home page, before the website's name; without such a link at the start of the
+// header; without a header at the top.
 
 // Zero-specificity rules, so any style the author writes takes precedence.
 export const LOGOS_CSS=':where(.site-logos){display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:.75rem auto;padding:0 1rem;max-width:72rem}\n'+
@@ -57,7 +58,7 @@ export function markWebsiteLogos(doc,{home=[],homeOptions={place:'name',height:n
   const node=mark('span',logos);node.style.display='contents';block.append(node);shown=true;
  }
  const logos=sized(own.length?own:website),place=(own.length?ownOptions:homeOptions)?.place??'name';
- if(!blocks.length&&logos.length&&place!=='blocks'){
+ if(logos.length&&place!=='blocks'){
   const children=[...doc.body.children].filter(node=>!node.matches('[data-observanda-editor]')),header=children.find(node=>node.localName==='header');
   if(header&&place==='name'){
    const link=[...header.querySelectorAll('a[href]')].find(node=>isHomeLink(node.getAttribute('href'),page));

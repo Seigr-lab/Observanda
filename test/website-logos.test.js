@@ -21,10 +21,13 @@ test('a page shows its own logos, or the website\'s, at the top or in its Logos 
  // A page's own logos come first and their template is never published.
  const mine='<html><head><title>A</title>'+own('<img src="../pictures/a.png" alt="Station"><img src="../pictures/b.png">')+'</head><body><main><p>Text</p></main></body></html>';
  assert.equal(applyPageLogos(mine,'guide/a.html',{home}).html,'<html><head><title>A</title><link rel="stylesheet" href="../website-logos.css"></head><body><div class="site-logos" data-observanda-logos="auto"><img src="../pictures/a.png" alt="Station"><img src="../pictures/b.png" alt=""></div><main><p>Text</p></main></body></html>');
- // Blocks take the automatic place: one for this page, one for the website.
+ // Blocks show logos where they stand: one for this page, one for the website; the page still shows its
+ // logos in their own place, here the top of a page without a header.
  const blocks='<html><head>'+own('<img src="../pictures/a.png" alt="Station">')+'</head><body><main><div class="site-logos" data-observanda-logos="auto" data-section-id="s"></div><div class="site-logos" data-observanda-logos="home"></div></main></body></html>';
  const filled=applyPageLogos(blocks,'guide/a.html',{home}).html;
  assert.ok(filled.includes('data-observanda-logos="auto" data-section-id="s"><img src="../pictures/a.png" alt="Station"></div><div class="site-logos" data-observanda-logos="home"><img src="../pictures/w.png" alt="Website &quot;mark&quot;"></div>')&&!filled.includes('<template'));
+ assert.ok(filled.includes('<body><div class="site-logos" data-observanda-logos="auto"><img src="../pictures/a.png" alt="Station"></div><main>'),filled);
+ assert.ok(applyPageLogos(blocks,'guide/a.html',{home,homeOptions:{place:'blocks',height:null}}).html.includes('<body><div'),'A page\'s own logos follow their own place, not the website\'s');
  // Nothing to show adds nothing; an empty template is still removed.
  assert.equal(applyPageLogos(plain,'a.html',{home:[]}).html,plain);
  assert.equal(applyPageLogos('<html><head>'+own('')+'</head><body></body></html>','a.html',{home:[]}).html,'<html><head></head><body></body></html>');
