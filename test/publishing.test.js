@@ -129,12 +129,13 @@ test('reviewing existing main pins its parent and Pages source, then subsequent 
 });
 
 test('a changed main branch or Pages source invalidates approval before any upload',async t=>{
- for(const change of ['head','pages']){
+ // Each case has its own workspace, closed when the case ends.
+ for(const change of ['head','pages'])await t.test(change,async t=>{
   const remote=mainGithubFixture({branch:'main',initialFiles:{'.nojekyll':''}}),s=await setup(t,{request:remote.request,liveRequest:remote.request}),config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',pages:true});
   const saved=await s.publisher.save(config,'new');await s.publisher.connect(token);const plan=await s.publisher.reviewDestination(s.candidate,saved.etag);
   if(change==='head')remote.setHead('c'.repeat(40));
   else{const request=s.publisher.request;s.publisher.request=(url,options)=>new URL(url).pathname.endsWith('/pages')?new Response(JSON.stringify({build_type:'workflow',source:null})):request(url,options);}
   await assert.rejects(s.publisher.deploy(s.candidate,saved.etag,s.owner,{destinationReview:plan.id,destinationReviewed:true}),{code:'PUBLISH_STALE'});
   assert.equal(remote.calls.filter(c=>c.method!=='GET').length,0);
- }
+ });
 });
