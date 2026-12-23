@@ -692,6 +692,7 @@
   "sectionEdit": "Propiedades",
   "sectionAppearance": "Propiedades",
   "sectionSelectPrompt": "Elige una sección de la página para editar su contenido y apariencia.",
+  "sectionWhileTool": "Mientras hay una herramienta del sitio abierta, la página solo se muestra como referencia. Vuelve a la página para elegir una sección y editarla.",
   "sectionText": "Color del texto",
   "sectionBackground": "Color de fondo",
   "sectionFont": "Familia tipográfica",

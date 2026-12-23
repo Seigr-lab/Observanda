@@ -562,7 +562,7 @@
  .website-files-editor { --editor-start:minmax(16rem,20%); --editor-end:minmax(15rem,19%); grid-template-columns:var(--editor-start) minmax(0,1fr) var(--editor-end) }
  .website-files-editor[data-source-open] { --editor-start:minmax(14rem,17%); --editor-end:minmax(17rem,.8fr) }
  .website-files-editor:has([data-placement-dock]) { --editor-start:minmax(16rem,26%) }
- .website-files-editor[data-panel-open] { --editor-start:minmax(22rem,32%); grid-template-columns:var(--editor-start) minmax(0,1fr) }
+ .website-files-editor[data-panel-open] { --editor-start:minmax(22rem,30%) }
  .website-files-editor[data-sheet-open] { --editor-start:minmax(22rem,30%) }
  .website-files-editor[data-sheet-open][data-sheet-wide] { --editor-start:minmax(30rem,44%) }
  .website-files-editor[data-sidebar-collapsed] { --editor-start:var(--website-strip) }

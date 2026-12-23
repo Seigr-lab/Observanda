@@ -1263,12 +1263,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies,sheet:dockedSheet()?.section??null});
   const collapsed=layout.collapsed?' data-sidebar-collapsed':'';
   if(mode!=='visual'&&!panel)return '<div class="website-files-code-layout"'+collapsed+'>'+left+'<div>'+sourcePane.view(mode)+'</div></div>';
-  return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(!panel&&layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'),{alignment:true})+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+(panel?'':inspectorView())+'</div>';
+  return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'),{alignment:true})+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+inspectorView(Boolean(panel))+'</div>';
  }
- // The selected part's properties, on the right; it collapses to a slim strip with the way to open it again.
- function inspectorView(){
+ // The selected part's properties, on the right. While a site tool is open the page is for reference only, and
+ // the column stays and says so. It collapses to a slim strip with the way to open it again.
+ function inspectorView(tool=false){
   const collapsed=layout.inspector;
-  return '<aside class="website-files-inspection" tabindex="0" aria-label="'+esc(tr('sectionAppearance'))+'"'+(collapsed?' data-collapsed':'')+'><div class="website-inspector-head">'+inspectorToggle(collapsed)+'</div><div class="website-inspector-body" id="website-inspector-body"'+(collapsed?' hidden':'')+'><section data-website-visual-inspector></section></div></aside>';
+  return '<aside class="website-files-inspection" tabindex="0" aria-label="'+esc(tr('sectionAppearance'))+'"'+(collapsed?' data-collapsed':'')+'><div class="website-inspector-head">'+inspectorToggle(collapsed)+'</div><div class="website-inspector-body" id="website-inspector-body"'+(collapsed?' hidden':'')+'>'+(tool?'<section class="website-inspector-note"><h3>'+esc(tr('sectionAppearance'))+'</h3><p class="hint">'+esc(tr('sectionWhileTool'))+'</p></section>':'<section data-website-visual-inspector></section>')+'</div></aside>';
  }
  function inspectorToggle(collapsed){
   const label=esc(tr(collapsed?'inspectorExpand':'inspectorCollapse'));

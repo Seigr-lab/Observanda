@@ -692,6 +692,7 @@
   "sectionEdit": "Propietats",
   "sectionAppearance": "Propietats",
   "sectionSelectPrompt": "Tria una secció de la pàgina per editar-ne el contingut i l'aparença.",
+  "sectionWhileTool": "Mentre hi ha una eina del lloc oberta, la pàgina només es mostra com a referència. Torna a la pàgina per triar-ne una secció i editar-la.",
   "sectionText": "Color del text",
   "sectionBackground": "Color de fons",
   "sectionFont": "Família tipogràfica",

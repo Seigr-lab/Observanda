@@ -692,6 +692,7 @@
   "sectionEdit": "Eigenskapar",
   "sectionAppearance": "Eigenskapar",
   "sectionSelectPrompt": "Vel ein seksjon på sida for å redigere innhaldet og utsjånaden.",
+  "sectionWhileTool": "Medan eit nettstadverktøy er ope, blir sida berre vist som referanse. Gå tilbake til sida for å velje ein seksjon og redigere han.",
   "sectionText": "Tekstfarge",
   "sectionBackground": "Bakgrunnsfarge",
   "sectionFont": "Skriftfamilie",

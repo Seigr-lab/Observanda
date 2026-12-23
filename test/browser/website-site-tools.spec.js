@@ -96,6 +96,8 @@ test('Elements lists single elements first and opens again when the page editor 
   // Every page panel closed, then a site tool opened and closed: Elements is back.
   await entry(page,'Elements').click();await expect(library).toHaveCount(0);
   await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toBeVisible();
+  // Properties stays beside an open tool and says why it is empty.
+  await expect(page.locator('.website-files-inspection')).toContainText('While a site tool is open, the page is shown for reference only.');
   await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toHaveCount(0);
   await expect(library).toBeVisible();await expect(entry(page,'Elements')).toHaveAttribute('aria-expanded','true');
   // One entry for the website's media; galleries and recordings are added from Elements and edited where they are selected.

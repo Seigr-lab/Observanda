@@ -692,6 +692,7 @@
   "sectionEdit": "Properties",
   "sectionAppearance": "Properties",
   "sectionSelectPrompt": "Choose a section in the page to edit its content and appearance.",
+  "sectionWhileTool": "While a site tool is open, the page is shown for reference only. Go back to the page to choose a section and edit it.",
   "sectionText": "Text colour",
   "sectionBackground": "Background colour",
   "sectionFont": "Font family",

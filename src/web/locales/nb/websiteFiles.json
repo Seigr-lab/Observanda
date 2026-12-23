@@ -692,6 +692,7 @@
   "sectionEdit": "Egenskaper",
   "sectionAppearance": "Egenskaper",
   "sectionSelectPrompt": "Velg en seksjon på siden for å redigere innholdet og utseendet.",
+  "sectionWhileTool": "Mens et nettstedsverktøy er åpent, vises siden bare som referanse. Gå tilbake til siden for å velge en seksjon og redigere den.",
   "sectionText": "Tekstfarge",
   "sectionBackground": "Bakgrunnsfarge",
   "sectionFont": "Skriftfamilie",
