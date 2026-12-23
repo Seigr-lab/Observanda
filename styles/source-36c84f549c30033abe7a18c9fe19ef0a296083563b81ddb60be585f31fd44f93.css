@@ -363,17 +363,17 @@ body{font-variation-settings:var(--reading-axes);font-weight:var(--reading-weigh
 
 .book-table-scroll>table{table-layout:auto;width:max-content;min-width:100%}.book-table-scroll :is(td,th){overflow-wrap:break-word}:is(.book-table-scroll,.table-scroll):focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}.record-contents{margin-block:1.5em}.record-contents>p{margin:0 0 .4em;font-weight:600}.record-contents ol{margin:0;padding-inline-start:1.4em}.record-field-list{padding-inline-start:2.5ch}.record-field-list>li{margin-block:.25em}.record-field-list-details{font-size:.9em}.record-field-list-total{margin-top:.5em}
 
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"]{width:100%;margin-inline:auto}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"] video{aspect-ratio:auto;object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"]{width:100%;margin-inline:auto}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"] video{aspect-ratio:auto;object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"]{width:100%;margin-inline:auto}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="ba3fa498-8439-4e53-9a9a-0c859deb4b13"] video{aspect-ratio:auto;object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"]{width:100%;margin-inline:auto}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
-[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="6a66ff19-7f6f-48f7-bbe2-9e667b0f70f2"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="155b8d20-8a19-43e3-94af-691fca860f95"] video{aspect-ratio:auto;object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"]{width:100%;margin-inline:auto}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"] img{aspect-ratio:auto 1366/860;width:min(100%,1366px,1271px);object-fit:contain}
+[data-media-scope="entry:2edcb9fb-ca8f-4af5-868f-0c8776c5e552"][data-media-id="af92f9c9-5705-4b25-9601-8c6b4a42720a"] video{aspect-ratio:auto;object-fit:contain}
 }
 }

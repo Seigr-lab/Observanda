@@ -57,7 +57,7 @@ body > nav[data-website-menu] > .site-menu > li:first-child > a {
 }
 body > nav[data-website-menu] > .site-menu > li:first-child > a::before {
   content: ""; inline-size: 1.75rem; block-size: 1.75rem; flex: none;
-  background: url("../pictures/5a6ae44e-2ac5-4363-8e89-849647e381b8.png") center / contain no-repeat;
+  background: url("../pictures/4f687a93-0d35-41ce-ac7b-e81c1d5faa32.png") center / contain no-repeat;
 }
 body > nav[data-website-menu] > .site-menu > li:last-child { margin-inline-start: .75rem; }
 body > nav[data-website-menu] > .site-menu > li:last-child > a { border: 1px solid rgba(201, 214, 234, .35); padding-inline: 1rem; }
