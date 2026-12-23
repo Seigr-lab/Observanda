@@ -17,8 +17,9 @@ import {PUBLIC_EMBED_SCRIPT} from '../src/publication-embed.js';
 import {PUBLIC_POPUPS_SCRIPT} from '../src/publication-popups.js';
 import {PUBLIC_FEEDS_SCRIPT} from '../src/publication-feeds.js';
 import {PUBLIC_REGIONS_SCRIPT} from '../src/public-regions.js';
+import {PUBLIC_CONSENT_SCRIPT} from '../src/publication-consent.js';
 
-const current={'public-lists.js':PUBLIC_LISTS_SCRIPT,'public-embed.js':PUBLIC_EMBED_SCRIPT,'public-popups.js':PUBLIC_POPUPS_SCRIPT,'public-feeds.js':PUBLIC_FEEDS_SCRIPT,'public-regions.js':PUBLIC_REGIONS_SCRIPT};
+const current={'public-lists.js':PUBLIC_LISTS_SCRIPT,'public-embed.js':PUBLIC_EMBED_SCRIPT,'public-popups.js':PUBLIC_POPUPS_SCRIPT,'public-feeds.js':PUBLIC_FEEDS_SCRIPT,'public-regions.js':PUBLIC_REGIONS_SCRIPT,'public-consent.js':PUBLIC_CONSENT_SCRIPT};
 
 // Changing one of the app's site scripts must record its new version, or sites saved since could
 // not be opened again; earlier versions stay recognized, and nothing else passes for them.

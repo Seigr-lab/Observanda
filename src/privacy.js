@@ -10,7 +10,6 @@ import { isBundledFont } from './fonts.js';
 import { AppError } from './errors.js';
 import {inspectFont} from './font-inspector.js';
 import {knownPublicScript} from './public-script-versions.js';
-import {knownConsentScript} from './publication-consent.js';
 import {createHash} from 'node:crypto';
 const uuid = '[0-9a-f-]{36}';
 const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.csv|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
@@ -52,11 +51,9 @@ export function assertPublicFiles(files, blockedValues = []) {
       if (!isBundledFont(name, content)) assertCustomFont(name,content,blockedValues);
     } else if(name==='public-book.js'){
       if(!knownPublicBookScript(content))throw new AppError('UNSAFE');
-    } else if(['public-popups.js','public-embed.js','public-regions.js','public-feeds.js','public-lists.js'].includes(name)){
+    } else if(['public-popups.js','public-embed.js','public-regions.js','public-feeds.js','public-lists.js','public-consent.js'].includes(name)){
       // The app's own scripts, in their current or a reviewed earlier version (public-script-versions.js).
       if(!knownPublicScript(name,content))throw new AppError('UNSAFE');
-    } else if(name==='public-consent.js'){
-      if(!knownConsentScript(content))throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){
       if(!knownPublicGalleryScript(content))throw new AppError('UNSAFE');
     } else if (publicTextFile(name)) {

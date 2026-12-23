@@ -16,7 +16,7 @@ import {websiteDiscovery} from '../src/website-discovery-settings.js';
 import {websiteCookieCheck,writeCookieNotice,saveCookieNotice,checkPublishedCookies,replyCookie} from '../src/website-cookie-check.js';
 import {installCookieBrowser} from '../src/cookie-browser-service.js';
 import {cookieBrowserBridge} from '../src/cookie-browser-bridge.js';
-import {PUBLIC_CONSENT_SCRIPT,knownConsentScript} from '../src/publication-consent.js';
+import {PUBLIC_CONSENT_SCRIPT} from '../src/publication-consent.js';
 import {CONSENT_CSS} from '../src/website-cookie-notice.js';
 import {cookieNoticeSettings,cookieLiveCheck,withCookieNotice,prunedWebsiteOptions} from '../src/website-options.js';
 import {EventEmitter} from 'node:events';
@@ -93,8 +93,8 @@ test('a website with a video gets a consent banner, a footer line and a cookie p
  assert.match(cookies,/YouTube/);
  // Every published text passes the checks any published file passes.
  assert.equal(hasPrivateText(PUBLIC_CONSENT_SCRIPT),false);
- assert.equal(knownConsentScript(PUBLIC_CONSENT_SCRIPT),true);
- assert.equal(knownConsentScript(PUBLIC_CONSENT_SCRIPT.replace('localStorage','sessionStorage')),false);
+ assertPublicFiles(new Map([['public-consent.js',PUBLIC_CONSENT_SCRIPT]]));
+ assert.throws(()=>assertPublicFiles(new Map([['public-consent.js',PUBLIC_CONSENT_SCRIPT.replace('localStorage','sessionStorage')]])),{code:'UNSAFE'});
  assert.throws(()=>assertPublicFiles(new Map([['public-consent.js','fetch("https://example.org")']])),{code:'UNSAFE'});
  // Choosing a pop-up and no page of its own keeps the text but unpublishes the page.
  const opened=await store.open(id);
