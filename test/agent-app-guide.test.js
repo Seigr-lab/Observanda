@@ -90,6 +90,7 @@ test('every command in the published agent guide works as documented, in order, 
   'website-saved-search-save':reply=>{assert.equal(reply.id,values.newId);assert.equal(reply.name,'Experiments');assert.equal(reply.criteria.recordType,'experiment');},
   'website-saved-search-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.newId,'Experiments']]);assert.equal(reply.next,null);},
   'website-pictures-list':reply=>{assert.deepEqual(reply.items,[]);assert.equal(reply.total,0);assert.equal(reply.next,null);assert.equal(reply.revision,values.siteRevision);},
+  'website-logo':reply=>{assert.equal(reply.path,'index.html');assert.deepEqual(reply.websiteLogos,[]);assert.deepEqual(reply.websiteLogoOptions,{place:'name',height:null});site(reply);},
   'website-addresses':reply=>{assert.deepEqual(reply.forwards,[]);assert.equal(reply.notFound,null);assert.equal(typeof reply.publicAddress,'boolean');assert.equal(reply.revision,values.siteRevision);},
   // The reviewed change is applied with the same body and the review's id: the page is archived, then deleted for good.
   'website-page-lifecycle':async reply=>{
