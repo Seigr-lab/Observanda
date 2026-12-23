@@ -49,7 +49,8 @@ test('a list holds chosen record types, leaves out runs shown with their experim
   for(const name of ['Status','Outcome','Number of runs'])await dialog.getByRole('checkbox',{name,exact:true}).check();
   await dialog.locator('[data-feed-apply]').click();await expect(dialog).not.toBeVisible({timeout:30000});
   // Records of one day keep the list's default order among themselves, so the titles are compared as a set.
-  const titles=feed.locator('h3'),listed=()=>titles.allTextContents().then(names=>names.sort());
+  // Applying the settings draws the page again; a reading taken while it is redrawn is read again.
+  const titles=feed.locator('h3'),listed=()=>titles.allTextContents().then(names=>names.sort(),()=>null);
   await expect.poll(listed).toEqual(['Drying experiment','Field note']);
   const experiment=feed.locator('article',{has:page.locator('h3',{hasText:'Drying experiment'})});
   await expect(experiment.locator('[data-feed-field="runs"]')).toHaveText('Runs: 2');
