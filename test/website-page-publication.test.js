@@ -137,3 +137,39 @@ test('page updates are ledger rows of their own that never push out or stand for
  await assert.rejects(recordRelease(metadata,row(202,{scope:'page',page:'index.html',edition:'withdrawal'})),{code:'INVALID'});
  await assert.rejects(recordRelease(metadata,row(203,{scope:'page',page:'index.html'}),{records:[]}),{code:'INVALID'});
 });
+
+test('GitHub: a page is one commit on the branch the last publication left, and a moved branch stops it',async()=>{
+ const {githubFixture}=await import('./github-fixture.js'),{defaultPublishing}=await import('../src/publishing.js');
+ await mkdir(path.join(repoRoot,'test','run','work'),{recursive:true});
+ const area=await mkdtemp(path.join(repoRoot,'test','run','work','page-publish-github-')),root=path.join(area,'workspace');
+ try{
+  await mkdir(path.join(root,'.observanda'),{recursive:true});
+  const workspace=new Workspace(root,{id:randomUUID(),key:randomBytes(32)}),remote=githubFixture({branch:'main',initialFiles:{'README.md':'Independent document'}});
+  // The live check reads nothing here: the page is reported as not live yet, which never fails the send.
+  const publisherOptions={request:remote.request,liveRequest:async()=>new Response('',{status:404}),connection:{summary:async()=>({connected:true}),token:async()=>'synthetic_session_secret_1234567890'}};
+  const request=async(operation,data)=>{let answer;await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{workspace,url:new URL('/api/website-files/'+operation,'http://localhost'),contextId:'test',body:async()=>data,check:async()=>{},json:value=>{answer=value;},publisherOptions});return answer;};
+  const created=await request('create',{name:'Estuary survey'}),siteId=created.site.id,call=(operation,data)=>request(operation,{siteId,...data});
+  const cfg=defaultPublishing();Object.assign(cfg.github,{owner:'example',repository:'notebook',branch:'main',directory:'atlas',pages:false});
+  const config=await call('destination/save',{config:cfg,etag:'new'});
+  const plan=await call('plan',{expectedRevision:created.site.revision,configEtag:config.etag});
+  await call('publish',{expectedRevision:created.site.revision,configEtag:config.etag,destinationReview:plan.id,destinationReviewed:true});
+  const files=()=>new Map(remote.trees.get(remote.commits.get(remote.head).tree).map(entry=>[entry.path,entry.sha]));
+  const before=files(),published=remote.head;
+  const saved=await new WebsiteFileStore(workspace).open(siteId);
+  const edited=await call('save',{path:'index.html',html:saved.html.replace('Estuary survey</h1>','Estuary survey, revised</h1>'),css:saved.css,expectedRevision:created.site.revision});
+  const sent=await call('page/publish',{expectedRevision:edited.site.revision,path:'index.html'});
+  assert.equal(sent.sent,true);assert.deepEqual(sent.files.map(file=>file.path),['index.html']);assert.equal(sent.live.state,'notLive');
+  // One new commit on top of the published one; only the page and publication.json changed, nothing was removed.
+  assert.deepEqual(remote.commits.get(remote.head).parents,[published]);
+  const after=files();assert.deepEqual([...after.keys()].sort(),[...before.keys()].sort());
+  assert.deepEqual([...after].filter(([name,sha])=>before.get(name)!==sha).map(([name])=>name).sort(),['atlas/index.html','atlas/publication.json']);
+  assert.match(remote.blobs.get(after.get('atlas/index.html')).toString(),/Estuary survey, revised/);
+  const overview=await call('release/overview',{expectedRevision:edited.site.revision});
+  assert.equal(overview.releases[0].scope,'page');assert.equal(overview.releases[0].page,'index.html');
+  // Someone else moved the branch: the next page is refused and nothing is written.
+  const again=await call('save',{path:'index.html',html:saved.html.replace('Estuary survey</h1>','Estuary survey, again</h1>'),css:saved.css,expectedRevision:edited.site.revision});
+  const moved=remote.seed({'README.md':'Changed elsewhere'},{parents:[remote.head]});
+  await assert.rejects(call('page/publish',{expectedRevision:again.site.revision,path:'index.html'}),{code:'PAGE_PUBLISH_CHANGED'});
+  assert.equal(remote.head,moved);
+ }finally{await closeIdleMutationFiles();await rm(area,{recursive:true,force:true,maxRetries:8,retryDelay:150});}
+});
