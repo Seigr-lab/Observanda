@@ -66,16 +66,22 @@ function firstHeading(node){
 }
 // Text changes that give the headings inside `node` new levels: each moves by
 // `shift`, stays within h1–h6 and, when `close` is set, is never more than one
-// level deeper than the visible heading before it (the first may be `top`).
+// level deeper than the visible heading it belongs under (the first may be `top`).
+// Headings at one level of the copy stay at one level: each is fitted under the
+// nearest shown heading before it that is higher in the copy, not under its sibling.
 export function headingChanges(node,{shift,top,close=true}){
- const changes=[];let previous=top-1;
+ // The shown headings still open above the current point: their level in the copy (after `shift`) and as fitted.
+ const changes=[],open=[{moved:0,fitted:top-1}];
  function visit(parent,hidden){
   for(const child of parent.childNodes??[]){
    if(!child.tagName)continue;
    const quiet=hidden||concealed(child),level=tagLevel(child);
    if(!level){visit(child,quiet);continue;}
    let next=Math.min(6,Math.max(1,level+shift));
-   if(!quiet){if(close)next=Math.min(next,previous+1);previous=next;}
+   if(!quiet){
+    while(open.length>1&&open.at(-1).moved>=next)open.pop();
+    const moved=next;if(close)next=Math.min(next,open.at(-1).fitted+1);open.push({moved,fitted:next});
+   }
    if(next===level)continue;
    const loc=child.sourceCodeLocation;if(!loc?.startTag)continue;
    changes.push({start:loc.startTag.startOffset+1,end:loc.startTag.startOffset+3,text:'h'+next});

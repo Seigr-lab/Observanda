@@ -48,6 +48,10 @@ test('a record copy takes its place in the outline of the page that holds it',()
  assert.equal(fitRecordOutlines(fitted),fitted);
  // Only heading levels change: the copy's text and attributes stay as they were.
  assert.equal(fitted.replace(/<(\/?)h[1-6]/g,'<$1h'),page('<h1>Hives</h1><h2>Spring</h2>'+copy()).replace(/<(\/?)h[1-6]/g,'<$1h'));
+ // Headings at one level of the record stay siblings: every "###" of a section closes up to the same level,
+ // and a deeper one stays below them.
+ const siblings=fragment().replace('<p>Three mites per hundred bees.</p>','<p>Three mites per hundred bees.</p><h6>Counting board</h6><p>Sticky board.</p><h5>Result</h5><p>Low.</p><h5>Next step</h5><p>Recount.</p>');
+ assert.deepEqual(copyLevels(fitRecordOutlines(page('<h1>Hives</h1>'+copy(siblings)))),[['h2','h3','h4','h5','h4','h4']]);
  // A page without a record copy is left exactly as it is.
  const plain=page('<h1>Hives</h1><h3>Skipped by the author</h3>');assert.equal(fitRecordOutlines(plain),plain);
 });
