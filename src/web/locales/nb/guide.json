@@ -474,6 +474,15 @@
           ]
         },
         {
+          "id": "cookies",
+          "title": "Fortell de besøkende om informasjonskapsler",
+          "paragraphs": [
+            "{ui:websiteFiles.cookies}, i {ui:websiteFiles.siteTools}, kontrollerer hva nettstedet lagrer på enhetene til de besøkende: sidene, videoer, musikkspillere og kart fra andre nettsteder på dem, og skjemaene. Hvert funn sorteres som strengt nødvendig, innstillinger, statistikk eller markedsføring, med sidene det står på. Spillere og kart lastes inn ved klikk: til en besøkende godtar typen deres, lastes de bare inn når den besøkende trykker på Last inn.",
+            "{ui:websiteFiles.cookiesLiveCheck} leser det publiserte nettstedet på den offentlige adressen: informasjonskapslene vertstjenesten setter med hver side og, i skrivebordsappen, hva forsiden lagrer når en ny besøkende åpner den. Vertstjenestens informasjonskapsler når de besøkende før noe varsel kan spørre, så en informasjonskapsel fra vertstjenesten som er mer enn strengt nødvendig, vises som en advarsel om å slå den av i innstillingene til vertstjenesten.",
+            "{ui:websiteFiles.cookiesWrite} legger til en side om informasjonskapsler med standardteksten på språket til nettstedet, også for et nettsted som bare bruker strengt nødvendige informasjonskapsler eller ingen. Rediger den som alle andre sider; {ui:websiteFiles.cookiesRewrite} erstatter endringene dine med standardteksten etter at du har bekreftet. Velg hvor varselet vises ved første besøk (et banner nederst eller øverst, en liten boks i et hjørne, et popup-vindu eller ingen steder), og om en linje om informasjonskapsler vises i hver bunntekst og siden om informasjonskapsler publiseres som en egen side. De besøkende kan godta alle, avslå alle eller velge etter type; valget blir i deres egen nettleser, og en knapp for innstillinger for informasjonskapsler i bunnteksten åpner varselet igjen."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publiser til en mappe",
           "paragraphs": [

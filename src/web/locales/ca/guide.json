@@ -474,6 +474,15 @@
           ]
         },
         {
+          "id": "cookies",
+          "title": "Informeu els visitants sobre les galetes",
+          "paragraphs": [
+            "{ui:websiteFiles.cookies}, a {ui:websiteFiles.siteTools}, revisa què desa el lloc web als dispositius dels visitants: les pàgines, els vídeos, reproductors de música i mapes d'altres llocs web que contenen, i els formularis. Cada troballa es classifica com a estrictament necessària, de preferències, d'estadístiques o de màrqueting, amb les pàgines on apareix. Els reproductors i els mapes es carreguen en fer-hi clic: fins que un visitant n'accepta el tipus, només es carreguen quan prem Carrega.",
+            "{ui:websiteFiles.cookiesLiveCheck} llegeix el lloc web publicat a la seva adreça pública: les galetes que l'allotjament posa amb cada pàgina i, a l'aplicació d'escriptori, el que desa la pàgina d'inici quan l'obre un visitant nou. Les galetes de l'allotjament arriben als visitants abans que cap avís pugui preguntar-ho, de manera que una galeta de l'allotjament que no és estrictament necessària es mostra com un avís perquè la desactiveu a la configuració de l'allotjament.",
+            "{ui:websiteFiles.cookiesWrite} afegeix una pàgina de galetes amb el text estàndard en la llengua del lloc web, també per a un lloc web que només fa servir galetes estrictament necessàries o cap. Editeu-la com qualsevol altra pàgina; {ui:websiteFiles.cookiesRewrite} substitueix els vostres canvis pel text estàndard després de confirmar-ho. Trieu on es mostra l'avís en la primera visita (un bàner a la part inferior o superior, un quadre petit en un racó, una finestra emergent, o enlloc) i si apareix una línia sobre les galetes a tots els peus i la pàgina de galetes es publica com una pàgina pròpia. Els visitants poden acceptar-ho tot, rebutjar-ho tot o triar per tipus; la seva tria es queda al seu propi navegador, i un botó de configuració de galetes al peu torna a obrir l'avís."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publica en una carpeta",
           "paragraphs": [
