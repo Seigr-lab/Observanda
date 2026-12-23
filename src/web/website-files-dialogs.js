@@ -12,7 +12,8 @@ function action(parent,text,click){const button=document.createElement('button')
 // A Logos block shows the logos Branding gives one scope. Automatic follows each
 // page: the record it presents, then its lab book and project, then the website.
 // place, when given, puts a new element where it was dropped instead of after the selection.
-export function editLogos({doc,at,t,choices,apply,place=null}){
+// It shows the website's logo, and choosing it applies the block first, then opens Website logo.
+export function editLogos({doc,at,t,choices,apply,place=null,websiteLogos=[],previewURL=()=>'',chooseLogo=null}){
  const current=at?.closest?.('[data-observanda-logos]')??null;
  dialog(t('logosTitle'),modal=>{
   const form=document.createElement('form');modal.append(form);
@@ -20,6 +21,12 @@ export function editLogos({doc,at,t,choices,apply,place=null}){
   const scope=control(form,t('logosScope'),document.createElement('select'));
   for(const [value,label] of choices)scope.add(new Option(label,value));
   const saved=current?.getAttribute('data-observanda-logos');scope.value=choices.some(([value])=>value===saved)?saved:'auto';
+  const shown=document.createElement('div');shown.className='website-logo-current';
+  if(websiteLogos.length)for(const logo of websiteLogos){const image=document.createElement('img');image.className='website-logo-thumb';image.alt=logo.alt;image.src=previewURL(logo.name);shown.append(image);}
+  else{const none=document.createElement('p');none.className='hint';none.textContent=t('websiteLogoNone');shown.append(none);}
+  form.append(shown);
+  let thenChoose=false;
+  if(chooseLogo){const choose=action(form,t(websiteLogos.length?'websiteLogoChange':'websiteLogoChoose'),()=>{thenChoose=true;form.requestSubmit();});choose.dataset.chooseWebsiteLogo='';}
   const submit=document.createElement('button');submit.type='submit';submit.className='button primary';submit.textContent=t('logosApply');form.append(submit);action(form,t('cancel'),()=>modal.close());
   form.onsubmit=e=>{
    e.preventDefault();let node=current;
@@ -28,6 +35,7 @@ export function editLogos({doc,at,t,choices,apply,place=null}){
     const main=doc.querySelector('main:not([hidden])')??doc.body;if(place)place(node);else if(at&&at!==main&&main.contains(at))at.after(node);else main.append(node);
    }
    node.setAttribute('data-observanda-logos',scope.value);modal.close();apply(doc);
+   if(thenChoose)chooseLogo();
   };
  });
 }

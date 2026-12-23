@@ -8,7 +8,7 @@ import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {contentBuffer} from '../src/file-content.js';
-import {applyPageLogos,homeLogos,LOGOS_STYLESHEET,PAGE_LOGOS_ATTRIBUTE} from '../src/website-logos.js';
+import {applyPageLogos,homeLogos,homeLogoOptions,withHomeLogos,LOGOS_STYLESHEET,PAGE_LOGOS_ATTRIBUTE} from '../src/website-logos.js';
 
 const text=async content=>(await contentBuffer(content)).toString('utf8');
 const own=images=>'<template '+PAGE_LOGOS_ATTRIBUTE+'="">'+images+'</template>';
@@ -64,4 +64,43 @@ test('page and website logos publish and preview from the website\'s own files, 
  site=await store.save(id,{expectedRevision:site.site.revision,path:'guide/station.html',html:page('Station'),css:''});
  const after=(await store.export(id,{expectedRevision:site.site.revision})).files;
  assert.ok(!after.has(mark)&&!after.has(station)&&!after.has(LOGOS_STYLESHEET)&&!after.has('styles/'+LOGOS_STYLESHEET));
+});
+
+test('the website logo shows beside the website name in each page header, at the size and place the author chose',()=>{
+ const home=[{name:'pictures/w.png',alt:'Seigr'}];
+ const page='<html><head><title>A</title></head><body><header><a class="wordmark" href="../index.html">Seigr<span>.</span></a><nav><a href="../a.html">A</a></nav></header><main><p>Text</p></main></body></html>';
+ const beside=applyPageLogos(page,'guide/a.html',{home}).html;
+ assert.ok(beside.includes('<a class="wordmark" href="../index.html"><span class="site-logos" data-observanda-logos="auto"><img src="../pictures/w.png" alt="Seigr"></span>Seigr<span>.</span></a>'),beside);
+ // A header without a link home takes the logo at its start; a page without a header at its top.
+ const plainHeader=applyPageLogos(page.replace(' href="../index.html"',''),'guide/a.html',{home}).html;
+ assert.ok(plainHeader.includes('<header><span class="site-logos" data-observanda-logos="auto"><img src="../pictures/w.png" alt="Seigr"></span><a class="wordmark">'));
+ // The chosen height is written on each picture; "top" places them above the page, "blocks" only in Logos blocks.
+ const sized=applyPageLogos(page,'guide/a.html',{home,homeOptions:{place:'top',height:48}}).html;
+ assert.ok(sized.includes('<body><div class="site-logos" data-observanda-logos="auto"><img src="../pictures/w.png" alt="Seigr" style="height:48px;width:auto;max-height:none;max-width:none"></div><header>'),sized);
+ assert.equal(applyPageLogos(page,'guide/a.html',{home,homeOptions:{place:'blocks',height:null}}).html,page);
+ // The home page keeps the website's logos and how they show; writing them again replaces the set.
+ const written=withHomeLogos('<html><head><title>H</title>'+own('<img src="pictures/old.png">')+'</head><body></body></html>',home,{place:'top',height:48});
+ assert.equal(written,'<html><head><title>H</title><template '+PAGE_LOGOS_ATTRIBUTE+' data-logo-place="top" data-logo-height="48"><img src="pictures/w.png" alt="Seigr"></template></head><body></body></html>');
+ assert.deepEqual([homeLogos(written),homeLogoOptions(written)],[home,{place:'top',height:48}]);
+ assert.equal(withHomeLogos(written,[]),'<html><head><title>H</title></head><body></body></html>');
+});
+
+test('the website logo is chosen from any page, from the website\'s own pictures',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'observanda-website-logo-'));await mkdir(path.join(root,'.observanda'));
+ t.after(async()=>{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
+ const workspace=new Workspace(root,{key:randomBytes(32),id:randomUUID()});
+ const store=new WebsiteFileStore(workspace),id=randomUUID(),created=await store.create({id,name:'Field station'});
+ const png=await readFile(new URL('../src/preview-assets/image.png',import.meta.url)),mark='pictures/'+randomUUID()+'.png';
+ const page=title=>'<!doctype html><html><head><title>'+title+'</title></head><body><header><a href="index.html">Field station</a></header><main><h1>'+title+'</h1></main></body></html>';
+ let site=await store.save(id,{expectedRevision:created.site.revision,path:'index.html',html:page('Home').replace('<h1>','<img src="'+mark+'" alt=""><h1>'),css:'',receivePictures:async function*(){yield {name:mark,bytes:png};}});
+ site=await store.createPage(id,{expectedRevision:site.site.revision,path:'about.html',title:'About',inclusion:'included'});
+ site=await store.save(id,{expectedRevision:site.site.revision,path:'about.html',html:page('About'),css:''});
+ assert.deepEqual(site.websiteLogos??(await store.open(id,{path:'about.html'})).websiteLogos,[]);
+ await assert.rejects(store.saveWebsiteLogos(id,{expectedRevision:site.site.revision,logos:[{name:'pictures/missing.png',alt:''}],path:'about.html'}),{code:'NOT_FOUND'});
+ await assert.rejects(store.saveWebsiteLogos(id,{expectedRevision:site.site.revision,logos:[],height:4,path:'about.html'}),{code:'INVALID'});
+ const chosen=await store.saveWebsiteLogos(id,{expectedRevision:site.site.revision,logos:[{name:mark,alt:'Station mark'}],height:40,path:'about.html'});
+ // The answer is the page the author is on, with the website's logos and how they show.
+ assert.equal(chosen.path,'about.html');assert.deepEqual([chosen.websiteLogos,chosen.websiteLogoOptions],[[{name:mark,alt:'Station mark'}],{place:'name',height:40}]);
+ const about=(await contentBuffer((await store.export(id)).files.get('about.html'))).toString('utf8');
+ assert.ok(about.includes('<a href="index.html"><span class="site-logos" data-observanda-logos="auto"><img src="'+mark+'" alt="Station mark" style="height:40px;'),about);
 });

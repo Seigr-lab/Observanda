@@ -1,7 +1,7 @@
 import {foldLayerText,websitePartName} from './website-layer-model.js';
 
 const cap=8;
-const tools=new Set(['visual','html','css','left-add','left-layers','left-content','pages','new-page','menu','regions','themes','appearance','styles','preview','check-page','check-website','galleries','media','feeds','exchange','versions','presentation','folder','destination','publish-update','save','download','picker-open','component-browse']);
+const tools=new Set(['visual','html','css','left-add','left-layers','left-content','pages','new-page','menu','regions','themes','appearance','website-logo','styles','preview','check-page','check-website','galleries','media','feeds','exchange','versions','presentation','folder','destination','publish-update','save','download','picker-open','component-browse']);
 
 // Elements come from the editor's own list, so they are found whichever panel is open.
 // panelTools: tools inside a left panel, found and opened whichever panel is showing.

@@ -361,7 +361,7 @@ test('laboratory sample-to-review workflow prints a revision and requires amendm
   expect(errors).toEqual([]);
 });
 
-test('website logos set in page settings reach a Logos block, published from the website files', async ({ page }) => {
+test('the website logo, chosen from a Logos block, is shown in it and published from the website files', async ({ page }) => {
   test.setTimeout(150000);
   const fixtures=await mediaFixtures(await mkdtemp(path.join(parent,'site-logos-')));
   await encryptedSample();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -371,14 +371,16 @@ test('website logos set in page settings reach a Logos block, published from the
   const dialog=page.locator('dialog.website-author-dialog');await expect(dialog.getByRole('heading',{name:'Logos',exact:true})).toBeVisible();
   await expect(dialog.getByRole('combobox',{name:'Show the logos of',exact:true}).locator('option')).toHaveText(['This page (automatic)','The website']);
   await dialog.getByRole('combobox',{name:'Show the logos of',exact:true}).selectOption({label:'The website'});
-  await dialog.getByRole('button',{name:'Apply',exact:true}).click();
+  // The block asks which logo: none is chosen yet, and choosing it places the block and opens Website logo.
+  await expect(page.getByRole('dialog',{name:'Logos',exact:true})).toContainText('No website logo is chosen yet.');
+  await dialog.getByRole('button',{name:'Choose the website logo',exact:true}).click();
   await expect(canvas.locator('[data-observanda-logos="home"]')).toHaveCount(1);
-  await files.getByRole('button',{name:'Save website',exact:true}).click();await expect(files.locator('[data-website-files-status]')).toHaveText('Website saved.');
-  await files.getByRole('button',{name:'Website pages',exact:true}).click();
-  const logos=files.locator('section.website-page-logos');await expect(logos.getByRole('heading',{name:'Website logos',exact:true})).toBeVisible();
-  await logos.getByLabel('Add a logo',{exact:true}).setInputFiles(fixtures.image.file);
-  await logos.getByLabel('Image description (alt text)',{exact:true}).fill('Website emblem');
-  await files.getByRole('button',{name:'Save page settings',exact:true}).click();
+  const logo=page.getByRole('dialog',{name:'Website logo',exact:true});await expect(logo).toBeVisible();
+  await logo.getByRole('button',{name:'Choose the website logo',exact:true}).click();
+  await page.getByRole('dialog',{name:'Pictures in this website'}).getByLabel('Add from this computer').setInputFiles(fixtures.image.file);
+  await logo.getByLabel('Image description (alt text)',{exact:true}).fill('Website emblem');
+  await logo.getByRole('button',{name:'Save website logo',exact:true}).click();await expect(logo).toBeHidden();
+  await expect(canvas.locator('[data-observanda-logos="home"] img[alt="Website emblem"]')).toBeVisible();
   const store=new WebsiteFileStore(new Workspace(root,workspaceVault));
   // The settings save may still be writing: an export that meets a changing site is refused and tried again.
   await expect.poll(async()=>{let exported;try{exported=await store.export(id);}catch(error){if(error.code==='CONFLICT')return false;throw error;}const html=(await contentBuffer(exported.files.get('index.html'))).toString('utf8'),logo=/data-observanda-logos="home"[^>]*><img src="(pictures\/[a-f0-9-]{36}\.png)" alt="Website emblem"><\/div>/.exec(html);return Boolean(logo&&exported.files.has(logo[1])&&!html.includes('<template'));},{timeout:30000}).toBe(true);

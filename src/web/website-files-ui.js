@@ -59,6 +59,8 @@ import {presentationBlock,websitePlacementPresentation,placementRevision} from '
 import {websiteFileFeeds} from './website-file-feeds.js';
 import {reviewSavedWebsite} from './website-site-review.js';
 import {editWebsiteAppearance} from './website-files-appearance.js';
+import {editWebsiteLogo} from './website-files-logo.js';
+import {markWebsiteLogos} from './website-logo-place.js';
 import {websiteSourcePane} from './website-source-pane.js';
 import {editedSourceText} from './website-source-text.js';
 import {assignStyleText} from './website-text-style.js';
@@ -224,7 +226,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  };
  const gallery=websiteFilesGallery({t:tr,esc,recoveredPicture,path:()=>opened.path,url:canvasURL,// The gallery tool changes the page shown in the canvas when it shows the current text.
   read:()=>liveCanvas()??websiteHTML(html),update:doc=>{if(doc===liveCanvas()){pendingCanvas=doc;flushCanvas();}else{html=authoredHTML(doc);changed();}},checkpoint:(force=true)=>checkpoint(force),render,run,notify,getCSS:()=>css,setCSS:value=>{css=value;changed();}});
- const pagesPanel=websiteFilesPages({revised:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},addNotFound:()=>addNotFoundPage(),site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
+ const pagesPanel=websiteFilesPages({revised:revision=>{if(opened)opened={...opened,site:{...opened.site,revision}};},addNotFound:()=>addNotFoundPage(),site:()=>opened,esc,tr,render,request,adopt:adoptRelated,openPage:async path=>{if(await beforeLeave(true)){mode='visual';await open(siteId(),path);}},edit:documentChange,save,changed:()=>onDirty(dirty||pagesPanel.dirty()),close:()=>{mode='visual';render();},notify,addPicture:file=>gallery.addPicture(file),choosePicture:()=>choosePicture(),pictureURL:name=>gallery.pendingURL(name)??recoveredPicture(name)??canvasURL(name)});
  // The page finder in the bar: the open page's name, and a search over all of the site's pages.
  const pageFinder=websitePageFinder({t:tr,esc,pages:()=>opened?.site.pages??[],current:()=>mode==='preview'?trail[step]?.path??opened?.path:opened?.path,
   open:path=>{const id=siteId();void run(async()=>{if(await beforeLeave(true)){if(mode==='preview'){navigatePreview({path,hash:''});return;}mode='visual';await open(id,path);}else render();}).catch(()=>{});}});
@@ -703,7 +705,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   doc.body.addEventListener('beforeinput',()=>checkpoint());doc.body.addEventListener('input',()=>canvasInput(doc));
   void withdrawn.mark(doc,{signal:controller?.signal});
   markUpdatingPlaces(doc,updating,tr);
+  showLogos(doc);
  }
+ // The logos the page will publish with, where it will show them; never saved.
+ function showLogos(doc){markWebsiteLogos(doc,{home:opened?.websiteLogos??[],homeOptions:opened?.websiteLogoOptions,page:opened?.path??'index.html'});}
  // An undo or redo step is shown in the page already in the canvas: nothing is loaded, and the
  // page's pictures and stylesheet are not fetched again (the document keeps what it has loaded).
  // The page ends, as when published, with the line Observanda adds; it is never saved.
@@ -1199,7 +1204,10 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(type==='copyText'){
    documentChange(doc=>{if(!css.includes(copyCSS)){ensureStyle(doc);css+='\n'+copyCSS;}const created=createCopyBlock(doc,tr);placeTool(doc,created);mode='visual';locatedPlacement=layerPath(created);editPlacement=true;});return;
   }
-  if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices()}),'',place);return;}
+  if(type==='logos'){blockDialog(options=>editLogos({...options,choices:logoChoices(),websiteLogos:opened?.websiteLogos??[],previewURL:name=>canvasURL(name),chooseLogo:()=>void (async()=>{
+   // The block just placed is saved first, so choosing the logo asks nothing more.
+   await Promise.resolve();while(busy&&running)await running.catch(()=>{});if(dirty)await save();await command('website-logo');
+  })()}),'',place);return;}
   if(type==='equationEdit'){await blockDialog(editWebsiteEquation,'',place);return;}
   // A picture is chosen first and then stands in the page like any other picture there, with a caption under it.
   if(type==='image'){
@@ -1374,7 +1382,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    const draft=sourcePane.accepted();loadWebsiteCanvas(doc,draft.html,draft.css,canvasURL(opened.site.cssPath),recoveredResource,canvasCredit);
    canvasLoaded={frame,url:canvasURL(),html:draft.html,css:draft.css,docked:docked()};frame.inert=!!busy||stale||sourcePane.pending;gallery.paint(doc);
    // With a site tool open the page is shown for reference only; editing binds when it closes.
-   if(docked()){referenceOnly(doc);return;}
+   if(docked()){referenceOnly(doc);showLogos(doc);return;}
    if(shownWindow?.path===opened.path)showWindow(doc,shownWindow.id);shownWindow=null;
    bindCanvasContent(doc);
    library.bindCanvas(doc,{main,place:(type,node,where)=>void run(()=>addElement(type,document.querySelector('.element-card[data-block="'+type+'"]'),{node,where}))});bindNavigation(doc,opened.path,false);
@@ -1726,6 +1734,22 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
      }});
    }
    else if(operation==='breakpoints')await manageBreakpoints();
+   else if(operation==='website-logo'&&await beforeLeave(true)){
+    const base=opened,current=()=>opened===base&&!stale;
+    editWebsiteLogo({t:tr,logos:base.websiteLogos??[],options:base.websiteLogoOptions??{},choose:()=>choosePicture(),addFile:file=>gallery.addPicture(file),
+     previewURL:name=>gallery.pendingURL(name)??canvasURL(name),
+     save:values=>run(async()=>{
+      if(!current())throw Object.assign(Error(tr('changed')),{code:'WEBSITE_CHANGED'});
+      const data={siteId:base.site.id,path:base.path,expectedRevision:base.site.revision,...values};
+      // A picture added from this computer travels with the choice, as it does with a page save.
+      const pictures=new DOMParser().parseFromString('<body></body>','text/html');
+      for(const logo of values.logos){const image=pictures.createElement('img');image.setAttribute('src',logo.name);pictures.body.append(image);}
+      const upload=gallery.body(data,'index.html',pictures);
+      const saved=await request(upload?'logos/save-pictures':'logos/save',upload??data,{signal:controller.signal});
+      // The page itself is unchanged, so its canvas stays: only the logos shown in it are drawn again.
+      adoptRelated(saved);render();showLogos(document.getElementById('website-files-canvas')?.contentDocument);return true;
+     },'saving')});
+   }
    else if(['appearance','themes'].includes(operation)&&await beforeLeave(true)){
     const base=opened,current=()=>opened===base&&!stale;
     const themes=operation==='themes',chosen=themes&&selected!=null?blockAt(websiteHTML(base.html),selected):null;

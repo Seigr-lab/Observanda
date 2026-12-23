@@ -28,7 +28,8 @@ import {validateDiscovery} from './website-discovery-settings.js';
 import {applyDiscovery,discoveryNames} from './website-discovery-output.js';
 import {applyForwards,applyNotFoundPage,forwardNames,validateForwards,withoutForwardAt} from './website-page-forwards.js';
 import {PUBLISHED_STYLES,applyPublishedStyles} from './website-published-styles.js';
-import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
+import {logoPlaces,logoHeights} from './web/website-logo-place.js';
+import {applyWebsiteLogos,applyPageLogos,websiteLogoPlan,withHomeLogos,maxPageLogos,LOGOS_STYLESHEET,LOGOS_CSS} from './website-logos.js';
 import {anchorPlacedRecords,applyRecordLinks,applyWebsiteRecordLinks,websiteRecordPages} from './website-record-links.js';
 import {applyRecordPager,applyWebsiteRecordPagers,websiteRecordSequence} from './website-record-pager.js';
 import {applyCurrentLinks,markCurrentLinks} from './website-current-links.js';
@@ -711,8 +712,30 @@ export class WebsiteFileStore{
  open(id,{path:page='index.html',signal}={}){return this.scope(async()=>{
   const manifest=await this.current(id,undefined,{updating:true});
   const updating=await this.updatingSources(manifest);
-  return {...await this.present(manifest,page,{signal}),...(updating.length?{updating}:{})};
+  // The website's logos, so the editor shows them where the pages will (src/web/website-logo-place.js).
+  const {home:websiteLogos,homeOptions:websiteLogoOptions}=await websiteLogoPlan(this,manifest,[],{signal});
+  return {...await this.present(manifest,page,{signal}),websiteLogos,websiteLogoOptions,...(updating.length?{updating}:{})};
  },{signal});}
+ // Sets the website's logos: pictures of this website, kept with the home page and shown beside the
+ // website's name on every page without logos of its own. Answers with `path` opened again.
+ async saveWebsiteLogos(id,{expectedRevision,logos,place='name',height=null,path='index.html',pictures:arriving=[],receivePictures,signal}={}){
+  if(!hex(expectedRevision)||!Array.isArray(logos)||logos.length>maxPageLogos||!logoPlaces.includes(place)||height!==null&&!(Number.isInteger(height)&&height>=logoHeights.min&&height<=logoHeights.max))throw new AppError('INVALID');
+  const chosen=logos.map(logo=>{
+   if(!logo||typeof logo.name!=='string'||!logo.name.startsWith('pictures/')||typeof (logo.alt??'')!=='string'||(logo.alt??'').length>160)throw new AppError('INVALID');
+   return {name:logo.name,alt:(logo.alt??'').trim()};
+  });
+  const home=await this.scope(async()=>{
+   const manifest=await this.current(id,expectedRevision,{updating:true}),pictures=new Set(manifest.files.filter(file=>/\.(?:png|jpe?g|webp|gif|avif|svg)$/i.test(file.name)&&!file.sourceId&&!file.download).map(file=>file.name));
+   // The same pictures the picture chooser offers (src/website-picture-library.js): the website's own.
+   // Pictures added with the choice are checked when the home page saves with them.
+   if(receivePictures)for(const picture of Array.isArray(arriving)?arriving:[])if(typeof picture?.name==='string')pictures.add(picture.name);
+   if(chosen.some(logo=>!pictures.has(logo.name)))throw new AppError('NOT_FOUND');
+   return this.present(manifest,'index.html',{signal});
+  },{signal});
+  const html=withHomeLogos(home.html,chosen,{place,height});
+  const revision=html===home.html?expectedRevision:(await this.save(id,{expectedRevision,path:'index.html',html,css:home.css,receivePictures,signal})).site.revision;
+  return this.open(id,{path,signal,expectedRevision:revision});
+ }
  // The record copies a website places, or lists, that are being updated now: the editor marks them.
  // Answers name them only when there are any.
  async updatingSources(manifest,pending){

@@ -1,4 +1,3 @@
-import {pictureTypes} from './website-picture-names.js';
 import {websiteHTML} from './website-html-document.js';
 import {confirmAction} from './confirm-action.js';
 
@@ -73,7 +72,7 @@ export function websitePageWindow(rows,{search='',state='all',offset=0}={}){
  const start=Math.min(wanted,Math.max(0,Math.ceil(total/windowSize)-1)*windowSize);
  return {rows:start===wanted?selected:last,total,start,end:Math.min(start+windowSize,total),previous:Math.max(0,start-windowSize)};
 }
-export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDocument,request,adopt,changed=()=>{},close,addPicture,pictureURL,notify=()=>{},revised=()=>{},addNotFound=null}){
+export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDocument,request,adopt,changed=()=>{},close,addPicture,choosePicture,pictureURL,notify=()=>{},revised=()=>{},addNotFound=null}){
  let signature='',pageSignature='',base=null,draft=null,rows=[],search='',state='all',offset=0,touched=false;
  let review=null,delivery=null,addresses=null;
  const key=()=>{const current=site();return current?current.site.id+'/'+current.site.revision+'/'+current.path:'';};
@@ -128,15 +127,21 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
  function markTouched(){touched=differs();changed();const save=document.querySelector('[data-action="website-files-pages-save"]');if(save)save.disabled=!touched;}
  const pictureName=src=>{try{return new URL(src,new URL(site().path,'https://website.invalid/')).pathname.slice(1);}catch{return '';}};
  function logosView(){
-  const rows=draft.logos.map((logo,index)=>'<li data-page-logo="'+index+'"><img alt="" src="'+esc(pictureURL?.(pictureName(logo.src))??'')+'"><label>'+esc(tr('altText'))+'<input data-page-logo-alt="'+index+'" maxlength="160" value="'+esc(logo.alt)+'"></label><div class="inline-actions"><button type="button" class="button" data-action="website-files-pages-logo-up" data-index="'+index+'"'+(index?'':' disabled')+'>'+esc(tr('up'))+'</button><button type="button" class="button" data-action="website-files-pages-logo-remove" data-index="'+index+'">'+esc(tr('remove'))+'</button></div></li>').join('');
-  const add=draft.logos.length<maxPageLogos&&addPicture?'<label>'+esc(tr('pageLogosAdd'))+'<input type="file" data-page-logo-file accept="'+pictureTypes+'"></label>':'<p>'+esc(tr('pageLogosFull'))+'</p>';
-  // The home page's logos are the website's logos (src/website-logos.js).
-  const home=site().path==='index.html';
-  return '<section class="website-page-logos" aria-labelledby="website-page-logos-title"><h3 id="website-page-logos-title">'+esc(tr(home?'websiteLogos':'pageLogos'))+'</h3><p class="muted">'+esc(tr(home?'websiteLogosHelp':'pageLogosHelp'))+'</p>'+(rows?'<ol>'+rows+'</ol>':'')+add+'</section>';
+  const rows=draft.logos.map((logo,index)=>'<li data-page-logo="'+index+'"><img class="website-logo-thumb" alt="" src="'+esc(pictureURL?.(pictureName(logo.src))??'')+'"><label>'+esc(tr('altText'))+'<input data-page-logo-alt="'+index+'" maxlength="160" value="'+esc(logo.alt)+'"></label><div class="inline-actions"><button type="button" class="button" data-action="website-files-pages-logo-up" data-index="'+index+'"'+(index?'':' disabled')+'>'+esc(tr('up'))+'</button><button type="button" class="button" data-action="website-files-pages-logo-remove" data-index="'+index+'">'+esc(tr('remove'))+'</button></div></li>').join('');
+  // The home page's logos are the website's logos (src/website-logos.js): they are chosen in
+  // Website logo, from any page, so the home page shows them and leads there.
+  if(site().path==='index.html'){
+   const shown=draft.logos.map(logo=>'<img class="website-logo-thumb" alt="'+esc(logo.alt)+'" src="'+esc(pictureURL?.(pictureName(logo.src))??'')+'">').join('');
+   return '<section class="website-page-logos" aria-labelledby="website-page-logos-title"><h3 id="website-page-logos-title">'+esc(tr('websiteLogo'))+'</h3><p class="muted">'+esc(tr('websiteLogoHelp'))+'</p>'+(shown?'<div class="website-logo-current">'+shown+'</div>':'<p>'+esc(tr('websiteLogoNone'))+'</p>')+'<button type="button" class="button" data-action="website-files-website-logo">'+esc(tr(shown?'websiteLogoChange':'websiteLogoChoose'))+'</button></section>';
+  }
+  const add=draft.logos.length<maxPageLogos?button('pageLogosAdd','logo-add'):'<p>'+esc(tr('pageLogosFull'))+'</p>';
+  return '<section class="website-page-logos" aria-labelledby="website-page-logos-title"><h3 id="website-page-logos-title">'+esc(tr('pageLogos'))+'</h3><p class="muted">'+esc(tr('pageLogosHelp'))+'</p>'+(rows?'<ol>'+rows+'</ol>':'')+add+'</section>';
  }
- async function addLogo(file){
-  const stamp=key();if(!file||!draft||draft.logos.length>=maxPageLogos)return;
-  const name=await addPicture(file);if(stamp!==key()||!draft||draft.logos.length>=maxPageLogos)return;
+ // A page's own logo is chosen like any picture: one the website has, or a new file.
+ async function addLogo(){
+  const stamp=key();if(!draft||draft.logos.length>=maxPageLogos)return;
+  const chosen=await choosePicture();if(!chosen||stamp!==key()||!draft)return;
+  const name=chosen.file?await addPicture(chosen.file):chosen.name;if(stamp!==key()||!draft||draft.logos.length>=maxPageLogos)return;
   draft.logos.push({src:'../'.repeat(site().path.split('/').length-1)+name,alt:''});markTouched();render();
  }
  function inclusionView(){
@@ -180,7 +185,6 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
   if(el.matches('[data-pages-search]')){search=el.value;offset=0;repaintResults();return true;}
   if(el.matches('[data-pages-state]')){state=el.value;offset=0;repaintResults();return true;}
   if(el.matches('[data-page-logo-alt]')){const logo=draft?.logos[Number(el.dataset.pageLogoAlt)];if(logo&&pageSignature===key()){logo.alt=el.value;markTouched();}return true;}
-  if(el.matches('[data-page-logo-file]')){const file=el.files?.[0];el.value='';if(pageSignature===key())addLogo(file).catch(error=>notify(error.message,true));return true;}
   const field=el.dataset.pageSetting;if(!['title','description','language'].includes(field))return false;
   if(!draft||pageSignature!==key()||field==='title'&&base.titleManaged||field==='description'&&base.descriptionManaged)return true;
   draft[field]=el.value;markTouched();
@@ -216,6 +220,7 @@ export function websiteFilesPages({site,esc,tr,render,openPage,edit,save:saveDoc
    if(key()===stamp){review={...result,offset};render();}return true;
   }
   if(action==='save'){await save();return true;}
+  if(action==='logo-add'){if(pageSignature===key())addLogo().catch(error=>notify(error.message,true));return true;}
   if(action==='logo-up'||action==='logo-remove'){
    const index=Number(el.dataset.index),logos=draft?.logos;if(!logos?.[index]||pageSignature!==key())return true;
    if(action==='logo-remove')logos.splice(index,1);else if(index>0)[logos[index-1],logos[index]]=[logos[index],logos[index-1]];

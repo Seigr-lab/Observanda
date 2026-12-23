@@ -261,7 +261,7 @@ async function workspaceApi(route, data, {adopt=true,signal,onProgress,metadataO
   if(progress?.element)progress.element.dataset.operationKind=route;
   const operationStream=route.startsWith('/api/sharing/')||route.startsWith('/api/workspaces/delete/')||storageOperation||recordOperation;
   try{
-   const pictures=['/api/website-files/save-pictures','/api/website-files/media-files/replace-picture','/api/website-files/media-files/replace-file','/api/website-files/components/update-pictures','/api/website-files/recovery/save-pictures','/api/website-files/recovery/save-inputs','/api/website-files/media/save','/api/website-files/designs/import/review','/api/website-files/designs/import/apply','/api/website-files/import/zip','/api/website-files/downloads/save'].includes(route)&&data instanceof Blob;
+   const pictures=['/api/website-files/save-pictures','/api/website-files/logos/save-pictures','/api/website-files/media-files/replace-picture','/api/website-files/media-files/replace-file','/api/website-files/components/update-pictures','/api/website-files/recovery/save-pictures','/api/website-files/recovery/save-inputs','/api/website-files/media/save','/api/website-files/designs/import/review','/api/website-files/designs/import/apply','/api/website-files/import/zip','/api/website-files/downloads/save'].includes(route)&&data instanceof Blob;
    const body=pictures?data:data===undefined?undefined:JSON.stringify(data);
    // A request the service never answered is said in plain words, not the browser's own wording.
    const unreachable=error=>{throw error?.name==='AbortError'||signal?.aborted?error:{code:'SERVICE_UNREACHABLE',message:t('errors','SERVICE_UNREACHABLE')};};

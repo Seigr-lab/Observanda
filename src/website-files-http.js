@@ -60,7 +60,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','listing-summary/save','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','logos/save','listing-summary/save','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -211,11 +211,13 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
    await check();json(await writeRecordingDraft(store,req,{save:saveWebsiteRecovery,register:registerRecoveryWrite,finishDraft:finishRecoveryInputs},{signal}));return true;
   }
-  if(['save-pictures','components/update-pictures','recovery/save-pictures'].includes(operation)&&req.method==='POST'){
+  if(['save-pictures','components/update-pictures','recovery/save-pictures','logos/save-pictures'].includes(operation)&&req.method==='POST'){
    if(req.headers['content-type']!=='application/octet-stream')throw new AppError('INVALID');
    onWrite();await check();
    const {data,pictures}=await websitePictureUpload(req,signal);
    if(!researchId(data.siteId))throw new AppError('INVALID');
+   // A website logo chosen from this computer arrives with the choice.
+   if(operation==='logos/save-pictures'){json(await store.saveWebsiteLogos(data.siteId,{logos:data.logos,place:data.place,height:data.height??null,path:data.path,expectedRevision:data.expectedRevision,pictures:data.pictures,receivePictures:pictures,signal}));return true;}
    if(operation==='recovery/save-pictures'){json(await saveWebsiteRecovery(store,data.siteId,{...data,uploadedInputs:undefined,receivePictures:pictures,signal}));return true;}
    if(operation==='components/update-pictures'){
     json(await componentOperation(store,'update',data.siteId,{...data,receivePictures:pictures,signal},true));return true;
@@ -478,6 +480,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(Object.hasOwn(options,'recordings')||Object.hasOwn(options,'receivePictures'))throw new AppError('INVALID');
    const {path,html,css,title,historyKey,recovery}=options;json(await store.save(siteId,{path,html,css,title,historyKey,recovery,expectedRevision,signal}));return true;
   }
+  if(operation==='logos/save'){json(await store.saveWebsiteLogos(siteId,{logos:options.logos,place:options.place,height:options.height??null,path:options.path,expectedRevision,signal}));return true;}
   if(operation==='insert-source'){json(await store.insertSource(siteId,{...options,expectedRevision,signal}));return true;}
   if(operation==='insert-sources'){json(await store.insertSources(siteId,{...options,expectedRevision,signal}));return true;}
   if(operation.startsWith('repository/')){

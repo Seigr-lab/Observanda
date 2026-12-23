@@ -375,7 +375,8 @@
           "paragraphs": [
             "In {ui:websiteFiles.siteTools}, {ui:websiteFiles.siteAppearance} sets the website's shared palette, link and accent colours, card surfaces, borders and body and heading fonts. {ui:websiteFiles.designThemes} are named designs for a page, a folder of pages or a selected section, and {ui:websiteFiles.styleLibrary} holds named styles. For one part of a page, select it and use the {ui:websiteFiles.inspectorTab_style} and {ui:websiteFiles.inspectorTab_layout} tabs of its properties. Check the home page and a nested page at desktop, tablet and phone widths.",
             "To keep one design in many places, select a block and use {ui:websiteFiles.componentCreate}; open {ui:websiteFiles.componentLibrary} to place it again, and {ui:websiteFiles.componentApply} changes every placement. To reuse a page layout, open {ui:websiteFiles.pagePanel}, choose {ui:websiteFiles.designManage} and name the public page's design. In {ui:websiteFiles.addPage}, choose {ui:websiteFiles.designChoose}. The new page has its own writing and keeps any linked components.",
-            "The appearance settings in Preferences change only how Observanda looks on this computer. A website's look is set in the website editor and never follows the app theme."
+            "The appearance settings in Preferences change only how Observanda looks on this computer. A website's look is set in the website editor and never follows the app theme.",
+            "{ui:websiteFiles.websiteLogo}, in {ui:websiteFiles.siteTools}, sets the website's logo from any page: choose a picture the website has or one from this computer, describe it, and choose {ui:websiteFiles.websiteLogoPlace} and its {ui:websiteFiles.websiteLogoHeight}. Every page without logos of its own then shows it beside the website's name in its header, and the editor shows it there too. A Logos block offers {ui:websiteFiles.websiteLogoChoose} as well."
           ]
         },
         {

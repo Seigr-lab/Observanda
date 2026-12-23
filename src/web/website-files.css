@@ -655,6 +655,16 @@
 
 /* Pictures of the website chosen by seeing them, with where each is used. */
 .website-picture-chooser { inline-size:min(56rem,92vw) }
+/* Logos are previewed small, whatever their own size, so settings never scroll sideways. */
+.website-logo-thumb { display:block; inline-size:auto; block-size:auto; max-inline-size:8rem; max-block-size:4rem; object-fit:contain; background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); padding:var(--ui-space-1) }
+.website-logo-current { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2); margin-block:var(--ui-space-2) }
+.website-logo-dialog { inline-size:min(36rem,92vw) }
+.website-logo-dialog form,.website-page-logos { display:grid; gap:var(--ui-space-3); min-inline-size:0 }
+.website-logo-list,.website-page-logos ol { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-3) }
+.website-logo-list li,.website-page-logos li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--ui-space-2) var(--ui-space-3); align-items:center; padding-block-end:var(--ui-space-3); border-block-end:1px solid var(--ui-border) }
+.website-logo-list li .inline-actions,.website-page-logos li .inline-actions { grid-column:1 / -1 }
+.website-logo-dialog label,.website-page-logos label { display:grid; gap:var(--ui-space-1); min-inline-size:0 }
+.website-logo-dialog input,.website-logo-dialog select,.website-page-logos input { inline-size:100%; box-sizing:border-box }
 .website-picture-library { grid-template-columns:repeat(auto-fill,minmax(8rem,1fr)); max-block-size:min(60vh,32rem) }
 .website-picture-library .website-picture-choice { aspect-ratio:auto; grid-template-rows:6.5rem auto; align-content:start }
 .website-picture-library .website-picture-choice img { block-size:6.5rem }

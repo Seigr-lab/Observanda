@@ -59,16 +59,17 @@ test('page settings keep up to four page logos as website pictures in the page, 
   const panel=websiteFilesPages({site:()=>page,esc,tr:key=>key,render:()=>{document.querySelector('main').innerHTML=panel.view();},
    edit:work=>{const document=new DOMParser().parseFromString(page.html,'text/html');work(document);page.html='<!doctype html>'+document.documentElement.outerHTML;},
    save:async()=>{page.site.revision=String(Number(page.site.revision)+1);},openPage(){},close(){},
-   addPicture:async()=>'pictures/logo-'+(++count)+'.png',pictureURL:name=>'data:,'+name});
+   // Each logo is chosen like any picture: a new file first, then pictures the website already has.
+   addPicture:async()=>'pictures/logo-'+(++count)+'.png',choosePicture:async()=>count?{name:'pictures/logo-'+(++count)+'.png'}:{file:new File(['png'],'mark.png',{type:'image/png'})},pictureURL:name=>'data:,'+name});
   document.addEventListener('input',event=>panel.input(event.target));
   document.addEventListener('click',async event=>{const button=event.target.closest('[data-action]');if(!button)return;
    try{await panel.handle(button.dataset.action.slice('website-files-'.length),button);}catch(e){window.failure=e.message;}
   });
   window.state={page};panel.open();
  });
- const file={name:'mark.png',mimeType:'image/png',buffer:Buffer.from('png')},rows=page.locator('.website-page-logos li');
- for(let i=1;i<=4;i++){await page.locator('[data-page-logo-file]').setInputFiles(file);await expect(rows).toHaveCount(i);}
- await expect(page.locator('[data-page-logo-file]')).toHaveCount(0);await expect(page.locator('.website-page-logos')).toContainText('pageLogosFull');
+ const rows=page.locator('.website-page-logos li'),add=page.locator('[data-action="website-files-pages-logo-add"]');
+ for(let i=1;i<=4;i++){await add.click();await expect(rows).toHaveCount(i);}
+ await expect(add).toHaveCount(0);await expect(page.locator('.website-page-logos')).toContainText('pageLogosFull');
  await expect(rows.first().locator('img')).toHaveAttribute('src','data:,pictures/logo-1.png');
  await page.locator('[data-page-logo-alt="1"]').fill('Station "mark"');
  await rows.nth(1).getByRole('button',{name:'up'}).click();
