@@ -75,7 +75,8 @@ test('real desktop service uses the bridge only for exact startup admission on L
   });
   let receive;
   try{
-   await import(url);receive=process.listeners('message')[0];
+   // The page-view and cookie-check bridges listen first; the service's own handler is registered last.
+   await import(url);receive=process.listeners('message').at(-1);
    await receive({type:'start',preferencesFile:path.join(directory,'preferences.json'),deviceProtection:admission});
    assert.equal(sent.at(-1).type,'ready');
    const admitted=['linux','darwin'].includes(platform)&&admission===true;
