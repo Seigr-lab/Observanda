@@ -1695,16 +1695,6 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='media'){await save();await recordings.open(selected);mode='media';render();}
    else if(operation==='feeds')await openFeed(element);
    else if(operation==='instance-edit')await components.openInstance(element.dataset.instance);
-   else if(operation==='galleries'){
-    const node=blockAt(websiteHTML(html),selected),group=node?.closest('[data-website-source-gallery]'),instance=node?.closest('[data-website-instance]');
-    if(instance)await components.openInstance(instance.dataset.websiteInstance);
-    else if(group)await startFigures(group.dataset.websiteSourceGallery);
-    else{
-     // The selected gallery, or the page's first one, opens in its Edit section; a page without one gets a new gallery.
-     const doc=websiteHTML(html),target=node?.closest('.site-gallery,[data-image-gallery]')??node?.querySelector('.site-gallery,[data-image-gallery]')??doc.querySelector('main .site-gallery,main [data-image-gallery],.site-gallery,[data-image-gallery]');
-     if(target){mode='visual';locatedPlacement=layerPath(target.closest('section')??target);editPlacement=true;render();}else await addElement('gallery',element);
-    }
-   }
    else if(operation==='figures-new'||operation==='figures-edit')await startFigures(element.dataset.gallery);
    else if(operation.startsWith('figures-'))await figures.action(operation.slice(8),element);
    else if(operation==='gallery-close'){mode='visual';render();}

@@ -19,7 +19,7 @@ async function withEditor(page,work,{slow=null}={}){
  const directory=await mkdtemp(path.join(os.tmpdir(),'website-site-tools-'));await mkdir(path.join(directory,'.observanda'));
  const workspace=new Workspace(directory,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace);
  workspace.catalogue=workspace.openCatalogue=()=>{throw Error('Site tools opened research storage');};
- const doc=title=>'<html lang="en"><head><title>'+title+'</title><link rel="stylesheet" href="style.css"></head><body><header><a href="index.html">Field station</a></header><main><h1>'+title+'</h1><p>Hive weights.</p></main></body></html>';
+ const doc=title=>'<html lang="en"><head><title>'+title+'</title><link rel="stylesheet" href="style.css"></head><body><header><a href="index.html">Field station</a></header><main><h1>'+title+'</h1><p>Hive weights.</p><section><figure><audio controls preload="none"></audio><figcaption>Hive hum</figcaption></figure></section></main></body></html>';
  const png=await readFile(new URL('../../src/preview-assets/image.png',import.meta.url));
  let origin,defaultSiteId;
  const server=createServer(async(req,res)=>{
@@ -79,11 +79,11 @@ test('a choice made while a tool is still loading is not lost: it waits, then op
  test.setTimeout(90000);page.setDefaultTimeout(12000);
  await withEditor(page,async()=>{
   // Media lists the website's files; while it loads, Website pages is chosen.
-  await entry(page,'Media').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Opening…');
+  await entry(page,'Media library').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Opening…');
   await entry(page,'Website pages').click();
   await expect(entry(page,'Website pages')).toHaveAttribute('aria-busy','true');
   await expect(page.locator('.website-file-pages')).toBeVisible();await expect(entry(page,'Website pages')).not.toHaveAttribute('aria-busy','true');
-  await expect(entry(page,'Media')).toHaveAttribute('aria-expanded','false');
+  await expect(entry(page,'Media library')).toHaveAttribute('aria-expanded','false');
  },{slow:'/media-files/list'});
 });
 
@@ -98,5 +98,18 @@ test('Elements lists single elements first and opens again when the page editor 
   await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toBeVisible();
   await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toHaveCount(0);
   await expect(library).toBeVisible();await expect(entry(page,'Elements')).toHaveAttribute('aria-expanded','true');
+  // One entry for the website's media; galleries and recordings are added from Elements and edited where they are selected.
+  await expect(entry(page,'Media library')).toHaveCount(1);
+  for(const name of ['Image gallery','Audio and video','Media'])await expect(entry(page,name)).toHaveCount(0);
+ });
+});
+
+test('a recording on the page is changed from its own properties',async({page})=>{
+ test.setTimeout(90000);page.setDefaultTimeout(12000);
+ await withEditor(page,async()=>{
+  await page.frameLocator('#website-files-canvas').locator('figure').click({position:{x:2,y:2}});
+  await page.getByRole('button',{name:'Change recording or captions',exact:true}).click();
+  await expect(page.getByLabel('Recording on this page')).toHaveValue('0');
+  await expect(page.locator('[data-recording-form]')).toBeVisible();
  });
 });

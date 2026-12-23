@@ -2394,7 +2394,7 @@
   "partNameWindow": "Pop-up window",
   "recordingChange": "Change recording or captions",
   "waitingForCopies": "Waiting for recent record changes to be copied to this website. This continues by itself.",
-  "mediaFiles": "Media",
+  "mediaFiles": "Media library",
   "mediaFilesIntro": "Pictures, recordings and files of this website, and where each is used. Only what nothing uses can be deleted.",
   "mediaFilesSummary": "{all} files · {unused} not used ({size})",
   "mediaFilesSummaryAllUsed": "{all} files, all in use",

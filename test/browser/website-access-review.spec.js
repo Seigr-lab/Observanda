@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {pagePanel} from './website-page-panel-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
@@ -52,7 +53,7 @@ test('repair rendered accessibility findings, then read and operate the exported
   panel=await review();await repair(panel,/Open and close this dialog/,row=>row.getByLabel('Close button label').fill('Return to report'),{repairable:true});
   panel=await review(375);await expect(panel.getByText(/element extends past/)).toHaveCount(0);
   await expect(panel.getByText(/reduced motion enabled/)).toBeVisible();await panel.getByRole('button',{name:'Cancel'}).press('Enter');
-  await page.getByRole('button',{name:'Image gallery',exact:true}).click();
+  await pagePanel(page,'Elements');await page.locator('.element-card[data-block="gallery"]').click();
   const gallery=page.locator('[data-website-gallery-settings]');
   await gallery.locator('[data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles(path.resolve('src/preview-assets/image.png'));
   await gallery.getByLabel('Image purpose').selectOption('decorative');

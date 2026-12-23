@@ -2394,7 +2394,7 @@
   "partNameWindow": "Hurtigvindauge",
   "recordingChange": "Endre opptak eller teksting",
   "waitingForCopies": "Ventar på at nylege endringar i postar blir kopierte til denne nettstaden. Det held fram av seg sjølv.",
-  "mediaFiles": "Medium",
+  "mediaFiles": "Mediebibliotek",
   "mediaFilesIntro": "Bilete, opptak og filer på denne nettstaden, og kvar kvar av dei blir brukt. Berre det som ikkje blir brukt nokon stad, kan slettast.",
   "mediaFilesSummary": "{all} filer · {unused} ikkje i bruk ({size})",
   "mediaFilesSummaryAllUsed": "{all} filer, alle i bruk",

@@ -2394,7 +2394,7 @@
   "partNameWindow": "Finestra emergent",
   "recordingChange": "Canvia la gravació o els subtítols",
   "waitingForCopies": "S'està esperant que els canvis recents dels registres es copiïn a aquest lloc web. Continuarà tot sol.",
-  "mediaFiles": "Multimèdia",
+  "mediaFiles": "Biblioteca multimèdia",
   "mediaFilesIntro": "Imatges, enregistraments i fitxers d'aquest lloc web, i on s'utilitza cadascun. Només es pot suprimir el que no s'utilitza enlloc.",
   "mediaFilesSummary": "{all} fitxers · {unused} sense ús ({size})",
   "mediaFilesSummaryAllUsed": "{all} fitxers, tots en ús",

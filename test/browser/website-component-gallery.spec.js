@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {pagePanel} from './website-page-panel-helper.js';
 import {openWebsitePage} from './website-page-helper.js';
 import {randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
@@ -27,7 +28,7 @@ test('an authored gallery becomes a linked library section with edited pictures 
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),library=page.locator('[data-website-components]');
   await expect(canvas.getByRole('heading',{name:'Microscopy guide'})).toBeVisible();
-  await page.getByRole('button',{name:'Image gallery',exact:true}).click();
+  await pagePanel(page,'Elements');await page.locator('.element-card[data-block="gallery"]').click();
   await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles(picture);
   await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Baseline bead');await page.locator('[data-website-gallery-settings] [data-picture-field=caption]').last().fill('Baseline recording');
   await page.getByRole('button',{name:'Save website',exact:true}).click();await expect(page.locator('[data-website-files-status]')).toHaveText('Website saved.');
@@ -39,8 +40,9 @@ test('an authored gallery becomes a linked library section with edited pictures 
   await openWebsitePage(page,nested);await expect(canvas.getByRole('heading',{name:'Optical method'})).toBeVisible();
   await library.getByRole('button',{name:'Insert instance'}).click();
   await expect(library.getByText('Placements 2 · Pages 2')).toBeVisible();
+  // A placed component is changed for every page from its own properties.
   await canvas.locator('[data-website-instance]').click({position:{x:3,y:3}});
-  await page.getByRole('button',{name:'Image gallery',exact:true}).click();
+  await page.getByRole('button',{name:'Edit it everywhere',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Edit main component'}),editor=dialog.locator('.website-gallery-editor');
   await expect(editor.getByLabel('Image description (alt text)')).toHaveValue('Baseline bead');
   await editor.locator('[data-gallery-files]').setInputFiles(picture);

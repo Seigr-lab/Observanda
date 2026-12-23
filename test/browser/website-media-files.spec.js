@@ -31,8 +31,8 @@ test('the media organizer shows where media is used and deletes what nothing use
   await browser.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=browser.frameLocator('#website-files-canvas'),organizer=browser.locator('.website-media-files');
   await expect(canvas.locator('h1')).toHaveText('Hives',{timeout:60000});
-  await browser.getByRole('button',{name:'Media',exact:true}).first().click();
-  await expect(organizer.getByRole('heading',{name:'Media',exact:true})).toBeVisible();
+  await browser.getByRole('button',{name:'Media library',exact:true}).click();
+  await expect(organizer.getByRole('heading',{name:'Media library',exact:true})).toBeVisible();
   await expect(organizer.getByText(/^6 files · 3 not used \(/)).toBeVisible();
   const row=name=>organizer.locator('.website-media-file').filter({has:browser.locator('strong',{hasText:new RegExp('^'+name.replace('.','\\.')+'$')})});
   await expect(row('hive.svg')).toContainText('Used on:');await expect(row('hive.svg').getByRole('checkbox')).toHaveCount(0);

@@ -30,8 +30,8 @@ test('a gallery takes a modern look from a ready-made style and adjustments, wit
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const files=page.locator('[data-website-files-app]'),canvas=page.frameLocator('#website-files-canvas'),gallery=canvas.locator('[data-image-gallery]');
   await expect(gallery.locator('img')).toHaveCount(5);
-  await files.getByRole('button',{name:'Image gallery',exact:true}).first().click();
-  // The page's gallery opens in its Edit section, where its look is chosen.
+  // The page's gallery, once selected, shows its look in its properties.
+  await gallery.click({position:{x:2,y:2}});
   const tool=page.locator('[data-website-gallery-settings]'),style=tool.getByLabel('Style',{exact:true});
   // A gallery made before these choices keeps the classic grid and shows it as its style.
   await expect(style).toHaveValue('classic');

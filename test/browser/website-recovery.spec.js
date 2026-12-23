@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {pagePanel} from './website-page-panel-helper.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdtemp,mkdir,rm} from 'node:fs/promises';
 import os from 'node:os';
@@ -26,7 +27,7 @@ test('a terminated website renderer offers its confirmed draft, restores selecti
   let page=await context.newPage(),canvas=()=>page.frameLocator('#website-files-canvas');
   const button=name=>page.getByRole('button',{name,exact:true});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  await button('Image gallery').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
+  await pagePanel(page,'Elements');await page.locator('.element-card[data-block="gallery"]').click();await page.locator('[data-website-gallery-settings] [data-gallery-add]').click();await page.locator('[data-picture-chooser-file]').setInputFiles('src/preview-assets/image.png');
   await expect(page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last()).toBeVisible();await page.locator('[data-website-gallery-settings] [data-picture-field=alt]').last().fill('Sampling frame');
   
   const ink=canvas().locator('main > p');
@@ -77,7 +78,7 @@ test('a recording and caption selected before Apply survive renderer loss with t
   process.env.OBSERVANDA_DATABASE_URL='postgresql://unavailable:unavailable@127.0.0.1:1/unavailable';
   app=await testServer({root:fixture.workspace.root,deviceStore:fixture.deviceStore,preferencesFile:path.join(root,'preferences.json'),port:0});
   let page=await context.newPage();await page.goto(app.origin+'/?view=website#'+app.launchToken);
-  await page.getByRole('button',{name:'Audio and video',exact:true}).click();
+  await pagePanel(page,'Elements');await page.locator('.element-card[data-block="video"]').click();
   await page.locator('[name=upload]').setInputFiles(files.audio.file);
   await page.locator('[name=vtt]').setInputFiles({name:'tone.vtt',mimeType:'text/vtt',buffer:Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.350\nCalibration tone\n')});
   await page.locator('[name=language]').fill('en');await page.locator('[name=trackLabel]').fill('Spoken captions');

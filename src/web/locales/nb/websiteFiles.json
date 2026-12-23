@@ -2394,7 +2394,7 @@
   "partNameWindow": "Hurtigvindu",
   "recordingChange": "Endre opptak eller teksting",
   "waitingForCopies": "Venter på at nylige endringer i poster kopieres til dette nettstedet. Det fortsetter av seg selv.",
-  "mediaFiles": "Medier",
+  "mediaFiles": "Mediebibliotek",
   "mediaFilesIntro": "Bilder, opptak og filer på dette nettstedet, og hvor hver av dem brukes. Bare det som ikke brukes noe sted, kan slettes.",
   "mediaFilesSummary": "{all} filer · {unused} ikke i bruk ({size})",
   "mediaFilesSummaryAllUsed": "{all} filer, alle i bruk",
