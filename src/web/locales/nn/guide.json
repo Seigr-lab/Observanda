@@ -602,7 +602,12 @@
             "Vel {ui:navigation.lock} når du er ferdig: kryptering vernar lagra innhald, ikkje ei datamaskin som står ulåst. For å endre passordet til arbeidsområdet i {ui:preferences.storage} skriv du først inn {ui:workspaceSecurity.currentPassword}. I {ui:workspaceSecurity.manageAccess} lagar {ui:workspaceSecurity.createRecovery} ein gjenopprettingsnøkkel som berre blir vist éin gong. Oppbevar han, som passorda dine, på ein trygg stad uavhengig av arbeidsområdet.",
             "For at ei anna datamaskin skal kunne opne arbeidsområdet, sender personen som bruker ho, førespurnaden frå {ui:access.deviceRequest}. I {ui:workspaceSecurity.manageAccess} vel du {ui:workspaceSecurity.addDevice}, samanliknar fingeravtrykket i førespurnaden med personen via ein kanal du stolar på, gir tilgang og gir dei den krypterte arbeidsområdemappa. Å kopiere mappa gir ikkje tilgang åleine, og verken medlemskap i ein organisasjon eller gjennomgangskontaktar gir nokon gong tilgang."
           ]
-        }
+        },
+        {"id":"problem-reports","title":"Send anonyme problemrapportar","paragraphs":[
+          "I {ui:preferences.general} slår du på {ui:preferences.problemReportsSwitch} for å la Observanda rapportere det som går gale. Rapportane er av til du slår dei på. Når du slår dei av igjen, blir alt som framleis ventar sletta.",
+          "Ein rapport inneheld berre typen feil, staden i Observanda sin eigen kode der han oppstod, kor ofte han oppstod, dagen han først vart sett, og Observanda-versjonen og typen datamaskin. Han inneheld aldri postane, filene, namna, mappene dine eller noko du har skrive. Rapporttenesta til Seigr Lab registrerer kvart problem éin gong som ei offentleg GitHub-sak for Observanda og tek ikkje vare på internettadressa di.",
+          "Vel {ui:preferences.problemReportsShow} for å lese nøyaktig rapporten som ventar på å bli send, og den sist sende. {ui:preferences.diagnostics} viser òg om rapportane er på."
+        ]}
       ]
     },
     {

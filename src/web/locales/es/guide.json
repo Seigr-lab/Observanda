@@ -602,7 +602,12 @@
             "Elige {ui:navigation.lock} cuando termines: el cifrado protege el contenido guardado, no un ordenador que se deja desbloqueado. Para cambiar la contraseña del espacio de trabajo en {ui:preferences.storage}, escribe primero la {ui:workspaceSecurity.currentPassword}. En {ui:workspaceSecurity.manageAccess}, {ui:workspaceSecurity.createRecovery} genera una clave de recuperación que solo se muestra una vez. Guárdala, igual que tus contraseñas, en un lugar seguro independiente del espacio de trabajo.",
             "Para que otro ordenador pueda abrir el espacio de trabajo, la persona que lo usa envía la solicitud desde {ui:access.deviceRequest}. En {ui:workspaceSecurity.manageAccess}, elige {ui:workspaceSecurity.addDevice}, compara la huella de la solicitud con esa persona por un canal de confianza, concede el acceso y entrégale la carpeta cifrada del espacio de trabajo. Copiar la carpeta no da acceso por sí solo, y ni la pertenencia a una organización ni los contactos de revisión lo conceden nunca."
           ]
-        }
+        },
+        {"id":"problem-reports","title":"Enviar informes de problemas anónimos","paragraphs":[
+          "En {ui:preferences.general}, active {ui:preferences.problemReportsSwitch} para que Observanda informe de lo que falla. Los informes están desactivados hasta que los active. Cuando los vuelva a desactivar, se borra todo lo que aún espera.",
+          "Un informe solo contiene el tipo de error, el lugar del código de Observanda donde ocurrió, cuántas veces ocurrió, el día en que se vio por primera vez, y la versión de Observanda y el tipo de ordenador. Nunca contiene sus registros, archivos, nombres, carpetas ni nada de lo que haya escrito. El servicio de informes de Seigr Lab registra cada problema una sola vez como incidencia pública de GitHub para Observanda y no guarda su dirección de internet.",
+          "Elija {ui:preferences.problemReportsShow} para leer exactamente el informe que espera ser enviado y el último enviado. {ui:preferences.diagnostics} también muestra si los informes están activados."
+        ]}
       ]
     },
     {

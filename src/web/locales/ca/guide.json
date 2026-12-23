@@ -602,7 +602,12 @@
             "Tria {ui:navigation.lock} quan acabis: el xifratge protegeix el contingut desat, no un ordinador que es deixa desbloquejat. Per canviar la contrasenya de l'espai de treball a {ui:preferences.storage}, escriu primer la {ui:workspaceSecurity.currentPassword}. A {ui:workspaceSecurity.manageAccess}, {ui:workspaceSecurity.createRecovery} genera una clau de recuperació que només es mostra una vegada. Guarda-la, igual que les contrasenyes, en un lloc segur independent de l'espai de treball.",
             "Perquè un altre ordinador pugui obrir l'espai de treball, la persona que l'utilitza envia la sol·licitud des de {ui:access.deviceRequest}. A {ui:workspaceSecurity.manageAccess}, tria {ui:workspaceSecurity.addDevice}, compara l'empremta de la sol·licitud amb aquella persona per un canal de confiança, concedeix l'accés i dona-li la carpeta xifrada de l'espai de treball. Copiar la carpeta no dona accés per si sol, i ni la pertinença a una organització ni els contactes de revisió el concedeixen mai."
           ]
-        }
+        },
+        {"id":"problem-reports","title":"Enviar informes de problemes anònims","paragraphs":[
+          "A {ui:preferences.general}, activeu {ui:preferences.problemReportsSwitch} perquè Observanda informi del que falla. Els informes estan desactivats fins que els activeu. Quan els torneu a desactivar, s’esborra tot el que encara espera.",
+          "Un informe només conté el tipus d’error, el lloc del codi d’Observanda on s’ha produït, quantes vegades ha passat, el dia que es va veure per primer cop, i la versió d’Observanda i el tipus d’ordinador. Mai no conté els vostres registres, fitxers, noms, carpetes ni res del que heu escrit. El servei d’informes de Seigr Lab registra cada problema una sola vegada com a incidència pública de GitHub per a Observanda i no conserva la vostra adreça d’internet.",
+          "Trieu {ui:preferences.problemReportsShow} per llegir exactament l’informe que espera ser enviat i l’últim enviat. {ui:preferences.diagnostics} també mostra si els informes estan activats."
+        ]}
       ]
     },
     {

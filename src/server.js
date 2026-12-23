@@ -126,7 +126,8 @@ import {idleSocketTimeout} from './http-idle-timeout.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {createFolderPicker} from './native-folder-picker.js';
-import {quantityFavoritePreferences,preferencesSnapshot,resetPreferences,dashboardSnapshot,saveDashboard,rememberLanguage} from './preferences.js';
+import {quantityFavoritePreferences,preferencesSnapshot,resetPreferences,dashboardSnapshot,saveDashboard,rememberLanguage,rememberProblemReports} from './preferences.js';
+import {ProblemReports,WindowErrorAdmission,windowErrorReport} from './problem-reports.js';
 import {defaultLocation} from './locations.js';
 import {CalendarSources} from './calendar/service.js';
 import {calendarPage} from './calendar/pages.js';
@@ -189,7 +190,7 @@ async function body(req,limit=MAX_BYTES,capacityOwner=null) {
   return jsonBody(req,{limit:Math.min(limit,req.routePolicy?.limit??limit),retain:bytes=>req.admission.retain(bytes),admit:bytes=>{if(capacityOwner)admitResearchBytes(capacityOwner,bytes);}});
 }
 
-export async function startServer({ root=null, port = 4173, publishingOptions, githubConnections, preferencesFile, expectedExisting=false, headless=false, folderPicker, folderBrowser=browseFolders, diagnostics:providedDiagnostics, requestAdmission=new RequestAdmission(), browserAssets=assets, deviceStore=preferencesFile?new DeviceStore({file:preferencesFile+'.device-key'}):defaultDeviceStore } = {}) {
+export async function startServer({ root=null, port = 4173, publishingOptions, githubConnections, preferencesFile, expectedExisting=false, headless=false, folderPicker, folderBrowser=browseFolders, diagnostics:providedDiagnostics, problemReports:providedProblemReports, requestAdmission=new RequestAdmission(), browserAssets=assets, deviceStore=preferencesFile?new DeviceStore({file:preferencesFile+'.device-key'}):defaultDeviceStore } = {}) {
   const diagnostics=providedDiagnostics??new OperationalDiagnostics({directory:preferencesFile?path.join(path.dirname(preferencesFile),'diagnostics'):null});
   diagnostics.record('service-start');
   const {GithubConnections}=await import('./github/connections.js');
@@ -302,6 +303,11 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   const launches=new LaunchCapabilities(),downloads=new DownloadCapabilities();
   let contextRequired=false;
   const localPreferences=await readPreferences(preferencesFile);
+  // Anonymous problem reports observe this service's error events. The desktop service makes its own before startup, to keep a failed start too.
+  const problemReports=providedProblemReports??new ProblemReports({directory:preferencesFile?path.join(path.dirname(preferencesFile),'diagnostics'):null,enabled:localPreferences.problemReports===true});
+  const stopObservingProblems=providedProblemReports?null:diagnostics.observe(value=>problemReports.observe(value));
+  if(providedProblemReports)await problemReports.setEnabled(localPreferences.problemReports===true);
+  const windowErrors=new WindowErrorAdmission();
   const quantityFavorites=quantityFavoritePreferences(preferencesFile,localPreferences);
   const forgetDeleted=async source=>{
     // Another workspace may now occupy the old location. Its local bindings
@@ -626,6 +632,25 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         }
         return json({language:preferencesFile?(await readPreferences(preferencesFile)).language:localPreferences.language});
       }
+      if(url.pathname==='/api/problem-reports'&&['GET','POST'].includes(req.method)){
+        if(req.method==='POST'){
+          const data=await body(req);
+          if(context!==selectedContext||(contextRequired&&req.headers['x-observanda-workspace']!==context.id))throw new AppError('WORKSPACE_CHANGED');
+          if(!data||Object.keys(data).length!==1||typeof data.enabled!=='boolean')throw new AppError('INVALID');
+          activeWrites++;countedWrite=true;await rememberProblemReports(preferencesFile,data.enabled);localPreferences.problemReports=data.enabled;await problemReports.setEnabled(data.enabled);
+        }
+        const {enabled,available,waiting,lastSent}=await problemReports.status();
+        return json({enabled:preferencesFile?(await readPreferences(preferencesFile)).problemReports===true:enabled,available,waiting,lastSent});
+      }
+      // Exactly what is waiting to be sent, and what was sent last.
+      if(req.method==='GET'&&url.pathname==='/api/problem-reports/content')return json(await problemReports.content());
+      // An error in the app's window: only its built-in type and the app's own script positions.
+      if(req.method==='POST'&&url.pathname==='/api/diagnostics/window-error'){
+        const report=windowErrorReport(await body(req,4096),{known:name=>browserAssets.has(name)});
+        if(!report)throw new AppError('INVALID');
+        if(windowErrors.admit())diagnostics.record('window-error',{error:{code:'IO'},...report});
+        return json({ok:true});
+      }
       if(url.pathname==='/api/interface'){
         if(req.method==='POST'){const settings=await body(req);if(context!==selectedContext||(contextRequired&&req.headers['x-observanda-workspace']!==context.id))throw new AppError('WORKSPACE_CHANGED');activeWrites++;countedWrite=true;if(!validInterface(settings))throw new AppError('INVALID');await rememberInterface(preferencesFile,settings);localPreferences.interface=settings;}
         return json(localPreferences.interface);
@@ -884,7 +909,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
           cancelFolderRequests();
           if(context.publisher)context.publisher.token=null;
           await stopJobs(context);if(context.root)await databaseProvider()?.closeWorkspace(context.root);await context.calendarSources.clear();await clearVault(context.vault);plans.clear();
-          context=makeContext(null);contextRequired=true;Object.assign(localPreferences,result.value);
+          context=makeContext(null);contextRequired=true;Object.assign(localPreferences,result.value);await problemReports.setEnabled(false);
           for(const session of sessions.values())session.access=null;
           client.access='none';client.expires=Date.now()+SESSION_LIFETIME;
           return json({storage:await metadata(),backup:result.backup});
@@ -1605,7 +1630,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
    const disconnected=connections.close();
    const timeout=setTimeout(()=>server.closeAllConnections(),60000);timeout.unref();
    try{await Promise.all([stoppedJobs,withdrawn,...dashboardTasks,disconnected,pending.size?new Promise(resolve=>drained.push(resolve)):Promise.resolve()]);}
-    finally{clearTimeout(timeout);await savedDeletion.close();if(context.root)await databaseProvider()?.closeWorkspace(context.root);await context.calendarSources.clear();await clearVault(context.vault);sessions.clear();if(context.publisher)context.publisher.token=null;await collaborationSession.close();diagnostics.record('service-stop');if(!providedDiagnostics)await diagnostics.close();}
+    finally{clearTimeout(timeout);await savedDeletion.close();if(context.root)await databaseProvider()?.closeWorkspace(context.root);await context.calendarSources.clear();await clearVault(context.vault);sessions.clear();if(context.publisher)context.publisher.token=null;await collaborationSession.close();stopObservingProblems?.();if(!providedProblemReports)await problemReports.close();diagnostics.record('service-stop');if(!providedDiagnostics)await diagnostics.close();}
   })()};
 }
 

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import errors from './web/locales/en/errors.json' with {type:'json'};
 
 const current=new AsyncLocalStorage();
-const events=new Set(['service-start','service-ready','service-stop','service-failed','service-exit','service-output','request','worker-claim','worker-release','worker-idle','resource','phase','dropped','unexpected-error','native-storage-error','state-refusal']);
+const events=new Set(['service-start','service-ready','service-stop','service-failed','service-exit','service-output','request','worker-claim','worker-release','worker-idle','resource','phase','dropped','unexpected-error','native-storage-error','state-refusal','window-error']);
 const phases=new Set(['startup','shutdown','http-drain','database-stop','request','waiting-writer','database-inventory','activate','claim','release','idle','probe-media','convert-media','validate-pdf','prepare-job','complete-job','session-access','session-device','session-workers','workspace-identity','session-location']);
 for(const stage of ['startup-modules','runtime-permissions','runtime-version','runtime-status','runtime-start','runtime-connect','website-source-selections','website-source-owners','website-source-counts'])phases.add(stage);
 for(const stage of ['runtime-upgrade-copy','runtime-upgrade-verify'])phases.add(stage);
@@ -41,7 +41,7 @@ const codeOf=error=>{let code;try{code=error?.code;}catch{}return typeof code===
 // An unexpected error is reported as IO to its caller. Diagnostics keep where
 // it came from: its built-in type and the application's own source positions,
 // never its message, which can name user paths or content.
-const errorTypes=new Set(['Error','TypeError','RangeError','ReferenceError','SyntaxError','URIError','EvalError','AggregateError','AbortError','SystemError','DOMException']);
+export const diagnosticErrorTypes=new Set(['Error','TypeError','RangeError','ReferenceError','SyntaxError','URIError','EvalError','AggregateError','AbortError','SystemError','DOMException']);
 const applicationFrame=/^src\/[A-Za-z0-9_./-]{1,200}\.js:\d{1,7}:\d{1,7}$/,maxFrames=8;
 const applicationRoot=fileURLToPath(new URL('..',import.meta.url));
 function applicationFrames(error){
@@ -78,6 +78,9 @@ export function nativeStorageError(error,operation){
  if(now-(nativeStorageSites.get(site)??-Infinity)<1000)return;nativeStorageSites.set(site,now);if(nativeStorageSites.size>256)nativeStorageSites.delete(nativeStorageSites.keys().next().value);
  diagnostic('native-storage-error',{error,nativeOperation:operation,origin});
 }
+// Error events, including an error in the app's window (only its built-in type
+// and the positions of the app's own scripts). Problem reports observe these.
+export const errorEvents=new Set(['unexpected-error','native-storage-error','state-refusal','service-failed','window-error']);
 const correlation=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 
 // Deliberately no free-text field: error messages, paths, URLs, query strings,
@@ -92,8 +95,8 @@ export function diagnosticEvent(event,data={}){
  if(data.error)value.code=codeOf(data.error);
  if(event==='native-storage-error'&&typeof data.nativeOperation==='string'&&/^[a-z][a-z-]{0,31}$/.test(data.nativeOperation))value.nativeOperation=data.nativeOperation;
  if(event==='service-failed'&&guardOperations.has(data.nativeOperation))value.nativeOperation=data.nativeOperation;
- if(['unexpected-error','native-storage-error','state-refusal','service-failed'].includes(event)){
-  if(errorTypes.has(data.errorType))value.errorType=data.errorType;
+ if(errorEvents.has(event)){
+  if(diagnosticErrorTypes.has(data.errorType))value.errorType=data.errorType;
   if(Array.isArray(data.origin)){const origin=data.origin.filter(frame=>typeof frame==='string'&&applicationFrame.test(frame)).slice(0,maxFrames);if(origin.length)value.origin=origin;}
  }
  for(const key of counters)if(Number.isFinite(data[key])&&data[key]>=0&&data[key]<=Number.MAX_SAFE_INTEGER)value[key]=Math.round(data[key]);
@@ -103,12 +106,15 @@ export function diagnosticEvent(event,data={}){
 export class OperationalDiagnostics{
  constructor({directory=null,maxBytes=256*1024,files=4,maxPending=64}={}){
   if(!Number.isSafeInteger(maxBytes)||maxBytes<1024||maxBytes>1024*1024||!Number.isSafeInteger(files)||files<1||files>8||!Number.isSafeInteger(maxPending)||maxPending<1||maxPending>256)throw new RangeError('Invalid diagnostic limits');
-  this.directory=directory;this.maxBytes=maxBytes;this.files=files;this.maxPending=maxPending;this.pending=[];this.recent=[];this.dropped=0;this.failed=false;this.closed=false;this.running=null;this.bytes=0;this.ready=false;this.retryAt=0;
+  this.directory=directory;this.maxBytes=maxBytes;this.files=files;this.maxPending=maxPending;this.pending=[];this.recent=[];this.dropped=0;this.failed=false;this.closed=false;this.running=null;this.bytes=0;this.ready=false;this.retryAt=0;this.observers=new Set();
  }
+ // An observer receives each error event as recorded: the same value, already free of personal data.
+ observe(observer){this.observers.add(observer);return ()=>this.observers.delete(observer);}
  record(event,data){
   if(this.closed)return;
   const value=diagnosticEvent(event,data);if(!value)return;
   this.recent.push(value);if(this.recent.length>this.maxPending)this.recent.shift();
+  if(errorEvents.has(event))for(const observer of this.observers)try{observer(value);}catch{}
   if(!this.directory)return;
   if(this.pending.length===this.maxPending){this.dropped++;return;}
   this.pending.push(value);this.schedule();

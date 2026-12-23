@@ -10,7 +10,8 @@ import {desktopProgressMessage} from './desktop-localization.js';
 import path from 'node:path';
 import {AppError,safeError,installationFileError} from './errors.js';
 import {OperationalDiagnostics,withDiagnostics,diagnosticPhase,serviceFailure} from './operational-diagnostics.js';
-let runtime,server,diagnostics,starting=false,stopping=false,closed,phase='startup';const startup=new AbortController(),pending=new Map();let sequence=0;
+import {ProblemReports} from './problem-reports.js';
+let runtime,server,diagnostics,problemReports,starting=false,stopping=false,closed,phase='startup';const startup=new AbortController(),pending=new Map();let sequence=0;
 const pdfBridge=pdfRenderBridge(process),removePdfRenderer=installPdfRenderer((input,options)=>pdfBridge.render(input,options),{capabilities:()=>pdfBridge.capabilities()});
 // Pictures of pages for agents are taken by the desktop app, in a hidden window.
 const viewBridge=viewCaptureBridge(process),removeViewCapture=installViewCapture((input,options)=>viewBridge.capture(input,options));
@@ -31,7 +32,7 @@ async function stop(){
   finally{
    if(failure){process.exitCode=1;diagnostics?.record('service-failed',serviceFailure(failure,failedPhase));console.error(safeError(failure).message);}
    for(const item of pending.values()){clearTimeout(item.timer);item.reject(new AppError('DEVICE_UNAVAILABLE'));}
-   pending.clear();phase='stopped';send({type:'lifecycle',phase});diagnostics?.record('service-stop');await diagnostics?.close();if(process.connected)process.disconnect();
+   pending.clear();phase='stopped';send({type:'lifecycle',phase});diagnostics?.record('service-stop');await diagnostics?.close();await problemReports?.close();if(process.connected)process.disconnect();
   }
  })();
 }
@@ -46,15 +47,18 @@ process.on('message',async message=>{
   if(typeof message.preferencesFile!=='string'||!path.isAbsolute(message.preferencesFile))return;
   starting=true;
   diagnostics=new OperationalDiagnostics({directory:path.join(path.dirname(message.preferencesFile),'diagnostics')});diagnostics.record('service-start',{phase:'startup'});
+  // Problem reports keep a failed start too, to send on a later start when they are turned on.
+  problemReports=new ProblemReports({directory:path.join(path.dirname(message.preferencesFile),'diagnostics')});diagnostics.observe(value=>problemReports.observe(value));
   try{
-    const [{startWorkspaceDatabases},{startServer},{readPreference},{DeviceStore}]=await withDiagnostics(diagnostics,()=>diagnosticPhase('startup-modules',()=>Promise.all([
-      import('./workspace-databases.js'),import('./server.js'),import('./locations.js'),import('./security/device-store.js')
+    const [{startWorkspaceDatabases},{startServer},{readPreference},{DeviceStore},{readPreferences}]=await withDiagnostics(diagnostics,()=>diagnosticPhase('startup-modules',()=>Promise.all([
+      import('./workspace-databases.js'),import('./server.js'),import('./locations.js'),import('./security/device-store.js'),import('./preferences.js')
     ]))).catch(error=>{throw installationFileError(error);});
+    await problemReports.setEnabled(await readPreferences(message.preferencesFile).then(value=>value.problemReports===true,()=>false));
     startup.signal.throwIfAborted();
     runtime=await withDiagnostics(diagnostics,()=>diagnosticPhase('startup',()=>startWorkspaceDatabases({directory:path.join(path.dirname(message.preferencesFile),'postgresql'),signal:startup.signal,onProgress:({stage,percent})=>send({type:'progress',stage,...(Number.isFinite(percent)?{percent}:{}),message:desktopProgressMessage({stage,percent})})})));
     startup.signal.throwIfAborted();const root=await readPreference(message.preferencesFile);
     const deviceStore=new DeviceStore({file:message.preferencesFile+'.device-key',...((process.platform==='darwin'||process.platform==='linux')&&message.deviceProtection===true?{protector}:{})});
-    server=await startServer({root,port:0,preferencesFile:message.preferencesFile,expectedExisting:!!root,deviceStore,diagnostics});
+    server=await startServer({root,port:0,preferencesFile:message.preferencesFile,expectedExisting:!!root,deviceStore,diagnostics,problemReports});
     startup.signal.throwIfAborted();send({type:'ready',url:server.url});
   }catch(error){
     const cancelled=stopping&&startup.signal.aborted&&(error===startup.signal.reason||error.name==='AbortError'||error.code==='DATABASE_CANCELLED');

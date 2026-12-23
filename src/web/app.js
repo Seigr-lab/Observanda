@@ -103,6 +103,8 @@ import {contextualHelp} from './help/context-ui.js';
 import {accessHelpUI} from './help/access-ui.js';
 import {languageUI} from './i18n/language-ui.js';
 import {preferencePage,preferencesFrame} from './preferences-ui.js';
+import {problemReportsUI} from './problem-reports-ui.js';
+import {installWindowErrorReports} from './window-error-reports.js';
 import {userProfileUI} from './user-profile-ui.js';
 import {setupUI} from './setup-ui.js';
 import {unsavedChanges,formDrafts} from './unsaved-changes.js';
@@ -496,6 +498,9 @@ let toolOrigin=null;
 function rememberToolOrigin(){if(['tools','module'].includes(state.page))return;toolOrigin={route:location.hash,history:{...history.state},title:document.querySelector('main h1')?.textContent??state.book.title,scroll:window.scrollY,context:state.storage?.contextId};}
 const accessHelp=accessHelpUI({api,esc});
 const languageControls=languageUI({api,esc,render,beforeChange:task=>leave.run(task).catch(report)});
+const problemReports=problemReportsUI({api,esc,render});
+// Errors in this window reach the local diagnostics by type and app script position only.
+installWindowErrorReports({send:details=>api('/api/diagnostics/window-error',details,{adopt:false})});
 const projectDirectoryUI=projectDirectory({state,api,esc,changed:()=>{const sidebar=$('#main-navigation'),topbar=$('.topbar');if(state.book&&!state.access?.locked&&sidebar&&topbar)navigation.update(sidebar,topbar);dashboard.refreshStart();structureUI.projectStorage.directoryChanged();
   // A lab book keeps its own copy of the project summary; the directory has the current names.
   for(const node of document.querySelectorAll('main [data-project-location]')){const name=locationName(projectDirectoryUI.navigation(state.book),node.dataset.projectLocation);if(name&&node.textContent!==name)node.textContent=name;}}});
@@ -779,7 +784,7 @@ function renderPage(){
  case 'module':content=modules.view();break;
  case 'workspace':content=dashboard.view();break;
  case 'tools':content=toolDirectoryView({state,esc,pinned:textControls.pinnedTools()});break;
- case 'preferences':content=languageControls.view()+renderGeneralPreferences();break;
+ case 'preferences':content=languageControls.view()+renderGeneralPreferences()+(storageControls.recoveryPanel()?'':problemReports.view());break;
  case 'interface':content='<section class="panel interface-controls"><h2>'+esc(ux('appAppearance'))+'</h2>'+textControls.controls()+'<details data-disclosure="app-layout"><summary>'+esc(t('interface','layout'))+'</summary>'+textControls.headerControls()+'<button class="button" data-action="interface-layout">'+esc(t('interface','layout'))+'</button></details></section>';break;
  case 'user-profile':content=userProfile.view();break;
  case 'help':content=help.view(languageControls.view());break;
@@ -1018,7 +1023,7 @@ document.addEventListener('input', event => {
   if(event.target.matches('[data-tool-search]')){state.toolQuery=event.target.value;filterToolDirectory(event.target);return;}
   if(recordDestination.input(event.target)||recordCreation.input(event.target))return;
   if(bookStorage.input(event.target))return;
-  if(languageControls.input(event.target)||help.input(event.target))return;
+  if(languageControls.input(event.target)||problemReports.input(event.target)||help.input(event.target))return;
   if(event.target.id==='preferences-section'){const next=event.target.value;event.target.value=state.page;action({dataset:{action:next,preferences:'true'}}).catch(report);return;}
   if(structureUI.projectStorage.input(event.target))return;
   if(structureUI.notebooks.input(event.target))return;

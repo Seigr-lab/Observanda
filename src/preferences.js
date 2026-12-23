@@ -11,7 +11,7 @@ import {refuseNewerFormat} from './stored-format.js';
 import {favoriteQuantityPage,quantityFavoriteKey,validQuantityChoice,validQuantityFavorites} from './quantity-favorites.js';
 import {validLanguage} from './web/i18n/runtime.js';
 
-export const defaultPreferences=()=>({formatVersion:1,language:'en',workspace:null,recent:[],quantityFavorites:[],interface:structuredClone(DEFAULT_INTERFACE),dashboard:defaultDashboard()});
+export const defaultPreferences=()=>({formatVersion:1,language:'en',workspace:null,recent:[],quantityFavorites:[],interface:structuredClone(DEFAULT_INTERFACE),dashboard:defaultDashboard(),problemReports:false});
 const validPath=p=>typeof p==='string'&&p.length<=4096&&path.isAbsolute(p)&&!/[\x00-\x1f]/.test(p);
 const validCatalogue=id=>id===undefined||typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
 export async function preferencesSnapshot(file){
@@ -20,7 +20,7 @@ export async function preferencesSnapshot(file){
  if(!raw)return {value:defaultPreferences(),etag:'none',raw:null};
  let value;try{value=JSON.parse(raw.toString('utf8'));}catch{throw new AppError('PREFERENCES_FORMAT');}
  refuseNewerFormat(value?.formatVersion,1);
- if(!value||Array.isArray(value)||value.formatVersion!==1||Object.keys(value).some(key=>!['formatVersion','workspace','recent','interface','dashboard','language','quantityFavorites'].includes(key))||value.language!==undefined&&!validLanguage(value.language)||(value.workspace!==null&&!validPath(value.workspace))||value.interface!==undefined&&!validInterface(value.interface)||value.recent!==undefined&&(!Array.isArray(value.recent)||value.recent.length>30||value.recent.some(item=>!item||!validPath(item.path)||typeof item.title!=='string'||item.title.length>160||typeof item.label!=='string'||item.label.length>60)))throw new AppError('PREFERENCES_FORMAT');
+ if(!value||Array.isArray(value)||value.formatVersion!==1||Object.keys(value).some(key=>!['formatVersion','workspace','recent','interface','dashboard','language','quantityFavorites','problemReports'].includes(key))||value.language!==undefined&&!validLanguage(value.language)||value.problemReports!==undefined&&typeof value.problemReports!=='boolean'||(value.workspace!==null&&!validPath(value.workspace))||value.interface!==undefined&&!validInterface(value.interface)||value.recent!==undefined&&(!Array.isArray(value.recent)||value.recent.length>30||value.recent.some(item=>!item||!validPath(item.path)||typeof item.title!=='string'||item.title.length>160||typeof item.label!=='string'||item.label.length>60)))throw new AppError('PREFERENCES_FORMAT');
  if(value.quantityFavorites!==undefined&&!validQuantityFavorites(value.quantityFavorites))throw new AppError('PREFERENCES_FORMAT');
  if(value.recent?.some(item=>!validCatalogue(item.catalogueId)))throw new AppError('PREFERENCES_FORMAT');
  const dashboard=value.dashboard===undefined?defaultDashboard():upgradeDashboard(value.dashboard);if(!dashboard)throw new AppError('PREFERENCES_FORMAT');
@@ -53,6 +53,8 @@ export async function forgetWorkspace(file,root){
  await updatePreferences(file,value=>({...value,workspace:value.workspace===root?null:value.workspace,recent:value.recent.filter(item=>item.path!==root)}));
 }
 export async function rememberLanguage(file,language){if(!validLanguage(language))throw new AppError('INVALID');await updatePreferences(file,value=>({...value,language}));}
+// Anonymous problem reports are this device's choice, off unless the person turns them on.
+export async function rememberProblemReports(file,enabled){if(typeof enabled!=='boolean')throw new AppError('INVALID');await updatePreferences(file,value=>({...value,problemReports:enabled}));}
 export async function rememberInterface(file,settings){if(!validInterface(settings))throw new AppError('INVALID');await updatePreferences(file,value=>({...value,interface:settings}));}
 export async function resetPreferences(file,expectedEtag){
  return withPreferenceLock(file,async({etag,raw})=>{

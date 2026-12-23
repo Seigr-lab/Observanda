@@ -34,7 +34,7 @@ Observanda is a desktop application. Each workspace sits in a folder you choose,
 
 You control where the work lives, who can open it, how it is backed up and what is released. Protecting your computer and keeping working backups remain your responsibility.
 
-Network connections are used only for the features you choose, such as a publishing destination, an external calendar or collaboration with another installation.
+Network connections are used only for the features you choose, such as a publishing destination, an external calendar, collaboration with another installation, or anonymous problem reports.
 
 ## Alpha release
 
@@ -230,6 +230,8 @@ You can support development by [becoming a sponsor on GitHub](https://github.com
 ## Help and feedback
 
 Use **Help** in the app for the offline guide. Report bugs or suggest improvements through [GitHub Issues](https://github.com/Seigr-lab/Observanda/issues). Use examples that contain no private work or credentials.
+
+**Anonymous problem reports** are off until you turn them on in **Preferences > General**. When they are on, Observanda sends Seigr Lab's report service a short report when something goes wrong: the kind of error, the place in Observanda's own code where it happened, how often, the day it was first seen, the Observanda version and the type of computer. Reports never hold records, files, names, folders or anything you typed. The service files each problem once as a public GitHub issue labelled *automatic report* and does not keep your internet address. **Show what is sent** lets you read the exact report first, and turning reports off deletes anything still waiting.
 
 A report or suggestion does not guarantee a response, fix or delivery date. There is no support contract or service-level commitment.
 

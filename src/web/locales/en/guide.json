@@ -527,7 +527,12 @@
             "Choose {ui:navigation.lock} when you finish: encryption protects stored content, not a computer left unlocked. To change the workspace password in {ui:preferences.storage}, first type the {ui:workspaceSecurity.currentPassword}. In {ui:workspaceSecurity.manageAccess}, {ui:workspaceSecurity.createRecovery} makes a recovery key that is shown only once. Keep it, like your passwords, in a safe place independent of the workspace.",
             "To let another computer open the workspace, its owner sends the request from {ui:access.deviceRequest}. In {ui:workspaceSecurity.manageAccess}, choose {ui:workspaceSecurity.addDevice}, compare the request's fingerprint with that person through a channel you trust, grant access, then give them the encrypted workspace folder. Copying the folder alone gives no access, and organization membership or review contacts never grant it."
           ]
-        }
+        },
+        {"id":"problem-reports","title":"Send anonymous problem reports","paragraphs":[
+          "In {ui:preferences.general}, turn on {ui:preferences.problemReportsSwitch} to let Observanda report what goes wrong. Reports are off until you turn them on. When you turn them off again, anything still waiting is deleted.",
+          "A report holds only the kind of error, the place in Observanda’s own code where it happened, how often it happened, the day it was first seen, and the Observanda version and type of computer. It never holds your records, files, names, folders or anything you typed. Seigr Lab’s report service files each problem once as a public GitHub issue for Observanda and does not keep your internet address.",
+          "Choose {ui:preferences.problemReportsShow} to read the exact report waiting to be sent and the last one sent. {ui:preferences.diagnostics} also shows whether reports are on."
+        ]}
       ]
     },
     {

@@ -5,7 +5,9 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {defaultPreferences,preferencesSnapshot,readPreferences,rememberInterface,rememberLocation,resetPreferences} from '../src/preferences.js';
+import {defaultPreferences,preferencesSnapshot,readPreferences,rememberInterface,rememberLocation,rememberProblemReports,resetPreferences} from '../src/preferences.js';
+import {ProblemReports} from '../src/problem-reports.js';
+import {OperationalDiagnostics} from '../src/operational-diagnostics.js';
 import {testServer as startServer,TestDeviceStore} from './device-fixture.js';
 import {initializeLocation} from '../src/locations.js';
 import {workspaceManifest} from './workspace-copy-helpers.js';
@@ -111,4 +113,54 @@ test('language changes are authenticated, origin checked and independent of lock
  assert.deepEqual(await changed.json(),{language:'nn'});assert.equal((await readPreferences(file)).language,'nn');
  assert.deepEqual(await workspaceManifest(root),before);assert.equal((await c.request('/api/workspace/read/start',{})).status,401);
  const doc=await fetch(app.origin+'/locales/nn/guide.json');assert.equal(doc.status,200);assert.match(doc.headers.get('content-type'),/application\/json/);assert.ok((await doc.json()).topics.length>0);
+});
+
+test('problem reports are off by default, a per-device choice, and strictly validated',async()=>{
+ const {file}=await fixture();
+ assert.equal(defaultPreferences().problemReports,false);assert.equal((await readPreferences(file)).problemReports,false);
+ await rememberProblemReports(file,true);assert.equal((await readPreferences(file)).problemReports,true);
+ await assert.rejects(rememberProblemReports(file,'yes'),{code:'INVALID'});assert.equal((await readPreferences(file)).problemReports,true);
+ await rememberProblemReports(file,false);assert.equal((await readPreferences(file)).problemReports,false);
+ await writeFile(file,JSON.stringify({formatVersion:1,workspace:null,problemReports:'on'}));
+ await assert.rejects(readPreferences(file),{code:'PREFERENCES_FORMAT'});
+ await writeFile(file,JSON.stringify({formatVersion:1,workspace:null}));assert.equal((await readPreferences(file)).problemReports,false);
+});
+
+test('the problem reports setting and window errors are authenticated, origin checked and strictly validated',async t=>{
+ const {root,file}=await fixture();
+ await create(root,createNotebook('Locked research'),file,{username:'Owner',password:'synthetic report password'});await rememberLocation(file,root);
+ const requests=[],diagnostics=new OperationalDiagnostics();
+ const problemReports=new ProblemReports({directory:path.join(path.dirname(file),'diagnostics'),fetch:async(url,options)=>{requests.push(options.body);return {status:202,headers:new Headers()};},version:'0.3.0-alpha.30',platform:'win32',arch:'x64',setTimer:()=>null});
+ diagnostics.observe(value=>problemReports.observe(value));
+ const before=await workspaceManifest(root),app=await startServer({root,port:0,preferencesFile:file,diagnostics,problemReports});t.after(async()=>{await app.close();await problemReports.close();});
+ const c=await client(app);
+ for(const route of ['/api/problem-reports','/api/problem-reports/content'])assert.equal((await fetch(app.origin+route)).status,401);
+ assert.equal((await fetch(app.origin+'/api/diagnostics/window-error',{method:'POST',headers:{Origin:app.origin,'Content-Type':'application/json'},body:'{"errorType":"Error","origin":[]}'})).status,401);
+ assert.deepEqual(await (await c.request('/api/problem-reports')).json(),{enabled:false,available:true,waiting:0,lastSent:null});
+ assert.equal((await c.request('/api/problem-reports',{enabled:true},{Origin:'https://foreign.invalid'})).status,403);
+ for(const data of [{enabled:'true'},{enabled:true,workspace:'unexpected'},{},null])assert.equal((await c.request('/api/problem-reports',data)).status,422,JSON.stringify(data));
+ assert.equal((await readPreferences(file)).problemReports,false);
+ // While off, a window error stays in the local diagnostics only.
+ const error={errorType:'TypeError',origin:['src/web/app.js:12:5']};
+ assert.deepEqual(await (await c.request('/api/diagnostics/window-error',error)).json(),{ok:true});
+ // The request's own timing entry is logged after it, so find the window error by its event.
+ {const recorded=diagnostics.recent.filter(item=>item.event==='window-error');assert.equal(recorded.length,1);assert.deepEqual(recorded[0].origin,['src/web/app.js:12:5']);}
+ assert.equal((await problemReports.status()).waiting,0);
+ const changed=await c.request('/api/problem-reports',{enabled:true});assert.equal(changed.status,200);
+ assert.deepEqual(await changed.json(),{enabled:true,available:true,waiting:0,lastSent:null});assert.equal((await readPreferences(file)).problemReports,true);
+ assert.deepEqual(await workspaceManifest(root),before);
+ for(const data of [{errorType:'TypeError',origin:['src/web/not-served.js:1:1']},{errorType:'TypeError',origin:['C:/Users/private/app.js:1:1']},{errorType:'TypeError',origin:['src/web/../server.js:1:1']},
+  {errorType:'PrivateError',origin:[]},{errorType:'TypeError',origin:[],message:'private message'},{errorType:'TypeError',origin:Array(9).fill('src/web/app.js:1:1')},[],null])
+  assert.equal((await c.request('/api/diagnostics/window-error',data)).status,422,JSON.stringify(data));
+ assert.equal((await c.request('/api/diagnostics/window-error',error,{Origin:'https://foreign.invalid'})).status,403);
+ assert.deepEqual(await (await c.request('/api/diagnostics/window-error',error)).json(),{ok:true});
+ const content=await (await c.request('/api/problem-reports/content')).json();
+ assert.deepEqual(content,{waiting:{format:1,version:'0.3.0-alpha.30',platform:'win32',arch:'x64',reports:[{event:'window-error',code:'IO',errorType:'TypeError',origin:['src/web/app.js:12:5'],count:1,firstSeen:new Date().toISOString().slice(0,10)}]},lastSent:null});
+ // At most ten window errors a minute are kept: one came while reports were off and one after, so eight more are counted.
+ for(let i=0;i<12;i++)assert.equal((await c.request('/api/diagnostics/window-error',error)).status,200);
+ assert.equal((await (await c.request('/api/problem-reports/content')).json()).waiting.reports[0].count,9);
+ // Turning off clears what is waiting, and nothing was ever sent.
+ assert.deepEqual(await (await c.request('/api/problem-reports',{enabled:false})).json(),{enabled:false,available:true,waiting:0,lastSent:null});
+ assert.deepEqual(await (await c.request('/api/problem-reports/content')).json(),{waiting:null,lastSent:null});
+ assert.equal((await readPreferences(file)).problemReports,false);assert.deepEqual(requests,[]);
 });

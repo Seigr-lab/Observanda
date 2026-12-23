@@ -1,6 +1,7 @@
 import {t} from './i18n/index.js';
 import {activityState,activityTitle,activityWait} from './activity-ui.js';
 import {activityOwner,activityBlocker} from './activity-owner.js';
+import {problemReportsLine} from './problem-reports-ui.js';
 
 const states=['uncertain','queued','running','failed','completed','cancelled','recovered'];
 const priority=(a,b)=>states.indexOf(activityState(a))-states.indexOf(activityState(b))||b.updatedAt-a.updatedAt;
@@ -13,8 +14,8 @@ export async function openDiagnostics({api,esc,showDialog,activity,currentContex
  showDialog('<h2 id="dialog-title">'+msg('diagnostics')+'</h2><div data-health-summary aria-live="polite" aria-busy="true">'+msg('diagnosticsChecking')+'</div>'+
   '<div class="dialog-actions">'+button('diagnosticsClose','data-action="close-dialog"')+'</div>');
  const dialog=document.querySelector('#dialog'),body=dialog.querySelector('[data-health-summary]');
- const requests=[api('/api/diagnostics/status',undefined,{adopt:false}),api('/api/health',undefined,{adopt:false}),activity.refresh()];
- const [log,probe,observed]=await Promise.allSettled(requests);
+ const requests=[api('/api/diagnostics/status',undefined,{adopt:false}),api('/api/health',undefined,{adopt:false}),activity.refresh(),api('/api/problem-reports',undefined,{adopt:false})];
+ const [log,probe,observed,problems]=await Promise.allSettled(requests);
  if(!body.isConnected||!dialog.open||scope!==currentContext())return;
  if(log.reason?.code==='ACCESS_LOCKED'||observed.reason?.code==='ACCESS_LOCKED'){dialog.close();return;}
  const report=log.value,health=probe.value,snapshot=observed.value;
@@ -48,11 +49,18 @@ export async function openDiagnostics({api,esc,showDialog,activity,currentContex
   }).join('')+'</ul>';
   if(operations.length)content+=button('diagnosticsActivity','data-health-activity');
  }else content+='<p>'+msg('diagnosticsActivityUnknown')+'</p>';
+ // Whether anonymous problem reports are sent, with a link to their setting.
+ if(problems.value)content+='<p data-problem-reports-status>'+esc(problemReportsLine(problems.value))+' <a href="#/preferences" data-problem-reports-setting>'+msg('problemReportsSetting')+'</a></p>';
  content+='<p>'+msg('diagnosticsSummary')+'</p><p data-report-status>'+msg(report?.status.available?'diagnosticsAvailable':'diagnosticsUnavailable')+'</p>';
  if(report)content+='<details><summary>'+msg('diagnosticsContents')+'</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" data-diagnostic-content></pre></details>'+button('diagnosticsDownload','data-diagnostic-download hidden');
  body.innerHTML=content;body.removeAttribute('aria-busy');
  body.querySelector('[data-health-activity]')?.addEventListener('click',()=>{dialog.close();activity.open();});
  for(const link of body.querySelectorAll('[data-health-owner]'))link.addEventListener('click',()=>dialog.close());
+ body.querySelector('[data-problem-reports-setting]')?.addEventListener('click',()=>{
+  dialog.close();
+  // The switch is on the General preferences page; it takes focus once that page shows it.
+  let tries=0;const focus=()=>{const control=document.querySelector('[data-problem-reports]');if(control&&!control.disabled){control.scrollIntoView({block:'center'});control.focus();return;}if(++tries<40)setTimeout(focus,50);};setTimeout(focus,0);
+ });
  if(report){
   const details=body.querySelector('details'),download=body.querySelector('[data-diagnostic-download]');
   let support,pending=false;
