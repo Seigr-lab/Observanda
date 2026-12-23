@@ -3,7 +3,8 @@
 // section pictures, like the application's own navigation, so the page gets the window's width.
 const icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
 // kind page: a panel of the page editor (several may be open); tool: a site tool shown in its section
-// while it is open (one at a time, it is the editor's mode); sheet: a tool that opens beside the page.
+// while it is open (one at a time, it is the editor's mode); sheet: a setting that opens in its section
+// while the page editor stays (src/web/website-side-sheet.js).
 const SECTIONS=[
  {id:'add',key:'railAdd',kind:'page',action:'left-add',picture:icon('<path d="M12 5v14M5 12h14"/>')},
  {id:'layers',key:'railLayers',kind:'page',action:'left-layers',picture:icon('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')},
@@ -25,7 +26,6 @@ const SECTIONS=[
 const PAGE_SECTIONS=SECTIONS.filter(section=>section.kind==='page').map(section=>section.id);
 const TOOL_MODES=new Map(SECTIONS.filter(section=>section.kind==='tool').map(section=>[section.action,section.mode]));
 const chevron='<svg class="website-sidebar-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg>';
-const besidePage='<svg class="website-sidebar-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10 5v14"/></svg>';
 // The same picture as the application's navigation toggle: a panel with its edge and an arrow.
 // side start: the panel is on the left; end: on the right. open: the arrow points to where it closes.
 export function panelToggleIcon(side,open){
@@ -52,11 +52,11 @@ export function websiteEditorLayout(){
 }
 export function websiteEditorSidebar({t,esc,layout}){
  // A site tool's section shows while its tool is the editor's mode; the page panels show in the visual editor.
- function view({mode,visual,panel='',close='visual',bodies={}}){
+ function view({mode,visual,panel='',close='visual',bodies={},sheet=null}){
   const toolOpen=section=>section.kind==='tool'&&section.mode===mode;
   const strip=SECTIONS.map(section=>{
-   const current=section.kind==='page'?visual&&layout.isOpen(section.id):toolOpen(section);
-   return (section.group?'<span class="website-sidebar-rule" aria-hidden="true"></span>':'')+'<button type="button" class="website-sidebar-icon" data-action="website-files-'+section.action+'" data-sidebar-reveal="'+section.id+'" title="'+esc(t(section.key))+'"'+(current?' aria-current="true"':'')+(section.kind==='sheet'?' aria-haspopup="dialog"':'')+'>'+section.picture+'<span class="website-hidden-label">'+esc(t(section.key))+'</span></button>';
+   const current=section.kind==='page'?visual&&layout.isOpen(section.id):section.kind==='sheet'?sheet===section.id:toolOpen(section);
+   return (section.group?'<span class="website-sidebar-rule" aria-hidden="true"></span>':'')+'<button type="button" class="website-sidebar-icon" data-action="website-files-'+section.action+'" data-sidebar-reveal="'+section.id+'" title="'+esc(t(section.key))+'"'+(current?' aria-current="true"':'')+'>'+section.picture+'<span class="website-hidden-label">'+esc(t(section.key))+'</span></button>';
   }).join('');
   const dock=body=>'<div class="website-files-dock-head">'+body+'</div>';
   const closeButton='<button type="button" class="button subtle" data-action="website-files-'+esc(close)+'">'+esc(t('closePanel'))+'</button>';
@@ -64,11 +64,14 @@ export function websiteEditorSidebar({t,esc,layout}){
   const ownSection=SECTIONS.some(toolOpen);
   // The task names itself in its own panel; its own close is its way back.
   const taskSection=panel&&!ownSection?'<section class="website-sidebar-section website-files-dock" data-sidebar-section="task"><div class="website-sidebar-body">'+dock(closeButton)+panel+'</div></section>':'';
+  // A setting without a section of its own (a record list's settings) opens at the top.
+  const sheetTask='<section class="website-sidebar-section'+(sheet==='task'?' website-files-dock" data-open':'" hidden')+' data-sidebar-section="task-sheet"><div class="website-sidebar-body" data-sheet-slot="task"'+(sheet==='task'?'':' hidden')+'></div></section>';
   const sections=SECTIONS.map(section=>{
    const id='website-sidebar-'+section.id,label='<span class="website-sidebar-label">'+esc(t(section.key))+'</span>';
    const rule=section.group?' data-sidebar-group':'';
    if(section.kind==='command')return '<section class="website-sidebar-section" data-sidebar-section="'+section.id+'"'+rule+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'">'+section.picture+label+'</button></h3></section>';
-   if(section.kind==='sheet')return '<section class="website-sidebar-section" data-sidebar-section="'+section.id+'"'+rule+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'" aria-haspopup="dialog">'+section.picture+label+besidePage+'</button></h3></section>';
+   // A setting's section holds the open setting itself, put there by the side sheet.
+   if(section.kind==='sheet'){const open=sheet===section.id;return '<section class="website-sidebar-section'+(open?' website-files-dock':'')+'" data-sidebar-section="'+section.id+'"'+rule+(open?' data-open':'')+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'" aria-expanded="'+open+'" aria-controls="'+id+'">'+section.picture+label+chevron+'</button></h3><div class="website-sidebar-body" id="'+id+'" data-sheet-slot="'+section.id+'"'+(open?'':' hidden')+'></div></section>';}
    const open=section.kind==='page'?visual&&layout.isOpen(section.id):toolOpen(section);
    const body=section.kind==='page'?(visual?bodies[section.id]??'':''):open?dock(closeButton)+panel:'';
    return '<section class="website-sidebar-section'+(section.kind==='tool'&&open?' website-files-dock':'')+'" data-sidebar-section="'+section.id+'"'+rule+(open?' data-open':'')+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'" aria-expanded="'+open+'" aria-controls="'+id+'">'+section.picture+label+chevron+'</button></h3><div class="website-sidebar-body" id="'+id+'"'+(open?'':' hidden')+'>'+body+'</div></section>';
@@ -77,7 +80,7 @@ export function websiteEditorSidebar({t,esc,layout}){
   return '<aside class="website-sidebar" tabindex="0" aria-label="'+esc(t('siteTools'))+'"'+(collapsed?' data-collapsed':'')+'>'+
    '<div class="website-sidebar-strip" id="website-sidebar-strip"'+(collapsed?'':' hidden')+'><button type="button" class="website-sidebar-icon website-panel-toggle" data-action="website-files-sidebar-expand" aria-expanded="false" aria-controls="website-sidebar-panel" aria-label="'+esc(t('sidebarExpand'))+'" title="'+esc(t('sidebarExpand'))+'">'+panelToggleIcon('start',false)+'</button><span class="website-sidebar-rule" aria-hidden="true"></span>'+strip+'</div>'+
    '<div class="website-sidebar-panel" id="website-sidebar-panel"'+(collapsed?' hidden':'')+'><div class="website-sidebar-head"><h2>'+esc(t('siteTools'))+'</h2><button type="button" class="website-panel-toggle" data-action="website-files-sidebar-collapse" aria-expanded="true" aria-controls="website-sidebar-panel" aria-label="'+esc(t('sidebarCollapse'))+'" title="'+esc(t('sidebarCollapse'))+'">'+panelToggleIcon('start',true)+'</button></div>'+
-   '<div class="website-sidebar-sections">'+taskSection+sections+'</div></div></aside>';
+   '<div class="website-sidebar-sections">'+taskSection+sheetTask+sections+'</div></div></aside>';
  }
  // Shows the stored open sections and collapsed state on the screen as it is, so the page stays loaded.
  function paint(root=document){
@@ -110,5 +113,5 @@ export function websiteEditorSidebar({t,esc,layout}){
    stops[next].focus();
   };
  }
- return {view,paint,paintSection,reveal,bind,pageSections:PAGE_SECTIONS,toolMode:action=>TOOL_MODES.get(action)};
+ return {view,paint,paintSection,reveal,bind,pageSections:PAGE_SECTIONS,toolMode:action=>TOOL_MODES.get(action),sheetAction:id=>SECTIONS.find(section=>section.kind==='sheet'&&section.id===id)?.action??null};
 }

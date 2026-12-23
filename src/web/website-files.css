@@ -548,9 +548,9 @@
 .website-files-message .text-button { font-size:inherit; font-weight:600; margin-inline-start:var(--ui-space-1) }
 /* Inside the application frame the page already has its margins. */
 .main .website-files-app,.main .website-files-app:has(.website-editor-bar) { padding:0; max-width:none }
-/* Tools that open beside the live page: a full-height column over the rail and the left column. */
-.website-author-dialog.website-side-sheet { position:fixed; inset-inline-end:auto; inset-block-end:auto; margin:0; z-index:30; box-sizing:border-box; width:min(46rem,calc(100vw - 2rem)); box-shadow:var(--ui-shadow); overflow:auto }
-.website-author-dialog.website-appearance-dialog.website-side-sheet:not(.website-appearance-live) { width:min(52rem,calc(100vw - 2rem)) }
+/* Settings that open in their own Site tools section, in the sidebar's flow: the list stays in view. */
+.website-sidebar .website-author-dialog.website-side-sheet { box-sizing:border-box; min-width:0; position:static; inset:auto; margin:0; padding:0; border:0; box-shadow:none; width:auto; max-width:none; max-height:none; overflow:auto; background:none; color:inherit }
+.website-sidebar-section[data-sidebar-section="task-sheet"][hidden] { display:none }
 .website-side-sheet.website-appearance-live .website-appearance-columns { grid-template-columns:minmax(0,1fr) }
 .website-side-sheet.website-appearance-live .website-appearance-columns > :last-child { display:block; background:none; border:0 }
 .website-side-sheet .website-token-columns { grid-template-columns:minmax(0,1fr) }
@@ -563,6 +563,8 @@
  .website-files-editor[data-source-open] { --editor-start:minmax(14rem,17%); --editor-end:minmax(17rem,.8fr) }
  .website-files-editor:has([data-placement-dock]) { --editor-start:minmax(16rem,26%) }
  .website-files-editor[data-panel-open] { --editor-start:minmax(22rem,32%); grid-template-columns:var(--editor-start) minmax(0,1fr) }
+ .website-files-editor[data-sheet-open] { --editor-start:minmax(22rem,30%) }
+ .website-files-editor[data-sheet-open][data-sheet-wide] { --editor-start:minmax(30rem,44%) }
  .website-files-editor[data-sidebar-collapsed] { --editor-start:var(--website-strip) }
  .website-files-editor[data-inspector-collapsed] { --editor-end:var(--website-strip) }
  .website-files-editor[data-source-open][data-inspector-collapsed] { --editor-end:minmax(17rem,.8fr) }
@@ -659,6 +661,8 @@
 .website-logo-thumb { display:block; inline-size:auto; block-size:auto; max-inline-size:8rem; max-block-size:4rem; object-fit:contain; background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); padding:var(--ui-space-1) }
 .website-logo-current { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2); margin-block:var(--ui-space-2) }
 .website-logo-dialog { inline-size:min(36rem,92vw) }
+/* Saving the logo stays in reach while the setting scrolls. */
+.website-logo-dialog form>.inline-actions { position:sticky; inset-block-end:0; padding-block:var(--ui-space-2); background:var(--ui-surface); border-block-start:1px solid var(--ui-border) }
 .website-logo-dialog form,.website-page-logos { display:grid; gap:var(--ui-space-3); min-inline-size:0 }
 .website-logo-list,.website-page-logos ol { list-style:none; margin:0; padding:0; display:grid; gap:var(--ui-space-3) }
 .website-logo-list li,.website-page-logos li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--ui-space-2) var(--ui-space-3); align-items:center; padding-block-end:var(--ui-space-3); border-block-end:1px solid var(--ui-border) }

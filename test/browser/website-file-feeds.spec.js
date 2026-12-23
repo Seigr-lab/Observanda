@@ -20,7 +20,8 @@ test.use({screenshot:'off',trace:'off',video:'off'});
 async function checkFeedDialogLayout(page,dialog){
  const pageSize=dialog.locator('[data-feed-page-size]'),save=dialog.locator('[data-feed-apply]');
  for(const [width,height] of [[1304,835],[1024,540]]){
-  await page.setViewportSize({width,height});await pageSize.focus();await expect(pageSize).toBeFocused();
+  // A setting open in Site tools fits a resized window on the next frame.
+  await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await pageSize.focus();await expect(pageSize).toBeFocused();
   const geometry=await dialog.evaluate(d=>{
    const scroll=d.querySelector('.website-feed-scroll'),footer=d.querySelector('footer');
    const box=node=>node.getBoundingClientRect();

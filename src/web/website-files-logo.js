@@ -1,11 +1,13 @@
 // The website's logo: which pictures, how tall, and where pages show them. Opened from the editor's
-// sidebar and from a Logos block, on any page; saved with the home page (src/website-logos.js).
+// sidebar and from a Logos block, on any page, in its own Site tools section; saved with the home page
+// (src/website-logos.js).
 import {logoPlaces,logoHeights} from './website-logo-place.js';
+import {showSideSheet} from './website-side-sheet.js';
 const MAX=4;
 // `choose` resolves with a picture already in the website ({name}) or a new file ({file});
 // `addFile` keeps a new file with the editor and answers its name; `previewURL` shows a picture.
 // `save` receives {logos, place, height} and resolves true once saved.
-export function editWebsiteLogo({t,logos=[],options={},choose,addFile,previewURL,save}){
+export function editWebsiteLogo({t,logos=[],options={},choose,addFile,previewURL,save,trigger=null}){
  const draft=logos.map(logo=>({...logo}));
  const make=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
  const modal=make('dialog',undefined,'website-author-dialog website-logo-dialog');
@@ -47,11 +49,14 @@ export function editWebsiteLogo({t,logos=[],options={},choose,addFile,previewURL
   event.preventDefault();
   const value=height.value.trim()===''?null:Number(height.value);
   if(value!==null&&!(Number.isInteger(value)&&value>=logoHeights.min&&value<=logoHeights.max)){status.textContent=t('websiteLogoHeightHelp',{min:logoHeights.min,max:logoHeights.max});height.focus();return;}
-  submit.disabled=true;status.textContent=t('saving');
+  submit.disabled=true;saving=true;status.textContent=t('saving');
   try{if(await save({logos:draft.map(({name,alt})=>({name,alt:alt.trim()})),place:place.value,height:value})){modal.close();return;}status.textContent=t('failed');}
   catch(error){status.textContent=error?.message??t('failed');}
-  finally{submit.disabled=false;}
+  finally{submit.disabled=false;saving=false;}
  };
- draw();document.body.append(modal);modal.addEventListener('close',()=>modal.remove(),{once:true});modal.showModal();
+ let saving=false;
+ // A logo being saved finishes before the setting closes.
+ modal.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+ draw();modal.addEventListener('close',()=>{modal.remove();if(trigger?.isConnected)trigger.focus();},{once:true});showSideSheet(modal,{section:'logo'});
  return modal;
 }

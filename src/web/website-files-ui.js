@@ -18,6 +18,7 @@ import {websiteElementLibrary,elementGroups} from './website-element-library.js'
 import {createPopupButton,popupCSS,createCopyBlock,copyCSS,removePopup} from './website-popups.js';
 import {showCanvasCredit} from './website-credit-canvas.js';
 import {websiteEditorSidebar,websiteEditorLayout,panelToggleIcon} from './website-files-sidebar.js';
+import {dockedSheet,keepSheet,placeSheet,closeSheet} from './website-side-sheet.js';
 import {websiteSiteMenu} from './website-site-menu.js';
 import {websitePageStarters} from './website-page-starters.js';
 import {sectionTemplates,createSection,sectionCSS} from './website-section-templates.js';
@@ -1013,7 +1014,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // The name of the task on screen, for the heading and an open tool panel.
  function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
-  flushCanvas();keepCanvas();keepPanelScroll();
+  flushCanvas();keepCanvas();keepSheet();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
   const back=leave?'<button type="button" class="button subtle website-leave" data-action="website-files-back" aria-label="'+esc(tr('workspace'))+'" title="'+esc(tr('workspace'))+'"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>':'';
   if(!session)return back+'<p role="status">'+esc(tr('loading'))+'</p>';
@@ -1258,7 +1259,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A tool that opens shows itself: a collapsed sidebar expands for it.
   if(panel&&mode!==shownTool&&layout.collapsed)layout.collapsed=false;shownTool=panel?mode:null;
   const bodies=visual?{add:library.view()+components.opener()+components.view(),layers:'<ol class="website-files-structure" data-website-files-structure></ol>',content:library.labBookView()+picker.view()}:{};
-  const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies});
+  const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies,sheet:dockedSheet()?.section??null});
   const collapsed=layout.collapsed?' data-sidebar-collapsed':'';
   if(mode!=='visual'&&!panel)return '<div class="website-files-code-layout"'+collapsed+'>'+left+'<div>'+sourcePane.view(mode)+'</div></div>';
   return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(!panel&&layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'),{alignment:true})+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+(panel?'':inspectorView())+'</div>';
@@ -1331,7 +1332,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   viewport.bind();
   sidebar.bind(document);
   sourcePane.bind();
-  const reused=restoreCanvas();
+  const reused=restoreCanvas();placeSheet();
   restorePanelScroll(!reused&&mode==='visual');
   if(!reused){visual?.destroy();visual=null;}
   const designFilter=document.querySelector('[data-website-file-field="designSearch"]');
@@ -1531,6 +1532,13 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Leaving a docked tool from elsewhere presses its own close, so it does exactly what that button does.
  async function closeDocked(){const close=document.createElement('button');close.type='button';close.dataset.action='website-files-'+(DOCK_CLOSE[mode]??'visual');await action(close);}
  async function action(element){const name=element.dataset.action;if(name?.startsWith('github-')&&mode==='destination'){await run(()=>github.action(element));return true;}if(!name?.startsWith('website-files-'))return false;const operation=name.slice('website-files-'.length);if(busy)return true;flushCanvas();
+  // A setting open in Site tools closes first, as its own Cancel would (it may ask about unapplied changes);
+  // its own entry only closes it. What is done inside the setting leaves it open.
+  const sheet=dockedSheet();
+  if(sheet&&!element.closest?.('.website-side-sheet')){
+   const own=sidebar.sheetAction(sheet.section)===operation&&element.closest?.('.website-sidebar');
+   if(!await closeSheet())return true;if(own)return true;
+  }
   if(recoveringSource&&!['html','css','discard','reopen','undo','redo'].includes(operation)){
    try{await request('recovery/validate',{siteId:siteId(),path:opened.path,expectedRevision:opened.site.revision,html,css},{signal:controller.signal});recoveringSource=false;}
    catch(reason){if(['AUTH','ACCESS_LOCKED','CONFLICT'].includes(reason.code))hideUnverifiedPage(true);else notify(tr('recoverySourceCorrect'),true);return true;}
@@ -1540,7 +1548,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(operation==='inspector-toggle'){showInspector(layout.inspector);return true;}
   // A picture in the collapsed sidebar expands it with that section open; a tool that opens beside the page just opens.
   const reveal=element.dataset?.sidebarReveal&&element.closest?.('.website-sidebar-strip');
-  if(reveal&&!['appearance','themes','styles'].includes(operation))showSidebar(true,false);
+  if(reveal)showSidebar(true,false);
   // Add, Layers and Lab book content: their heading opens or closes the section in place. Opened from
   // elsewhere (a picture, the finder), the section opens; an open docked tool closes the way its own close does first.
   if(operation.startsWith('left-')){
@@ -1738,7 +1746,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation==='breakpoints')await manageBreakpoints();
    else if(operation==='website-logo'&&await beforeLeave(true)){
     const base=opened,current=()=>opened===base&&!stale;
-    editWebsiteLogo({t:tr,logos:base.websiteLogos??[],options:base.websiteLogoOptions??{},choose:()=>choosePicture(),addFile:file=>gallery.addPicture(file),
+    editWebsiteLogo({t:tr,trigger:element,logos:base.websiteLogos??[],options:base.websiteLogoOptions??{},choose:()=>choosePicture(),addFile:file=>gallery.addPicture(file),
      previewURL:name=>gallery.pendingURL(name)??canvasURL(name),
      save:values=>run(async()=>{
       if(!current())throw Object.assign(Error(tr('changed')),{code:'WEBSITE_CHANGED'});

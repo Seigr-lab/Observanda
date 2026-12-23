@@ -74,7 +74,7 @@ export async function editWebsiteAppearance({opened,directory,request,t,signal,c
  const status=el('p',form);status.setAttribute('role','status');const footer=el('footer',form);
  const previewId=themes?crypto.randomUUID():null;
  const inherit=themes?button(footer,'themeInherit'):null,remove=themes?button(footer,'themeRemove'):null;
- const cancel=button(footer,'cancel'),save=button(footer,themes?'themeSave':'appearanceApply');save.type='submit';cancel.onclick=()=>dialog.close();
+ const cancel=button(footer,'cancel'),save=button(footer,themes?'themeSave':'appearanceApply');save.type='submit';cancel.onclick=()=>void leave();
  async function submit(change){
   if(submitting)return;if(!current()){dialog.close();return;}
   submitting=true;save.disabled=cancel.disabled=true;settings.inert=true;status.textContent=t('saving');
@@ -93,7 +93,15 @@ export async function editWebsiteAppearance({opened,directory,request,t,signal,c
   remove.onclick=async()=>{if(await confirmAction(t('themeConfirmRemove',{name:theme.name}),{action:'delete'}))void submit({action:'remove',themeId:theme.id});};
   choose();
  }
- const dismiss=()=>dialog.close();dialog.addEventListener('cancel',event=>{if(submitting)event.preventDefault();});
+ // Unapplied changes are discarded only when the author says so, however the tool is closed: its Cancel,
+ // Escape, or another entry of Site tools. Stopping the editor closes it at once.
+ let asking=false;
+ async function leave(){
+  if(submitting||asking)return;
+  if(!Object.keys({...draft,...original}).every(k=>draft[k]===original[k])){asking=true;try{if(!await confirmAction(t('discardConfirm'),{action:'discard'}))return;}finally{asking=false;}}
+  dialog.close();
+ }
+ const dismiss=()=>dialog.close();dialog.addEventListener('cancel',event=>{event.preventDefault();void leave();});
  // On the live page the preview is an editor-owned style, never saved. Site appearance sets the saved appearance
  // aside until the tool closes; a theme adds to it, as a saved theme would.
  const links=live?[...live.querySelectorAll('link[data-website-appearance]')]:[],setAside=themes?[]:links;
@@ -108,5 +116,5 @@ export async function editWebsiteAppearance({opened,directory,request,t,signal,c
   doc.addEventListener('click',event=>{if(event.target.closest('a,button'))event.preventDefault();},true);
   doc.addEventListener('submit',event=>event.preventDefault());
  });
- showSideSheet(dialog,{wide:!live});showValues();if(frame){const url=new URL(opened.path,directory);url.searchParams.set('canvas','1');frame.src=url.href;}(collection??presets).focus();
+ showSideSheet(dialog,{wide:!live,section:themes?'themes':'appearance'});showValues();if(frame){const url=new URL(opened.path,directory);url.searchParams.set('canvas','1');frame.src=url.href;}(collection??presets).focus();
 }
