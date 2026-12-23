@@ -1016,6 +1016,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const step=(key,operation,text,extra='')=>'<li>'+button(key,operation,extra)+'<p class="hint">'+esc(tr(text))+'</p></li>';
   const group=(title,rows)=>'<section class="website-publish-group"><h3>'+esc(tr(title))+'</h3><ul>'+rows+'</ul></section>';
   return '<section class="panel website-publish-panel"><h2>'+esc(tr('publishOpen'))+'</h2><p class="hint">'+esc(tr('publishPanelHelp'))+'</p>'+publicationNotice()+
+   // The open page on its own comes first, in view as the panel opens: the quick way to put one saved change online.
+   group('publishGroupPage','<li>'+pagePublish.button()+pagePublish.hintView()+'</li>')+
    group('publishGroupWhere',step('destination','destination','destinationText'))+
    group('publishGroupCheck',step('checkWebsite','check-website','checkWebsiteText')+step('reviewTitle','review','reviewText')+step('discoveryTitle','discovery','discoveryText'))+
    group('publishGroupSend',step('publishUpdate','publish-update','publishUpdateText','data-website-file-requires-clean')+step('folderPublish','folder','folderPublishText')+step('download','download','downloadText','data-website-file-requires-clean'))+
@@ -1046,7 +1048,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const currentTask=taskLabel();
   // Save, preview and one way to publish: the Publish panel holds every publishing step.
   // While the saved website is previewed, the same button takes the author back to editing, in the same place.
-  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+pagePublish.button()+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
+  const headerActions=authoring?'<div class="website-primary-actions">'+brief('save','saveShort','save','data-website-file-requires-clean')+(mode==='preview'?brief('previewLeave','previewLeaveShort','visual','aria-pressed="true"'):brief('preview','previewShort','preview','data-website-file-requires-clean'))+publishButton()+'</div>':'';
   // Inside the application the title bar holds Help with this task; the editor on its own, before a workspace
   // is open, keeps the same control in its own bar.
   const utilities=leave?'<div class="website-workspace-utilities"><button type="button" class="button subtle website-icon-button" data-action="context-help" aria-haspopup="dialog" aria-label="'+esc(t('experience','contextHelp'))+'" title="'+esc(t('experience','contextHelp'))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.2h.01"/></svg></button></div>':'';

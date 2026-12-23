@@ -436,7 +436,7 @@
           "id": "page-release",
           "title": "Publish one page on its own",
           "paragraphs": [
-            "After the whole website has been published once, {ui:websiteFiles.pagePublish} beside {ui:websiteFiles.saveShort} sends only the open page to the website's destination, so one changed page goes live without waiting for every other change. Unsaved changes are saved first, and the editor stays open while the page is sent; the line under the bar says when it is live.",
+            "After the whole website has been published once, {ui:websiteFiles.pagePublish}, the first choice in {ui:websiteFiles.publishOpen}, sends only the open page to the website's destination, so one changed page goes live without waiting for every other change. Unsaved changes are saved first, and the editor stays open while the page is sent; the line under the bar says when it is live.",
             "The page takes along new pictures and files it needs. A changed style sheet or script, or a changed picture other published pages also use, would change those pages too, so {ui:websiteFiles.pagePublishSharedTitle} names them: choose {ui:websiteFiles.pagePublishPageOnly} or {ui:websiteFiles.pagePublishWithFiles}. A link to a page that is not published stops the page and names that page; publish it first or choose {ui:websiteFiles.pagePublishWhole}. Nothing is ever removed from the live website, and every other change waits for the next full publication."
           ]
         },

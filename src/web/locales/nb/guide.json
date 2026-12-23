@@ -511,7 +511,7 @@
           "id": "page-release",
           "title": "Publiser én side alene",
           "paragraphs": [
-            "Når hele nettstedet er publisert én gang, sender {ui:websiteFiles.pagePublish} ved siden av {ui:websiteFiles.saveShort} bare den åpne siden til nettstedets mål, slik at én endret side blir publisert uten å vente på alle andre endringer. Ulagrede endringer lagres først, og redigeringsprogrammet er åpent mens siden sendes; linjen under linjen med knapper sier når den er publisert.",
+            "Når hele nettstedet er publisert én gang, sender {ui:websiteFiles.pagePublish}, det første valget i {ui:websiteFiles.publishOpen}, bare den åpne siden til nettstedets mål, slik at én endret side blir publisert uten å vente på alle andre endringer. Ulagrede endringer lagres først, og redigeringsprogrammet er åpent mens siden sendes; linjen under linjen med knapper sier når den er publisert.",
             "Siden tar med nye bilder og filer den trenger. Et endret stilark eller skript, eller et endret bilde som andre publiserte sider også bruker, ville endre de sidene også, så {ui:websiteFiles.pagePublishSharedTitle} nevner dem: velg {ui:websiteFiles.pagePublishPageOnly} eller {ui:websiteFiles.pagePublishWithFiles}. En lenke til en side som ikke er publisert, stopper siden og nevner den siden; publiser den først eller velg {ui:websiteFiles.pagePublishWhole}. Ingenting fjernes noen gang fra det publiserte nettstedet, og alle andre endringer venter på neste fullstendige publisering."
           ]
         },

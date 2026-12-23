@@ -4,6 +4,8 @@
 // shared files are sent only when the person chooses so in a small dialog, and links to unpublished
 // pages stop the publication with their names. The upload runs on its own: the editor stays usable,
 // and its progress and result show in the editor's status line.
+// The button is the first choice under Publish in the publish panel; the status line sits in the
+// editor bar's status slot, so a page that is still going shows while the person goes on editing.
 // The stages a page publication reports, named by the website editor's catalogue.
 const STAGES=new Set(['pagePublishPlan','pagePublishSend','remoteCheckFiles','remoteUpload','remoteActivate','remoteConfirm','remoteLiveCheck','folderVerify','folderCompare','folderStage','folderWrite']);
 const SHARED_LABELS={stylesheet:'Stylesheet',script:'Script',picture:'Picture',media:'Media',file:'File'};
@@ -20,20 +22,22 @@ export function websitePagePublish({request,tr,esc,notify,site,save,reason,publi
    host.hidden=!line;host.textContent=line?.text??'';host.title=line?.text??'';
    host.setAttribute('role',line?.error?'alert':'status');host.classList.toggle('website-files-error',!!line?.error);
   }
-  const control=document.querySelector('[data-action="website-files-publish-page"]');
+  const control=document.querySelector('[data-action="website-files-publish-page"]'),hint=document.querySelector('[data-website-page-publish-hint]');
+  // The reason it cannot go now is the text under it, and is said again when it is pressed (start).
+  const why=blockedBy();
   if(control){
-   // The reason it cannot go now, also said when it is pressed (start).
-   const why=blockedBy();
-   if(why)control.title=tr(why);else control.removeAttribute('title');
    if(why){control.setAttribute('aria-disabled','true');control.dataset.pagePublishReason=why;}
    else{control.removeAttribute('aria-disabled');delete control.dataset.pagePublishReason;}
   }
+  if(hint)hint.textContent=tr(why||'pagePublishText');
  }
  const show=(text,error=false)=>{line=text?{text,error}:null;paint();};
  const blockedBy=()=>running?'pagePublishBusy':reason();
  function button(){
-  return '<button type="button" class="button" data-action="website-files-publish-page">'+esc(tr('pagePublish'))+'</button>';
+  return '<button type="button" class="button" data-action="website-files-publish-page" aria-describedby="website-page-publish-hint">'+esc(tr('pagePublish'))+'</button>';
  }
+ // Under the button in the publish panel: what it does, or why it cannot go now (paint).
+ const hintView=()=>'<p class="hint" id="website-page-publish-hint" data-website-page-publish-hint>'+esc(tr('pagePublishText'))+'</p>';
  const statusView=()=>'<p class="website-files-message" data-website-page-publish-status hidden></p>';
  function progress(title){
   return value=>{
@@ -94,7 +98,7 @@ export function websitePagePublish({request,tr,esc,notify,site,save,reason,publi
   finished();show(result(value));
  }
  return {
-  button,statusView,paint,running:()=>!!running,
+  button,hintView,statusView,paint,running:()=>!!running,
   // Saves first when the page has unsaved changes; the publication itself runs on its own.
   async start(){
    const why=blockedBy();if(why){notify(tr(why),!running);return;}

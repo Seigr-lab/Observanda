@@ -738,4 +738,4 @@ dialog.confirm-action.website-page-publish-dialog { width:min(34rem,calc(100% - 
 .website-page-publish-list { margin:0 0 var(--ui-space-3); padding-inline-start:1.2rem; display:grid; gap:var(--ui-space-1); max-height:40vh; overflow:auto }
 .website-page-publish-list strong { overflow-wrap:anywhere }
 .website-page-publish-list span { color:var(--ui-muted) }
-.website-primary-actions [data-action="website-files-publish-page"][aria-disabled="true"] { color:var(--ui-muted); border-style:dashed }
+.website-publish-panel [data-action="website-files-publish-page"][aria-disabled="true"] { color:var(--ui-muted); border-style:dashed }

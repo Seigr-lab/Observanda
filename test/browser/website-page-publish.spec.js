@@ -9,7 +9,7 @@ import {websiteFilesHttp} from '../../src/website-files-http.js';
 import {closeIdleMutationFiles} from '../../src/mutation-files.js';
 import {mountFilesEditor} from './mount-files-editor.js';
 
-// "Publish page" in the website editor: the open page goes to the published folder on its own,
+// "Publish page", the first choice in the website editor's publish panel: the open page goes to the published folder on its own,
 // shared files are sent only when chosen, and links to unpublished pages stop it with their names.
 const html=(title,body='')=>'<!doctype html><html><head><title>'+title+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+title+'</h1>'+body+'</main></body></html>';
 const work=path.resolve('test','run','work');
@@ -36,12 +36,16 @@ async function publishedSite(page,next){
  return {base,destination,calls,cleanup:async()=>{await closeIdleMutationFiles();await rm(base,{recursive:true,force:true,maxRetries:10,retryDelay:100});}};
 }
 const publishButton=page=>page.getByRole('button',{name:'Publish page',exact:true});
+// Publish in the editor bar opens the publish panel beside the page; Publish page is its first choice.
+const openPublish=async page=>{await page.getByRole('button',{name:'Publish',exact:true}).click();await expect(publishButton(page)).toBeVisible();};
 const status=page=>page.locator('[data-website-page-publish-status]');
 
 test('a changed page alone goes at once and the result names what waits for the full publication',async({page})=>{
  test.setTimeout(90000);
  const fixture=await publishedSite(page,first=>new Map(first).set('index.html',html('Stations and methods','<p><a href="about.html">About</a></p>')));
  try{
+  await openPublish(page);
+  await expect(page.locator('[data-website-page-publish-hint]')).toHaveText(/^Sends only the open page and the new files it needs/);
   await publishButton(page).press('Enter');
   await expect(status(page)).toContainText('Stations and methods is published with 1 file.');
   await expect(status(page)).toContainText('wait for the next full publication');
@@ -58,7 +62,8 @@ test('a changed shared style sheet is named and is sent only when chosen',async(
  try{
   const styleBefore=await readFile(path.join(fixture.destination,'styles','style.css'),'utf8');
   const sizes=[[1366,720],[1904,960]];
-  for(const [width,height] of sizes){await page.setViewportSize({width,height});await expect(publishButton(page)).toBeVisible();await page.screenshot({path:test.info().outputPath('editor-'+width+'.png')});}
+  await openPublish(page);
+  for(const [width,height] of sizes){await page.setViewportSize({width,height});await expect(publishButton(page)).toBeInViewport();await page.screenshot({path:test.info().outputPath('editor-'+width+'.png')});}
   await publishButton(page).press('Enter');
   const dialog=page.getByRole('dialog',{name:'This page also needs files that other published pages use'});
   await expect(dialog).toBeVisible();
@@ -77,6 +82,7 @@ test('a link to a page that is not published stops the page and names that page'
  test.setTimeout(90000);
  const fixture=await publishedSite(page,first=>new Map(first).set('index.html',html('Stations','<p><a href="about.html">About</a> <a href="notes.html">Notes</a></p>')).set('notes.html',html('Notes')));
  try{
+  await openPublish(page);
   await publishButton(page).press('Enter');
   const dialog=page.getByRole('dialog',{name:'This page links to pages that are not published'});
   await expect(dialog).toBeVisible();
