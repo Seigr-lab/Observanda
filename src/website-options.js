@@ -94,6 +94,53 @@ export function pageRunExperiments(manifest,pageIdentity){
 }
 export const withPageRunExperiments=(manifest,pageIdentity,experiments)=>withEntry(manifest,'runs',pageIdentity,{experiments:[...new Set(experiments)]});
 
+// The website's cookie notice (src/website-cookie-check.js): where it shows (a banner at the
+// bottom or top, a corner box, a pop-up window, or none), whether each page's footer has a line
+// about it and whether its page is a page of the website, the page that holds its text (by its
+// lasting identity) and the kinds of cookies found the last check of
+// the published website. Kept under one entry, "notice".
+export const cookieNoticePlaceNames=Object.freeze(['bottom','top','corner','popup','none']);
+const cookieKinds=['necessary','preferences','statistics','marketing'];
+const kindList=value=>Array.isArray(value)&&value.length<=4&&value.every(kind=>cookieKinds.includes(kind))&&new Set(value).size===value.length;
+const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
+const liveItem=value=>object(value)&&typeof value.name==='string'&&value.name.length<=200&&['cookie','local','session','indexedDB'].includes(value.kind)&&typeof value.host==='string'&&value.host.length<=255&&(value.category===null||cookieKinds.includes(value.category))&&(value.lifetime===undefined||typeof value.lifetime==='string'&&value.lifetime.length<=40);
+const liveCheck=value=>object(value)&&day(value.checkedOn)&&typeof value.address==='string'&&value.address.length<=2000&&Array.isArray(value.items)&&value.items.length<=200&&value.items.every(liveItem)&&Array.isArray(value.pages)&&value.pages.length<=50&&value.pages.every(page=>typeof page==='string'&&page.length<=2000);
+export function cookieNoticeSettings(manifest){
+ const entry=section(manifest,'cookies').notice;
+ if(!object(entry)||typeof entry.page!=='string'||!/^[a-f0-9]{64}$/.test(entry.page))return null;
+ return {
+  page:entry.page,
+  notice:cookieNoticePlaceNames.includes(entry.notice)?entry.notice:'bottom',
+  footer:entry.footer===true,
+  ownPage:entry.ownPage===true,
+  kinds:kindList(entry.kinds)?entry.kinds:[],
+  writtenOn:day(entry.writtenOn)?entry.writtenOn:null
+ };
+}
+// The last check of the published website, kept apart from the notice: a check can come first.
+export function cookieLiveCheck(manifest){const live=section(manifest,'cookies').live;return liveCheck(live)?live:null;}
+export function withCookieLiveCheck(manifest,live){
+ if(!liveCheck(live))invalid('live');
+ const options=object(manifest.options)?manifest.options:{};
+ return {...manifest,options:{...options,cookies:{...section(manifest,'cookies'),live}}};
+}
+// The cookie notice's settings given by a caller, checked strictly; null removes the notice.
+export function withCookieNotice(manifest,value){
+ if(value===null)return withEntry(manifest,'cookies','notice',null);
+ const {page,notice,footer,ownPage,kinds,writtenOn}=value??{};
+ if(typeof page!=='string'||!/^[a-f0-9]{64}$/.test(page))invalid('page');
+ if(!cookieNoticePlaceNames.includes(notice))invalid('notice');
+ if(typeof footer!=='boolean')invalid('footer');
+ if(typeof ownPage!=='boolean')invalid('ownPage');
+ if(!kindList(kinds))invalid('kinds');
+ if(writtenOn!==null&&!day(writtenOn))invalid('writtenOn');
+ // Each value is written, false and empty ones too, so an earlier choice never survives a later one.
+ const options=object(manifest.options)?manifest.options:{},entries={...section(manifest,'cookies')};
+ const kept=object(entries.notice)?Object.fromEntries(Object.entries(entries.notice).filter(([field])=>!['page','notice','footer','ownPage','kinds','writtenOn'].includes(field))):{};
+ entries.notice={...kept,page,notice,footer,ownPage,kinds,...(writtenOn?{writtenOn}:{})};
+ return {...manifest,options:{...options,cookies:entries}};
+}
+
 // Entries whose list, page or forward is gone are dropped when this version saves the website, and so
 // are experiments no longer placed on their page. Sections this version does not know are kept as they are.
 // pageIdentity gives a page's lasting identity.
@@ -115,5 +162,8 @@ export function prunedWebsiteOptions(manifest,pageIdentity){
   const placed=experiments.filter(id=>page.placements.some(row=>row.id===id));
   if(placed.length!==experiments.length)result=withPageRunExperiments(result,key,placed);
  }
+ // A cookie notice whose page is gone has no text left to show.
+ const notice=section(result,'cookies').notice;
+ if(object(notice)&&!pages.has(notice.page))result=withEntry(result,'cookies','notice',null);
  return result;
 }

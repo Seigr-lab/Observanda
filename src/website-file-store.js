@@ -38,6 +38,9 @@ import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {applyRecordCounts,applyWebsiteRecordCounts} from './website-record-counts.js';
 import {applyPictureViewer,linkPictureViewer,pictureViewerText,VIEWER_SCRIPT,VIEWER_STYLESHEET} from './website-picture-viewer.js';
 import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js';
+import {applyCookieNotice,applyCookieNoticePage,cookieNoticePlan,embedKinds,CONSENT_SCRIPT,CONSENT_STYLESHEET,CONSENT_CSS} from './website-cookie-notice.js';
+import {PUBLIC_CONSENT_SCRIPT} from './publication-consent.js';
+import {cookieNoticeSettings} from './website-options.js';
 import {syncPopupsScript} from './website-copy-script.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
@@ -956,6 +959,8 @@ export class WebsiteFileStore{
   }
   // Region wrappers, their stylesheet and phone script leave in the current engine's version.
   if(editor!==true&&isRegionFile(name)&&descriptor&&!descriptor.draft){const content=Buffer.from(regionFileText(manifest,name));return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
+  // The cookie notice's script and stylesheet are published files no page stores.
+  if(!descriptor&&editor!==true&&(name===CONSENT_SCRIPT||name===CONSENT_STYLESHEET)&&cookieNoticeSettings(manifest)){const content=Buffer.from(name===CONSENT_SCRIPT?PUBLIC_CONSENT_SCRIPT:CONSENT_CSS);return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   // The logos stylesheet is a published file no page stores.
   if(!descriptor&&editor!==true&&name===LOGOS_STYLESHEET){const content=Buffer.from(LOGOS_CSS);return {content,contentType:'text/css; charset=utf-8',revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   if(!descriptor||editor!==true&&(descriptor.draft||descriptor.picture&&!publicPictureNames(manifest).has(name)||descriptor.recording&&!publicRecordingNames(manifest).has(name)))throw new AppError('NOT_FOUND');
@@ -980,6 +985,7 @@ export class WebsiteFileStore{
     output=nameMenuFoldOuts(output);
     // The preview counts the records of the lists and saved searches the page names.
     output=await applyRecordCounts(this,manifest,output,{signal});
+    output=await this.cookieNoticePage(manifest,output,name,signal);
     output=applyCredit(output);
     output=linkPictureViewer(output,name).html;
    }
@@ -987,6 +993,14 @@ export class WebsiteFileStore{
   }
   return {content,contentType:descriptor.contentType,revision:manifest.revision,size:content.size,sha256:content.sha256};
  },{signal});}
+ // A saved page's text, published or not: the cookie notice reads its page even when it is not a page of its own.
+ async storedPage(manifest,name,signal){const file=manifest.files.find(row=>row.name===name&&!row.feedPage);return file?this.readText(file,{signal}):null;}
+ // A previewed page with the cookie notice: the kinds found when its text was written, and the page's own players.
+ async cookieNoticePage(manifest,html,name,signal){
+  const settings=cookieNoticeSettings(manifest);if(!settings)return html;
+  const plan=await cookieNoticePlan(manifest,page=>this.storedPage(manifest,page,signal),{found:new Set([...settings.kinds,...embedKinds(html)]),signal});
+  return applyCookieNoticePage(html,name,plan);
+ }
  export(id,{expectedRevision,signal,upload=false}={}){return this.scope(async()=>{
   const manifest=await this.current(id,expectedRevision),{site,descriptors,styles}=await this.publicationFiles(manifest,signal,true);
   // An upload reads each stored file by its checksum, not by the website's revision.
@@ -1009,6 +1023,7 @@ export class WebsiteFileStore{
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
   await applyPictureViewer(files,{signal});
+  await applyCookieNotice(manifest,files,{stored:name=>this.storedPage(manifest,name,signal),signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal,source});
   await applyWebsiteRecordPagers(this,manifest,files,{signal,source});
   await applyCurrentLinks(files,{signal});
@@ -1029,6 +1044,7 @@ export class WebsiteFileStore{
   const pages=new Map([...descriptors].filter(([name])=>name.endsWith('.html')).map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
   names.push(...await applyWebsiteLogos(this,manifest,pages,descriptors,{signal}));
   names.push(...(await applyPictureViewer(pages,{signal})).filter(name=>!names.includes(name)));
+  if(await cookieNoticePlan(manifest,name=>this.storedPage(manifest,name,signal),{signal}))names.push(CONSENT_SCRIPT,CONSENT_STYLESHEET);
   names.push(...discoveryNames(manifest,descriptors));
   names.push(...forwardNames(manifest,descriptors));
   return {revision:manifest.revision,pages:[...site.pages,...(site.feedPages??[])],files:names};

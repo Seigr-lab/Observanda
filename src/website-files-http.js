@@ -60,7 +60,7 @@ import {githubOwners,githubRepositories,checkGithubDestination} from './github/d
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','logos/save','listing-summary/save','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
+const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -431,6 +431,14 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(operation==='addresses/remove-forward'){const {removeForward}=await import('./website-page-forwards.js');json(await removeForward(store,siteId,{expectedRevision,from:options.from,signal}));return true;}
   // The website's own pictures, for choosing one already in the site.
   if(operation==='pictures/list'){const {websitePictureLibrary}=await import('./website-picture-library.js');json(await websitePictureLibrary(store,siteId,{expectedRevision,offset:options.offset??0,signal}));return true;}
+  // The cookie check: what the website stores on visitors' devices, its notice and how it shows.
+  if(operation.startsWith('cookies/')){
+   const cookies=await import('./website-cookie-check.js'),{path,notice,footer,ownPage}=options;
+   if(operation==='cookies/check'){json(await cookies.websiteCookieCheck(store,siteId,{expectedRevision,notice,signal}));return true;}
+   if(operation==='cookies/write'){json(await cookies.writeCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
+   if(operation==='cookies/save'){json(await cookies.saveCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
+   if(operation==='cookies/live'){json(await cookies.checkPublishedCookies(store,siteId,{expectedRevision,path,signal}));return true;}
+  }
   // What the public pages send to or load from other websites, reviewed before publishing.
   if(operation==='outgoing'){const {websiteOutgoing}=await import('./website-outgoing-review.js');json(await websiteOutgoing(store,siteId,{expectedRevision,signal}));return true;}
   if(operation==='gallery/source-read'){json(await readSourceGallery(store,siteId,{...options,expectedRevision,signal}));return true;}

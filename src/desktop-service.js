@@ -2,6 +2,8 @@ import {pdfRenderBridge} from './pdf-render-bridge.js';
 import {installPdfRenderer} from './pdf-render-service.js';
 import {viewCaptureBridge} from './view-capture-bridge.js';
 import {installViewCapture} from './view-capture-service.js';
+import {cookieBrowserBridge} from './cookie-browser-bridge.js';
+import {installCookieBrowser} from './cookie-browser-service.js';
 import {desktopProgressMessage} from './desktop-localization.js';
 // The desktop window runs the existing HTTP app in a bundled Node process.
 // There is no renderer-to-Node bridge or separate desktop workspace model.
@@ -12,11 +14,13 @@ let runtime,server,diagnostics,starting=false,stopping=false,closed,phase='start
 const pdfBridge=pdfRenderBridge(process),removePdfRenderer=installPdfRenderer((input,options)=>pdfBridge.render(input,options),{capabilities:()=>pdfBridge.capabilities()});
 // Pictures of pages for agents are taken by the desktop app, in a hidden window.
 const viewBridge=viewCaptureBridge(process),removeViewCapture=installViewCapture((input,options)=>viewBridge.capture(input,options));
+// The cookie check opens a published website in a hidden window of the desktop app too.
+const cookieBridge=cookieBrowserBridge(process),removeCookieBrowser=installCookieBrowser((input,options)=>cookieBridge.check(input,options));
 const send=message=>{if(process.connected)process.send(message);};
 const protector={available:()=>true,protect:bytes=>transform('encrypt',bytes.toString('base64')).then(value=>Buffer.from(value,'base64')),unprotect:bytes=>transform('decrypt',bytes.toString('base64')).then(value=>Buffer.from(value,'base64'))};
 function transform(operation,value){return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(new AppError('DEVICE_UNAVAILABLE'));},15000);pending.set(id,{resolve,reject,timer});send({type:'protect',id,operation,value});});}
 async function stop(){
- stopping=true;startup.abort();removePdfRenderer();pdfBridge.close();removeViewCapture();viewBridge.close();if(starting)return;
+ stopping=true;startup.abort();removePdfRenderer();pdfBridge.close();removeViewCapture();viewBridge.close();removeCookieBrowser();cookieBridge.close();if(starting)return;
  return closed??=(async()=>{
   let failure,failedPhase;
   phase='http-drain';send({type:'lifecycle',phase});
