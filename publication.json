@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "generator": "Observanda",
-  "releaseId": "eff15590f3e220bd10ae1cc40cec77a52d9c85d2d9587253bd2e2f9ff48d3d24",
+  "releaseId": "1291fdf6888d09901070ef2a0d7cae599f4485de823ebf3807ddaad0f7320cab",
   "projects": [],
   "entries": [],
   "files": [
@@ -207,8 +207,8 @@
     },
     {
       "path": "publishing/website-editor.html",
-      "bytes": 55760,
-      "sha256": "7864060406fde5f5239346435796bf697312730a3b3a4ee157a45f03c42f3424"
+      "bytes": 59595,
+      "sha256": "bd16d3733fd664a1412645f45fcadc1f6f2f1879283d97653f66727498deb32b"
     },
     {
       "path": "publishing/publishing-a-website.html",
