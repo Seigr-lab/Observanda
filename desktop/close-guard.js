@@ -19,7 +19,7 @@ export function closeGuard({status,ask,close,waiting,failed,unavailable}){
    const current=await status();if(disposed)return;
    if(!current.busy){finish();return;}
    cancel();
-   if(await ask()){
+   if(await ask(current)){
     if(disposed)return;scheduled=true;failure=current.failure;waiting(true);timer=setTimeout(poll,500);
    }
   }catch{if(!disposed)await unavailable();}

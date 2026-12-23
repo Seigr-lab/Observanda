@@ -63,3 +63,19 @@ test('native localization resolves central resources from the packaged service l
  assert.equal(ui.language,'es');assert.equal(ui.text('quit'),(await catalogue('es')).quit);assert.equal(ui.error({code:'DATABASE_UNAVAILABLE'}),(await catalogue('es','errors')).DATABASE_UNAVAILABLE);
  ui.dispose();
 });
+
+test('the close question names running work as the Activity page does, in every language',async context=>{
+ const root=await fixture(context),preferencesFile=path.join(root,'preferences.json');
+ const ui=desktopLocalization({preferencesFile,watch:false});
+ const work=[{kind:'/api/website-files/publish',stage:'remotePublish'},{kind:'/api/website-files/publish/verify',stage:null},{kind:'/api/website-files/menu/save',stage:'preparing'},{kind:'/api/website-files/publish',stage:'remotePublish'}];
+ for(const locale of ['en','ca','es','nb','nn']){
+  await writeFile(preferencesFile,JSON.stringify({formatVersion:1,language:locale,workspace:null}));ui.refresh();
+  const activity=await catalogue(locale,'activity'),website=await catalogue(locale,'websiteFiles');
+  assert.deepEqual(ui.work(work),[activity.websitePublish+' ('+website.remotePublish+')',activity.websiteVerify,activity.websiteWork],locale);
+  // A route the app has no name for is never shown to the person as a path or an id.
+  const unknown=ui.work([{kind:'/api/projects/00000000-0000-4000-8000-000000000000/unknown-step',stage:null}]);
+  assert.equal(unknown.length,1);assert.doesNotMatch(unknown[0],/\/api\/|0000/);
+  assert.match(ui.text('busyWork',{work:'X'}),/X/);
+ }
+ assert.deepEqual(ui.work(undefined),[]);ui.dispose();
+});

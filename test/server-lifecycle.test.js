@@ -26,7 +26,10 @@ test('authenticated readiness is redacted and shutdown drains an in-flight datab
  try{
   const saving=request('/api/workspace/save',{workspaceId:current.book.id,baseEtag:current.etag,metadata:{description:'Saved during shutdown'}});let timer;
   try{await Promise.race([reached,saving.then(async response=>{throw Error('Save finished before the held commit: '+response.status+' '+await response.text());}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Save did not reach its commit checkpoint')),15000);})]);}finally{clearTimeout(timer);}
-  assert.equal(app.shutdownStatus().busy,true);let closed=false;const closing=app.close().then(()=>{closed=true;});
+  assert.equal(app.shutdownStatus().busy,true);
+  // The status names what is running by its route and step only, for the desktop window's close question.
+  {const {work}=app.shutdownStatus();assert.ok(Array.isArray(work));for(const item of work){assert.deepEqual(Object.keys(item).sort(),['kind','stage']);assert.equal(typeof item.kind,'string');}assert.doesNotMatch(JSON.stringify(work),/Saved during shutdown/);}
+  let closed=false;const closing=app.close().then(()=>{closed=true;});
   await new Promise(resolve=>setTimeout(resolve,80));assert.equal(closed,false);release();
   assert.equal((await saving).status,200);await closing;assert.equal((await ws.read()).book.description,'Saved during shutdown');
  }finally{release();Client.prototype.query=query;}

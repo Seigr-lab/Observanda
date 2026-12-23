@@ -68,5 +68,6 @@
   "databaseExtract": "Kontrollerer databasens kjøremiljø…",
   "databaseInitialize": "Klargjør den private databasen din…",
   "databaseUpgrade": "Klargjør eksisterende databaselagring på en trygg måte…",
-  "databaseStart": "Starter databasen din…"
+  "databaseStart": "Starter databasen din…",
+  "busyWork": "Observanda arbeider fortsatt med: {work}."
 }

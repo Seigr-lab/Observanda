@@ -68,5 +68,6 @@
   "databaseExtract": "Checking the database runtime…",
   "databaseInitialize": "Preparing your private database…",
   "databaseUpgrade": "Preparing existing database storage safely…",
-  "databaseStart": "Starting your database…"
+  "databaseStart": "Starting your database…",
+  "busyWork": "Observanda is still working on: {work}."
 }

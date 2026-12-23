@@ -112,5 +112,10 @@
   "website-preparation": "Preparing saved websites",
   "cancelWebsitePreparation": "Stop preparing websites",
   "preparation-discovering-library": "Finding entries for the website library",
-  "preparation-finishing-updates": "Finishing copies of records that were left unfinished"
+  "preparation-finishing-updates": "Finishing copies of records that were left unfinished",
+  "websitePublish": "Publishing website",
+  "websiteVerify": "Checking published website",
+  "websiteSettle": "Finishing earlier website publication",
+  "websitePlan": "Preparing website publication",
+  "websiteWork": "Working on website"
 }

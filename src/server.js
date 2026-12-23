@@ -1595,7 +1595,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   },30000);expiry.unref();
   const shutdownStatus=()=>{
    const operations=activities.list(context.id);
-   return {busy:!!(activeWrites||changing||importing||publishing||loginBusy||context.dashboardTask||context.jobs?.worker.active||operations.some(item=>item.kind!=='website-preparation'&&['running','queued'].includes(item.state))),failure:activities.failureSequence};
+   const running=operations.filter(item=>item.kind!=='website-preparation'&&['running','queued'].includes(item.state));
+   // The desktop window names this work when it asks whether to close: only each operation's route and stage, never its content.
+   return {busy:!!(activeWrites||changing||importing||publishing||loginBusy||context.dashboardTask||context.jobs?.worker.active||running.length),failure:activities.failureSequence,
+    work:running.slice(0,8).map(item=>({kind:item.kind,stage:typeof item.progress?.stage==='string'?item.progress.stage:null}))};
   };
   return {server,origin,get launchToken(){return launches.issue();},get url(){return origin+'/#'+launches.issue();},shutdownStatus,close:()=>closePromise??=(async()=>{
    shuttingDown=true;const withdrawn=agentKeys?.withdrawEndpoint(origin).catch(()=>{});launches.clear();downloads.clear();requestAdmission.close();clearInterval(expiry);cancelFolderRequests();for(const request of pending)request.abortPreview?.();const stoppedJobs=stopJobs(context);

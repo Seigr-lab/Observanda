@@ -18,3 +18,9 @@ test('failure or missing status keeps the window open instead of implying comple
  await guard.request();state={busy:false,failure:1};t.mock.timers.tick(500);await Promise.resolve();await Promise.resolve();assert.equal(failed,1);
  state=null;await guard.request();assert.equal(unavailable,1);
 });
+
+test('the close question receives the running work, so it can name it',async t=>{
+ const work=[{kind:'/api/website-files/publish',stage:'remotePublish'}];let asked=null;
+ const guard=closeGuard({status:async()=>({busy:true,failure:0,work}),ask:async current=>{asked=current;return false;},close:()=>assert.fail('Work is still running'),waiting:()=>{},failed:()=>assert.fail('Unexpected failure'),unavailable:()=>assert.fail('Unexpected status failure')});t.after(()=>guard.dispose());
+ await guard.request();assert.deepEqual(asked.work,work);
+});

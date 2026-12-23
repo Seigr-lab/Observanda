@@ -10,7 +10,7 @@ import {pinnedNodeVersion} from './node-version.js';
 import languages from '../src/web/locales/languages.json' with {type:'json'};
 // Native UI uses the same source catalogues and interpolation rules as the web
 // app; these files are copied by prepare-desktop's complete src payload step.
-export const desktopLocalizationFiles=()=>['service/src/desktop-localization.js','service/src/web/i18n/runtime.js','service/src/web/locales/languages.json',...languages.flatMap(({id})=>['desktopShell','errors'].map(name=>'service/src/web/locales/'+id+'/'+name+'.json'))];
+export const desktopLocalizationFiles=()=>['service/src/desktop-localization.js','service/src/web/i18n/runtime.js','service/src/web/activity-names.js','service/src/web/activity-owner.js','service/src/web/locales/languages.json',...languages.flatMap(({id})=>['desktopShell','errors','activity','storageProgress','recordSaveProgress','websiteFiles'].map(name=>'service/src/web/locales/'+id+'/'+name+'.json'))];
 // Node's official SHASUMS256.txt pins each complete target archive/executable.
 export const desktopNodeVersion=pinnedNodeVersion;
 export const desktopNodeHashes=Object.freeze({

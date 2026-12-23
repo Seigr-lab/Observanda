@@ -101,7 +101,7 @@ else{
   main.once('ready-to-show',()=>{if(main&&!testLaunch){main.maximize();main.show();}});
   guardWindow(main);main.on('closed',()=>{main=null;for(const win of BrowserWindow.getAllWindows())win.close();if(!BrowserWindow.getAllWindows().length)void stopService();});
   closingGuard=closeGuard({status:serviceState,close:()=>main?.close(),
-    ask:async()=>((await dialog.showMessageBox(main,{type:'question',title:dt('busyTitle'),message:dt('busyMessage'),detail:dt('busyDetail'),buttons:[dt('keepOpen'),dt('whenFinished')],defaultId:0,cancelId:0})).response===1),
+    ask:async current=>{const work=localized.work(current?.work);return (await dialog.showMessageBox(main,{type:'question',title:dt('busyTitle'),message:work.length?dt('busyWork',{work:work.join(', ')}):dt('busyMessage'),detail:dt('busyDetail'),buttons:[dt('keepOpen'),dt('whenFinished')],defaultId:0,cancelId:0})).response===1;},
     waiting:value=>{closeScheduled=value;if(main&&!main.isDestroyed())main.setTitle(value?dt('waitingTitle'):'Observanda');const item=Menu.getApplicationMenu()?.getMenuItemById('cancel-scheduled-close');if(item)item.enabled=value;},
     failed:()=>dialog.showMessageBox(main,{type:'warning',title:dt('failedTitle'),message:dt('failedMessage'),detail:dt('failedDetail'),buttons:[dt('ok')]}),
     unavailable:()=>dialog.showMessageBox(main,{type:'warning',title:dt('unavailableTitle'),message:dt('unavailableMessage'),detail:dt('unavailableDetail'),buttons:[dt('ok')]})});
@@ -127,7 +127,7 @@ else{
   child.on('exit',()=>{const unexpected=supervisor.exited();resolveExit();for(const request of stateRequests.values())request.reject(Error('Service stopped'));stateRequests.clear();if(unexpected)void reportFailure(dt('serviceStopped'));});
   child.on('message',async message=>{
     if(!message||typeof message!=='object')return;
-    if(message.type==='shutdown-status'&&Number.isSafeInteger(message.id)&&typeof message.busy==='boolean'&&Number.isFinite(message.failure)){const request=stateRequests.get(message.id);stateRequests.delete(message.id);request?.resolve({busy:message.busy,failure:message.failure,phase:message.phase});return;}
+    if(message.type==='shutdown-status'&&Number.isSafeInteger(message.id)&&typeof message.busy==='boolean'&&Number.isFinite(message.failure)){const request=stateRequests.get(message.id);stateRequests.delete(message.id);request?.resolve({busy:message.busy,failure:message.failure,phase:message.phase,work:Array.isArray(message.work)?message.work.slice(0,8):[]});return;}
     if(message.type==='lifecycle')supervisor.progress(message.phase);
     if(message.type==='ready'&&launchUrl(message.url)&&main&&!stopping){supervisor.ready();const url=new URL(message.url);origin=url.origin;if(process.argv.includes('--website'))url.searchParams.set('view','website');await main.loadURL(url.href);}
     if(message.type==='launch'&&launchUrl(message.url)&&new URL(message.url).origin===origin&&main&&!stopping){const url=new URL(message.url);if(reconnectWebsite)url.searchParams.set('view','website');

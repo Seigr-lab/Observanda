@@ -112,5 +112,10 @@
   "website-preparation": "Preparación de los sitios web guardados",
   "cancelWebsitePreparation": "Detener la preparación de los sitios web",
   "preparation-discovering-library": "Buscando entradas para la biblioteca del sitio web",
-  "preparation-finishing-updates": "Terminando las copias de registros que quedaron a medias"
+  "preparation-finishing-updates": "Terminando las copias de registros que quedaron a medias",
+  "websitePublish": "Publicando el sitio web",
+  "websiteVerify": "Comprobando el sitio web publicado",
+  "websiteSettle": "Terminando una publicación anterior del sitio web",
+  "websitePlan": "Preparando la publicación del sitio web",
+  "websiteWork": "Trabajando en el sitio web"
 }

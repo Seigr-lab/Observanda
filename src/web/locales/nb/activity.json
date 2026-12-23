@@ -112,5 +112,10 @@
   "website-preparation": "Klargjør lagrede nettsteder",
   "cancelWebsitePreparation": "Stopp klargjøringen av nettsteder",
   "preparation-discovering-library": "Finner oppføringer til nettstedsbiblioteket",
-  "preparation-finishing-updates": "Fullfører kopier av oppføringer som ikke ble ferdige"
+  "preparation-finishing-updates": "Fullfører kopier av oppføringer som ikke ble ferdige",
+  "websitePublish": "Publiserer nettsted",
+  "websiteVerify": "Kontrollerer publisert nettsted",
+  "websiteSettle": "Fullfører tidligere publisering av nettsted",
+  "websitePlan": "Forbereder publisering av nettsted",
+  "websiteWork": "Arbeider med nettsted"
 }

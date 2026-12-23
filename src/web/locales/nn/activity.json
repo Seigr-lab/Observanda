@@ -112,5 +112,10 @@
   "website-preparation": "Klargjer lagra nettstader",
   "cancelWebsitePreparation": "Stopp klargjeringa av nettstader",
   "preparation-discovering-library": "Finn oppføringar til nettstadbiblioteket",
-  "preparation-finishing-updates": "Fullfører kopiar av oppføringar som ikkje vart ferdige"
+  "preparation-finishing-updates": "Fullfører kopiar av oppføringar som ikkje vart ferdige",
+  "websitePublish": "Publiserer nettstad",
+  "websiteVerify": "Kontrollerer publisert nettstad",
+  "websiteSettle": "Fullfører tidlegare publisering av nettstad",
+  "websitePlan": "Førebur publisering av nettstad",
+  "websiteWork": "Arbeider med nettstad"
 }

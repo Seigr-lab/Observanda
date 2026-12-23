@@ -1,5 +1,6 @@
 import {readFileSync,statSync,watchFile,unwatchFile} from 'node:fs';
 import {translator,validLanguage} from './web/i18n/runtime.js';
+import {activityNames} from './web/activity-names.js';
 import messages from './web/locales/en/desktopShell.json' with {type:'json'};
 import errors from './web/locales/en/errors.json' with {type:'json'};
 
@@ -29,16 +30,37 @@ export function desktopLocalization({preferencesFile,onChange=()=>{},watch=true}
   if(!cached.has(locale)){
    const read=name=>JSON.parse(readFileSync(new URL('./web/locales/'+locale+'/'+name+'.json',import.meta.url),'utf8'));
    const localized=locale==='en'?{messages,errors}:{messages:read('desktopShell'),errors:read('errors')};
-   cached.set(locale,{text:translator(locale,localized.messages,messages),errors:localized.errors,error:translator(locale,localized.errors,errors)});
+   cached.set(locale,{text:translator(locale,localized.messages,messages),errors:localized.errors,error:translator(locale,localized.errors,errors),work:workNames(locale)});
   }
   return cached.get(locale);
  }
+ // Running work is named exactly as the Activity page names it, from the same catalogues.
+ function workNames(locale){
+  const read=(lang,name)=>{try{return JSON.parse(readFileSync(new URL('./web/locales/'+lang+'/'+name+'.json',import.meta.url),'utf8'));}catch{return null;}};
+  const translators=new Map();
+  for(const name of ['activity','storageProgress','recordSaveProgress','websiteFiles']){
+   const base=read('en',name);if(!base)continue;
+   try{translators.set(name,translator(locale,read(locale,name)??base,base));}catch{translators.set(name,translator('en',base));}
+  }
+  return activityNames((namespace,key,parameters)=>{try{return translators.get(namespace)?.(key,parameters)??'';}catch{return '';}});
+ }
  current=load(language);
+ // Each running operation as the person reads it: what it is and, when known, the step it is on.
+ function work(entries){
+  const names=[];
+  for(const entry of Array.isArray(entries)?entries:[]){
+   if(typeof entry?.kind!=='string')continue;
+   const name=current.work.title(entry.kind),step=typeof entry.stage==='string'&&entry.stage!=='preparing'?current.work.stageName(entry.kind,entry.stage):'';
+   const label=step&&step!==name?name+' ('+step+')':name;
+   if(!names.includes(label))names.push(label);
+  }
+  return names;
+ }
  const text=(key,parameters)=>current.text(key,parameters);
  function refresh(){const next=desktopLanguage(preferencesFile);if(next===null||next===language)return false;const loaded=load(next);language=next;current=loaded;onChange(next);return true;}
  if(watch&&preferencesFile)watchFile(preferencesFile,{persistent:false,interval:1000},refresh);
  return {
-  get language(){return language;},text,refresh,
+  get language(){return language;},text,refresh,work,
   progress:message=>desktopProgressMessage(message,text),
   error:message=>typeof message?.code==='string'&&Object.hasOwn(errors,message.code)?current.error(message.code):typeof message?.message==='string'?message.message.slice(0,1000):String(message??''),
   dispose:()=>{if(watch&&preferencesFile)unwatchFile(preferencesFile,refresh);}
