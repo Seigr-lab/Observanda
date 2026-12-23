@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {GithubPlanIndex,githubPlanReader} from '../src/github-plan-index.js';
 import {indexedGithubFilePlan,githubPlanReview,admitGithubPlan,writeGithubOwnership,readGithubOwnership} from '../src/github-publication-plan.js';
@@ -14,7 +14,7 @@ import {deployGithub} from '../src/github-deployment.js';
 import {githubFixture} from './github-fixture.js';
 import {truncatedGithubTrees} from './github-tree-fixture.js';
 import {serialize} from '../src/storage-format.js';
-async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-indexed-deploy-'));const f=await encryptedFixture(directory,sampleNotebook());t.after(async()=>{await clearVault(f.vault);assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-indexed-deploy-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});return f;}
+async function fixture(t){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-indexed-deploy-'));const f=await encryptedFixture(directory,createNotebook('A closer look'));t.after(async()=>{await clearVault(f.vault);assert.equal(path.dirname(directory),path.resolve(os.tmpdir()));assert.ok(path.basename(directory).startsWith('observanda-indexed-deploy-'));await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});return f;}
 const plan=(changes,head=null,baseTree=null)=>({version:2,id:randomUUID(),releaseId:'c'.repeat(64),configEtag:'d'.repeat(64),repositoryId:123,head,baseTree,pages:null,requiresReview:false,...changes});
 test('indexed GitHub reviews hold many long paths without enlarging headers or review pages',async t=>{
  const f=await fixture(t),files=new Map(),prefix=Array.from({length:19},(_,i)=>String(i).padStart(2,'0')+'a'.repeat(197)).join('/')+'/';
@@ -41,6 +41,35 @@ test('indexed deployment resumes lost tree and activation replies, retains owner
  const altered=tree.map(row=>row.path==='site/page-9.txt'?{...row,sha:'f'.repeat(40)}:row),conflicting=await indexedGithubFilePlan(f.workspace,candidate,altered,owned,'site');assert.equal(conflicting.counts.conflicts,1);
  const entries=()=>Array.fromAsync(new GithubPlanIndex(f.workspace,durable.document).values('entries'));assert.equal((await entries()).length,files.size);
  const block=durable.document.collections.entries.hash;await f.workspace.withLock(()=>f.workspace.writeMetadata('.observanda/publishing-plan-blocks/index-'+block+'.json','{}'));await assert.rejects(entries(),{code:'PUBLISH_OWNERSHIP'});
+});
+
+// GitHub can answer a read of the branch with its previous head for a moment after it moved;
+// lag such reads, or answer with another writer's head, after the branch write.
+async function laggingBranch(t,{lagging=0,foreign=null}){
+ const f=await fixture(t),remote=githubFixture({branch:'main',initialFiles:{'README.md':'Keep outside publishing'}}),parent=remote.head;
+ let moved=false,reads=0;
+ const request=async(url,options={})=>{
+  const route=new URL(url).pathname,method=options.method??'GET';
+  if(method==='GET'&&route.endsWith('/git/ref/heads/main')&&moved){
+   reads++;
+   if(foreign)return new Response(JSON.stringify({object:{sha:foreign}}),{status:200});
+   if(lagging>0){lagging--;return new Response(JSON.stringify({object:{sha:parent}}),{status:200});}
+  }
+  const response=await remote.request(url,options);if(method==='PATCH'&&route.includes('/git/refs/heads/'))moved=true;return response;
+ };
+ const publisher=new Publisher(f.workspace.root,{request},f.vault),config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',pages:false,directory:'site'});await publisher.save(config,'new');await publisher.connect('synthetic_github_token_1234567890');
+ const candidate={id:'c'.repeat(64),files:new Map([['publication.json','{"public":true}'],['page.txt','Shared public bytes']])},baseTree=remote.commits.get(parent).tree;
+ const saved=plan(await indexedGithubFilePlan(f.workspace,candidate,remote.trees.get(baseTree),null,'site'),parent,baseTree);saved.configEtag=(await publisher.read()).etag;
+ const run=deployGithub(publisher,candidate,config,{plan:saved,journal:{},save:async()=>{},guard:async()=>{}});
+ return {run,remote,parent,left:()=>lagging,reads:()=>reads};
+}
+test('a branch read that still shows the previous head right after the move is read again',async t=>{
+ const s=await laggingBranch(t,{lagging:2}),receipt=await s.run;
+ assert.equal(s.left(),0);assert.equal(s.reads(),3);assert.equal(receipt.commit,s.remote.head);assert.notEqual(s.remote.head,s.parent);assert.equal(receipt.status,'uploaded-repository-only');
+});
+test('a branch read that shows another writer\'s head after the move stops the publication at once',async t=>{
+ const s=await laggingBranch(t,{foreign:'e'.repeat(40)});
+ await assert.rejects(s.run,{code:'PUBLISH_STALE'});assert.equal(s.reads(),1);
 });
 
 test('a version 1 inline review, its inline deployment journal and its file ownership record are refused',async t=>{

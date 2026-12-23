@@ -7,6 +7,7 @@ import {admitGithubPlan,githubPagesProtection} from './github-publication-plan.j
 import messages from './web/locales/en/githubTransfer.json' with {type:'json'};
 import {digest} from './storage.js';
 import {AppError} from './errors.js';
+import {setTimeout as delay} from 'node:timers/promises';
 import {pagesSource} from './publishing.js';
 import {githubActionsEnabled} from './github/destination-check.js';
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
@@ -79,7 +80,11 @@ export async function deployGithub(publisher,candidate,config,{plan=null,journal
    else await call('/git/refs','POST',{ref:`refs/heads/${c.branch}`,sha:journal.commit});
   }
  }
- uploads?.phase('remoteConfirm');const verified=await call(`/git/ref/heads/${c.branch}`);
+ uploads?.phase('remoteConfirm');
+ // Right after the branch moved, GitHub can still answer with its previous head for a moment: that
+ // read is repeated a few times. Any other head is another writer's, and stops the publication.
+ let verified=await call(`/git/ref/heads/${c.branch}`);
+ for(let wait=1;verified.object?.sha!==journal.commit&&journal.parent&&verified.object?.sha===journal.parent&&wait<=4;wait++){await delay(wait*500,undefined,{signal});verified=await call(`/git/ref/heads/${c.branch}`);}
  if(verified.object?.sha!==journal.commit)throw new AppError('PUBLISH_STALE');
  journal.receipt??={releaseId:candidate.id,commit:journal.commit,at:new Date().toISOString(),status:'uploaded',...(journal.archive?{archive:journal.archive}:{})};
  Object.assign(journal.receipt,await reviewedManifest(candidate));
