@@ -52,7 +52,11 @@ export function websiteEditorLayout(){
 }
 export function websiteEditorSidebar({t,esc,layout}){
  // A site tool's section shows while its tool is the editor's mode; the page panels show in the visual editor.
+ let wasVisual=false;
  function view({mode,visual,panel='',close='visual',bodies={},sheet=null}){
+  // Back on the page with every page panel closed, Elements opens again: adding to the page is never hidden.
+  if(visual&&!wasVisual&&!PAGE_SECTIONS.some(id=>layout.isOpen(id)))layout.setOpen('add',true);
+  wasVisual=visual;
   const toolOpen=section=>section.kind==='tool'&&section.mode===mode;
   const strip=SECTIONS.map(section=>{
    const current=section.kind==='page'?visual&&layout.isOpen(section.id):section.kind==='sheet'?sheet===section.id:toolOpen(section);

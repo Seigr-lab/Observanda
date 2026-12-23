@@ -25,7 +25,7 @@ test('a download file no page links to is removed, and the page saves straight a
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),status=page.locator('[data-website-files-status]');
   await expect(canvas.getByText('Our reports.',{exact:true})).toBeVisible();
-  const addDownload=async()=>{const card=page.locator('.element-card[data-block="download"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();await card.click();return page.locator('dialog.website-download-dialog');};
+  const addDownload=async()=>{const card=page.locator('.element-card[data-block="download"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();await card.click();return page.locator('dialog.website-download-dialog');};
   // A file is uploaded with a link to it, then the link is taken out of the page again.
   let dialog=await addDownload();await dialog.getByLabel('File',{exact:true}).setInputFiles(report);await dialog.getByRole('button',{name:'Insert download link',exact:true}).click();
   await expect(canvas.getByRole('link',{name:'report',exact:true})).toBeVisible();await expect(status).toHaveText('Website saved.');

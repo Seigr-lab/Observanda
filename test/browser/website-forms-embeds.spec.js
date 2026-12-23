@@ -28,7 +28,7 @@ test('a form sends answers to a chosen address and a video loads when asked, bot
   await page.goto(app.origin+'/?view=website#'+app.launchToken);
   const canvas=page.frameLocator('#website-files-canvas'),tools=page.locator('.website-outgoing-tools');
   await expect(canvas.getByText('Visit us.',{exact:true})).toBeVisible();await canvas.getByText('Visit us.',{exact:true}).click();
-  const add=async key=>{const card=page.locator('.element-card[data-block="'+key+'"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();await card.click();};
+  const add=async key=>{const card=page.locator('.element-card[data-block="'+key+'"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();await card.click();};
   // A form arrives ready to be told where its answers go; an address that is not https is refused.
   await add('form');await expect(canvas.locator('form.site-form input')).toHaveCount(2);await expect(canvas.locator('form.site-form textarea')).toHaveCount(1);
   await page.getByRole('tab',{name:'Content',exact:true}).click();

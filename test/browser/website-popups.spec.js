@@ -89,14 +89,14 @@ test('cards that open pop-up windows are chosen, given pictures, told what to op
   // None of these changes loaded the page into the canvas again: they were made in the page shown there.
   expect(canvasLoads).toHaveLength(1);
   // The Add panel offers a button with its own pop-up window.
-  const card=page.locator('.element-card[data-block="popupButton"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  const card=page.locator('.element-card[data-block="popupButton"]');if(!await card.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();
   await card.click();await expect(canvas.locator('button.website-button')).toHaveText('Read more');
   await expect(canvas.locator('.site-popup')).toHaveCount(2);expect(canvasLoads).toHaveLength(1);
   // A new pop-up window is announced as a dialog named by its heading.
   const fresh=canvas.locator('.site-popup').last();await expect(fresh).toHaveAttribute('role','dialog');
   expect(await fresh.evaluate(node=>node.ownerDocument.getElementById(node.getAttribute('aria-labelledby'))?.textContent)).toBe('More about this');
   // The Add panel offers a text visitors copy with one click, such as an address.
-  const copyCard=page.locator('.element-card[data-block="copyText"]');if(!await copyCard.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  const copyCard=page.locator('.element-card[data-block="copyText"]');if(!await copyCard.isVisible())await page.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();
   await copyCard.click();await expect(canvas.locator('.public-copy .copy-value')).toHaveText('Text to copy');
   await expect(canvas.locator('.public-copy button.copy-button')).toHaveText('Copy');expect(canvasLoads).toHaveLength(1);
   // The chosen part is duplicated and deleted from its properties, as from Layers.

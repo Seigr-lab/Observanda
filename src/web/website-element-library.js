@@ -37,11 +37,12 @@ const icons={
  recordCount:icon('<path d="M10 4L8 20M16 4l-2 16M4 9h16M3 15h16"/>')
 };
 export const elementGroups=[
- ['sections',['heroSection','featuresSection','ctaSection','quoteSection','stepsSection','contactSection']],
+ // The single elements first, as most site builders show them; ready-made sections of several elements after.
  ['text',['heading','paragraph','quote','details','table','equationEdit']],
- ['layout',['section','columns','divider']],
  ['media',['image','gallery','video','embed','logos']],
+ ['layout',['section','columns','divider']],
  ['actions',['actionLink','popupButton','copyText','form','download']],
+ ['sections',['heroSection','featuresSection','ctaSection','quoteSection','stepsSection','contactSection']],
  ['labBook',['feed','labBookFigures','recordCount']]
 ];
 

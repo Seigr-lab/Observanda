@@ -86,3 +86,17 @@ test('a choice made while a tool is still loading is not lost: it waits, then op
   await expect(entry(page,'Media')).toHaveAttribute('aria-expanded','false');
  },{slow:'/media-files/list'});
 });
+
+test('Elements lists single elements first and opens again when the page editor returns',async({page})=>{
+ test.setTimeout(90000);page.setDefaultTimeout(12000);
+ await withEditor(page,async()=>{
+  const library=page.getByRole('region',{name:'Page elements',exact:true});
+  await expect(library).toBeVisible();
+  await expect(library.locator('[data-element-group] h3')).toHaveText(['Text','Pictures and media','Layout','Buttons and files','Ready-made sections','From your lab books']);
+  // Every page panel closed, then a site tool opened and closed: Elements is back.
+  await entry(page,'Elements').click();await expect(library).toHaveCount(0);
+  await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toBeVisible();
+  await entry(page,'Website pages').click();await expect(page.locator('.website-file-pages')).toHaveCount(0);
+  await expect(library).toBeVisible();await expect(entry(page,'Elements')).toHaveAttribute('aria-expanded','true');
+ });
+});

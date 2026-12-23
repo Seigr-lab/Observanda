@@ -33,7 +33,7 @@ test('an author adds the number of records of a list, and the preview keeps it c
   await page.setViewportSize({width:1366,height:720});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);await page.locator('[data-website-file-site]').selectOption(siteId);
   const canvas=page.frameLocator('#website-files-canvas'),dialog=page.locator('dialog[data-record-count-dialog]');
-  await pagePanel(page,'Add');await page.getByRole('button',{name:/^Number of records/}).click();await expect(dialog).toBeVisible();
+  await pagePanel(page,'Elements');await page.getByRole('button',{name:/^Number of records/}).click();await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Count the records of')).toBeFocused();
   await expect(dialog.getByLabel('Count the records of').locator('option')).toHaveText(['All runs · index.html']);
   await expect(dialog.getByLabel('Words after the number')).toHaveValue('records');

@@ -72,7 +72,7 @@ async function chooseSource(page,title){
 async function gallery(page,name,selections){
  // Lab book images and graphs are added from the Add panel, like any other element.
  const card=page.locator('.element-card[data-block="labBookFigures"]').filter({visible:true}).first();
- if(!await card.count())await page.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+ if(!await card.count())await page.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();
  await card.click();
  const previews=[];
  for(const [title,labels] of selections){

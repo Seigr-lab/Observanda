@@ -21,7 +21,7 @@ test('authors find elements by plain words, click to add after the selection and
    let value;await websiteFilesHttp({method:'POST',headers:{}},new EventEmitter(),{workspace,url:new URL(route,'https://website.test'),body:async()=>data??{},json:r=>{value=r;},check:async()=>{},title:'Field notes',preparation:async()=>({state:'ready',defaultSiteId:id})});return value;
   });
   await page.setViewportSize({width:1440,height:950});await mountFilesEditor(page);
-  const canvas=page.frameLocator('#website-files-canvas'),library=page.getByRole('region',{name:'Add to page',exact:true});
+  const canvas=page.frameLocator('#website-files-canvas'),library=page.getByRole('region',{name:'Page elements',exact:true});
   await expect(canvas.getByRole('heading',{name:'Field notes'})).toBeVisible();
   // Every element is a card with a plain description, grouped by purpose.
   await expect(library.getByRole('heading',{name:'From your lab books',exact:true})).toBeVisible();

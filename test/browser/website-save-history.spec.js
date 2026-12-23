@@ -61,7 +61,7 @@ test('save, undo and redo writing, styling, order and owned media; withdraw a so
   await expect(text).toHaveCSS('letter-spacing','3px');await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
   await text.click();await page.keyboard.press('End');await page.keyboard.insertText(' revised');await save();
   const library=page.locator('[data-website-components]');
-  await pagePanel(page,'Add');
+  await pagePanel(page,'Elements');
   await command('Reusable library').click();await canvas.locator('#training').click({position:{x:2,y:2}});
   await library.getByLabel('Component name',{exact:true}).fill('Training notes');await library.getByRole('button',{name:'Create from selected block'}).click();
   await expect(library.getByText('Placements 1 · Pages 1')).toBeVisible();

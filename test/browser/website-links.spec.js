@@ -41,7 +41,7 @@ test('links go to pages, parts of a page, other websites and email addresses, ch
   await expect(canvas.locator('a[href="#prices"]')).toHaveCount(1);
   await editor.screenshot({path:test.info().outputPath('link-to-part.png')});
   // A button goes to another page of the website, in a new tab.
-  const card=editor.locator('.element-card[data-block="actionLink"]');if(!await card.isVisible())await editor.locator('.website-sidebar').getByRole('button',{name:'Add',exact:true}).click();
+  const card=editor.locator('.element-card[data-block="actionLink"]');if(!await card.isVisible())await editor.locator('.website-sidebar').getByRole('button',{name:'Elements',exact:true}).click();
   await card.click();const button=editor.locator('dialog[open]');
   await button.getByLabel('Button text',{exact:true}).fill('About us');await button.getByLabel('Goes to',{exact:true}).selectOption({label:'A page of this website'});
   await button.getByLabel('Page',{exact:true}).selectOption({label:'About'});await button.getByLabel('Open in a new tab').check();

@@ -37,7 +37,7 @@ test('a list holds chosen record types, leaves out runs shown with their experim
   await page.setViewportSize({width:1366,height:720});
   await page.goto(app.origin+'/?view=website#'+app.launchToken);await page.locator('[data-website-file-site]').selectOption(siteId);
   const canvas=page.frameLocator('#website-files-canvas'),feed=canvas.locator('section[data-website-feed]'),dialog=page.locator('dialog[data-website-feed-dialog]');
-  await pagePanel(page,'Add');await page.getByRole('button',{name:/^Lab book records/}).click();await expect(dialog).toBeVisible();
+  await pagePanel(page,'Elements');await page.getByRole('button',{name:/^Lab book records/}).click();await expect(dialog).toBeVisible();
   await dialog.locator('[data-feed-heading]').fill('Trials');
   const types=dialog.getByRole('group',{name:'Record types'});
   // The chosen types show only when the list holds some of them.

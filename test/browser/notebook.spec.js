@@ -129,7 +129,7 @@ test('create, edit, persist, customize, review, and download an independent note
   // Lab book records reach a website through a records list placed on its page.
   await navigate(page,'Website editor');
   const files=page.locator('[data-website-files-app]'),siteCanvas=page.frameLocator('#website-files-canvas'),feedDialog=page.locator('dialog[data-website-feed-dialog]');
-  await pagePanel(page,'Add');await files.getByRole('button',{name:/^Lab book records/}).click();await expect(feedDialog).toBeVisible();
+  await pagePanel(page,'Elements');await files.getByRole('button',{name:/^Lab book records/}).click();await expect(feedDialog).toBeVisible();
   await feedDialog.locator('[data-feed-heading]').fill('Garden notes');await feedDialog.locator('[data-feed-apply]').click();await expect(feedDialog).not.toBeVisible({timeout:30000});
   await expect(siteCanvas.locator('section[data-website-feed]')).toContainText('First green leaves');
   // Applying the list saves the page; a remaining edit is saved here.
@@ -267,7 +267,7 @@ test('build a project with structured research and playable media, place it on a
   // The website places the record through a records list and has a page of its own.
   await navigate(page,'Website editor');
   const files=page.locator('[data-website-files-app]'),canvas=page.frameLocator('#website-files-canvas'),feedDialog=page.locator('dialog[data-website-feed-dialog]');
-  await pagePanel(page,'Add');await files.getByRole('button',{name:/^Lab book records/}).click();await expect(feedDialog).toBeVisible();
+  await pagePanel(page,'Elements');await files.getByRole('button',{name:/^Lab book records/}).click();await expect(feedDialog).toBeVisible();
   await feedDialog.locator('[data-feed-heading]').fill('Acoustic studies');await feedDialog.locator('[data-feed-apply]').click();await expect(feedDialog).not.toBeVisible({timeout:30000});
   await expect(canvas.locator('section[data-website-feed]')).toContainText('Comparing two room positions');
   await files.getByRole('button',{name:'Add page',exact:true}).click();await files.getByLabel('Page title',{exact:true}).fill('About this work');
