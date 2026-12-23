@@ -58,6 +58,10 @@ test('a site header region appears on every page, survives page edits and can be
   await panel.getByRole('button',{name:'Follow the whole website'}).click();
   await expect(panel.getByText('Every page follows the whole website.')).toBeVisible();
   expect((await store.open(id)).html).toContain('data-website-region="header"');
+  // Choosing a page panel in Site tools closes the tool as its own close does, and opens that panel.
+  await page.locator('.website-sidebar-panel').getByRole('button',{name:'Add',exact:true}).click();
+  await expect(panel).toHaveCount(0);await expect(page.locator('.element-library').first()).toBeVisible();
+  await expect(page.locator('[data-website-files-status]')).not.toContainText('is not a function');
  }finally{await closeIdleMutationFiles();await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 

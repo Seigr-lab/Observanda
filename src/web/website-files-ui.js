@@ -1528,6 +1528,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   remoteEdition='withdrawal';mode='publish-review';render();
   plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,edition:'withdrawal'});render();
  }
+ // Leaving a docked tool from elsewhere presses its own close, so it does exactly what that button does.
+ async function closeDocked(){const close=document.createElement('button');close.type='button';close.dataset.action='website-files-'+(DOCK_CLOSE[mode]??'visual');await action(close);}
  async function action(element){const name=element.dataset.action;if(name?.startsWith('github-')&&mode==='destination'){await run(()=>github.action(element));return true;}if(!name?.startsWith('website-files-'))return false;const operation=name.slice('website-files-'.length);if(busy)return true;flushCanvas();
   if(recoveringSource&&!['html','css','discard','reopen','undo','redo'].includes(operation)){
    try{await request('recovery/validate',{siteId:siteId(),path:opened.path,expectedRevision:opened.site.revision,html,css},{signal:controller.signal});recoveringSource=false;}
@@ -1546,7 +1548,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    if(layout.collapsed)showSidebar(true,false);
    const heading=element.closest?.('.website-sidebar-heading');
    if(mode==='visual'&&heading&&layout.isOpen(next)){layout.setOpen(next,false);sidebar.paintSection(next,false);return true;}
-   if(mode!=='visual'){await action({dataset:{action:'website-files-'+(DOCK_CLOSE[mode]??'visual')}});if(mode!=='visual')return true;layout.setOpen(next,true);render();}
+   if(mode!=='visual'){await closeDocked();if(mode!=='visual')return true;layout.setOpen(next,true);render();}
    else{layout.setOpen(next,true);sidebar.paintSection(next,true);}
    const section=document.querySelector('.website-sidebar [data-sidebar-section="'+next+'"]');
    sidebar.reveal(next);if(reveal||!heading)section?.querySelector('.website-sidebar-toggle')?.focus({preventScroll:true});
@@ -1554,7 +1556,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   }
   // An open tool's section heading closes it, exactly as the tool's own close does; its picture in the strip only shows it.
   const toolMode=sidebar.toolMode(operation);
-  if(toolMode&&toolMode===mode&&element.closest?.('.website-sidebar')){if(!reveal)await action({dataset:{action:'website-files-'+(DOCK_CLOSE[mode]??'visual')}});return true;}
+  if(toolMode&&toolMode===mode&&element.closest?.('.website-sidebar')){if(!reveal)await closeDocked();return true;}
   if(operation==='check-access'){await poll();return true;}
   if(operation==='resume-preparation'){const result=await request('preparation/resume',{},{signal:controller.signal});session.preparation=result.preparation?.state==='cancelled'?{...result.preparation,state:'preparing'}:result.preparation;render();waitForPreparation();return true;}
   // A pending source check holds the editor busy, so a second click waits visibly
