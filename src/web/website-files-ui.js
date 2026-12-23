@@ -479,7 +479,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    host.classList.toggle('website-files-error',!!error||stale);
   }
   const controls=document.querySelector('[data-website-file-controls]');
-  if(controls){controls.disabled=!!busy;controls.setAttribute('aria-busy',String(!!busy));}
+  // Only a screen that is loading leaves the controls usable; their clicks wait for it (action()).
+  if(controls){controls.disabled=!!busy&&!onlyOpening();controls.setAttribute('aria-busy',String(!!busy));}
   const canvas=document.querySelector('#website-files-canvas');
   // With a site tool open the page still scrolls; referenceOnly keeps it from changing.
   if(canvas)canvas.inert=!!busy||stale||sourcePane.pending;
@@ -850,7 +851,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // A step inside the editor (another page, a site tool) continues after saving; only leaving the editor leaves.
  async function beforeLeave(fromAction=false,{question=fromAction?'saveBeforeContinue':'saveBeforeLeave',action=fromAction?'saveFirst':'save'}={}){
   // Back waits for a change being made, but not for a screen that is only loading: leaving stops it.
-  if(busy&&busy!=='loading'&&!fromAction)return false;
+  if(busy&&!onlyOpening()&&!fromAction)return false;
   if(recordings.dirty()){if(!await confirmAction(tr('recordingDiscard'),{action:'discard'}))return false;await recovery.forget();recordings.reset();}
   if(figures.dirty()&&!figures.canSave()){if(!await confirmAction(tr('discardConfirm'),{action:'discard'}))return false;figures.reset();onDirty(dirty);}
   if(!dirty&&!destinationDirty&&!menu.dirty()&&!pagesPanel.dirty()&&!figures.dirty())return true;
@@ -1332,7 +1333,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   viewport.bind();
   sidebar.bind(document);
   sourcePane.bind();
-  const reused=restoreCanvas();placeSheet();
+  const reused=restoreCanvas();placeSheet();markWaiting();
   restorePanelScroll(!reused&&mode==='visual');
   if(!reused){visual?.destroy();visual=null;}
   const designFilter=document.querySelector('[data-website-file-field="designSearch"]');
@@ -1531,7 +1532,22 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  // Leaving a docked tool from elsewhere presses its own close, so it does exactly what that button does.
  async function closeDocked(){const close=document.createElement('button');close.type='button';close.dataset.action='website-files-'+(DOCK_CLOSE[mode]??'visual');await action(close);}
- async function action(element){const name=element.dataset.action;if(name?.startsWith('github-')&&mode==='destination'){await run(()=>github.action(element));return true;}if(!name?.startsWith('website-files-'))return false;const operation=name.slice('website-files-'.length);if(busy)return true;flushCanvas();
+ let waitingChoice=null;
+ // A screen or tool that is only being opened changes nothing yet: the editor stays usable meanwhile.
+ function onlyOpening(){return busy==='loading'||busy==='opening';}
+ // The entry waiting to open says so, also after the sidebar is drawn again.
+ function markWaiting(){for(const node of document.querySelectorAll('.website-sidebar [aria-busy]'))node.removeAttribute('aria-busy');if(waitingChoice)for(const node of document.querySelectorAll('.website-sidebar [data-action="'+waitingChoice.action+'"]'))node.setAttribute('aria-busy','true');}
+ async function action(element){const name=element.dataset.action;if(name?.startsWith('github-')&&mode==='destination'){await run(()=>github.action(element));return true;}if(!name?.startsWith('website-files-'))return false;const operation=name.slice('website-files-'.length);
+  // While a tool only loads, the editor stays usable: a click is not lost but waits, marked as waiting, then
+  // runs; of several such clicks the last one wins. While something is written the controls are disabled.
+  // Calls from the editor itself (not a click on the screen) never wait, so a task never waits for itself.
+  if(busy){
+   if(!(element instanceof HTMLElement&&element.isConnected))return true;
+   const mine=waitingChoice={action:name};markWaiting();
+   try{while(busy&&running)await running.catch(()=>{});}finally{if(waitingChoice===mine)waitingChoice=null;markWaiting();}
+   if(busy||waitingChoice!==null&&waitingChoice!==mine)return true;
+  }
+  flushCanvas();
   // A setting open in Site tools closes first, as its own Cancel would (it may ask about unapplied changes);
   // its own entry only closes it. What is done inside the setting leaves it open.
   const sheet=dockedSheet();
@@ -1570,6 +1586,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A pending source check holds the editor busy, so a second click waits visibly
   // instead of being accepted and then silently dropped.
   if(sourcePane.pending&&!['discard','reopen','undo','redo','html','css'].includes(operation)){busy='sourceChecking';paintStatus();let accepted=false;try{accepted=await sourcePane.check();}finally{busy=null;paintStatus();}if(!accepted)return true;}
+  // Opening an entry of Site tools only loads it: the editor stays usable meanwhile.
+  const opening=Boolean(element.closest?.('.website-sidebar-heading,.website-sidebar-strip'));
   await run(async()=>{
    if(mode==='media'&&recordings.dirty()&&!operation.startsWith('recovery-')&&!['save','reopen'].includes(operation)){if(!await confirmAction(tr('recordingDiscard'),{action:'discard'}))return;await recovery.forget();recordings.reset();mode='visual';}
    if(mode==='pages'&&pagesPanel.dirty()&&!operation.startsWith('pages-')&&operation!=='discard')await pagesPanel.save();
@@ -1795,7 +1813,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation.startsWith('repository-'))await repository.action(operation.slice('repository-'.length));
    else if(operation==='plan'||operation==='replacement-plan'){const archiveBranch=operation==='replacement-plan'?document.querySelector('[data-replacement-archive]')?.value.trim()||null:null;await save();if(destinationDirty)await saveDestination();plan=await planRemote({siteId:siteId(),expectedRevision:opened.site.revision,configEtag:destination.etag,...(remoteEdition==='withdrawal'?{edition:'withdrawal'}:{}),...(operation==='replacement-plan'?{replaceExisting:true,archiveBranch}:{})});render();}
    else if(['publish','publish-retry','publish-pages','publish-settle','publish-verify'].includes(operation))await remoteAction(operation);
-  },operation==='save'||operation==='save-destination'?'saving':operation==='publish'?'publishing':'working');return true;
+  },operation==='save'||operation==='save-destination'?'saving':operation==='publish'?'publishing':opening?'opening':'working');return true;
  }
  function input(element){
   if(mode==='destination'&&repository.input(element))return true;

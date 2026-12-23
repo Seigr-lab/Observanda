@@ -582,6 +582,7 @@
   "title": "Editor del lloc web",
   "workspace": "Torna a l’espai de treball",
   "loading": "S’està obrint el lloc web…",
+  "opening": "S’està obrint…",
   "site": "Lloc web",
   "page": "Pàgina",
   "create": "Lloc web nou",

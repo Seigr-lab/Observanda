@@ -15,7 +15,7 @@ import {mountFilesEditor} from './mount-files-editor.js';
 // its own section, beside the page and without covering it.
 test.use({screenshot:'off',trace:'off',video:'off'});
 
-async function withEditor(page,work){
+async function withEditor(page,work,{slow=null}={}){
  const directory=await mkdtemp(path.join(os.tmpdir(),'website-site-tools-'));await mkdir(path.join(directory,'.observanda'));
  const workspace=new Workspace(directory,{id:randomUUID(),key:randomBytes(32)}),store=new WebsiteFileStore(workspace);
  workspace.catalogue=workspace.openCatalogue=()=>{throw Error('Site tools opened research storage');};
@@ -25,6 +25,7 @@ async function withEditor(page,work){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,origin),json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
   const body=async()=>{const chunks=[];for await(const part of req)chunks.push(part);return JSON.parse(Buffer.concat(chunks).toString()||'{}');};
+  if(slow&&url.pathname.endsWith(slow))await new Promise(resolve=>setTimeout(resolve,1000));
   try{if(!await websiteFilesHttp(req,res,{workspace,url,body,json,check:async()=>{},title:'Field station',preparation:async()=>({state:'ready',defaultSiteId})})){res.statusCode=404;res.end();}}
   catch(error){if(!res.headersSent){res.statusCode=422;json(safeError(error));}else res.destroy();}
  });
@@ -72,4 +73,16 @@ test('settings open in their own Site tools section, and another entry closes th
   await page.keyboard.press('Escape');await expect(logo).toHaveCount(0);
   await expect.poll(()=>page.locator('#website-files-canvas').evaluate(node=>!!node.closest('[inert]'))).toBe(false);
  });
+});
+
+test('a choice made while a tool is still loading is not lost: it waits, then opens',async({page})=>{
+ test.setTimeout(90000);page.setDefaultTimeout(12000);
+ await withEditor(page,async()=>{
+  // Media lists the website's files; while it loads, Website pages is chosen.
+  await entry(page,'Media').click();await expect(page.locator('[data-website-files-status]')).toHaveText('Opening…');
+  await entry(page,'Website pages').click();
+  await expect(entry(page,'Website pages')).toHaveAttribute('aria-busy','true');
+  await expect(page.locator('.website-file-pages')).toBeVisible();await expect(entry(page,'Website pages')).not.toHaveAttribute('aria-busy','true');
+  await expect(entry(page,'Media')).toHaveAttribute('aria-expanded','false');
+ },{slow:'/media-files/list'});
 });

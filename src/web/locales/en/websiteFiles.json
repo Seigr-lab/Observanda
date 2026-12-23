@@ -582,6 +582,7 @@
   "title": "Website editor",
   "workspace": "Back to workspace",
   "loading": "Opening website…",
+  "opening": "Opening…",
   "site": "Website",
   "page": "Page",
   "create": "New website",
