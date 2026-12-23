@@ -81,9 +81,13 @@ test('save, undo and redo writing, styling, order and owned media; withdraw a so
   await command('Redo').click();await expect(text).toHaveText('Exposure series revised');
   await text.click();await page.keyboard.press('End');await page.keyboard.insertText(' pending');
   const token=await store.beginSourceUpdate({sourceId});
-  await command('Undo').click();await expect(page.locator('#website-files-canvas')).toHaveCount(0);
+  // The page stays open and editable while a record copy is updated; the writing not yet saved stays.
+  await expect(page.locator('#website-files-canvas')).toHaveCount(1);await expect(text).toHaveText('Exposure series revised pending');
   await store.putSource({sourceId,title:'Withdrawn',visible:false},{token});
-  await expect(text).toHaveText('Exposure series revised pending',{timeout:15000});
+  // The withdrawal reaches the open page under the writing not yet saved.
+  await expect(canvas.getByText('Withdrawable observations')).toHaveCount(0,{timeout:15000});await expect(text).toHaveText('Exposure series revised pending');
+  // The recovery copy follows the merged writing; nothing was changed in another window.
+  await expect(page.getByText(/Recovery copy saved at/)).toBeVisible({timeout:20000});await expect(page.getByText(/Recovery copy has not been confirmed/)).toHaveCount(0);
   // History is rebased onto the saved withdrawal: undo and redo move only the pending writing and never restore withdrawn material.
   await command('Undo').click();await expect(text).toHaveText('Exposure series revised');await expect(canvas.getByText('Withdrawable observations')).toHaveCount(0);
   await command('Redo').click();await expect(text).toHaveText('Exposure series revised pending');await expect(canvas.getByText('Withdrawable observations')).toHaveCount(0);await save();

@@ -891,7 +891,12 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  }
  function adoptMerge(value,result){
   adopt(value);
-  if(value.html!==result.html||value.css!==result.css){checkpoint(true);html=result.html;css=result.css;changed();}
+  if(value.html!==result.html||value.css!==result.css){
+   checkpoint(true);html=result.html;css=result.css;changed();
+   // The writing carried onto the newer page is the draft now: its recovery copy is made again on that page,
+   // in place of the copy made on the earlier one, which the service keeps from being overwritten.
+   void recovery.forget().then(()=>recovery.edited(),reason=>notify(reason.message,true));
+  }
  }
  async function poll(){
   if(checkBusy||busy||!opened||document.hidden)return;const epoch=generation,id=siteId(),revision=opened.site.revision;checkBusy=true;
