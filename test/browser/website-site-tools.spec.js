@@ -100,6 +100,12 @@ test('Elements lists single elements first and opens again when the page editor 
   await expect(library).toBeVisible();await expect(entry(page,'Elements')).toHaveAttribute('aria-expanded','true');
   // One entry for the website's media; galleries and recordings are added from Elements and edited where they are selected.
   await expect(entry(page,'Media library')).toHaveCount(1);
+  // The entries in their named groups.
+  const group=name=>tools(page).getByRole('group',{name,exact:true}).locator('.website-sidebar-toggle');
+  await expect(group('This page')).toHaveText(['Elements','Layers','Lab book content']);
+  await expect(group('Website')).toHaveText(['Website pages','Website menu','Website logo','Header, footer and sidebar','Media library']);
+  await expect(group('Design')).toHaveText(['Site appearance','Themes','Style library','Export or import design']);
+  await expect(group('History')).toHaveText(['Version history']);
   for(const name of ['Image gallery','Audio and video','Media'])await expect(entry(page,name)).toHaveCount(0);
  });
 });

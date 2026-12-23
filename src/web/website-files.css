@@ -589,7 +589,9 @@
 .website-panel-toggle:focus-visible,.website-sidebar-toggle:focus-visible,.website-sidebar-icon:focus-visible { outline:2px solid var(--ui-accent); outline-offset:-2px }
 /* The sections take the sidebar's width, never their widest content's, so nothing spills past its edge in a narrow window. */
 .website-sidebar-sections { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; padding:.375rem; min-width:0 }
-.website-sidebar-section[data-sidebar-group] { margin-block-start:.375rem; padding-block-start:.375rem; border-block-start:1px solid var(--ui-border) }
+/* Site tools in named groups: this page, the website, its design, its history. */
+.website-sidebar-group+.website-sidebar-group { margin-block-start:.375rem; padding-block-start:.375rem; border-block-start:1px solid var(--ui-border) }
+.website-sidebar-group-name { margin:.375rem .875rem .125rem; font-size:.75rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ui-muted) }
 /* Every section heading looks the same: picture, name and a chevron that turns when the section is open. */
 .website-sidebar-heading { margin:0; font:inherit }
 .website-sidebar-toggle { display:flex; align-items:center; gap:.625rem; width:100%; min-height:2.5rem; box-sizing:border-box; padding:.375rem .625rem; font:inherit; font-size:.875rem; font-weight:600; line-height:1.25; color:var(--ui-text); text-align:start; background:transparent; border:0; border-radius:var(--ui-control-radius); cursor:pointer }
