@@ -2,7 +2,7 @@ import {contrastRatio} from './themes.js';
 
 // Application identity is independent of the user's publication branding.
 // One living logo: its ink and eye-white layers come from /observanda.svg and take the theme's colours.
-export const applicationMark='<svg class="app-logo" viewBox="-1607.15 -1615.9 3227.6 3227.6" width="31" height="31" aria-hidden="true" focusable="false"><use href="/observanda.svg#eyes"/><use href="/observanda.svg#ink"/></svg>';
+export const applicationMark='<svg class="app-logo" viewBox="-1612.95 -1618.85 3240 3240" width="31" height="31" aria-hidden="true" focusable="false"><use href="/observanda.svg#eyes"/><use href="/observanda.svg#ink"/></svg>';
 
 // On a light surface the ink is drawn in the theme's text colour; on a dark surface the eye-whites are,
 // and the ink takes the surface itself, so the eyes read the same way on every theme.
