@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
 import {AppError} from './errors.js';
 import {digest,serialize} from './storage.js';
 import {validatePublishing} from './publishing.js';
@@ -70,9 +71,13 @@ export class GithubRepositorySetup{
    journal.repositoryId=repo.id;await checkpoint();
    repo=null;
   }
-  // An installation that reaches only chosen repositories does not see the new one until it is
-  // added; a retry after an interrupted addition adds it again (GitHub keeps one entry).
-  if(!repo&&journal.repositoryId){await guard();await this.publisher.grantRepository(await this.publisher.githubInstallation(c.owner),journal.repositoryId);repo=await call(base,'GET',undefined,true);}
+  // GitHub adds a repository the app creates to an installation of chosen repositories itself,
+  // and a new repository can take a moment to appear; only when the app still cannot see it is
+  // it added explicitly (also on a retry).
+  if(!repo&&journal.repositoryId){
+   for(let look=0;!repo&&look<3;look++){if(look)await wait(1000,undefined,{signal});repo=await call(base,'GET',undefined,true);}
+   if(!repo){await guard();await this.publisher.grantRepository(await this.publisher.githubInstallation(c.owner),journal.repositoryId);repo=await call(base,'GET',undefined,true);}
+  }
   if(!repo||repo.id!==journal.repositoryId||repo.full_name?.toLowerCase()!==`${c.owner}/${c.repository}`.toLowerCase()||repo.private!==(visibility==='private')||!repo.permissions?.push)throw new AppError('PUBLISH_OWNERSHIP');
   if(d.intent.initialize&&repo.default_branch!==d.intent.initialize.defaultBranch&&!(journal.initialHead&&repo.default_branch===c.branch))throw new AppError('PUBLISH_STALE');
   await progress({stage:messages.initializing,done:1,total:3});

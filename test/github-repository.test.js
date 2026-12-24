@@ -45,6 +45,15 @@ test('a repository made with Observanda’s GitHub App joins an installation of 
  await f.queue.control(job.id,'retry');assert.equal((await run(f.queue)).state,'completed');
  assert.equal(f.remote.calls.filter(c=>c.route==='/user/repos').length,1);assert.equal(steps.filter(step=>step==='grant 5 '+id).length,2);
 });
+test('a repository GitHub already added to the app’s installation is used without asking to add it',async t=>{
+ // As on github.com: the app's own sign-in may not add repositories, but a repository it creates joins the installation by itself.
+ const f=await fixture(t),steps=[];f.base.token=null;
+ f.base.connection={summary:async()=>({selected:{id:1,login:'example'},connected:true,source:'app'}),token:async()=>token,reject:async()=>{},
+  installation:async owner=>{steps.push('installation '+owner);return {id:5,owner:'example',kind:'user',selection:'selected'};},
+  grant:async()=>{steps.push('grant');throw new AppError('GITHUB_APP_REACH');}};
+ await f.setup.start(f.command);assert.equal((await run(f.queue)).state,'completed');
+ assert.deepEqual(steps,['installation example']);
+});
 test('lost initialization response resumes against the same created repository after restart',async t=>{
  const f=await fixture(t),job=await f.setup.start(f.command);let once=true;
  f.remote.setSetupHook(c=>{if(once&&c.route.endsWith('/contents/.nojekyll')){once=false;throw Error('lost reply');}});

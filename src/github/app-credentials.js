@@ -150,7 +150,9 @@ export class GithubAppCredentials{
  async grant(access,installation,repositoryId,{signal}={}){
   if(installation.selection!=='selected')return;
   if(!Number.isSafeInteger(installation.id)||!Number.isSafeInteger(repositoryId))throw new AppError('INVALID');
-  const answer=await this.api('/user/installations/'+installation.id+'/repositories/'+repositoryId,{method:'PUT',access,signal});
+  // GitHub may refuse this to the app's own sign-in; the person then adds the repository on GitHub.
+  let answer;try{answer=await this.api('/user/installations/'+installation.id+'/repositories/'+repositoryId,{method:'PUT',access,signal});}
+  catch(error){if(error instanceof AppError&&error.code==='GITHUB_PERMISSION')throw new AppError('GITHUB_APP_REACH');throw error;}
   if(!answer)throw new AppError('GITHUB_APP_REACH');
  }
 }

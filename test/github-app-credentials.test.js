@@ -28,7 +28,7 @@ function github({polls=['authorization_pending','slow_down'],installations=[]}={
   if(url==='https://api.github.com/user')return reply(state.users.get(token));
   if(url.startsWith('https://api.github.com/user/installations?'))return reply({total_count:installations.length,installations});
   const grant=/^https:\/\/api\.github\.com\/user\/installations\/(\d+)\/repositories\/(\d+)$/.exec(url);
-  if(grant&&method==='PUT')return new Response(null,{status:204});
+  if(grant&&method==='PUT')return grant[1]==='13'?reply({message:'Resource not accessible by integration'},403):new Response(null,{status:204});
   return reply({message:'Not Found'},404);
  };
  return {request,calls,state};
@@ -85,6 +85,8 @@ test('installations say where the app reaches, and only a chosen-repositories in
  assert.deepEqual(found,[{id:11,owner:'Alice',kind:'user',selection:'selected'},{id:12,owner:'Lab',kind:'organization',selection:'all'}]);
  await f.app.grant(signedIn.token,found[1],99);assert.equal(f.remote.calls.some(c=>c.method==='PUT'),false);
  await f.app.grant(signedIn.token,found[0],99);assert.ok(f.remote.calls.some(c=>c.method==='PUT'&&c.url==='https://api.github.com/user/installations/11/repositories/99'));
+ // GitHub refuses the addition to the app's own sign-in: the person is told to add the repository on GitHub.
+ await assert.rejects(f.app.grant(signedIn.token,{id:13,owner:'Alice',kind:'user',selection:'selected'},99),{code:'GITHUB_APP_REACH'});
 });
 
 test('the app comes first; Git Credential Manager remains another way to sign in',async t=>{
