@@ -6,6 +6,7 @@
   "permissions": "La aplicación de GitHub de Observanda solo llega a las cuentas y organizaciones en las que la instales, con todos sus repositorios o solo los que elijas. Allí puede crear repositorios, cambiar sus archivos y su configuración, configurar GitHub Pages y consultar si GitHub Actions está activado. Tu organización puede requerir aprobación antes de instalarla.",
   "signIn": "Iniciar sesión con GitHub",
   "another": "Iniciar sesión con otra cuenta",
+  "signInApp": "Iniciar sesión con la aplicación de GitHub de Observanda",
   "reconnect": "Volver a conectar GitHub",
   "connected": "Conectado como {login}",
   "disconnected": "No hay ninguna cuenta de GitHub conectada a este espacio de trabajo.",

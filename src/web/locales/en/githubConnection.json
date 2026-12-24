@@ -6,6 +6,7 @@
   "permissions": "Observanda’s GitHub App reaches only the accounts and organizations you install it on, with all their repositories or only those you choose. There it may create repositories, change their files and settings, set up GitHub Pages and read whether GitHub Actions is on. Your organization may require approval before it is installed.",
   "signIn": "Sign in with GitHub",
   "another": "Sign in with another account",
+  "signInApp": "Sign in with Observanda’s GitHub App",
   "reconnect": "Reconnect GitHub",
   "connected": "Connected as {login}",
   "disconnected": "No GitHub account is connected to this workspace.",

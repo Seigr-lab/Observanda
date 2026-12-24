@@ -6,6 +6,7 @@
   "permissions": "GitHub-appen til Observanda når berre kontoane og organisasjonane du installerer han på, med alle repositoria deira eller berre dei du vel. Der kan han opprette repositorium, endre filene og innstillingane deira, setje opp GitHub Pages og lese om GitHub Actions er på. Organisasjonen din kan krevje godkjenning før han blir installert.",
   "signIn": "Logg inn med GitHub",
   "another": "Logg inn med ein annan konto",
+  "signInApp": "Logg inn med GitHub-appen til Observanda",
   "reconnect": "Kople til GitHub på nytt",
   "connected": "Tilkopla som {login}",
   "disconnected": "Ingen GitHub-konto er kopla til dette arbeidsområdet.",

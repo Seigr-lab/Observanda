@@ -6,6 +6,7 @@
   "permissions": "L'aplicació de GitHub d'Observanda només arriba als comptes i organitzacions on la instal·lis, amb tots els seus repositoris o només els que triïs. Allà pot crear repositoris, canviar-ne els fitxers i la configuració, configurar GitHub Pages i consultar si GitHub Actions està activat. Pot ser que la teva organització requereixi una aprovació abans d'instal·lar-la.",
   "signIn": "Inicia la sessió amb GitHub",
   "another": "Inicia la sessió amb un altre compte",
+  "signInApp": "Inicia la sessió amb l'aplicació de GitHub d'Observanda",
   "reconnect": "Torna a connectar GitHub",
   "connected": "Connectat com a {login}",
   "disconnected": "No hi ha cap compte de GitHub connectat a aquest espai de treball.",
