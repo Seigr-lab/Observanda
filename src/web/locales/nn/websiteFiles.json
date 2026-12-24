@@ -2512,7 +2512,7 @@
   "cookiesPlace_none": "Ingen stader: berre i botnteksten og på si eiga side",
   "cookiesPlaceNoneConsent": "Utan eit varsel som blir vist, vel dei besøkande ved kvar spelar ved å trykkje på Last inn.",
   "cookiesLinksLegend": "Alltid tilgjengeleg",
-  "cookiesFooter": "Ei line om informasjonskapslar i botnteksten på kvar side",
+  "cookiesFooter": "Ei kort lenkje i botnteksten på kvar side som opnar varselet",
   "cookiesOwnPage": "Sida med varselet er ei side på nettstaden, lenkja frå kvar botntekst",
   "cookiesNoWay": "Vel minst éin måte dei besøkande kan lese varselet på.",
   "cookiesConsentHelp": "Dei besøkande kan godta alle, avslå alle eller velje etter type. Valet blir lagra i deira eigen nettlesar, og ein knapp for innstillingar for informasjonskapslar i botnteksten opnar varselet att.",

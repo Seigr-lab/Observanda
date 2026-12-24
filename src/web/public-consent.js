@@ -79,7 +79,9 @@ export function enhancePublicConsent(document,window){
    event.preventDefault();open(kinds.length>0);
   });
  }
- const start=()=>{if(choices)load();else open(false);};
+ // A notice placed only for the footer's button (data-cookie-notice="request") waits for it.
+ const asked=floating?.getAttribute('data-cookie-notice')==='request';
+ const start=()=>{if(choices)load();else if(!asked)open(false);};
  // Players are prepared by their own script, which runs before the page has finished loading.
  if(document.readyState==='complete')start();else window.addEventListener('DOMContentLoaded',start,{once:true});
 }

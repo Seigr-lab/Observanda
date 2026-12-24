@@ -30,7 +30,8 @@ const versions={
   '9c6f22331211a098e4a4cbba0d110052196903ba4875d6c9e8a0dcd43c9a81a3' // 517939a9
  ],
  'public-consent.js':[
-  '0154524ba97eccd64b8fbe3046d657693366714752a3176745a247852096dda3' // 3d41e6fc
+  '0154524ba97eccd64b8fbe3046d657693366714752a3176745a247852096dda3', // 3d41e6fc
+  'b86ce6f4456cab6dc4c68df2839b3247582e3aeefd2f09262f74a07340448b66' // a notice that only the footer's button opens
  ]
 };
 export const PUBLIC_SCRIPT_VERSIONS=new Map(Object.entries(versions).map(([name,list])=>[name,new Set(list)]));

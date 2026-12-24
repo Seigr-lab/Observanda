@@ -2512,7 +2512,7 @@
   "cookiesPlace_none": "Ingen steder: bare i bunnteksten og på sin egen side",
   "cookiesPlaceNoneConsent": "Uten et varsel som vises, velger de besøkende ved hver spiller ved å trykke på Last inn.",
   "cookiesLinksLegend": "Alltid tilgjengelig",
-  "cookiesFooter": "En linje om informasjonskapsler i bunnteksten på hver side",
+  "cookiesFooter": "En kort lenke i bunnteksten på hver side som åpner varselet",
   "cookiesOwnPage": "Siden med varselet er en side på nettstedet, lenket fra hver bunntekst",
   "cookiesNoWay": "Velg minst én måte de besøkende kan lese varselet på.",
   "cookiesConsentHelp": "De besøkende kan godta alle, avslå alle eller velge etter type. Valget lagres i deres egen nettleser, og en knapp for innstillinger for informasjonskapsler i bunnteksten åpner varselet igjen.",

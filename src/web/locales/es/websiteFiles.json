@@ -2512,7 +2512,7 @@
   "cookiesPlace_none": "En ninguna parte: solo en el pie y en su página",
   "cookiesPlaceNoneConsent": "Sin un aviso que se muestre, los visitantes eligen en cada reproductor pulsando Cargar.",
   "cookiesLinksLegend": "Siempre disponible",
-  "cookiesFooter": "Una línea sobre las cookies en el pie de todas las páginas",
+  "cookiesFooter": "Un enlace breve en el pie de todas las páginas que abre el aviso",
   "cookiesOwnPage": "La página del aviso es una página del sitio web, enlazada desde todos los pies",
   "cookiesNoWay": "Elija al menos una forma de que los visitantes lean el aviso.",
   "cookiesConsentHelp": "Los visitantes pueden aceptar todo, rechazar todo o elegir por tipo. Su elección se guarda en su propio navegador, y un botón de configuración de cookies en el pie vuelve a abrir el aviso.",

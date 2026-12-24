@@ -55,12 +55,12 @@ test('a website with only strictly necessary storage gets a notice that says so'
  // A footer line alone keeps no choice, so the website stores nothing at all.
  assert.match(cookies,/This website uses no cookies and stores nothing on your device\./);
  assert.match(cookies,/<h1>Cookies<\/h1>/);
- // The footer line says the same and links to the notice's page; no banner shows.
- assert.match(home,/<p class="cookie-footer-line">.*This website uses no cookies.*<a href="cookies\.html"/s);
+ // The footer holds only a short link to the notice's page, never the notice's own text; no banner shows.
+ assert.match(home,/<p class="cookie-footer-line"><a href="cookies\.html">Cookies on this website<\/a><\/p>/);
+ assert.doesNotMatch(home.slice(home.indexOf('<footer')),/This website uses no cookies/);
  assert.doesNotMatch(home,/data-cookie-notice[ =>]/);
- // The footer line is the footer's last row: after the credit, across the footer's width.
+ // The footer line closes the footer, after the credit.
  assert.match(home,/Powered by Observanda<\/a><\/p><p class="cookie-footer-line">.*<\/p><\/footer>/s);
- assert.match(CONSENT_CSS,/\.cookie-footer-line\{margin:0;flex:1 0 100%;grid-column:1\/-1;max-inline-size:none\}/);
  assert.doesNotMatch(home,/data-cookie-open/,'Without kinds to choose, there are no cookie settings');
  assert.equal((await text(exported,'public-consent.js')),PUBLIC_CONSENT_SCRIPT);
  assert.equal((await text(exported,'styles/public-consent.css')),CONSENT_CSS);
@@ -107,6 +107,14 @@ test('a website with a video gets a consent banner, a footer line and a cookie p
  assert.equal(again.files.has('cookies.html'),false,'The notice page is not published as a page of its own');
  assert.match(await text(again,'index.html'),/<dialog class="cookie-notice cookie-notice-popup" data-cookie-notice="popup"/);
  assert.doesNotMatch(await text(again,'index.html'),/href="cookies\.html"/);
+ // Without a page of its own, the footer's only way in is its button, named for the choice it opens.
+ assert.match(await text(again,'index.html'),/<p class="cookie-footer-line"><button type="button" class="cookie-footer-settings" data-cookie-open hidden>Cookie settings<\/button><\/p>/);
+ // With no notice that shows on a first visit, the notice waits as a pop-up that only the footer opens.
+ const waiting=await saveCookieNotice(store,id,{expectedRevision:saved.site.revision,notice:'none',footer:true,ownPage:false});
+ const quiet=await text(await store.export(id),'index.html');
+ assert.equal(waiting.cookies.notice.notice,'none');
+ assert.match(quiet,/<dialog class="cookie-notice cookie-notice-popup" data-cookie-notice="request" data-cookie-version="marketing"/);
+ assert.match(quiet,/data-cookie-open hidden>Cookie settings</);
 });
 
 // The author edits the notice like any other text: publishing copies the edited text.

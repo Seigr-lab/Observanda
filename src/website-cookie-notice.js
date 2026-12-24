@@ -16,8 +16,8 @@ import {cookieNoticeSettings} from './website-options.js';
 // standard text, in the website's language, on a page of the website (the cookie page), where the
 // author edits it like any other text. The part of that page marked data-cookie-notice-text is the
 // notice itself; publishing places a copy of it on every other page where the author chose (a
-// banner at the bottom or top, a corner box or a pop-up window), adds a line to each page's
-// footer when chosen, links the visitor script (public-consent.js) and marks each player from
+// banner at the bottom or top, a corner box or a pop-up window), adds short links to each page's
+// footer (the cookie page, and a button that opens the notice) when chosen, links the visitor script (public-consent.js) and marks each player from
 // another website with the kind of cookies it uses, so it loads by itself only once accepted. The
 // cookie page itself is published only when the author chose a page of its own. Nothing here is
 // stored in a page: a site whose content changes gets the notice that fits its current content.
@@ -73,8 +73,8 @@ export function cookiePageContent(check,{language,checkedOn}){
   '<h2>'+esc(text('sectionWhat'))+'</h2>'+stored+host+others+forms+'<p class="cookie-checked">'+esc(text('checkedOn',{date}))+'</p>';
 }
 
-// The notice block of a cookie page, as stored on it: its whole markup, and the text of its
-// heading, summary and choose button for the footer line.
+// The notice block of a cookie page, as stored on it: its whole markup, the text of its heading
+// and the name of the footer's button that opens it.
 export function cookieNoticeBlock(html){
  const document=parse(html,{sourceCodeLocationInfo:true});
  const block=[...descendants(document)].find(node=>node.tagName==='section'&&attr(node,'data-cookie-notice-text')!==undefined);
@@ -85,7 +85,6 @@ export function cookieNoticeBlock(html){
  return {
   inner,
   heading:text(find(node=>/^h[1-6]$/.test(node.tagName))??{childNodes:[]}),
-  summary:text(find(node=>attr(node,'data-cookie-summary')!==undefined)??{childNodes:[]}),
   // The footer's button that opens the notice again is named in the cookie page's language.
   settings:cookieMessages(attr([...descendants(document)].find(node=>node.tagName==='html')??{attrs:[]},'lang')||'en')('footerSettings')
  };
@@ -110,13 +109,18 @@ export function applyCookieNoticePage(html,name,plan){
   if(kind)edits.push({at:node.sourceCodeLocation.startTag.endOffset-1,text:' data-cookie-category="'+kind+'"'});
  }
  const version=esc(plan.kinds.join(' '));
- if(!own&&plan.place!=='none'){
+ // The footer never repeats the notice: it holds short links only. A button there opens the notice
+ // again, for the choice of kinds, or for the notice itself when the footer is its only way in.
+ const opener=!own&&(plan.kinds.length>0&&plan.place!=='none'||plan.footer&&!plan.page);
+ // With no banner, the notice waits on the page as a pop-up window that only that button opens.
+ const place=!own&&plan.place==='none'&&opener?'request':plan.place;
+ if(!own&&place!=='none'){
   const inner=movedWebsiteText(notice.inner,notice.path,name,new Map());
   const label=esc(notice.heading||'Cookies');
-  const markup=plan.place==='popup'
-   ?'<dialog class="cookie-notice cookie-notice-popup" data-cookie-notice="popup" data-cookie-version="'+version+'" aria-label="'+label+'">'+inner+'</dialog>'
-   :'<div class="cookie-notice cookie-notice-'+plan.place+'" data-cookie-notice="'+plan.place+'" data-cookie-version="'+version+'" role="region" aria-label="'+label+'" hidden>'+inner+'</div>';
-  edits.push(plan.place==='top'?{at:body.sourceCodeLocation.startTag.endOffset,text:markup}:{at:body.sourceCodeLocation.endTag.startOffset,text:markup});
+  const markup=place==='popup'||place==='request'
+   ?'<dialog class="cookie-notice cookie-notice-popup" data-cookie-notice="'+place+'" data-cookie-version="'+version+'" aria-label="'+label+'">'+inner+'</dialog>'
+   :'<div class="cookie-notice cookie-notice-'+place+'" data-cookie-notice="'+place+'" data-cookie-version="'+version+'" role="region" aria-label="'+label+'" hidden>'+inner+'</div>';
+  edits.push(place==='top'?{at:body.sourceCodeLocation.startTag.endOffset,text:markup}:{at:body.sourceCodeLocation.endTag.startOffset,text:markup});
  }
  // The notice on the cookie page keeps the kinds the website uses now.
  if(own){
@@ -125,9 +129,11 @@ export function applyCookieNoticePage(html,name,plan){
  }
  if(plan.footer||plan.page){
   const parts=[];
-  if(plan.footer&&notice.summary)parts.push('<span class="cookie-footer-summary">'+esc(notice.summary)+'</span>');
   if(plan.page&&!own)parts.push('<a href="'+esc(relative(plan.path))+'">'+esc(notice.heading||'Cookies')+'</a>');
-  if(plan.kinds.length&&!own&&plan.place!=='none'&&notice.settings)parts.push('<button type="button" class="cookie-footer-settings" data-cookie-open hidden>'+esc(notice.settings)+'</button>');
+  if(opener){
+   const label=plan.kinds.length&&notice.settings?notice.settings:notice.heading||'Cookies';
+   parts.push('<button type="button" class="cookie-footer-settings" data-cookie-open hidden>'+esc(label)+'</button>');
+  }
   if(parts.length){
    const line='<p class="cookie-footer-line">'+parts.join(' ')+'</p>';
    const footers=elements(body).filter(node=>node.tagName==='footer'),footer=footers.find(node=>attr(node,'data-website-region')==='footer')??footers.at(-1);
@@ -217,10 +223,8 @@ export const CONSENT_CSS=[
  '.cookie-notice-choice input{inline-size:1.1rem;block-size:1.1rem;vertical-align:-.15rem}',
  '.cookie-notice-text{margin-block:1.5rem;padding:1rem 1.25rem;border:1px solid var(--page-border,#c8c8c8);border-radius:var(--corner-radius,.5rem)}',
  '.cookie-table{overflow-x:auto}.cookie-table table{border-collapse:collapse;inline-size:100%}.cookie-table th,.cookie-table td{text-align:start;padding:.4rem .6rem;border-block-end:1px solid var(--page-border,#c8c8c8);vertical-align:top}',
- // The footer line is the footer's last row, across its whole width, whether the footer lays its
- // items out in a row (flex) or in columns (grid): never one more squeezed item beside the others,
- // even when the site limits the width of its paragraphs.
- '.cookie-footer-line{margin:0;flex:1 0 100%;grid-column:1/-1;max-inline-size:none}.cookie-footer-line>*+*{margin-inline-start:.75rem}',
+ // The footer line holds short links only, so it takes its place among the footer's other items.
+ '.cookie-footer-line{margin:0}.cookie-footer-line>*+*{margin-inline-start:.75rem}',
  '.cookie-footer-settings{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}.cookie-footer-settings[hidden]{display:none}',
  '@media (max-width:40rem){.cookie-notice-bottom,.cookie-notice-top,.cookie-notice-corner{inset-inline:.5rem;inline-size:auto}.cookie-notice-actions>*{flex:1 1 auto}}'
 ].join('\n')+'\n';

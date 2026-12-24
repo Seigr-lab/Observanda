@@ -2512,7 +2512,7 @@
   "cookiesPlace_none": "Nowhere: only in the footer and on its page",
   "cookiesPlaceNoneConsent": "Without a notice that shows, visitors choose on each player by pressing Load.",
   "cookiesLinksLegend": "Always available",
-  "cookiesFooter": "A line about cookies in every page’s footer",
+  "cookiesFooter": "A short link in every page’s footer that opens the notice",
   "cookiesOwnPage": "The notice’s page is a page of the website, linked from every footer",
   "cookiesNoWay": "Choose at least one way for visitors to read the notice.",
   "cookiesConsentHelp": "Visitors can accept all, reject all or choose by kind. Their choice is kept in their own browser, and a Cookie settings button in the footer opens the notice again.",

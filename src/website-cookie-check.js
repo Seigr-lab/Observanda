@@ -80,7 +80,7 @@ export async function websiteCookieCheck(store,siteId,{expectedRevision,notice,s
 
 const choices=({notice,footer,ownPage})=>{
  if(!cookieNoticePlaceNames.includes(notice)||typeof footer!=='boolean'||typeof ownPage!=='boolean')throw new AppError('INVALID');
- // Visitors need a way to read the notice again: a page of its own, a footer line or a notice that shows.
+ // Visitors need a way to read the notice again: a page of its own, a footer link or a notice that shows.
  if(notice==='none'&&!footer&&!ownPage)throw new AppError('INVALID',[{field:'notice'}]);
 };
 const homeLanguage=async(store,manifest,signal)=>{
