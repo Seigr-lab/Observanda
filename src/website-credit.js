@@ -31,7 +31,10 @@ export function applyCredit(html){
  const footers=elements(body).filter(node=>node.tagName==='footer');
  if(end===undefined||footers.some(linksHome))return html;
  const root=nodes.find(node=>node.tagName==='html'),line=creditLine(attr(root,'lang')??'en');
- const footer=footers.find(node=>attr(node,'data-website-region')==='footer')??footers.at(-1),close=footer?.sourceCodeLocation?.endTag?.startOffset;
+ const footer=footers.find(node=>attr(node,'data-website-region')==='footer')??footers.at(-1);
+ // The cookie notice's footer line (website-cookie-notice.js) stays the footer's last row, below the credit.
+ const cookies=elements(footer).find(node=>node.tagName==='p'&&(attr(node,'class')??'').split(/\s+/).includes('cookie-footer-line'));
+ const close=cookies?.sourceCodeLocation?.startOffset??footer?.sourceCodeLocation?.endTag?.startOffset;
  if(close!==undefined)return html.slice(0,close)+line+html.slice(close);
  return html.slice(0,end)+'<footer class="observanda-credit">'+line+'</footer>'+html.slice(end);
 }

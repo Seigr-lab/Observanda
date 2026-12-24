@@ -58,6 +58,9 @@ test('a website with only strictly necessary storage gets a notice that says so'
  // The footer line says the same and links to the notice's page; no banner shows.
  assert.match(home,/<p class="cookie-footer-line">.*This website uses no cookies.*<a href="cookies\.html"/s);
  assert.doesNotMatch(home,/data-cookie-notice[ =>]/);
+ // The footer line is the footer's last row: after the credit, across the footer's width.
+ assert.match(home,/Powered by Observanda<\/a><\/p><p class="cookie-footer-line">.*<\/p><\/footer>/s);
+ assert.match(CONSENT_CSS,/\.cookie-footer-line\{margin:0;flex:1 0 100%;grid-column:1\/-1;max-inline-size:none\}/);
  assert.doesNotMatch(home,/data-cookie-open/,'Without kinds to choose, there are no cookie settings');
  assert.equal((await text(exported,'public-consent.js')),PUBLIC_CONSENT_SCRIPT);
  assert.equal((await text(exported,'styles/public-consent.css')),CONSENT_CSS);

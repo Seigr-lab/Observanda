@@ -19,6 +19,9 @@ test('every published page ends its footer with Powered by Observanda, in the pa
  assert.equal(applyCredit(page('en','<footer><span>© 2026 Lab</span></footer>')),page('en','<footer><span>© 2026 Lab</span>'+credit+'</footer>'));
  // The site footer region is preferred over another footer.
  assert.equal(applyCredit(page('en','<footer>Own</footer><footer data-website-region="footer"><section>Site</section></footer>')),page('en','<footer>Own</footer><footer data-website-region="footer"><section>Site</section>'+credit+'</footer>'));
+ // The cookie notice's footer line stays the footer's last row, below the credit.
+ const cookieLine='<p class="cookie-footer-line"><span class="cookie-footer-summary">Cookies</span></p>';
+ assert.equal(applyCredit(page('en','<footer><span>© 2026 Lab</span>'+cookieLine+'</footer>')),page('en','<footer><span>© 2026 Lab</span>'+credit+cookieLine+'</footer>'));
  // A page without a footer gets one holding only the line, in its language.
  assert.match(applyCredit(page('es','')),/<\/main><footer class="observanda-credit"><p class="observanda-credit" style="margin: 0"><a [^>]+>Funciona con Observanda<\/a><\/p><\/footer><\/body>/);
  // A footer that already links to Observanda keeps its own wording.

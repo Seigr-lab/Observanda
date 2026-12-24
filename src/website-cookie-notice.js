@@ -217,7 +217,10 @@ export const CONSENT_CSS=[
  '.cookie-notice-choice input{inline-size:1.1rem;block-size:1.1rem;vertical-align:-.15rem}',
  '.cookie-notice-text{margin-block:1.5rem;padding:1rem 1.25rem;border:1px solid var(--page-border,#c8c8c8);border-radius:var(--corner-radius,.5rem)}',
  '.cookie-table{overflow-x:auto}.cookie-table table{border-collapse:collapse;inline-size:100%}.cookie-table th,.cookie-table td{text-align:start;padding:.4rem .6rem;border-block-end:1px solid var(--page-border,#c8c8c8);vertical-align:top}',
- '.cookie-footer-line{margin:0}.cookie-footer-line>*+*{margin-inline-start:.75rem}',
+ // The footer line is the footer's last row, across its whole width, whether the footer lays its
+ // items out in a row (flex) or in columns (grid): never one more squeezed item beside the others,
+ // even when the site limits the width of its paragraphs.
+ '.cookie-footer-line{margin:0;flex:1 0 100%;grid-column:1/-1;max-inline-size:none}.cookie-footer-line>*+*{margin-inline-start:.75rem}',
  '.cookie-footer-settings{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}.cookie-footer-settings[hidden]{display:none}',
  '@media (max-width:40rem){.cookie-notice-bottom,.cookie-notice-top,.cookie-notice-corner{inset-inline:.5rem;inline-size:auto}.cookie-notice-actions>*{flex:1 1 auto}}'
 ].join('\n')+'\n';
