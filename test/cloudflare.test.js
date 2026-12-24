@@ -109,6 +109,10 @@ test('a publication clears exactly the public addresses of the files it sent, ch
  assert.deepEqual(purgeAddresses('https://example.org/',['../escape.html','/root.html','a//b.html']),[]);
  assert.deepEqual(purgeAddresses('http://example.org/',['index.html']),[],'only https addresses');
  assert.deepEqual(purgeAddresses('',['index.html']),[]);
+ // Pages ask for stylesheets and scripts by an address naming their content; that address is cleared too.
+ const sheet='cd3e98f09743'+'0'.repeat(52),code='0154524ba97e'+'1'.repeat(52);
+ assert.deepEqual(purgeAddresses('https://example.org/',['styles/site.css','public-consent.js','index.html'],new Map([['styles/site.css',sheet],['public-consent.js',code],['index.html','2'.repeat(64)]])),
+  ['https://example.org/styles/site.css','https://example.org/styles/site.css?v=cd3e98f09743','https://example.org/public-consent.js','https://example.org/public-consent.js?v=0154524ba97e','https://example.org/index.html','https://example.org/']);
 });
 
 test('a failed cache clearing is a line of its own and never fails the publication',async()=>{

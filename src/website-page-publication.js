@@ -312,7 +312,7 @@ async function checkLivePage(target,candidate,config,signal){
 
 // One page of one website, for the editor and for agents: plan() says what would go, publish()
 // sends it. ctx: {store,siteId,revision,path,target (the website's Publisher),blockedValues,signal,
-// uploadSignal,ownerId,version,check,withPublication,recordRemote(transfer),afterSend(paths)}.
+// uploadSignal,ownerId,version,check,withPublication,recordRemote(transfer),afterSend(paths,versions)}.
 export function websitePagePublication(ctx){
  const {store,siteId,revision,path,target,signal}=ctx;
  if(typeof path!=='string'||!pageName(path)||!/^[a-f0-9]{64}$/.test(revision??''))throw new AppError('INVALID');
@@ -353,7 +353,7 @@ export function websitePagePublication(ctx){
   catch(error){if(error?.code==='GITHUB_PUBLICATION_BUSY')throw new AppError('PAGE_PUBLISH_BUSY');throw error;}
   await ctx.recordRemote?.(result.transfer);
   // Cloudflare's cache of the sent files is cleared before the live check (ctx.afterSend); its outcome never fails the page.
-  const cloudflare=await ctx.afterSend?.([...candidate.files.keys()])??null;
+  const cloudflare=await ctx.afterSend?.([...candidate.files.keys()],new Map([...candidate.files].filter(([name])=>/\.(?:css|m?js)$/i.test(name)).map(([name,content])=>[name,contentHash(content)])))??null;
   return {receipt:result.receipt,transfer:result.transfer,...(cloudflare?{cloudflare}:{}),live:await checkLivePage(target,candidate,saved.config,signal)};
  }
  return {

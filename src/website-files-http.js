@@ -125,9 +125,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  // ask for it (src/cloudflare/publication-purge.js). Its outcome is a line of its own: it never fails
  // the publication. The changed public addresses are also remembered for agents.
  const cloudflareSiteSettings=siteId=>store.scope(async()=>cloudflareSettings(await store.current(siteId,undefined,{updating:true})),{signal}).catch(()=>null);
- const cloudflarePurge=async(target,siteId,settings,paths,scope)=>{
+ const cloudflarePurge=async(target,siteId,settings,paths,scope,versions)=>{
   const saved=await target.read().catch(()=>null),base=saved?.configured?target.liveBase(saved.config):'';
-  return purgeAfterPublication({connection:cloudflare,settings,base,paths,siteId,scope,signal:req.agentCommand?undefined:signal});
+  return purgeAfterPublication({connection:cloudflare,settings,base,paths,versions,siteId,scope,signal:req.agentCommand?undefined:signal});
  };
  const recordRemoteRelease=async(target,transfer,version,expectedRevision,siteId,placed)=>{
   if(!transfer?.receipt||!['completed','settled'].includes(transfer.state))return;
@@ -659,7 +659,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     uploadSignal:req.agentCommand?undefined:signal,
     recordRemote:transfer=>recordRemoteRelease(target,transfer,version,expectedRevision,siteId,null),
     // The page's sent files are cleared from Cloudflare's cache before its live check.
-    ...(cloudflare?{afterSend:async paths=>{const settings=await cloudflareSiteSettings(siteId);return settings?cloudflarePurge(target,siteId,settings,paths,'page'):null;}}:{})});
+    ...(cloudflare?{afterSend:async(paths,versions)=>{const settings=await cloudflareSiteSettings(siteId);return settings?cloudflarePurge(target,siteId,settings,paths,'page',versions):null;}}:{})});
    await observed(()=>operationStage(operation==='page/plan'?'pagePublishPlan':'pagePublishSend',{},()=>operation==='page/plan'?pages.plan():pages.publish({planId:options.planId??null,includeShared:options.includeShared??false})));
    return true;
   }
@@ -702,7 +702,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     }));
     if(!before||!published.receipt?.fileInventory)return published;
     const after=await publishedFiles(target.workspace,published.receipt.fileInventory).catch(()=>null);if(!after)return published;
-    const {changed,removed}=changedPaths(before,after),purged=await cloudflarePurge(target,siteId,cloudflareSite,[...changed,...removed],'website');
+    const {changed,removed}=changedPaths(before,after),purged=await cloudflarePurge(target,siteId,cloudflareSite,[...changed,...removed],'website',after);
     return purged?{...published,cloudflare:purged}:published;
    }));
    return true;

@@ -19,8 +19,11 @@ export function changedPaths(before,after){
  return {changed:changed.sort(),removed:removed.sort()};
 }
 // The public addresses of these paths below the website's public address. index.html is also
-// cleared at its folder's address (https://example.org/notes/ for notes/index.html).
-export function purgeAddresses(base,paths){
+// cleared at its folder's address (https://example.org/notes/ for notes/index.html). Pages ask for
+// a stylesheet or script by an address that names its content (style.css?v=…,
+// website-asset-fingerprints.js), and Cloudflare keeps each address apart: with the file's checksum
+// in versions (path → sha256), that address is cleared too.
+export function purgeAddresses(base,paths,versions=new Map()){
  let root;try{root=new URL(base.endsWith('/')?base:base+'/');}catch{return [];}
  if(root.protocol!=='https:'||root.username||root.password||root.search||root.hash)return [];
  const urls=new Set();
@@ -29,6 +32,8 @@ export function purgeAddresses(base,paths){
   const url=new URL(path.split('/').map(encodeURIComponent).join('/'),root);
   if(url.origin!==root.origin||!url.pathname.startsWith(root.pathname))continue;
   urls.add(url.href);
+  const sha256=versions.get(path);
+  if(/\.(?:css|m?js)$/i.test(path)&&/^[a-f0-9]{64}$/.test(sha256??''))urls.add(url.href+'?v='+sha256.slice(0,12));
   if(path==='index.html'||path.endsWith('/index.html'))urls.add(new URL(path.slice(0,-'index.html'.length).split('/').map(encodeURIComponent).join('/'),root).href);
  }
  return [...urls];
@@ -42,8 +47,8 @@ export async function websiteZone(connection,client,{settings,base,signal}){
 }
 // The outcome line of clearing the cache, never an exception: {state:'cleared',count} |
 // {state:'nothing'} | {state:'failed',code,message,cleared}.
-export async function purgeAfterPublication({connection,settings,base,paths,siteId,scope='website',signal}){
- const urls=purgeAddresses(base??'',paths);
+export async function purgeAfterPublication({connection,settings,base,paths,versions,siteId,scope='website',signal}){
+ const urls=purgeAddresses(base??'',paths,versions);
  connection?.remember?.(siteId,{at:new Date().toISOString(),scope,address:base??null,urls:urls.slice(0,5000),count:urls.length});
  if(!settings?.purgeAfterPublish||!connection)return null;
  if(!urls.length)return {state:'nothing',count:0};
