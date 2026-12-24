@@ -16,6 +16,8 @@ const SECTIONS=[
  {id:'regions',key:'regions',kind:'tool',action:'regions',mode:'regions',group:'website',picture:icon('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 16h18"/>')},
  {id:'mediaFiles',key:'mediaFiles',kind:'tool',action:'media-files',mode:'mediaFiles',group:'website',picture:icon('<rect x="3" y="6" width="14" height="12" rx="1.5"/><path d="M7 3h14v12"/><circle cx="8" cy="10.5" r="1.4"/><path d="M4 17l4-4 3 3 2-2 4 4"/>')},
  {id:'cookies',key:'cookies',kind:'tool',action:'cookies',mode:'cookies',group:'website',picture:icon('<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="14.5" cy="9" r="0.9" fill="currentColor"/><circle cx="13.5" cy="14.5" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="0.8" fill="currentColor"/>')},
+ // Shown only while the Website scripts module is on in Settings.
+ {id:'scripts',key:'scripts',kind:'tool',action:'scripts',mode:'scripts',group:'website',picture:icon('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>')},
  {id:'appearance',key:'siteAppearance',kind:'sheet',action:'appearance',group:'design',picture:icon('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>')},
  {id:'themes',key:'designThemes',kind:'sheet',action:'themes',group:'design',picture:icon('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.1-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>')},
  {id:'styles',key:'styleLibrary',kind:'sheet',action:'styles',group:'design',picture:icon('<path d="M5 19L19 5M7 5h4M5 7v4M13 19h6v-6"/>')},
@@ -53,19 +55,21 @@ export function websiteEditorLayout(){
 export function websiteEditorSidebar({t,esc,layout}){
  // A site tool's section shows while its tool is the editor's mode; the page panels show in the visual editor.
  let wasVisual=false;
- function view({mode,visual,panel='',close='visual',bodies={},sheet=null}){
+ // hidden: sections not offered now (a module turned off in Settings).
+ function view({mode,visual,panel='',close='visual',bodies={},sheet=null,hidden=[]}){
+  const shown=SECTIONS.filter(section=>!hidden.includes(section.id));
   // Back on the page with every page panel closed, Elements opens again: adding to the page is never hidden.
   if(visual&&!wasVisual&&!PAGE_SECTIONS.some(id=>layout.isOpen(id)))layout.setOpen('add',true);
   wasVisual=visual;
   const toolOpen=section=>section.kind==='tool'&&section.mode===mode;
-  const strip=SECTIONS.map((section,index)=>{
+  const strip=shown.map((section,index)=>{
    const current=section.kind==='page'?visual&&layout.isOpen(section.id):section.kind==='sheet'?sheet===section.id:toolOpen(section);
-   return (index&&SECTIONS[index-1].group!==section.group?'<span class="website-sidebar-rule" aria-hidden="true"></span>':'')+'<button type="button" class="website-sidebar-icon" data-action="website-files-'+section.action+'" data-sidebar-reveal="'+section.id+'" title="'+esc(t(section.key))+'"'+(current?' aria-current="true"':'')+'>'+section.picture+'<span class="website-hidden-label">'+esc(t(section.key))+'</span></button>';
+   return (index&&shown[index-1].group!==section.group?'<span class="website-sidebar-rule" aria-hidden="true"></span>':'')+'<button type="button" class="website-sidebar-icon" data-action="website-files-'+section.action+'" data-sidebar-reveal="'+section.id+'" title="'+esc(t(section.key))+'"'+(current?' aria-current="true"':'')+'>'+section.picture+'<span class="website-hidden-label">'+esc(t(section.key))+'</span></button>';
   }).join('');
   const dock=body=>'<div class="website-files-dock-head">'+body+'</div>';
   const closeButton='<button type="button" class="button subtle" data-action="website-files-'+esc(close)+'">'+esc(t('closePanel'))+'</button>';
   // A docked task that has no section of its own (publishing, releases, checks) opens at the top.
-  const ownSection=SECTIONS.some(toolOpen);
+  const ownSection=shown.some(toolOpen);
   // The task names itself in its own panel; its own close is its way back.
   const taskSection=panel&&!ownSection?'<section class="website-sidebar-section website-files-dock" data-sidebar-section="task"><div class="website-sidebar-body">'+dock(closeButton)+panel+'</div></section>':'';
   // A setting without a section of its own (a record list's settings) opens at the top.
@@ -79,7 +83,7 @@ export function websiteEditorSidebar({t,esc,layout}){
    return '<section class="website-sidebar-section'+(section.kind==='tool'&&open?' website-files-dock':'')+'" data-sidebar-section="'+section.id+'"'+(open?' data-open':'')+'><h3 class="website-sidebar-heading"><button type="button" class="website-sidebar-toggle" data-action="website-files-'+section.action+'" aria-expanded="'+open+'" aria-controls="'+id+'">'+section.picture+label+chevron+'</button></h3><div class="website-sidebar-body" id="'+id+'"'+(open?'':' hidden')+'>'+body+'</div></section>';
   };
   // The sections in their named groups, each named for assistive technology too.
-  const sections=GROUPS.map(group=>'<div class="website-sidebar-group" role="group" aria-labelledby="website-sidebar-group-'+group+'"><p class="website-sidebar-group-name" id="website-sidebar-group-'+group+'">'+esc(t('sidebarGroup_'+group))+'</p>'+SECTIONS.filter(item=>item.group===group).map(section).join('')+'</div>').join('');
+  const sections=GROUPS.map(group=>'<div class="website-sidebar-group" role="group" aria-labelledby="website-sidebar-group-'+group+'"><p class="website-sidebar-group-name" id="website-sidebar-group-'+group+'">'+esc(t('sidebarGroup_'+group))+'</p>'+shown.filter(item=>item.group===group).map(section).join('')+'</div>').join('');
   const collapsed=layout.collapsed;
   return '<aside class="website-sidebar" tabindex="0" aria-label="'+esc(t('siteTools'))+'"'+(collapsed?' data-collapsed':'')+'>'+
    '<div class="website-sidebar-strip" id="website-sidebar-strip"'+(collapsed?'':' hidden')+'><button type="button" class="website-sidebar-icon website-panel-toggle" data-action="website-files-sidebar-expand" aria-expanded="false" aria-controls="website-sidebar-panel" aria-label="'+esc(t('sidebarExpand'))+'" title="'+esc(t('sidebarExpand'))+'">'+panelToggleIcon('start',false)+'</button><span class="website-sidebar-rule" aria-hidden="true"></span>'+strip+'</div>'+

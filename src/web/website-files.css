@@ -732,6 +732,13 @@
 .website-cookie-warning { padding:var(--ui-space-2); border-inline-start:3px solid var(--ui-warning); background:var(--ui-warning-soft); border-radius:var(--ui-control-radius) }
 .website-cookie-places,.website-cookie-links { display:grid; gap:var(--ui-space-1); margin:var(--ui-space-2) 0; padding:var(--ui-space-2); border:1px solid var(--ui-border); border-radius:var(--ui-control-radius) }
 .website-cookies .inline-actions { flex-wrap:wrap }
+/* Scripts (the Website scripts module): the switch, the listed addresses and the script files. */
+.website-scripts h3 { margin-block:var(--ui-space-3) var(--ui-space-1) }
+.website-scripts-switch,.website-scripts-origins,.website-scripts-field,.website-scripts-add label { display:grid; gap:var(--ui-space-1); margin-block:var(--ui-space-2) }
+.website-scripts-switch { display:flex; align-items:center }
+.website-scripts textarea,.website-scripts-add input:not([type=file]) { inline-size:100%; box-sizing:border-box; font:inherit }
+.website-scripts input[type=file] { max-inline-size:100% }
+.website-scripts .inline-actions { flex-wrap:wrap }
 /* Publishing one page on its own: the shared files or unpublished pages it names (website-page-publish.js). */
 dialog.confirm-action.website-page-publish-dialog { width:min(34rem,calc(100% - 30px)) }
 .website-page-publish-dialog>p { margin:0 0 var(--ui-space-2); color:var(--ui-muted) }

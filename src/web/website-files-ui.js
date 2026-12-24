@@ -46,6 +46,8 @@ import {websiteFilesLifecycle} from './website-files-lifecycle.js';
 import {websiteFilesVersions} from './website-files-versions.js';
 import {websiteFilesMedia} from './website-files-media.js';
 import {websiteFilesCookies} from './website-files-cookies.js';
+import {websiteFilesScripts} from './website-files-scripts.js';
+import {websiteScriptsModuleOn} from './website-scripts-model.js';
 import {websiteFilesReleases} from './website-files-releases.js';
 import {websiteFilesDiscovery} from './website-files-discovery.js';
 import {websiteFilesReview} from './website-files-review.js';
@@ -260,6 +262,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A rename or replacement changes the pages that use the file: the open page is saved first and read again after.
   prepare:()=>beforeLeave(true),reload:async()=>{await open(siteId(),opened?.path??'index.html');}});
  // The cookie check writes the notice page and keeps the page shown as it is after each change.
+ // The website's own scripts, offered while the Website scripts module is on: the Settings choice
+ // when the app has read it, otherwise what the editor's service said as the editor opened.
+ const scripts=websiteFilesScripts({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),
+  openPage:async path=>{const id=siteId();scripts.reset();mode='visual';await open(id,path);},prepare:()=>beforeLeave(true)});
+ const scriptsModule=()=>state?.dashboardSettings?websiteScriptsModuleOn(state.dashboardSettings):session?.scriptsModule===true;
  const cookies=websiteFilesCookies({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),
   openPage:async path=>{const id=siteId();cookies.reset();mode='visual';await open(id,path);},prepare:()=>beforeLeave(true)});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
@@ -539,6 +546,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='versions'){versions.reset();mode='visual';}
   if(mode==='mediaFiles'){mediaFiles.reset();mode='visual';}
   if(mode==='cookies'){cookies.reset();mode='visual';}
+  if(mode==='scripts'){scripts.reset();mode='visual';}
   if(mode==='releases'){releases.reset();mode='visual';}
   if(mode==='discovery'){discovery.reset();mode='visual';}
   if(mode==='review'){review.reset();mode='visual';}
@@ -651,7 +659,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   await initialPage();waitForPreparation();
  }
  function clear(){
-  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();cookies.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
+  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();cookies.reset();scripts.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
   waitingView=null;openingAfterFence=false;
   presentation.close();
   viewport.reset();
@@ -1012,6 +1020,12 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // The button keeps its name; the publication state shown beside Save is its description.
   return '<button type="button" class="button" data-action="website-files-publish-panel" aria-pressed="'+(mode==='publish')+'"'+(state?.pending?' data-publication-pending':'')+(state?' aria-describedby="website-publication-status"':'')+'>'+esc(tr('publishOpen'))+'</button>';
  }
+ // The website's own scripts that run once it is published, named before it is sent anywhere.
+ function scriptsPublished(){
+  const value=opened?.site?.scripts;if(!value?.enabled||!value.files.length&&!value.origins.length)return '';
+  const rows=(value.files.length?'<li>'+esc(tr('scriptsPublishFiles',{names:value.files.join(', ')}))+'</li>':'')+(value.origins.length?'<li>'+esc(tr('scriptsPublishOrigins',{origins:value.origins.join(', ')}))+'</li>':'');
+  return '<section class="website-publish-group" data-website-publish-scripts><h3>'+esc(tr('scriptsPublishTitle'))+'</h3><p class="hint">'+esc(tr('scriptsPublishHelp'))+'</p><ul>'+rows+'</ul></section>';
+ }
  function publishPanelView(){
   const step=(key,operation,text,extra='')=>'<li>'+button(key,operation,extra)+'<p class="hint">'+esc(tr(text))+'</p></li>';
   const group=(title,rows)=>'<section class="website-publish-group"><h3>'+esc(tr(title))+'</h3><ul>'+rows+'</ul></section>';
@@ -1020,6 +1034,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    group('publishGroupPage','<li>'+pagePublish.button()+pagePublish.hintView()+'</li>')+
    group('publishGroupWhere',step('destination','destination','destinationText'))+
    group('publishGroupCheck',step('checkWebsite','check-website','checkWebsiteText')+step('reviewTitle','review','reviewText')+step('discoveryTitle','discovery','discoveryText'))+
+   scriptsPublished()+
    group('publishGroupSend',step('publishUpdate','publish-update','publishUpdateText','data-website-file-requires-clean')+step('folderPublish','folder','folderPublishText')+step('download','download','downloadText','data-website-file-requires-clean'))+
    group('publishGroupHistory',step('releasesTitle','releases','releasesText'))+'</section>';
  }
@@ -1035,7 +1050,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p><div class="inline-actions">'+button('create','new')+archived+'</div></section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
- function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',cookies:'cookies',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
+ function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',cookies:'cookies',scripts:'scripts',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
   flushCanvas();keepCanvas();keepSheet();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
@@ -1162,7 +1177,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Site tools open in a panel beside the page instead of replacing it, so the
  // author never loses the page they are building. The page is shown read-only
  // while a tool is open, because tools such as the menu and pages write into it.
- const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles','cookies']);
+ const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles','cookies','scripts']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
  // The editor's screens, for history: the editor itself and each screen that replaces it.
  // A tool docked beside the page, like switching between visual, HTML and CSS editing,
@@ -1198,6 +1213,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='media')return recordings.view();
   else if(mode==='mediaFiles')return mediaFiles.view();
   else if(mode==='cookies')return cookies.view();
+  else if(mode==='scripts')return scripts.view();
   return '';
  }
  // Adds an element after the selected part of the page, or at the spot it was
@@ -1283,7 +1299,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   // A tool that opens shows itself: a collapsed sidebar expands for it.
   if(panel&&mode!==shownTool&&layout.collapsed)layout.collapsed=false;shownTool=panel?mode:null;
   const bodies=visual?{add:library.view()+components.opener()+components.view(),layers:'<ol class="website-files-structure" data-website-files-structure></ol>',content:library.labBookView()+picker.view()}:{};
-  const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies,sheet:dockedSheet()?.section??null});
+  const left=sidebar.view({mode,visual,panel,close:DOCK_CLOSE[mode]??'visual',bodies,sheet:dockedSheet()?.section??null,hidden:scriptsModule()?[]:['scripts']});
   const collapsed=layout.collapsed?' data-sidebar-collapsed':'';
   if(mode!=='visual'&&!panel)return '<div class="website-files-code-layout"'+collapsed+'>'+left+'<div>'+sourcePane.view(mode)+'</div></div>';
   return '<div class="website-files-editor"'+(sourcePane.active?' data-source-open':'')+(panel?' data-panel-open':'')+collapsed+(layout.inspector?' data-inspector-collapsed':'')+'>'+left+'<section class="website-files-stage">'+viewport.frame('website-files-canvas',tr('visual'),{alignment:true})+'<nav class="website-selection-trail" data-layer-trail aria-label="'+esc(tr('selectionTrail'))+'"></nav></section>'+(sourcePane.active?sourcePane.view():'')+inspectorView(Boolean(panel))+'</div>';
@@ -1628,6 +1644,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation.startsWith('media-files-')&&mode==='mediaFiles'){await mediaFiles.action(operation.slice(12),element);render();mediaFiles.focus();}
    else if(operation==='cookies'&&await beforeLeave(true)){mode='cookies';await cookies.open();}
    else if(operation.startsWith('cookies-')&&mode==='cookies'){await cookies.action(operation.slice(8),element);render();cookies.focus();}
+   else if(operation==='scripts'&&scriptsModule()&&await beforeLeave(true)){mode='scripts';await scripts.open();}
+   else if(operation.startsWith('scripts-')&&mode==='scripts'){await scripts.action(operation.slice(8),element);render();scripts.focus();}
    else if(operation==='releases'&&await beforeLeave(true)){mode='releases';releases.reset();render();await releases.open();render();releases.focus();}
    else if(operation.startsWith('releases-')&&mode==='releases')await releaseAction(operation.slice(9),element);
    else if(operation==='review'&&await beforeLeave(true)){mode='review';review.reset();render();await review.open();render();review.focus();}
@@ -1728,7 +1746,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(['visual','html','css','split-source'].includes(operation)){
     if(mode==='menu'&&!await beforeLeave(true))return;
     // Closing a docked tool clears what it held, as its own close does.
-    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='cookies')cookies.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
+    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='cookies')cookies.reset();else if(mode==='scripts')scripts.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
     if(sourcePane.pending&&['html','css'].includes(operation)){mode=operation;render();void sourcePane.check();return;}
     if(sourcePane.pending&&!await sourcePane.check())return;
     const next=mode==='preview'?trail[step]:null;
@@ -1841,6 +1859,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='versions'&&versions.input(element))return true;
   if(mode==='mediaFiles'&&mediaFiles.input(element))return true;
   if(mode==='cookies'&&cookies.input(element))return true;
+  if(mode==='scripts'&&scripts.input(element))return true;
   if(mode==='review'){
    const handled=review.input(element);
    if(handled?.then){void run(async()=>{await handled;render();});return true;}
@@ -1910,6 +1929,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else result=await request('create',{name,language:document.documentElement.lang||'en',starter:element.querySelector('[data-website-file-field="starter"]:checked')?.value??'blank'});
    if(result?.issues){if(form?.type==='new'){form.name=name;form.issues=result;render();}return;}
    if(result?.skipped)notify(tr('importSkipped',{count:result.skipped}));
+   if(result?.scripts?.enabled)notify(tr('importScriptsOn',{count:result.scripts.files.length+result.scripts.origins.length}));
   }
   else if(form.type==='design'){
    result=await designs('name',{expectedRevision:form.revision,name:value('designName')});adoptRelated(result);form=null;mode='pages';pagesPanel.open();return;

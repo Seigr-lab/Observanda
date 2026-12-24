@@ -489,5 +489,8 @@
   "PAGE_PUBLISH_DESTINATION": "Tria on es publica el lloc web a Publica abans de publicar una sola pàgina.",
   "PAGE_PUBLISH_CHANGED": "El lloc web o el que hi ha publicat ha canviat des que es va comprovar aquesta pàgina. Torna a publicar la pàgina per comprovar-la de nou.",
   "PAGE_PUBLISH_BLOCKED": "Aquesta pàgina enllaça amb pàgines que no estan publicades. Publica primer aquestes pàgines, o publica tot el lloc web.",
-  "PAGE_PUBLISH_BUSY": "Hi ha una altra publicació en curs. Publica aquesta pàgina quan acabi."
+  "PAGE_PUBLISH_BUSY": "Hi ha una altra publicació en curs. Publica aquesta pàgina quan acabi.",
+  "WEBSITE_SCRIPTS_IN_USE": "Algunes pàgines encara carreguen aquests scripts. Treu primer els scripts d’aquestes pàgines, perquè cap pàgina no quedi trencada.",
+  "WEBSITE_SCRIPTS_MODULE_OFF": "Els scripts dels llocs web estan desactivats a la configuració. Activa el mòdul per fer servir scripts als llocs web.",
+  "WEBSITE_SCRIPTS_OFF": "Els scripts estan desactivats per a aquest lloc web. Activa’ls primer a Eines del lloc, a Scripts."
 }

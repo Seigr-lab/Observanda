@@ -101,7 +101,7 @@ function renamedValue(value,renamed){
  return value;
 }
 async function changedSite(store,manifest,{affected,edit,renamed,files,signal}){
- const scripts=await store.scripts(manifest.files),pages=new Map(manifest.pages.map(page=>[page.path,page])),styles={...manifest.pictureStyles};
+ const scripts=await store.scripts(manifest.files,manifest),pages=new Map(manifest.pages.map(page=>[page.path,page])),styles={...manifest.pictureStyles};
  const next=[];
  for(const file of files){
   signal?.throwIfAborted();

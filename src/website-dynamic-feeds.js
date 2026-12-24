@@ -228,7 +228,7 @@ async function materialize(store,manifest,old,feed,groups,position,signal,shared
  const page=sitePage(manifest,feed?.path??old.path),files=new Map(manifest.files.map(f=>[f.name,f]));
  const id=feed?.id??old.id,original=await store.readText(files.get(page.path),{signal}),slot=hostSlot(original,id,Boolean(old),position);
  // Other lists on the site may already offer the list script; this list adds it when it does.
- const scripts=await store.scripts(manifest.files);
+ const scripts=await store.scripts(manifest.files,manifest);
  // Pages written with another layout or an earlier item markup are written again, never kept.
  const pin=feed?drawingPin(manifest,feed):null;
  const compatible=old?.layoutAsset===feedStyle&&(old.markup??1)===FEED_MARKUP_VERSION&&(old.optionsPin??null)===pin?old:null;

@@ -29,6 +29,8 @@ async function duplicateSite(store,source,options){
  // A copy is a new website at its own address: the original's public address, search
  // declarations and old addresses of moved pages stay with the original.
  const candidate={id,name:title,cssPath:source.cssPath,pages:[],sources:[],files:[],copyReceipt:reviewId};
+ // A copy keeps the website's Scripts switch and listed origins, so its pages load what they did.
+ if(source.options?.scripts!==undefined)candidate.options={scripts:source.options.scripts};
  if(source.pictureStyles)candidate.pictureStyles=structuredClone(source.pictureStyles);
  if(source.appearance)candidate.appearance=structuredClone(source.appearance);
  if(source.breakpoints)candidate.breakpoints=structuredClone(source.breakpoints);
@@ -61,7 +63,7 @@ async function duplicateSite(store,source,options){
   }
   if(source.components)candidate.components=source.components.map(main=>({...main,id:ids.components.get(main.id),html:copiedComponentHTML(main.html,ids),pictures:main.pictures.map(f=>assets.get(f.name)),...(main.recordings?{recordings:main.recordings.map(f=>assets.get(f.name))}:{}),
    ...(main.slots?{slots:main.slots.map(slot=>slot.type==='component'?{...slot,component:ids.components.get(slot.component)}:slot)}:{})}));
-  const scripts=await store.scripts(source.files);
+  const scripts=await store.scripts(source.files,source);
   const context=componentContext({...candidate,pages:source.pages,files:[...assets.values()]});
   for(const p of source.pages)context.files.set(p.path,{name:p.path,draft:p.draft});
   const copies=new Map();

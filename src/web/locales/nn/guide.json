@@ -483,6 +483,15 @@
           ]
         },
         {
+          "id": "scripts",
+          "title": "Køyr dine eigne skript på ein nettstad",
+          "paragraphs": [
+            "Skript er slått av for alle nettstader til du vel noko anna. Slå først på Nettstadskript i Innstillingar → {ui:preferences.modules}, under nettstadmodulen. Deretter har {ui:websiteFiles.scripts} i {ui:websiteFiles.siteTools} valet {ui:websiteFiles.scriptsEnable} for den opne nettstaden.",
+            "Med skript slått på kan ei side laste nettstaden sine eigne .js-filer og filer frå adressene i {ui:websiteFiles.scriptsOrigins}: berre https-adresser til ein nettstad, aldri denne datamaskina eller eit privat nettverk. {ui:websiteFiles.scriptsAddFile} legg til ei skriptfil; ein importert nettstad held på skripta sine. Kode skriven inne i ei side, on…-attributt og javascript:-adresser blir aldri køyrde, og tryggleiksregelen til kvar side tillèt nøyaktig dei adressene ho lastar skript frå.",
+            "Skript kan ikkje slåast av, og ei adresse eller fil kan ikkje fjernast, medan sider framleis lastar dei: sidene blir nemnde, så du kan endre dei først. {ui:websiteFiles.publishOpen} viser {ui:websiteFiles.scriptsPublishTitle} før nettstaden blir send til ei mappe, GitHub eller ein server."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publiser til ei mappe",
           "paragraphs": [

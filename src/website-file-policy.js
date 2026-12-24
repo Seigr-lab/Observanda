@@ -5,7 +5,7 @@ import {outputName} from './local-export-files.js';
 import {safeEquationElement} from './web/website-equation-markup.js';
 import {imageCandidates,imageResourceURLs} from './web/website-image-candidates.js';
 import {websiteReferencePath} from './web/website-local-fragment.js';
-import {embedProvider,embedProviders,formTarget,formMethods,pagePolicy} from './web/website-outgoing.js';
+import {embedProvider,embedProviders,formTarget,formMethods,pagePolicy,scriptSourceOrigin} from './web/website-outgoing.js';
 import {decodedWebsiteCSS,websiteCSSURLs,websiteCSSURLTokens,websiteCSSSourceRange,websiteCSSByteLimit} from './web/website-css-urls.js';
 
 const forbidden=new Set(['base','iframe','frame','frameset','object','embed','portal','fencedframe','foreignObject','animate','animateMotion','animateTransform','set']);
@@ -64,15 +64,17 @@ function externalLink(value){
 export const websiteHTMLByteLimit=16*1024*1024;
 // The policy a page's own content calls for: open only to the addresses its forms send to and its
 // embeds load from.
+// A page with the author's own scripts from listed addresses opens script-src to exactly those.
 function ownPagePolicy(root){
- const formOrigins=[],frameOrigins=[];
+ const formOrigins=[],frameOrigins=[],scriptOrigins=[];
  (function collect(node){
   const value=name=>node.attrs?.find(attr=>attr.name===name)?.value;
   if(node.tagName==='form'&&value('action')!==undefined){const origin=formTarget(value('action'));if(origin)formOrigins.push(origin);}
   const provider=embedProvider(value('data-embed-src'));if(provider)frameOrigins.push(embedProviders[provider].origin);
+  if(node.tagName==='script'){const origin=scriptSourceOrigin(value('src'));if(origin)scriptOrigins.push(origin);}
   for(const child of node.childNodes??[])collect(child);if(node.content)collect(node.content);
  })(root);
- return pagePolicy(formOrigins,frameOrigins);
+ return pagePolicy(formOrigins,frameOrigins,scriptOrigins);
 }
 // A page written by the app rather than its author (a list's pages, a page a list is placed on)
 // keeps a policy tag the author gave it, brought up to date with what the page now holds.
@@ -90,8 +92,12 @@ export function withPagePolicy(html){
  const written='content="'+policy.replaceAll('"','&quot;')+'"';
  return edits.reverse().reduce((text,[start,end])=>text.slice(0,start)+written+text.slice(end),html);
 }
-export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pictures,recordings,pictureSets,diagnose=false,tree}={}){
+// scripts: the website's script files a page may load. scriptOrigins: the addresses its author
+// listed for scripts from other websites (by default those the scripts set carries,
+// src/website-scripts.js); empty unless the website's Scripts switch is on.
+export function validateWebsiteHTML(html,{scripts=new Set(),scriptOrigins=scripts.origins??[],file='index.html',pictures,recordings,pictureSets,diagnose=false,tree}={}){
  if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
+ const listedOrigins=new Set(scriptOrigins);
  const root=tree??parse(html,diagnose?{sourceCodeLocationInfo:true}:undefined);
  const policy=ownPagePolicy(root);
  function visit(node,inPlacement=false,inEquation=false,inMath=false){
@@ -109,9 +115,12 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
    if(node.attrs.find(attr=>attr.name==='http-equiv').value.toLowerCase()!=='content-security-policy')reject('documentPolicy','http-equiv');
    if(node.attrs.find(attr=>attr.name==='content')?.value!==policy)reject('documentPolicy','content');
   }
+  // A script is a file of the website or, with the Scripts switch on, a file at a listed address;
+  // inline code is never accepted.
+  const externalScript=node.tagName==='script'&&listedOrigins.has(scriptSourceOrigin(node.attrs?.find(attr=>attr.name==='src')?.value));
   if(node.tagName==='script'){
    const src=node.attrs?.find(attr=>attr.name==='src')?.value;
-   if(!src||!scripts.has(localURL(src,file))||(node.childNodes??[]).some(child=>(child.value??'').trim()))reject('script',src?'src':null);
+   if(!src||!externalScript&&!scripts.has(localURL(src,file))||(node.childNodes??[]).some(child=>(child.value??'').trim()))reject('script',src?'src':null);
   }
   for(const {name,value} of node.attrs??[]){
    if(/^on/i.test(name)||['srcdoc','formaction','ping','is'].includes(name))reject('attribute',name);
@@ -143,7 +152,7 @@ export function validateWebsiteHTML(html,{scripts=new Set(),file='index.html',pi
      if(inPlacement)reject('protectedMedia',name);recordings.add(resource);
     }
    }
-   if(resources.has(name)&&name!=='action'&&value&&localURL(value,file)===null)reject('localResource',name);
+   if(resources.has(name)&&name!=='action'&&!(externalScript&&name==='src')&&value&&localURL(value,file)===null)reject('localResource',name);
    if(name==='href'){
     if(node.tagName==='link'){if(localURL(value,file)===null)reject('localResource',name);if(!['stylesheet','icon','alternate','canonical'].includes(node.attrs.find(attr=>attr.name==='rel')?.value))reject('linkRelation','rel');}
     else if(value&&localURL(value,file)===null&&(node.tagName!=='a'||!externalLink(value)))reject('link',name);

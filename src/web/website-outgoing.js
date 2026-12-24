@@ -69,11 +69,35 @@ export function formTarget(action){
  }catch{return null;}
 }
 export const formMethods=['post','get'];
+// A website with its own scripts (the Website scripts module) may load scripts from the https
+// addresses its author lists: each listed as an origin only (https://host or https://host:port),
+// with no name or password, on a public host, never this computer or a private network.
+const privateHost=host=>/^(?:localhost|.*\.localhost|.*\.local|.*\.internal|.*\.home\.arpa)$/i.test(host)||
+ /^(?:0|10|127)\.|^169\.254\.|^192\.168\.|^172\.(?:1[6-9]|2\d|3[01])\.|^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)||host.startsWith('[');
+export const scriptOriginLimit=40;
+// The origin an author typed, as the address scripts may come from; null when it is not one.
+export function scriptOrigin(value){
+ if(typeof value!=='string'||value.length>300)return null;
+ let url;try{url=new URL(value.trim());}catch{return null;}
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||!url.hostname.includes('.')||privateHost(url.hostname))return null;
+ // Only an origin, written as one (a closing slash aside): a path or a default port written out is not.
+ if(value.trim().replace(/\/$/,'').toLowerCase()!==url.origin)return null;
+ return url.origin;
+}
+// The origin a script element's src loads from, when it is an https address on a public host.
+export function scriptSourceOrigin(src){
+ if(typeof src!=='string')return null;
+ let url;try{url=new URL(src.trim());}catch{return null;}
+ if(url.protocol!=='https:'||url.username||url.password||!url.hostname.includes('.')||privateHost(url.hostname))return null;
+ return url.origin;
+}
 // The policy a page may carry: the strict one, allowing only its own forms' and embeds' addresses.
 export const strictPagePolicy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self'";
-export function pagePolicy(formOrigins=[],frameOrigins=[]){
- const forms=[...new Set(formOrigins)].sort(),frames=[...new Set(frameOrigins)].sort();
+// scriptOrigins: the listed addresses the page's own scripts load from (never inline code or eval).
+export function pagePolicy(formOrigins=[],frameOrigins=[],scriptOrigins=[]){
+ const forms=[...new Set(formOrigins)].sort(),frames=[...new Set(frameOrigins)].sort(),scripts=[...new Set(scriptOrigins)].sort();
  let policy=strictPagePolicy.replace("form-action 'none'",'form-action '+(forms.length?forms.join(' '):"'none'"));
+ if(scripts.length)policy=policy.replace("script-src 'self'","script-src 'self' "+scripts.join(' '));
  if(frames.length)policy+='; frame-src '+frames.join(' ');
  return policy;
 }

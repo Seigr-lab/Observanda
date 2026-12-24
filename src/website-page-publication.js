@@ -27,6 +27,7 @@ import {digest,serialize} from './storage-format.js';
 import {websiteLocalURL,websiteHTMLByteLimit} from './website-file-policy.js';
 import {websiteCSSURLs,decodedWebsiteCSS} from './web/website-css-urls.js';
 import {WebsiteFilesCandidate} from './website-files-candidate.js';
+import {scriptImports} from './website-scripts.js';
 import {LocalExportManifest} from './local-export-manifest.js';
 import {LocalExport} from './local-export.js';
 import {websiteEdition,isWithdrawalRelease} from './website-withdrawal-edition.js';
@@ -113,10 +114,18 @@ export async function classifyPagePublication({path,files,live,pages=[],signal})
   }
   return sheets.get(name);
  };
+ const scripts=new Map();
+ const scriptFiles=async name=>{
+  if(!scripts.has(name))scripts.set(name,/\.js$/.test(name)?scriptImports(await text(files.get(name),signal),name):new Set());
+  return scripts.get(name);
+ };
  // A page uses what it names and what its style sheets name.
  const uses=async name=>{
   const found=pageReferences(await text(files.get(name),signal),name);
   for(const ref of [...found.files])if(pageFileKind(ref)==='stylesheet'&&files.has(ref))for(const inner of await sheetFiles(ref))found.files.add(inner);
+  // An author's script brings the modules it imports, like a style sheet the files it names.
+  const pending=[...found.files].filter(ref=>pageFileKind(ref)==='script'&&files.has(ref));
+  while(pending.length)for(const inner of await scriptFiles(pending.pop()))if(!found.files.has(inner)){found.files.add(inner);if(files.has(inner))pending.push(inner);}
   return found;
  };
  const own=await uses(path);

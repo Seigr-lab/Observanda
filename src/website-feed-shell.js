@@ -112,7 +112,7 @@ export async function syncFeedShells(store,manifest,signal,reflow){
     const partial={...manifest,files:[...files.values()],feeds:[...feeds,...manifest.feeds.slice(feeds.length)]};
     return syncFeedShells(store,await reflow(store,partial,feed,g.key,signal),signal,reflow);
    }
-   scripts??=await store.scripts(manifest.files);
+   scripts??=await store.scripts(manifest.files,manifest);
    validateWebsiteHTML(output,{file:name,scripts});
    files.set(name,{...await store.siteFile(manifest.id,name,output,{draft:host.draft,signal}),feedPage:feed.id,feedShell:shell.stamp});
   }

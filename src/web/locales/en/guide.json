@@ -408,6 +408,15 @@
           ]
         },
         {
+          "id": "scripts",
+          "title": "Run your own scripts on a website",
+          "paragraphs": [
+            "Scripts are off for every website until you choose otherwise. First turn on Website scripts in Preferences → {ui:preferences.modules}, under the website module. Then {ui:websiteFiles.scripts}, in {ui:websiteFiles.siteTools}, has {ui:websiteFiles.scriptsEnable} for the open website.",
+            "With scripts on, a page may load the website's own .js files and files from the addresses listed in {ui:websiteFiles.scriptsOrigins}: https addresses of a site only, never this computer or a private network. {ui:websiteFiles.scriptsAddFile} adds a script file; an imported website keeps its scripts. Code written inside a page, on… attributes and javascript: addresses are never run, and each page's security policy allows exactly the addresses it loads scripts from.",
+            "Scripts cannot be turned off, nor an address or file removed, while pages still load them: the pages are named so you can change them first. {ui:websiteFiles.publishOpen} lists {ui:websiteFiles.scriptsPublishTitle} before the website is sent to a folder, GitHub or a server."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publish to a folder",
           "paragraphs": [

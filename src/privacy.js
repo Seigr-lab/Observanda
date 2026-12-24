@@ -11,17 +11,18 @@ import { AppError } from './errors.js';
 import {inspectFont} from './font-inspector.js';
 import {knownPublicScript} from './public-script-versions.js';
 import {createHash} from 'node:crypto';
+import {authorScriptName} from './web/website-scripts-model.js';
 const uuid = '[0-9a-f-]{36}';
 const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.csv|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
 const mediaName = new RegExp(`^media/${uuid}\\.(png|wav|mp4)$`);
 const publicTextFile=name=>name==='browse.html'||feedFilePath(name)||textName.test(name)||relativePagePath(name);
 const checkedFonts=new Map();
 // Buffered and retained outputs share the exact byte decoding and public policy.
-export function assertPublicFileBytes(name,bytes,{type,blockedValues=[]}){
+export function assertPublicFileBytes(name,bytes,{type,blockedValues=[],authorScripts=false}){
   if(!Buffer.isBuffer(bytes)||!['text','binary'].includes(type))throw new AppError('UNSAFE');
   const content=type==='text'?bytes.toString('utf8'):bytes;
   if(type==='text'&&!Buffer.from(content).equals(bytes))throw new AppError('UNSAFE');
-  assertPublicFiles(new Map([[name,content]]),blockedValues);
+  assertPublicFiles(new Map([[name,content]]),blockedValues,{authorScripts});
 }
 function assertCustomFont(name,bytes,blockedValues){
   const match=/^fonts\/custom-([a-f0-9]{64})\.(ttf|otf|woff|woff2)$/.exec(name);
@@ -41,7 +42,10 @@ export function assertPublicFields(fields, blockedValues = []) {
   if (issues.length) throw new AppError('PRIVACY', issues.slice(0, 30));
 }
 
-export function assertPublicFiles(files, blockedValues = []) {
+// authorScripts: the website's own script files are accepted (its Scripts switch is on, with the
+// Website scripts module): UTF-8 text with no private text, like every other public text. The
+// reserved names of Observanda's own scripts keep their fingerprint checks either way.
+export function assertPublicFiles(files, blockedValues = [], {authorScripts=false}={}) {
   for (const [name, value] of files) {
     const content=value instanceof FileContent?value.header:value;
     if(value instanceof FileContent&&!mediaName.test(name)&&!isDownloadPath(name))throw new AppError('UNSAFE');
@@ -56,6 +60,10 @@ export function assertPublicFiles(files, blockedValues = []) {
       if(!knownPublicScript(name,content))throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){
       if(!knownPublicGalleryScript(content))throw new AppError('UNSAFE');
+    } else if(authorScripts&&authorScriptName(name)&&!(value instanceof FileContent)){
+      const text=Buffer.isBuffer(content)?content.toString('utf8'):content;
+      if(typeof text!=='string'||Buffer.isBuffer(content)&&!Buffer.from(text).equals(content))throw new AppError('UNSAFE');
+      if(hasPrivateText(text,blockedValues))throw new AppError('PRIVACY',[{field:'website script'}]);
     } else if (publicTextFile(name)) {
       if (typeof content !== 'string') throw new AppError('UNSAFE');
       if (hasPrivateText(content, blockedValues)) throw new AppError('PRIVACY', [{ field: 'generated output' }]);

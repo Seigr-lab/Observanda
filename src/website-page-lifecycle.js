@@ -70,7 +70,7 @@ async function planPage(store,manifest,page,action,signal){
 async function moveOrRename(store,manifest,owner,plan,{action,destination,title,signal}){
  const path=owner.path,move=action==='move',target=move?destination:path;
  const files=new Map(manifest.files.map(f=>[f.name,f])),pages=new Map(manifest.pages.map(p=>[p.path,p]));
- const scripts=await store.scripts(manifest.files);
+ const scripts=await store.scripts(manifest.files,manifest);
  for(const name of plan.files){
   signal?.throwIfAborted();
   const file=files.get(name),nextName=changeAddress(name,path,target);

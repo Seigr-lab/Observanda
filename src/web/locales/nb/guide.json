@@ -483,6 +483,15 @@
           ]
         },
         {
+          "id": "scripts",
+          "title": "Kjør dine egne skript på et nettsted",
+          "paragraphs": [
+            "Skript er slått av for alle nettsteder til du velger noe annet. Slå først på Nettstedsskript i Innstillinger → {ui:preferences.modules}, under nettstedsmodulen. Deretter har {ui:websiteFiles.scripts} i {ui:websiteFiles.siteTools} valget {ui:websiteFiles.scriptsEnable} for det åpne nettstedet.",
+            "Med skript slått på kan en side laste nettstedets egne .js-filer og filer fra adressene i {ui:websiteFiles.scriptsOrigins}: bare https-adresser til et nettsted, aldri denne datamaskinen eller et privat nettverk. {ui:websiteFiles.scriptsAddFile} legger til en skriptfil; et importert nettsted beholder skriptene sine. Kode skrevet inne i en side, on…-attributter og javascript:-adresser kjøres aldri, og hver sides sikkerhetsregel tillater nøyaktig de adressene den laster skript fra.",
+            "Skript kan ikke slås av, og en adresse eller fil kan ikke fjernes, mens sider fortsatt laster dem: sidene nevnes, så du kan endre dem først. {ui:websiteFiles.publishOpen} viser {ui:websiteFiles.scriptsPublishTitle} før nettstedet sendes til en mappe, GitHub eller en server."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publiser til en mappe",
           "paragraphs": [

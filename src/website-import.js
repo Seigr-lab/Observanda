@@ -6,6 +6,8 @@ import {websiteFileName,validateWebsiteHTML,validateWebsiteCSS} from './website-
 import {withNativeTree,nativeTreeFiles,nativeMemberCursor} from './native-storage-tree.js';
 import {nativeFileBlocks} from './native-destination.js';
 import {plainAssetLinks} from './website-asset-fingerprints.js';
+import {scriptSourceOrigin,scriptOriginLimit} from './web/website-outgoing.js';
+import {authorScriptName} from './web/website-scripts-model.js';
 
 // An existing static website becomes a new standalone website. Lab book
 // content can enter a website only through its source projection, which
@@ -39,7 +41,25 @@ function unwrap(entries){
  return entries.map(entry=>({...entry,name:entry.name.slice(root.length+1)}));
 }
 
-export function reviewWebsiteImport(input){
+// The website's own scripts: its .js files of the author's own (not Observanda's reserved
+// public-*.js names) and the origins its pages load scripts from.
+function importedScripts(files){
+ const own=[...files.keys()].filter(authorScriptName).sort(),origins=new Map();
+ for(const [name,value] of files){
+  if(!name.endsWith('.html')||typeof value!=='string'||!/<script\b/i.test(value))continue;
+  const pending=[parse(value)];
+  while(pending.length){
+   const node=pending.pop();
+   if(node.tagName==='script'){const origin=scriptSourceOrigin(node.attrs.find(attr=>attr.name==='src')?.value);if(origin&&!origins.has(origin))origins.set(origin,name);}
+   for(const child of node.childNodes??[])pending.push(child);
+  }
+ }
+ return {files:own,origins:[...origins.keys()].sort(),pages:origins};
+}
+// scripts: whether the Website scripts module is on. With it on, a website with its own scripts
+// keeps them and its Scripts switch is turned on; with it off, each script is named as the reason
+// the website cannot be imported.
+export function reviewWebsiteImport(input,{scripts:scriptsModule=false}={}){
  const issues=[],skipped=[],files=new Map(),seen=new Set();
  const entries=unwrap(input.filter(entry=>{if(ignored(entry.name)){skipped.push(entry.name);return false;}return true;}));
  for(const entry of entries){
@@ -54,19 +74,24 @@ export function reviewWebsiteImport(input){
  if(!files.has('index.html'))issues.push(issue('index.html','importIndex'));
  const scripts=new Set([...files.keys()].filter(name=>name.endsWith('.js')));
  for(const [name,value] of files)if(name.endsWith('.html')&&typeof value==='string')files.set(name,plainAssetLinks(value,name,file=>files.has(file)));
+ const own=importedScripts(files);
+ if(!scriptsModule){
+  for(const name of own.files)issues.push(issue(name,'importScriptsModule'));
+  for(const origin of own.origins)issues.push(issue(own.pages.get(origin),'importScriptsModule'));
+ }else if(own.origins.length>scriptOriginLimit)issues.push(issue(own.pages.get(own.origins[scriptOriginLimit]),'importScriptOrigins'));
  for(const [name,value] of files){
   if(typeof value!=='string')continue;
   try{
    if(name.endsWith('.html')){
     if(carriesLabBookContent(value)){issues.push(issue(name,'importLabBook'));continue;}
-    validateWebsiteHTML(value,{scripts,file:name,diagnose:true});
+    validateWebsiteHTML(value,{scripts,scriptOrigins:own.origins,file:name,diagnose:true});
    }else if(name.endsWith('.css'))validateWebsiteCSS(value,{file:name,diagnose:true});
   }catch(error){
    const diagnostic=error.sourceDiagnostic;
    issues.push(diagnostic?issue(name,'sourceReason_'+diagnostic.reason,lineAt(value,diagnostic.start)):issue(name,error.code==='LIMIT'?'importLimit':'importInvalid'));
   }
  }
- return {files,issues,skipped};
+ return {files,issues,skipped,scripts:own.files.length||own.origins.length?{files:own.files,origins:own.origins.slice(0,scriptOriginLimit)}:null};
 }
 
 // Bounded, traversal-safe reading of a ZIP archive held in memory. Stored and
@@ -171,9 +196,11 @@ export async function importStaticWebsite(store,{name,read,source,signal}){
   if(!reason)throw error;
   return {issues:[issue('',reason)],issueCount:1,skipped:0};
  }
- const review=reviewWebsiteImport(entries);
+ const review=reviewWebsiteImport(entries,{scripts:await store.authorScriptsAllowed()});
  if(review.issues.length)return {issues:review.issues.slice(0,200),issueCount:review.issues.length,skipped:review.skipped.length};
- try{return {...await store.importFiles(randomUUID(),{name,files:review.files,signal}),skipped:review.skipped.length};}
+ // A website with its own scripts arrives with its Scripts switch on, its script addresses listed.
+ const options=review.scripts?{scripts:{enabled:true,...(review.scripts.origins.length?{origins:review.scripts.origins}:{})}}:undefined;
+ try{return {...await store.importFiles(randomUUID(),{name,files:review.files,options,signal}),skipped:review.skipped.length,...(review.scripts?{scripts:{enabled:true,...review.scripts}}:{})};}
  catch(error){
   if(error.code==='INVALID'||error.code==='UNSAFE'||error.code==='LIMIT'||error.code==='PRIVACY')return {issues:[issue('',error.code==='PRIVACY'?'importPrivacy':error.code==='LIMIT'?'importLimit':'importInvalid')],issueCount:1,skipped:review.skipped.length};
   throw error;

@@ -99,7 +99,7 @@ async function restoreComponent(store,ctx,review,signal){
  main.pictures=main.pictures.map(f=>files.get(f.name));
  main.recordings=main.recordings.map(f=>files.get(f.name));
  model.components.set(main.id,main);
- const pages=new Map(ctx.current.pages.map(p=>[p.path,p])),scripts=await store.scripts(ctx.current.files);
+ const pages=new Map(ctx.current.pages.map(p=>[p.path,p])),scripts=await store.scripts(ctx.current.files,ctx.current);
  for(const page of uses){
   const original=await store.readText(files.get(page.path),{signal});
   checkSavedComponents(ctx.current,page,original);

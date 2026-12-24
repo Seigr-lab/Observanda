@@ -15,6 +15,7 @@ import {createDataSession,providerFields,displayValue} from './data-registry.js'
 import {dashboardLibraryUI} from './dashboard-library-ui.js';
 import {dashboardChoiceUI} from './dashboard-choice-ui.js';
 import {t} from './i18n/index.js';
+import {websiteScriptsModuleOn} from './website-scripts-model.js';
 const dt=(key,parameters)=>t('dashboardEditors',key,parameters);
 
 
@@ -300,6 +301,11 @@ export function dashboardUI({state,api,esc,field,option,render,notify,onChange,f
    if(!checked&&settings.hasDirtyWithin(id)){el.checked=true;notify(dt("saveBeforeDisable"));return true;}
    el.disabled=true;
    (async()=>{
+    // Website scripts stays on while pages still load authors' scripts: they are named instead.
+    if(!checked&&websiteScriptsModuleOn(draft)&&!websiteScriptsModuleOn({...draft,enabledModules:draft.enabledModules.filter(value=>value!==id)})){
+     const found=await api('/api/website-files/scripts/in-use',{},{owner:null,adopt:false});
+     if(found?.count){el.disabled=false;el.checked=true;notify(t('errors','WEBSITE_SCRIPTS_IN_USE')+' '+dt('websiteScriptsPages',{pages:found.pages.map(row=>dt('websiteScriptsPage',{site:row.site??'',page:row.title||row.path})).join(', ')}));return;}
+    }
     draft.enabledModules=checked?[...new Set([...draft.enabledModules,id])]:draft.enabledModules.filter(value=>value!==id);
     state.dashboardSettings=draft;void save().catch(()=>status());await workspaceFeatures.configure(draft.enabledModules);session?.invalidate();
     render();document.querySelector('[data-desk-module="'+id+'"]')?.focus({preventScroll:true});

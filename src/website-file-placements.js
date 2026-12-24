@@ -205,7 +205,7 @@ async function presentedPage(store,id,options,{presentation,choice,hidden,layout
   const placements=websiteSourcePlacements(next,page.placements);
   const full=placements.some(p=>p.id===source.id&&!p.display&&!p.gallery&&!p.link);
   next=full?ensureStyle(next,page.path,source.id):removeStyle(next,page.path,source.id);
-  validateWebsiteHTML(next,{file:page.path,scripts:await store.scripts(manifest.files)});
+  validateWebsiteHTML(next,{file:page.path,scripts:await store.scripts(manifest.files,manifest)});
   return {manifest,page,source,original,next,placements,entries};
 }
 export function setPlacementPresentation(store,id,options){
@@ -255,7 +255,7 @@ export function changeWebsitePlacement(store,id,operation,options){
   const placements=websiteSourcePlacements(html,page.placements),lastOnPage=!placements.some(p=>p.id===sourceId&&!p.link&&!p.gallery&&!p.display);
   if(lastOnPage)html=removeStyle(html,pagePath,sourceId);
   const pictures=new Set(),recordings=new Set();
-  validateWebsiteHTML(html,{file:pagePath,scripts:await store.scripts(manifest.files),pictures,recordings});
+  validateWebsiteHTML(html,{file:pagePath,scripts:await store.scripts(manifest.files,manifest),pictures,recordings});
   const entryDisplays={...page.entryDisplays};
   if(operation==='remove')delete entryDisplays[attr(selected.node,displayId)];
   const pages=manifest.pages.map(p=>p===page?{...page,placements,...(page.entryDisplays?{entryDisplays}:{}),pictures:[...pictures],recordings:[...recordings]}:p);

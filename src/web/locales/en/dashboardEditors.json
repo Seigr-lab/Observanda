@@ -202,5 +202,9 @@
   "purposeFiles": "Recently added files, attachments and documents",
   "purposeMedia": "Images, photos, audio, sound recordings, video and other media from records",
   "purposeWorkspace": "Workspace title, description and number of records",
-  "purposeInventory": "Stock of materials, equipment, software and objects held in each location"
+  "purposeInventory": "Stock of materials, equipment, software and objects held in each location",
+  "moduleWebsiteScripts": "Website scripts",
+  "moduleWebsiteScriptsDescription": "Let websites run their own JavaScript files and scripts from addresses you list. Each website has its own Scripts switch.",
+  "websiteScriptsPages": "Pages: {pages}.",
+  "websiteScriptsPage": "{site}, {page}"
 }

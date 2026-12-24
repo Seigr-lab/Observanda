@@ -150,7 +150,7 @@ export async function duplicateWebsitePage(store,manifest,owner,{destination,tit
  }
  html=addPageStyle(html,destination,stylePath);
  const pictures=new Set(),recordings=new Set(),cssPictures=new Set();
- validateWebsiteHTML(html,{file:destination,scripts:await store.scripts(manifest.files),pictures,recordings});
+ validateWebsiteHTML(html,{file:destination,scripts:await store.scripts(manifest.files,manifest),pictures,recordings});
  validateWebsiteCSS(css,{file:stylePath,pictures:cssPictures});
  page.pictures=[...pictures];page.recordings=[...recordings];
  files.set(destination,await store.siteFile(manifest.id,destination,html,{draft:true,signal}));

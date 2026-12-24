@@ -489,5 +489,8 @@
   "PAGE_PUBLISH_DESTINATION": "Elige dónde se publica el sitio web en Publicar antes de publicar una sola página.",
   "PAGE_PUBLISH_CHANGED": "El sitio web o lo que está publicado ha cambiado desde que se comprobó esta página. Vuelve a publicar la página para comprobarla de nuevo.",
   "PAGE_PUBLISH_BLOCKED": "Esta página enlaza con páginas que no están publicadas. Publica primero esas páginas, o publica todo el sitio web.",
-  "PAGE_PUBLISH_BUSY": "Hay otra publicación en curso. Publica esta página cuando termine."
+  "PAGE_PUBLISH_BUSY": "Hay otra publicación en curso. Publica esta página cuando termine.",
+  "WEBSITE_SCRIPTS_IN_USE": "Algunas páginas todavía cargan estos scripts. Quita primero los scripts de esas páginas, para que ninguna página quede rota.",
+  "WEBSITE_SCRIPTS_MODULE_OFF": "Los scripts de los sitios web están desactivados en la configuración. Activa el módulo para usar scripts en los sitios web.",
+  "WEBSITE_SCRIPTS_OFF": "Los scripts están desactivados para este sitio web. Actívalos primero en Herramientas del sitio, en Scripts."
 }

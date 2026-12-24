@@ -202,5 +202,9 @@
   "purposeFiles": "Archivos, adjuntos y documentos añadidos recientemente",
   "purposeMedia": "Imágenes, fotos, audio, grabaciones de sonido, vídeo y otros medios de los registros",
   "purposeWorkspace": "Título, descripción y número de registros del espacio de trabajo",
-  "purposeInventory": "Existencias de materiales, equipos, software y objetos de cada ubicación"
+  "purposeInventory": "Existencias de materiales, equipos, software y objetos de cada ubicación",
+  "moduleWebsiteScripts": "Scripts de los sitios web",
+  "moduleWebsiteScriptsDescription": "Permite que los sitios web ejecuten sus propios archivos JavaScript y scripts de las direcciones que indiques. Cada sitio web tiene su propio interruptor de scripts.",
+  "websiteScriptsPages": "Páginas: {pages}.",
+  "websiteScriptsPage": "{site}, {page}"
 }

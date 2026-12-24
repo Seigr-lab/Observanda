@@ -1,5 +1,6 @@
 import {AppError} from './errors.js';
 import {RECORD_TYPES} from './web/record-types.js';
+import {scriptOrigin,scriptOriginLimit} from './web/website-outgoing.js';
 
 // The website's own options that earlier versions do not know: kept in one object of the site
 // manifest, `options`, which earlier versions read past and keep through every edit. Each entry is
@@ -139,6 +140,29 @@ export function withCookieNotice(manifest,value){
  const kept=object(entries.notice)?Object.fromEntries(Object.entries(entries.notice).filter(([field])=>!['page','notice','footer','ownPage','kinds','writtenOn'].includes(field))):{};
  entries.notice={...kept,page,notice,footer,ownPage,kinds,...(writtenOn?{writtenOn}:{})};
  return {...manifest,options:{...options,cookies:entries}};
+}
+
+// The website's own scripts (the Website scripts module, src/website-scripts.js): whether its
+// Scripts switch is on and the https origins its pages may load scripts from. Off for every
+// website until its author turns it on. Read tolerantly: an origin that does not check out is left
+// unused, and values this version does not know stay in the entry.
+const listedOrigins=value=>Array.isArray(value)?[...new Set(value.map(scriptOrigin).filter(Boolean))].slice(0,scriptOriginLimit):[];
+export function scriptSettings(manifest){
+ const entry=section(manifest,'scripts');
+ return {enabled:entry.enabled===true,origins:listedOrigins(entry.origins)};
+}
+// The Scripts settings given by a caller, checked strictly. The listed origins are kept while the
+// switch is off, and apply again when it is turned on.
+export function withScriptSettings(manifest,{enabled,origins}={}){
+ if(typeof enabled!=='boolean')invalid('enabled');
+ if(!Array.isArray(origins)||origins.length>scriptOriginLimit||origins.some(origin=>scriptOrigin(origin)===null))invalid('origins');
+ const checked=[...new Set(origins.map(scriptOrigin))];
+ const options=object(manifest.options)?manifest.options:{},entry=section(manifest,'scripts');
+ const kept=Object.fromEntries(Object.entries(entry).filter(([field])=>!['enabled','origins'].includes(field)));
+ const next={...kept,...(enabled?{enabled:true}:{}),...(checked.length?{origins:checked}:{})};
+ const result={...manifest,options:{...options,scripts:next}};
+ if(!Object.keys(next).length){delete result.options.scripts;if(!Object.keys(result.options).length)delete result.options;}
+ return result;
 }
 
 // Entries whose list, page or forward is gone are dropped when this version saves the website, and so

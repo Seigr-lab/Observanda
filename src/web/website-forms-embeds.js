@@ -1,4 +1,4 @@
-import {embedFromAddress,embedProvider,embedProviders,formTarget,formMethods,pagePolicy} from './website-outgoing.js';
+import {embedFromAddress,embedProvider,embedProviders,formTarget,formMethods,pagePolicy,scriptSourceOrigin} from './website-outgoing.js';
 import {embedCSS} from './public-embed.js';
 import {publicationText} from './publication-messages.js';
 
@@ -8,12 +8,14 @@ import {publicationText} from './publication-messages.js';
 export const formCSS='.site-form{display:grid;gap:1rem;max-inline-size:36rem}.site-form label{display:grid;gap:.35rem;font-weight:600}.site-form :is(input,textarea,select){font:inherit;padding:.55rem .7rem;border:1px solid var(--page-border,#c8c8c8);border-radius:var(--corner-radius,.5rem);background:var(--page-surface,#fff);color:inherit}.site-form .site-form-check{display:flex;align-items:center;gap:.5rem;font-weight:400}.site-form p{margin:0}';
 export const fieldKinds=['text','email','tel','number','date','textarea','checkbox'];
 const slug=text=>text.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'field';
-// A page carrying the strict policy tag is opened exactly for its own forms and embeds.
+// A page carrying the strict policy tag is opened exactly for its own forms, embeds and scripts
+// from listed addresses.
 export function syncPagePolicy(doc){
  const meta=doc.querySelector('meta[http-equiv="Content-Security-Policy" i],meta[data-observanda-editor-http-equiv]');if(!meta)return;
  const forms=[...doc.querySelectorAll('form[action]')].map(form=>formTarget(form.getAttribute('action'))).filter(Boolean);
  const frames=[...doc.querySelectorAll('[data-embed-src]')].map(node=>embedProvider(node.getAttribute('data-embed-src'))).filter(Boolean).map(key=>embedProviders[key].origin);
- meta.setAttribute('content',pagePolicy(forms,frames));
+ const scripts=[...doc.querySelectorAll('script[src]')].map(script=>scriptSourceOrigin(script.getAttribute('src'))).filter(Boolean);
+ meta.setAttribute('content',pagePolicy(forms,frames,scripts));
 }
 function ensureScript(doc,page){
  const relative='../'.repeat(page.split('/').length-1)+'public-embed.js';

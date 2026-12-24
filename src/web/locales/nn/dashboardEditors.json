@@ -202,5 +202,9 @@
   "purposeFiles": "Nyleg lagde til filer, vedlegg og dokument",
   "purposeMedia": "Bilete, foto, lyd, lydopptak, video og andre medium frå oppføringar",
   "purposeWorkspace": "Tittel, skildring og tal på oppføringar i arbeidsområdet",
-  "purposeInventory": "Behaldning av materiale, utstyr, programvare og gjenstandar på kvar stad"
+  "purposeInventory": "Behaldning av materiale, utstyr, programvare og gjenstandar på kvar stad",
+  "moduleWebsiteScripts": "Nettstadskript",
+  "moduleWebsiteScriptsDescription": "Lat nettstader køyre sine eigne JavaScript-filer og skript frå adresser du oppgjev. Kvar nettstad har sin eigen skriptbrytar.",
+  "websiteScriptsPages": "Sider: {pages}.",
+  "websiteScriptsPage": "{site}, {page}"
 }

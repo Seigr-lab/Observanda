@@ -10,9 +10,9 @@ const labels={
  'scientific-calculator':['calculator','label'],stoichiometry:['moduleEditors','stoichiometry'],spreadsheet:['moduleEditors','spreadsheet'],
  'chemical-import':['moduleEditors','chemicalStructures'],timeline:['timeline','label'],'pdf-editor':['dashboardEditors','modulePdf'],
  organizations:['organizations','title'],collaboration:['reviews','title'],resources:['moduleEditors','inventory'],planning:['moduleEditors','planning'],
- projects:['navigation','projects'],research:['book','labBooks'],laboratory:['dashboardEditors','moduleSamples'],publishing:['publishingData','group']
+ projects:['navigation','projects'],research:['book','labBooks'],laboratory:['dashboardEditors','moduleSamples'],publishing:['publishingData','group'],'website-scripts':['dashboardEditors','moduleWebsiteScripts']
 };
-const descriptions={'scientific-calculator':'moduleCalculatorDescription',stoichiometry:'moduleStoichiometryDescription',spreadsheet:'moduleSpreadsheetDescription','chemical-import':'moduleChemicalDescription','pdf-editor':'modulePdfDescription',collaboration:'moduleCollaborationDescription',resources:'moduleInventoryDescription',planning:'modulePlanningDescription',projects:'moduleProjectsDescription',research:'moduleResearchDescription',laboratory:'moduleSamplesDescription',publishing:'modulePublishingDescription'};
+const descriptions={'scientific-calculator':'moduleCalculatorDescription',stoichiometry:'moduleStoichiometryDescription',spreadsheet:'moduleSpreadsheetDescription','chemical-import':'moduleChemicalDescription','pdf-editor':'modulePdfDescription',collaboration:'moduleCollaborationDescription',resources:'moduleInventoryDescription',planning:'modulePlanningDescription',projects:'moduleProjectsDescription',research:'moduleResearchDescription',laboratory:'moduleSamplesDescription',publishing:'modulePublishingDescription','website-scripts':'moduleWebsiteScriptsDescription'};
 const labKey=(module,field)=>{
  const id=typeof module==='string'?module:module?.id;
  const key=(module?.labBookType?.id??(id?.startsWith('laboratory-')?id.slice(11):''))+'.'+field;

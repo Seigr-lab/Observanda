@@ -57,11 +57,12 @@ import {withOperationProgress} from './operation-progress.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {githubOwners,githubRepositories,checkGithubDestination} from './github/destination-check.js';
+import {readWebsiteScripts,saveWebsiteScripts,addWebsiteScript,removeWebsiteScript,websiteScriptsInUse} from './website-scripts.js';
 
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
+const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','scripts/save','scripts/add-file','scripts/remove-file','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -87,11 +88,12 @@ async function sshReview(metadata,id,revision,etag){
 const previewPolicy=directory=>"default-src 'none'; style-src "+directory+" 'unsafe-inline'; img-src "+directory+" data:; media-src "+directory+"; font-src "+directory+"; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 // Runs after ordinary workspace authentication, before any research routing.
-export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,actor,body,json,check,publisherOptions={},blockedValues=[],onWrite=()=>{},preparation,preparationControl,githubAccount,folderPicker,repositoryJobs=null,withPublication=work=>work()}={}){
+// scriptsModule: whether the Website scripts module is on in Settings (an async function).
+export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,actor,body,json,check,publisherOptions={},blockedValues=[],onWrite=()=>{},preparation,preparationControl,githubAccount,folderPicker,repositoryJobs=null,withPublication=work=>work(),scriptsModule=async()=>false}={}){
  if(!url.pathname.startsWith(prefix))return false;
  if(!workspace)throw new AppError('MISSING');
  await check();
- const store=new WebsiteFileStore(workspace,{actor}),operation=url.pathname.slice(prefix.length);
+ const store=new WebsiteFileStore(workspace,{actor,scriptsModule}),operation=url.pathname.slice(prefix.length);
  const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();},releaseClose=onResponseClose(res,abort);
  const signal=controller.signal;
  // Long website work is recorded in Activity whoever started it: a plain answer (an agent's call) is
@@ -233,7 +235,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||operation==='regions/adopt'||operation.startsWith('components/')&&componentWrites.has(operation.slice(11))||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
   if(operation==='session'){
    const [result,progress]=await Promise.all([store.list({limit:100}),preparation()]);
-   json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId});return true;
+   json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId,scriptsModule:await store.authorScriptsAllowed()});return true;
   }
   if(operation==='preparation'){json({preparation:await preparation()});return true;}
   // An export is checked before it is downloaded, so a refused website (a private
@@ -281,6 +283,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    const html=starterPreview(data.starter,{name:data.name,language:data.language,text:await starterText(data.language)});
    json({html,url:sandboxPreviewPath+sandbox.keep(contextId,html)});return true;
   }
+  // The pages of every website that load their authors' own scripts (before the module is turned off).
+  if(operation==='scripts/in-use'){if(Object.keys(data).length)throw new AppError('INVALID');json(await websiteScriptsInUse(store,{signal}));return true;}
   if(operation==='create'){json(await store.create({name:data.name,html:data.html,css:data.css,language:data.language,starter:data.starter,signal}));return true;}
   if(operation.startsWith('connection/')&&githubAccount){await githubAccount(operation.slice('connection/'.length),data);return true;}
   const {siteId,expectedRevision,...options}=data;
@@ -442,6 +446,14 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='cookies/write'){json(await cookies.writeCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
    if(operation==='cookies/save'){json(await cookies.saveCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
    if(operation==='cookies/live'){json(await cookies.checkPublishedCookies(store,siteId,{expectedRevision,path,signal}));return true;}
+  }
+  // The website's own scripts (the Website scripts module).
+  if(operation.startsWith('scripts/')){
+   const {path,enabled,origins,name,text}=options;
+   if(operation==='scripts/read'){json(await readWebsiteScripts(store,siteId,{expectedRevision,signal}));return true;}
+   if(operation==='scripts/save'){json(await saveWebsiteScripts(store,siteId,{expectedRevision,path,enabled,origins,signal}));return true;}
+   if(operation==='scripts/add-file'){json(await addWebsiteScript(store,siteId,{expectedRevision,path,name,text,blockedValues,signal}));return true;}
+   if(operation==='scripts/remove-file'){json(await removeWebsiteScript(store,siteId,{expectedRevision,path,name,signal}));return true;}
   }
   // What the public pages send to or load from other websites, reviewed before publishing.
   if(operation==='outgoing'){const {websiteOutgoing}=await import('./website-outgoing-review.js');json(await websiteOutgoing(store,siteId,{expectedRevision,signal}));return true;}

@@ -202,5 +202,9 @@
   "purposeFiles": "Fitxers, adjunts i documents afegits recentment",
   "purposeMedia": "Imatges, fotos, àudio, enregistraments de so, vídeo i altres mitjans dels registres",
   "purposeWorkspace": "Títol, descripció i nombre de registres de l'espai de treball",
-  "purposeInventory": "Existències de materials, equips, programari i objectes de cada ubicació"
+  "purposeInventory": "Existències de materials, equips, programari i objectes de cada ubicació",
+  "moduleWebsiteScripts": "Scripts dels llocs web",
+  "moduleWebsiteScriptsDescription": "Permet que els llocs web executin els seus propis fitxers JavaScript i scripts de les adreces que indiquis. Cada lloc web té el seu propi interruptor d’scripts.",
+  "websiteScriptsPages": "Pàgines: {pages}.",
+  "websiteScriptsPage": "{site}, {page}"
 }

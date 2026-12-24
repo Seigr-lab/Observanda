@@ -489,5 +489,8 @@
   "PAGE_PUBLISH_DESTINATION": "Choose where the website is published in Publish before publishing a single page.",
   "PAGE_PUBLISH_CHANGED": "The website or what is live changed since this page was checked. Publish the page again to check it anew.",
   "PAGE_PUBLISH_BLOCKED": "This page links to pages that are not published. Publish those pages first, or publish the whole website.",
-  "PAGE_PUBLISH_BUSY": "Another publication is running. Publish this page when it ends."
+  "PAGE_PUBLISH_BUSY": "Another publication is running. Publish this page when it ends.",
+  "WEBSITE_SCRIPTS_IN_USE": "Pages still load these scripts. Remove the scripts from those pages first, so no page is left broken.",
+  "WEBSITE_SCRIPTS_MODULE_OFF": "Website scripts is turned off in Settings. Turn the module on to use scripts on websites.",
+  "WEBSITE_SCRIPTS_OFF": "Scripts are turned off for this website. Turn them on in Site tools, under Scripts, first."
 }

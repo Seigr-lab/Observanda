@@ -177,7 +177,7 @@ export function saveSourceGallery(store,siteId,options){
    for(const link of links.reverse())html=html.slice(0,link.sourceCodeLocation.startOffset)+html.slice(link.sourceCodeLocation.endOffset);
   }
   const placements=websiteSourcePlacements(html,page.placements);
-  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(members)});
+  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(members,manifest)});
   const groups=(page.sourceGalleries??[]).filter(group=>group.id!==id);if(items.length)groups.push({id,slots});
   const pages=manifest.pages.map(p=>p===page?{...p,placements,sourceGalleries:groups}:p);
   const sheet=members.find(f=>f.name===styleName),uses=pages.filter(p=>p.sourceGalleries?.length),draft=uses.every(p=>p.draft);
@@ -244,7 +244,7 @@ export async function saveSourceGalleryLook(store,siteId,options){
   if(![...descendants(parse(html))].some(n=>n.tagName==='link'&&attr(n,'rel')==='stylesheet'&&attr(n,'href')===href)){
    const at=html.search(/<\/head>/i);if(at<0)throw new AppError('FORMAT');html=html.slice(0,at)+'<link rel="stylesheet" href="'+href+'">'+html.slice(at);
   }
-  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(members)});
+  validateWebsiteHTML(html,{file:page.path,scripts:await store.scripts(members,manifest)});
   if(html===original&&css===before&&JSON.stringify(group.slots)===JSON.stringify(slots))return store.present(manifest,page.path,{signal});
   const placements=websiteSourcePlacements(html,page.placements),groups=(page.sourceGalleries??[]).map(g=>g.id===galleryId?{...g,slots}:g);
   const pages=manifest.pages.map(p=>p===page?{...p,placements,sourceGalleries:groups}:p);

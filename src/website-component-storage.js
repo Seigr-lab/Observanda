@@ -198,7 +198,7 @@ export function componentOperation(store,operation,id,options={},requireReview=f
    context.components.set(definition.id,definition);
   }
   if(['insert','create','wrap'].includes(operation))first={id:randomUUID(),component:definition.id,...(operation==='create'?{originalIds:true}:{})};
-  const scripts=await store.scripts(manifest.files),files=new Map(context.files),pages=[];
+  const scripts=await store.scripts(manifest.files,manifest),files=new Map(context.files),pages=[];
   for(const prior of manifest.pages){
    signal?.throwIfAborted();
    const applies=operation==='update'?prior.instances?.some(i=>impact.affected.has(i.component)):prior.path===path;

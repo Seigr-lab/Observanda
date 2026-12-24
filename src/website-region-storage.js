@@ -1,3 +1,4 @@
+import {AllowedScripts} from './website-scripts.js';
 import {randomUUID} from 'node:crypto';
 import {AppError} from './errors.js';
 import {validateWebsiteHTML} from './website-file-policy.js';
@@ -45,7 +46,7 @@ function summary(manifest,path){
 // returns `next` with those pages, their files and the managed region files.
 export async function placeChangedRegions(store,id,manifest,next,{signal,stage,transform}={}){
  checkRegionVisibility(next,manifest.pages);
- const context=componentContext(next),scripts=new Set([...await store.scripts(manifest.files),REGION_SCRIPT]),files=new Map(next.files.map(file=>[file.name,file])),pages=[];
+ const context=componentContext(next),allowed=await store.scripts(manifest.files,manifest),scripts=new AllowedScripts([...allowed,REGION_SCRIPT],allowed.origins),files=new Map(next.files.map(file=>[file.name,file])),pages=[];
  operationTotal(manifest.pages.length);
  for(const page of manifest.pages){
   signal?.throwIfAborted();

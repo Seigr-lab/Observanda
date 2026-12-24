@@ -489,5 +489,8 @@
   "PAGE_PUBLISH_DESTINATION": "Vel kvar nettstaden blir publisert under Publiser før du publiserer éi side.",
   "PAGE_PUBLISH_CHANGED": "Nettstaden eller det som er publisert, er endra sidan denne sida vart kontrollert. Publiser sida på nytt for å kontrollere ho igjen.",
   "PAGE_PUBLISH_BLOCKED": "Denne sida lenkjer til sider som ikkje er publiserte. Publiser dei sidene først, eller publiser heile nettstaden.",
-  "PAGE_PUBLISH_BUSY": "Ei anna publisering går. Publiser denne sida når ho er ferdig."
+  "PAGE_PUBLISH_BUSY": "Ei anna publisering går. Publiser denne sida når ho er ferdig.",
+  "WEBSITE_SCRIPTS_IN_USE": "Nokre sider lastar framleis desse skripta. Fjern skripta frå desse sidene først, slik at ingen side blir øydelagd.",
+  "WEBSITE_SCRIPTS_MODULE_OFF": "Nettstadskript er slått av i innstillingane. Slå på modulen for å bruke skript på nettstader.",
+  "WEBSITE_SCRIPTS_OFF": "Skript er slått av for denne nettstaden. Slå dei på under Skript i Nettstadverktøy først."
 }

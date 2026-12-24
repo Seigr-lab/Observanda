@@ -483,6 +483,15 @@
           ]
         },
         {
+          "id": "scripts",
+          "title": "Executar els teus propis scripts en un lloc web",
+          "paragraphs": [
+            "Els scripts estan desactivats a tots els llocs web fins que decideixis el contrari. Primer activa Scripts dels llocs web a Preferències → {ui:preferences.modules}, dins del mòdul de llocs web. Després, {ui:websiteFiles.scripts}, a {ui:websiteFiles.siteTools}, ofereix {ui:websiteFiles.scriptsEnable} per al lloc web obert.",
+            "Amb els scripts activats, una pàgina pot carregar els fitxers .js del lloc web i fitxers de les adreces indicades a {ui:websiteFiles.scriptsOrigins}: només adreces https d’un lloc, mai aquest ordinador ni una xarxa privada. {ui:websiteFiles.scriptsAddFile} afegeix un fitxer d’script; un lloc web importat conserva els seus scripts. El codi escrit dins d’una pàgina, els atributs on… i les adreces javascript: no s’executen mai, i la política de seguretat de cada pàgina permet exactament les adreces d’on carrega scripts.",
+            "No es poden desactivar els scripts, ni treure una adreça o un fitxer, mentre hi hagi pàgines que els carreguin: s’indiquen les pàgines perquè les puguis canviar primer. {ui:websiteFiles.publishOpen} mostra {ui:websiteFiles.scriptsPublishTitle} abans d’enviar el lloc web a una carpeta, a GitHub o a un servidor."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publica en una carpeta",
           "paragraphs": [

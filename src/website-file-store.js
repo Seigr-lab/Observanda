@@ -41,6 +41,9 @@ import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js
 import {applyCookieNotice,applyCookieNoticePage,cookieNoticePlan,embedKinds,CONSENT_SCRIPT,CONSENT_STYLESHEET,CONSENT_CSS} from './website-cookie-notice.js';
 import {PUBLIC_CONSENT_SCRIPT} from './publication-consent.js';
 import {cookieNoticeSettings} from './website-options.js';
+import {scriptSettings} from './website-options.js';
+import {AllowedScripts,websiteScriptUse} from './website-scripts.js';
+import {authorScriptName} from './web/website-scripts-model.js';
 import {syncPopupsScript} from './website-copy-script.js';
 import {cssStructureIssue} from './web/website-source-text.js';
 import {readSiteMenu,saveSiteMenu,inheritSiteMenu} from './website-menu-storage.js';
@@ -81,6 +84,11 @@ import {syncStyleResources,validateStyleResources} from './website-style-resourc
 import {validBreakpoints} from './web/website-breakpoint-model.js';
 import {beginVersionWrite,prepareVersionRetention} from './website-version-retention.js';
 
+// The Scripts summary a website's answers carry: its switch, listed origins and own script files.
+function websiteScriptsSummary(manifest){
+ const settings=scriptSettings(manifest),files=manifest.files.filter(file=>authorScriptName(file.name)).map(file=>file.name).sort();
+ return settings.enabled||files.length?{scripts:{enabled:settings.enabled,origins:settings.origins,files:files.slice(0,200)}}:{};
+}
 const ROOT='.observanda/website-files',CONTROL_LIMIT=32*1024*1024,TEXT_LIMIT=16*1024*1024,active=new AsyncLocalStorage();
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const recordIndex=(owner,record,target)=>ROOT+'/record-sources/'+hash(plain([owner,record,target]))+'.json';
@@ -233,7 +241,11 @@ class RenderedWebsiteFile extends WebsiteFileContent{
  }
 }
 export class WebsiteFileStore{
- constructor(workspace,{actor}={}){this.workspace=workspace;this.versionActor=actor??{kind:'workspace'};}
+ // scriptsModule: whether the Website scripts module is on in Settings (an async function), given
+ // by the editor's service. Without it the website's own Scripts switch alone decides, so work the
+ // app does by itself (record copies brought up to date) never breaks a website using scripts.
+ constructor(workspace,{actor,scriptsModule}={}){this.workspace=workspace;this.versionActor=actor??{kind:'workspace'};this.scriptsModule=scriptsModule??null;}
+ authorScriptsAllowed(){return this.scriptsModuleAnswer??=this.scriptsModule?Promise.resolve().then(()=>this.scriptsModule()).then(Boolean):Promise.resolve(true);}
  absolute(relative){return path.join(this.workspace.root,...relative.split('/'));}
  writerToken(){const held=active.getStore();return held?.root===this.workspace.root?held.writerToken:null;}
  // write holds the writer shared by every website. publication (a website id) holds only that
@@ -563,7 +575,7 @@ export class WebsiteFileStore{
   const active=manifest.pages.filter(p=>!p.archived),archivedPages=manifest.pages.length-active.length;
   const archived=archivedPages?new Set(manifest.pages.filter(p=>p.archived).map(p=>p.path)):null;
   const feeds=manifest.feeds?.length?websiteFeedPages(manifest).filter(p=>!archived?.has(p.ownerPage)):null;
-  return {id:manifest.id,name:manifest.name,revision:manifest.revision,pages:active.map(({path,title,draft})=>({path,title,...(draft?{draft:true}:{})})),...(feeds?.length?{feedPages:feeds}:{}),...(archivedPages?{archivedPages}:{}),...(manifest.breakpoints?{breakpoints:manifest.breakpoints}:{}),cssPath:pageStylesheet(manifest,page),pictures:manifest.files.filter(file=>file.picture&&/^pictures\/[^/]+\.png$/.test(file.name)).map(file=>file.name).sort().slice(0,500)};
+  return {id:manifest.id,name:manifest.name,revision:manifest.revision,pages:active.map(({path,title,draft})=>({path,title,...(draft?{draft:true}:{})})),...(feeds?.length?{feedPages:feeds}:{}),...(archivedPages?{archivedPages}:{}),...(manifest.breakpoints?{breakpoints:manifest.breakpoints}:{}),cssPath:pageStylesheet(manifest,page),pictures:manifest.files.filter(file=>file.picture&&/^pictures\/[^/]+\.png$/.test(file.name)).map(file=>file.name).sort().slice(0,500),...websiteScriptsSummary(manifest)};
  }
  async commit(manifest,options={}){
   const {signal}=options;
@@ -636,7 +648,18 @@ export class WebsiteFileStore{
   await this.remove(stage.journal);return value;
  }
  async readText(descriptor,{signal}={}){if(descriptor.size>TEXT_LIMIT)throw new AppError('LIMIT');const parts=[];for await(const bytes of new WebsiteFileContent(this,undefined,null,descriptor).read(0,descriptor.size-1,{signal}))parts.push(bytes);return Buffer.concat(parts).toString('utf8');}
- async scripts(files){const allowed=new Set();for(const descriptor of files)if(descriptor.name.endsWith('.js')){assertPublicFiles(new Map([[descriptor.name,await this.readText(descriptor)]]));allowed.add(descriptor.name);}return allowed;}
+ // The script files pages may load, with the origins they may load scripts from. manifest gives the
+ // website's Scripts switch: the author's own files and listed origins count only while it is on
+ // and the Website scripts module allows them; otherwise they are left out (never published).
+ async scripts(files,manifest){
+  const settings=scriptSettings(manifest),own=settings.enabled&&files.some(file=>authorScriptName(file.name))||settings.enabled&&settings.origins.length?await this.authorScriptsAllowed():false;
+  const allowed=new Set();
+  for(const descriptor of files)if(descriptor.name.endsWith('.js')){
+   const author=authorScriptName(descriptor.name);if(author&&!own)continue;
+   assertPublicFiles(new Map([[descriptor.name,await this.readText(descriptor)]]),[],{authorScripts:author});allowed.add(descriptor.name);
+  }
+  return new AllowedScripts(allowed,own?settings.origins:[]);
+ }
  async present(manifest,page='index.html',{signal}={}){
   if(manifest.pages.some(p=>p.path===page&&p.archived))throw new AppError('NOT_FOUND');
   websiteFileName(page);const selected=manifest.files.find(file=>file.name===page),site=this.site(manifest,manifest.pages.find(p=>p.path===page)),css=manifest.files.find(file=>file.name===site.cssPath);if(!selected||selected.feedPage||!page.endsWith('.html'))throw new AppError('NOT_FOUND');
@@ -699,7 +722,7 @@ export class WebsiteFileStore{
   html??=starterPage({title:name,stylesheet:'style.css',language},escapeWebsiteText);
   return this.importFiles(id,{name,files:new Map([['index.html',html],['style.css',css]]),signal});
  }
- importFiles(id,{name,files,draftFiles=new Map(),expectedRevision,signal,onFile}={}){return this.scope(async()=>{
+ importFiles(id,{name,files,draftFiles=new Map(),expectedRevision,options,signal,onFile}={}){return this.scope(async()=>{
   siteName(id);name=title(name);if(!(files instanceof Map)||!files.has('index.html'))throw new AppError('INVALID');const previous=await this.raw(id,{missing:true});
   if(previous?expectedRevision!==previous.revision:expectedRevision!==undefined)throw new AppError(previous?'CONFLICT':'NOT_FOUND');
   if(!(draftFiles instanceof Map)||[...draftFiles.keys()].some(name=>files.has(name))||draftFiles.size&&!draftFiles.has(sharedDraftStyle))throw new AppError('INVALID');
@@ -707,9 +730,9 @@ export class WebsiteFileStore{
    signal?.throwIfAborted();descriptors.push(await this.siteFile(id,name,value,{draft:members===draftFiles,signal}));
    await onFile?.(descriptors.length,files.size+draftFiles.size);
   }
-  const scripts=await this.scripts(descriptors),pages=[],sources=new Map();
+  const scripts=await this.scripts(descriptors,{options}),pages=[],sources=new Map();
   for(const descriptor of descriptors){if(descriptor.name.endsWith('.html')){const html=await this.readText(descriptor,{signal});const pictureSets=new Map();validateWebsiteHTML(html,{scripts,file:descriptor.name,pictureSets});const placements=websiteSourcePlacements(html);pages.push({path:descriptor.name,title:websiteDocumentTitle(html),placements,...(pictureSets.size?{pictureSets:[...pictureSets.values()]}:{}),...(descriptor.draft?{draft:true}:{})});for(const source of placements)sources.set(source.id,source);}else if(descriptor.name.endsWith('.css'))validateWebsiteCSS(await this.readText(descriptor,{signal}),{file:descriptor.name});}
-  const placements=[...sources.values()],candidate={id,name,pages,cssPath:siteStylesheets.find(name=>files.has(name))??'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements};await this.assertSources(candidate);
+  const placements=[...sources.values()],candidate={id,name,pages,cssPath:siteStylesheets.find(name=>files.has(name))??'style.css',files:await this.siteAssets(descriptors,placements,pages),sources:placements,...(options?{options}:{})};await this.assertSources(candidate);
   return this.present(await this.commit(candidate,{signal}),'index.html',{signal});
  },{write:true,signal});}
  open(id,{path:page='index.html',signal}={}){return this.scope(async()=>{
@@ -755,7 +778,7 @@ export class WebsiteFileStore{
   if(typeof html!=='string'||Buffer.byteLength(html)>websiteHTMLByteLimit)throw new AppError('LIMIT');
   const former=manifest.pages.find(item=>item.path===page),tree=parse(html,{sourceCodeLocationInfo:true});
   const draft=former?.draft||creation?.draft,cssPath=creation?.stylePath??pageStylesheet(manifest,former);
-  const scripts=await this.scripts(manifest.files),htmlPictures=new Set(),cssPictures=new Set(),recordingNames=new Set(),pictureSets=new Map();
+  const scripts=await this.scripts(manifest.files,manifest),htmlPictures=new Set(),cssPictures=new Set(),recordingNames=new Set(),pictureSets=new Map();
   const addViewer=!scripts.has('public-gallery.js')&&typeof html==='string'&&html.includes('public-gallery.js');
   if(addViewer)scripts.add('public-gallery.js');
   // A page with a video or map from another website brings the script that loads it when asked.
@@ -1053,7 +1076,16 @@ export class WebsiteFileStore{
   const descriptors=new Map(),styles=[],pictures=publicPictureNames(manifest),recordings=publicRecordingNames(manifest),downloads=await publicDownloadNames(this,manifest,signal);
   const publicPages=manifest.pages.filter(page=>!page.draft),publicPaths=new Set(publicPages.map(p=>p.path));
   if(manifest.feeds?.some(feed=>feed.unavailable==='capacity'&&publicPaths.has(feed.path)))throw new AppError('WEBSITE_FEED_CAPACITY');
-  for(const file of manifest.files)if(!file.draft&&(!file.entryDisplaySheet||file.name===entryStyleName)&&(!file.picture||pictures.has(file.name))&&(!file.recording||recordings.has(file.name))&&(!file.download||downloads.has(file.name)))descriptors.set(file.name,file);
+  // The author's own scripts are published only while the website's Scripts switch is on, and
+  // never while the Website scripts module is off. With the module off, script files no published
+  // page loads are left out; a published page that still loads one stops the publication.
+  let authorScripts=manifest.files.some(file=>!file.draft&&authorScriptName(file.name))&&scriptSettings(manifest).enabled;
+  if(authorScripts&&!await this.authorScriptsAllowed()){
+   const used=[...(await websiteScriptUse(this,manifest,{signal})).values()].some(row=>!row.draft&&(row.files.size||row.origins.size));
+   if(used)throw new AppError('WEBSITE_SCRIPTS_MODULE_OFF');
+   authorScripts=false;
+  }
+  for(const file of manifest.files)if(!file.draft&&(!file.entryDisplaySheet||file.name===entryStyleName)&&(!file.picture||pictures.has(file.name))&&(!file.recording||recordings.has(file.name))&&(!file.download||downloads.has(file.name))&&(authorScripts||!authorScriptName(file.name)))descriptors.set(file.name,file);
   for(const row of manifest.publicPageFiles??[])if(descriptors.has(row.file.name))descriptors.set(row.file.name,row.file);
   for(const page of publicPages){
    // A names-only review needs to know whether the shared stylesheet exists.

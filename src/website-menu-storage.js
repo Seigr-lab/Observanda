@@ -69,7 +69,7 @@ export function saveSiteMenu(store,id,{expectedRevision,path='index.html',items,
   const pages=new Map(manifest.pages.map(page=>[page.path,page])),files=new Map(manifest.files.map(file=>[file.name,file]));
   if(!pages.has(path))throw new AppError('NOT_FOUND');
   checkMenuChanges(items,base,new Set(manifest.pages.filter(page=>!page.draft).map(page=>page.path)));
-  const owners=remove?new Map():await targetOwners(store,base,items,pages,files,{signal}),scripts=await store.scripts(manifest.files);
+  const owners=remove?new Map():await targetOwners(store,base,items,pages,files,{signal}),scripts=await store.scripts(manifest.files,manifest);
   let changed=false;
   operationTotal(manifest.pages.length);
   async function applyPage(page){

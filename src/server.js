@@ -90,6 +90,8 @@ import {inventoryMaintenanceRequest,executeInventoryMaintenance} from './invento
 import {websiteFilesHttp} from './website-files-http.js';
 import {websiteAnalysisCheck} from './website-analysis-check.js';
 import {WebsiteFileStore} from './website-file-store.js';
+import {assertScriptsModuleChange} from './website-scripts.js';
+import {websiteScriptsModuleOn} from './web/website-scripts-model.js';
 import {WorkspaceWebsitePreparation} from './workspace-website-preparation.js';
 import {finishLeftoverSourceUpdates} from './website-leftover-updates.js';
 import {PublicationConversion} from './publication-conversion.js';
@@ -248,6 +250,14 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   const readDashboardPending=async ctx=>{
     const pending=await dashboardEdits.read(ctx.workspace),failure=ctx.dashboardFailure;
     return pending&&failure?.id===pending.id&&!pending.error?{...pending,state:'failed',error:failure.code}:pending;
+  };
+  // The Settings choices in force for a workspace, a change still waiting to be written first.
+  const currentDashboard=async(ctx,workspace)=>{
+    if(ctx.vault?.id){
+      const pending=ctx.vault.key?await readDashboardPending(ctx):null;
+      return pending&&!pending.error?pending.settings:(await readWorkspaceDashboard(workspace)).settings;
+    }
+    return preferencesFile?(await readPreferences(preferencesFile)).dashboard:localPreferences.dashboard;
   };
   const startDashboardEdits=ctx=>{
     if(ctx.dashboardTask||!ctx.workspace||!ctx.vault.key||ctx.manualLock||shuttingDown)return;
@@ -738,6 +748,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         actor:accessState.access.value?.username?{kind:'user',label:accessState.access.value.username}:{kind:'workspace'},
         publisherOptions:{...publishingOptions,connection:github?.forWorkspace(selectedContext.root)},
         repositoryJobs:{queue:()=>{startJobs(selectedContext);if(!selectedContext.jobs)throw new AppError('ACCESS_LOCKED');return selectedContext.jobs.queue;},wake:()=>selectedContext.jobs?.worker.wake(),cancel:id=>selectedContext.jobs?.worker.cancel(id)},
+        scriptsModule:async()=>websiteScriptsModuleOn(await currentDashboard(selectedContext,workspace)),
         withPublication:async work=>{if(publishing)throw new AppError('GITHUB_PUBLICATION_BUSY');publishing=true;try{return await work();}finally{publishing=false;}},
         githubAccount:async(operation,data)=>{
          const connection=publisher?.connection;
@@ -871,7 +882,11 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
               else await dashboardEdits.retry(workspace,data.id);
               if(selectedContext.dashboardFailure?.id===data.id)selectedContext.dashboardFailure=null;
             }
-            else if(data.action==='save')accepted=await dashboardEdits.submit(workspace,{id:data.id,settings:data.settings,etag:data.etag});
+            else if(data.action==='save'){
+              // The Website scripts module is not turned off while pages still load authors' scripts.
+              await assertScriptsModuleChange(new WebsiteFileStore(workspace),await currentDashboard(selectedContext,workspace),data.settings);
+              accepted=await dashboardEdits.submit(workspace,{id:data.id,settings:data.settings,etag:data.etag});
+            }
             else throw new AppError('INVALID');
           })();
           (selectedContext.settingsWrites??=new Set()).add(task);
@@ -886,6 +901,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
         await waitForWriter(async()=>{if(changing||loginBusy)throw new AppError('LOCKED');});
         if(!data||Object.keys(data).length!==2||!validDashboard(data.settings)||typeof data.etag!=='string')throw new AppError('INVALID');
+        if(context.vault.id&&workspace)await assertScriptsModuleChange(new WebsiteFileStore(workspace),await currentDashboard(context,workspace),data.settings);
         activeWrites++;countedWrite=true;
         let result;
         if(context.vault.id)result=await writeWorkspaceDashboard(workspace,data.settings,data.etag);
@@ -1580,7 +1596,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       diagnosticError=error;
       req.activity?.finish(error);
       const safe = safeError(error);
-      const statuses = { WEBSITE_CHANGED:409, TASK_DEPENDENCY_OWNER_LIMIT:422, TASK_DEPENDENCY_DATABASE_LIMIT:422, TASK_PREREQUISITE_ACCESS:403, TASK_PREREQUISITE_CHANGED:409, TASK_PREREQUISITE_UNSUPPORTED:422, RECORD_COMMAND_LIMIT:413, DRAFT_SIZE_LIMIT:413, STARTER_CHANGED:409, STARTER_ARCHIVED:409, RECORD_SELECTION_LIMIT:413, RECORD_SIZE_LIMIT:413, WORKSPACE_METADATA_LIMIT:413, WORKSPACE_READ_LIMIT:413, SERVER_CLOSING:503, DATABASE_BUSY:503, DATABASE_UNAVAILABLE:503, STORAGE_INTERRUPTED:503, WEBSITE_SOURCES_UPDATING:409, WEBSITE_BUSY:409, WEBSITE_PLACEMENT_MISSING:409, WEBSITE_MEDIA_TYPE:422, WEBSITE_MEDIA_EXISTS:409, WEBSITE_MEDIA_NAME:422, RECORD_VIEW_CHANGED:409, RECORD_VIEW_NAME:409, RECORD_VIEW_FORMAT:500, MODULE_CHANGED:409, MODULE_REPLAY:409, BOOKING_CONFLICT:409, STOCK_UNAVAILABLE:409, RESOURCE_QUALITY_BLOCK:409, DRAFT_CHANGED:409, RECORD_CHANGED:409, DASHBOARD_CHANGED:409, FOLDER_PICKER_BUSY:409, PREFERENCES_CHANGED:409, ACCESS_LOCKED:401, ACCESS_DENIED:401, ACCESS_WAIT:429, WORKSPACE_CHANGED:409, AUTH: 401, AGENT_KEY_INVALID: 401, AGENT_KEY_SCOPE: 403, VIEW_BUSY: 409, ORIGIN: 403, CONFLICT: 409, EXISTS: 409, STALE: 409, LOCKED: 423, MISSING: 404, NOT_FOUND: 404, LIMIT: 413, IO: 500 };
+      const statuses = { WEBSITE_CHANGED:409, TASK_DEPENDENCY_OWNER_LIMIT:422, TASK_DEPENDENCY_DATABASE_LIMIT:422, TASK_PREREQUISITE_ACCESS:403, TASK_PREREQUISITE_CHANGED:409, TASK_PREREQUISITE_UNSUPPORTED:422, RECORD_COMMAND_LIMIT:413, DRAFT_SIZE_LIMIT:413, STARTER_CHANGED:409, STARTER_ARCHIVED:409, RECORD_SELECTION_LIMIT:413, RECORD_SIZE_LIMIT:413, WORKSPACE_METADATA_LIMIT:413, WORKSPACE_READ_LIMIT:413, SERVER_CLOSING:503, DATABASE_BUSY:503, DATABASE_UNAVAILABLE:503, STORAGE_INTERRUPTED:503, WEBSITE_SOURCES_UPDATING:409, WEBSITE_BUSY:409, WEBSITE_PLACEMENT_MISSING:409, WEBSITE_SCRIPTS_IN_USE:409, WEBSITE_SCRIPTS_MODULE_OFF:409, WEBSITE_SCRIPTS_OFF:409, WEBSITE_MEDIA_TYPE:422, WEBSITE_MEDIA_EXISTS:409, WEBSITE_MEDIA_NAME:422, RECORD_VIEW_CHANGED:409, RECORD_VIEW_NAME:409, RECORD_VIEW_FORMAT:500, MODULE_CHANGED:409, MODULE_REPLAY:409, BOOKING_CONFLICT:409, STOCK_UNAVAILABLE:409, RESOURCE_QUALITY_BLOCK:409, DRAFT_CHANGED:409, RECORD_CHANGED:409, DASHBOARD_CHANGED:409, FOLDER_PICKER_BUSY:409, PREFERENCES_CHANGED:409, ACCESS_LOCKED:401, ACCESS_DENIED:401, ACCESS_WAIT:429, WORKSPACE_CHANGED:409, AUTH: 401, AGENT_KEY_INVALID: 401, AGENT_KEY_SCOPE: 403, VIEW_BUSY: 409, ORIGIN: 403, CONFLICT: 409, EXISTS: 409, STALE: 409, LOCKED: 423, MISSING: 404, NOT_FOUND: 404, LIMIT: 413, IO: 500 };
       if (!res.headersSent){
        // A request refused for its size is read to its end (discarded, within a byte and time
        // cap) so the client receives this answer instead of a broken connection. Any other
