@@ -2567,7 +2567,7 @@
   "scripts": "Scripts",
   "scriptsIntro": "Executa el teu propi JavaScript en aquest lloc web: els seus fitxers .js i scripts de les adreces que indiquis. Les pàgines els carreguen amb un element script que indica el fitxer.",
   "scriptsSafety": "Els scripts s’executen als navegadors dels visitants. Afegeix només scripts de confiança. El codi escrit dins d’una pàgina, els atributs on… i les adreces javascript: no s’executen mai, i la política de seguretat de cada pàgina permet exactament les adreces d’on carrega scripts.",
-  "scriptsModuleOff": "Els scripts dels llocs web estan desactivats a la configuració, així que els scripts d’aquest lloc web no es publiquen. Activa el mòdul a la configuració, a Lloc web.",
+  "scriptsModuleOff": "Scripts dels llocs web està desactivat a Preferències → Mòduls, així que els scripts d’aquest lloc web no es publiquen. Activa’l allà, dins de Publicació.",
   "scriptsLoading": "S’estan llegint els scripts del lloc web…",
   "scriptsRefresh": "Torna a llegir",
   "scriptsStateOn": "Els scripts estan activats per a aquest lloc web.",

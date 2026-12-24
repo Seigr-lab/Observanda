@@ -2567,7 +2567,7 @@
   "scripts": "Skript",
   "scriptsIntro": "Køyr ditt eige JavaScript på denne nettstaden: nettstaden sine eigne .js-filer og skript frå adresser du oppgjev. Sidene lastar dei med eit script-element som peikar på fila.",
   "scriptsSafety": "Skript køyrer i nettlesarane til dei besøkjande. Legg berre til skript du stolar på. Kode skriven inne i ei side, on…-attributt og javascript:-adresser blir aldri køyrde, og tryggleiksregelen til kvar side tillèt nøyaktig dei adressene ho lastar skript frå.",
-  "scriptsModuleOff": "Nettstadskript er slått av i innstillingane, så skripta til denne nettstaden blir ikkje publiserte. Slå på modulen i innstillingane, under Nettstad.",
+  "scriptsModuleOff": "Nettstadskript er slått av i Innstillingar → Modular, så skripta til denne nettstaden blir ikkje publiserte. Slå det på der, under Publisering.",
   "scriptsLoading": "Les skripta til nettstaden …",
   "scriptsRefresh": "Les på nytt",
   "scriptsStateOn": "Skript er slått på for denne nettstaden.",

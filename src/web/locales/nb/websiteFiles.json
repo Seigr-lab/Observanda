@@ -2567,7 +2567,7 @@
   "scripts": "Skript",
   "scriptsIntro": "Kjør ditt eget JavaScript på dette nettstedet: nettstedets egne .js-filer og skript fra adresser du oppgir. Sidene laster dem med et script-element som peker på filen.",
   "scriptsSafety": "Skript kjører i nettleserne til de besøkende. Legg bare til skript du stoler på. Kode skrevet inne i en side, on…-attributter og javascript:-adresser kjøres aldri, og hver sides sikkerhetsregel tillater nøyaktig de adressene den laster skript fra.",
-  "scriptsModuleOff": "Nettstedsskript er slått av i innstillingene, så skriptene til dette nettstedet publiseres ikke. Slå på modulen i innstillingene, under Nettsted.",
+  "scriptsModuleOff": "Nettstedsskript er slått av i Innstillinger → Moduler, så skriptene til dette nettstedet publiseres ikke. Slå det på der, under Publisering.",
   "scriptsLoading": "Leser skriptene til nettstedet …",
   "scriptsRefresh": "Les på nytt",
   "scriptsStateOn": "Skript er slått på for dette nettstedet.",

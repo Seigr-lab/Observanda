@@ -2567,7 +2567,7 @@
   "scripts": "Scripts",
   "scriptsIntro": "Run your own JavaScript on this website: its own .js files and scripts from addresses you list. Pages load them with a script element that names the file.",
   "scriptsSafety": "Scripts run in your visitors’ browsers. Add only scripts you trust. Code written inside a page, on… attributes and javascript: addresses are never run, and each page’s security policy allows exactly the addresses it loads scripts from.",
-  "scriptsModuleOff": "Website scripts is turned off in Settings, so this website’s scripts are not published. Turn the module on in Settings, under Website.",
+  "scriptsModuleOff": "Website scripts is turned off in Preferences → Modules, so this website’s scripts are not published. Turn it on there, under Publishing.",
   "scriptsLoading": "Reading the website’s scripts…",
   "scriptsRefresh": "Read again",
   "scriptsStateOn": "Scripts are on for this website.",

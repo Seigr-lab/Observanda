@@ -2567,7 +2567,7 @@
   "scripts": "Scripts",
   "scriptsIntro": "Ejecuta tu propio JavaScript en este sitio web: sus propios archivos .js y scripts de las direcciones que indiques. Las páginas los cargan con un elemento script que indica el archivo.",
   "scriptsSafety": "Los scripts se ejecutan en los navegadores de los visitantes. Añade solo scripts de confianza. El código escrito dentro de una página, los atributos on… y las direcciones javascript: nunca se ejecutan, y la política de seguridad de cada página permite exactamente las direcciones desde las que carga scripts.",
-  "scriptsModuleOff": "Los scripts de los sitios web están desactivados en la configuración, así que los scripts de este sitio web no se publican. Activa el módulo en la configuración, en Sitio web.",
+  "scriptsModuleOff": "Scripts de los sitios web está desactivado en Preferencias → Módulos, así que los scripts de este sitio web no se publican. Actívalo allí, dentro de Publicación.",
   "scriptsLoading": "Leyendo los scripts del sitio web…",
   "scriptsRefresh": "Volver a leer",
   "scriptsStateOn": "Los scripts están activados para este sitio web.",
