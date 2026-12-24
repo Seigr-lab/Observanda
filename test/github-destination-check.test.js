@@ -6,6 +6,7 @@ import {githubOwners,githubRepositories,checkGithubDestination,githubActionsEnab
 import {agentAppCommand} from '../src/agent-app-commands.js';
 import {projectPublicationRequest} from '../src/project-publication-requests.js';
 import {tidyDestination,filledFromRepository} from '../src/web/website-destination.js';
+import {AppError} from '../src/errors.js';
 
 // A synthetic GitHub: answer(pathname, searchParams) gives {status, body, headers}
 // or nothing for 404. No request leaves this process.
@@ -179,4 +180,17 @@ test('a malformed GitHub answer or a refusal while listing owners is reported, n
  await assert.rejects(githubOwners(limited.publisher),{code:'GITHUB_RATE_LIMIT'});
  // The connection status is read as a control request, like the live check.
  assert.equal(projectPublicationRequest('/api/github-connection/status','POST').admission,'control');
+});
+test('signed in with Observanda’s GitHub App, a hidden repository says whether the app is installed on its owner',async()=>{
+ const answer=pathname=>pathname==='/user'?{body:{login:'octo'}}:pathname==='/users/lab'?{body:{login:'lab',type:'Organization'}}:null;
+ const check=async installation=>{
+  const {publisher}=github(answer);publisher.token=null;
+  publisher.connection={token:async()=>'synthetic_github_token_1234567890',reject:async()=>{},summary:async()=>({selected:{id:1,login:'octo'},connected:true,source:'app'}),
+   installation:async owner=>{assert.equal(owner,'lab');if(!installation)throw new AppError('GITHUB_APP_NOT_INSTALLED');return installation;}};
+  return checkGithubDestination(publisher,{owner:'lab',repository:'site'});
+ };
+ const missing=await check(null);assert.equal(missing.problem,'repositoryNotFound');assert.deepEqual(missing.app,{installed:false,selection:null});
+ const chosen=await check({id:3,owner:'lab',kind:'organization',selection:'selected'});assert.deepEqual(chosen.app,{installed:true,selection:'selected'});
+ // A temporary token or Git Credential Manager reaches every repository: nothing to say about the app.
+ const {publisher}=github(answer);assert.equal((await checkGithubDestination(publisher,{owner:'lab',repository:'site'})).app,undefined);
 });

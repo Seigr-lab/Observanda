@@ -85,7 +85,7 @@
   "GITHUB_ORGANIZATION_AUTH": "This organization requires authorization through GitHub. Open Manage authorization on GitHub, authorize the organization, then retry.",
   "GITHUB_PAGES_ACTIONS_OFF": "The website is uploaded, but GitHub Pages cannot build it because GitHub Actions is off for the repository. Allow Actions in the repository's settings on GitHub, then check again.",
   "GITHUB_RATE_LIMIT": "GitHub’s request limit has been reached. Wait for it to reset, then retry. Your saved connection remains available.",
-  "GITHUB_PERMISSION": "GitHub denied this operation. Check the selected account’s repository access and the organization’s OAuth policy. Pages setup requires administration access.",
+  "GITHUB_PERMISSION": "GitHub denied this operation. Check the selected account’s repository access and the organization’s policy for apps. Pages setup requires administration access.",
   "INTAKE_RECEIPT": "This publication receipt does not include the selected record revision. Prepare the intended edition first.",
   "INTAKE_COMPLETION": "Save the work before completing it, then link the receipts required by this project's completion policy.",
   "INTAKE_INVALID": "The intake proposal is invalid or exceeds its declared limits. Check the version 1 contract in Help.",
@@ -251,8 +251,8 @@
   "LAB_TRANSITION": "This action is not available for the current result status. Reviewed results require an amendment before editing.",
   "PUBLISH_CONFIG": "Check the destination fields. For a GitHub folder, use names separated by /, such as lab/field-notes. SSH requires a dedicated hosting directory.",
   "PUBLISH_AUTH": "Connect GitHub in Preferences → Integrations. Your account needs permission to update the selected repository and manage Pages when configuring a website.",
-  "GITHUB_HELPER_MISSING": "Browser sign-in is unavailable in this installation. Install or repair the current Observanda package, which includes its GitHub connection tools.",
-  "GITHUB_CREDENTIALS": "The local credential manager could not complete the operation. Check your operating-system credential store and try signing in again.",
+  "GITHUB_HELPER_MISSING": "Git Credential Manager is not available in this installation. Sign in with GitHub instead, or install or repair the current Observanda package.",
+  "GITHUB_CREDENTIALS": "GitHub sign-in could not be completed, or its saved credential could not be read. Sign in again in Preferences → Integrations.",
   "GITHUB_CONNECTION_DAMAGED": "The local GitHub account settings could not be read. Your workspace and GitHub repositories have not been changed.",
   "GITHUB_RECONNECT": "GitHub authorization is unavailable or has been revoked. Sign in again in Preferences → Integrations; your destination and prepared website are retained.",
   "GITHUB_SIGNIN_CANCELLED": "GitHub sign-in was cancelled. You can close the authorization tab in your browser.",
@@ -502,5 +502,10 @@
   "CLOUDFLARE_UNREACHABLE": "Cloudflare could not be reached. Check the internet connection and try again.",
   "CLOUDFLARE_REFUSED": "Cloudflare refused the request.",
   "CLOUDFLARE_DNS_CHANGED": "The zone's records changed since they were shown. Compare them again.",
-  "CLOUDFLARE_NO_ADDRESS": "This website has no public address yet. Give it one in its publishing destination."
+  "CLOUDFLARE_NO_ADDRESS": "This website has no public address yet. Give it one in its publishing destination.",
+  "GITHUB_SIGNIN_DENIED": "Sign-in was declined on GitHub. Start sign-in again when you want to connect.",
+  "GITHUB_APP_DEVICE_FLOW": "GitHub does not accept sign-in with a code for Observanda’s app right now. Try again later, or use another way to sign in in Preferences → Integrations.",
+  "GITHUB_APP_NOT_INSTALLED": "Observanda’s GitHub App is not installed on this repository’s owner. In Preferences → Integrations, choose where Observanda may publish, then publish again.",
+  "GITHUB_APP_REACH": "The new repository could not be added to Observanda’s GitHub App. In Preferences → Integrations, choose where Observanda may publish and add the repository, then publish again.",
+  "GITHUB_ACCOUNTS_FULL": "This computer already keeps 16 GitHub accounts signed in. Forget one in Preferences → Integrations, then sign in again."
 }

@@ -85,7 +85,7 @@
   "GITHUB_ORGANIZATION_AUTH": "Aquesta organització requereix autorització a través de GitHub. Obre Gestiona l'autorització a GitHub, autoritza l'organització i torna-ho a provar.",
   "GITHUB_PAGES_ACTIONS_OFF": "El lloc web s'ha pujat, però GitHub Pages no el pot construir perquè GitHub Actions està desactivat al repositori. Permet Actions a la configuració del repositori a GitHub i torna a comprovar-ho.",
   "GITHUB_RATE_LIMIT": "S'ha arribat al límit de peticions de GitHub. Espera que es restableixi i torna-ho a provar. La connexió guardada continua disponible.",
-  "GITHUB_PERMISSION": "GitHub ha denegat aquesta operació. Comprova l'accés als repositoris del compte seleccionat i la política OAuth de l'organització. La configuració de Pages requereix accés d'administració.",
+  "GITHUB_PERMISSION": "GitHub ha denegat aquesta operació. Comprova l'accés als repositoris del compte seleccionat i la política de l'organització per a les aplicacions. La configuració de Pages requereix accés d'administració.",
   "INTAKE_RECEIPT": "Aquest justificant de publicació no inclou la revisió del registre seleccionada. Prepara primer l'edició desitjada.",
   "INTAKE_COMPLETION": "Guarda el treball abans de completar-lo i després enllaça els justificants requerits per la política de compleció d'aquest projecte.",
   "INTAKE_INVALID": "La proposta d'entrada no és vàlida o supera els límits declarats. Comprova el contracte de versió 1 a l'Ajuda.",
@@ -251,8 +251,8 @@
   "LAB_TRANSITION": "Aquesta acció no està disponible per a l'estat actual del resultat. Els resultats revisats requereixen una esmena abans d'editar-los.",
   "PUBLISH_CONFIG": "Comprova els camps de destinació. Per a una carpeta de GitHub, utilitza noms separats per /, com lab/field-notes. SSH requereix un directori d'allotjament dedicat.",
   "PUBLISH_AUTH": "Connecta GitHub a Preferències → Integracions. El compte necessita permís per actualitzar el repositori seleccionat i gestionar Pages en configurar un lloc web.",
-  "GITHUB_HELPER_MISSING": "L'inici de sessió amb el navegador no està disponible en aquesta instal·lació. Instal·la o repara el paquet actual d'Observanda, que inclou les eines de connexió a GitHub.",
-  "GITHUB_CREDENTIALS": "El gestor local de credencials no ha pogut completar l'operació. Comprova el magatzem de credencials del sistema operatiu i torna a provar d'iniciar sessió.",
+  "GITHUB_HELPER_MISSING": "Git Credential Manager no està disponible en aquesta instal·lació. Inicia la sessió amb GitHub, o instal·la o repara el paquet actual d'Observanda.",
+  "GITHUB_CREDENTIALS": "No s'ha pogut completar l'inici de sessió a GitHub o no s'ha pogut llegir la credencial desada. Torna a iniciar la sessió a Preferències → Integracions.",
   "GITHUB_CONNECTION_DAMAGED": "No s'ha pogut llegir la configuració local del compte de GitHub. L'espai de treball i els repositoris de GitHub no s'han modificat.",
   "GITHUB_RECONNECT": "L'autorització de GitHub no està disponible o s'ha revocat. Torna a iniciar sessió a Preferències → Integracions; es conserven la destinació i el lloc web preparat.",
   "GITHUB_SIGNIN_CANCELLED": "S'ha cancel·lat l'inici de sessió a GitHub. Pots tancar la pestanya d'autorització del navegador.",
@@ -502,5 +502,10 @@
   "CLOUDFLARE_UNREACHABLE": "No s'ha pogut contactar amb Cloudflare. Comprova la connexió a internet i torna-ho a provar.",
   "CLOUDFLARE_REFUSED": "Cloudflare ha rebutjat la petició.",
   "CLOUDFLARE_DNS_CHANGED": "Els registres de la zona han canviat des que es van mostrar. Torna'ls a comparar.",
-  "CLOUDFLARE_NO_ADDRESS": "Aquest lloc web encara no té adreça pública. Indica-la a la seva destinació de publicació."
+  "CLOUDFLARE_NO_ADDRESS": "Aquest lloc web encara no té adreça pública. Indica-la a la seva destinació de publicació.",
+  "GITHUB_SIGNIN_DENIED": "S'ha rebutjat l'inici de sessió a GitHub. Torna'l a començar quan vulguis connectar.",
+  "GITHUB_APP_DEVICE_FLOW": "Ara mateix GitHub no accepta l'inici de sessió amb codi per a l'aplicació d'Observanda. Torna-ho a provar més tard o inicia la sessió d'una altra manera a Preferències → Integracions.",
+  "GITHUB_APP_NOT_INSTALLED": "L'aplicació de GitHub d'Observanda no està instal·lada al propietari d'aquest repositori. A Preferències → Integracions, tria on pot publicar Observanda i torna a publicar.",
+  "GITHUB_APP_REACH": "No s'ha pogut afegir el repositori nou a l'aplicació de GitHub d'Observanda. A Preferències → Integracions, tria on pot publicar Observanda, afegeix-hi el repositori i torna a publicar.",
+  "GITHUB_ACCOUNTS_FULL": "Aquest ordinador ja té 16 comptes de GitHub amb la sessió iniciada. Oblida'n un a Preferències → Integracions i torna a iniciar la sessió."
 }

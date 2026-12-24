@@ -85,7 +85,7 @@
   "GITHUB_ORGANIZATION_AUTH": "Denne organisasjonen krever autorisering via GitHub. Åpne Administrer autorisering på GitHub, autoriser organisasjonen og prøv på nytt.",
   "GITHUB_PAGES_ACTIONS_OFF": "Nettstedet er lastet opp, men GitHub Pages kan ikke bygge det fordi GitHub Actions er av for depotet. Tillat Actions i depotets innstillinger på GitHub, og sjekk på nytt.",
   "GITHUB_RATE_LIMIT": "GitHubs forespørselsgrense er nådd. Vent til den nullstilles og prøv på nytt. Den lagrede tilkoblingen din er fortsatt tilgjengelig.",
-  "GITHUB_PERMISSION": "GitHub avviste denne operasjonen. Kontroller den valgte kontoens repositorietilgang og organisasjonens OAuth-policy. Oppsett av Pages krever administratortilgang.",
+  "GITHUB_PERMISSION": "GitHub avviste denne operasjonen. Kontroller den valgte kontoens repositorietilgang og organisasjonens retningslinjer for apper. Oppsett av Pages krever administratortilgang.",
   "INTAKE_RECEIPT": "Denne publiseringskvitteringen inkluderer ikke den valgte oppføringsrevisjonen. Klargjør den tiltenkte utgaven først.",
   "INTAKE_COMPLETION": "Lagre arbeidet før du fullfører det, og koble deretter til kvitteringene som prosjektets fullføringsregler krever.",
   "INTAKE_INVALID": "Inntaksforslaget er ugyldig eller overskrider de oppgitte grensene. Se versjon 1-kontrakten i Hjelp.",
@@ -251,8 +251,8 @@
   "LAB_TRANSITION": "Denne handlingen er ikke tilgjengelig for gjeldende resultatstatus. Gjennomgåtte resultater krever en endring før redigering.",
   "PUBLISH_CONFIG": "Kontroller målfeltene. For en GitHub-mappe bruker du navn atskilt med /, for eksempel lab/field-notes. SSH krever en dedikert vertskatalog.",
   "PUBLISH_AUTH": "Koble til GitHub i Innstillinger → Integrasjoner. Kontoen din trenger tillatelse til å oppdatere det valgte repositoriet og administrere Pages når du konfigurerer et nettsted.",
-  "GITHUB_HELPER_MISSING": "Nettleserinnlogging er utilgjengelig i denne installasjonen. Installer eller reparer den gjeldende Observanda-pakken, som inkluderer GitHub-tilkoblingsverktøyene.",
-  "GITHUB_CREDENTIALS": "Den lokale legitimasjonsbehandleren kunne ikke fullføre operasjonen. Kontroller operativsystemets legitimasjonslager og prøv å logge inn igjen.",
+  "GITHUB_HELPER_MISSING": "Git Credential Manager er ikke tilgjengelig i denne installasjonen. Logg inn med GitHub i stedet, eller installer eller reparer den gjeldende Observanda-pakken.",
+  "GITHUB_CREDENTIALS": "GitHub-innloggingen kunne ikke fullføres, eller den lagrede påloggingen kunne ikke leses. Logg inn igjen under Innstillinger → Integrasjoner.",
   "GITHUB_CONNECTION_DAMAGED": "De lokale GitHub-kontoinnstillingene kunne ikke leses. Arbeidsområdet og GitHub-repositoriene er ikke endret.",
   "GITHUB_RECONNECT": "GitHub-autorisering er utilgjengelig eller tilbakekalt. Logg inn igjen i Innstillinger → Integrasjoner; målet og det klargjorte nettstedet er bevart.",
   "GITHUB_SIGNIN_CANCELLED": "GitHub-innloggingen ble avbrutt. Du kan lukke autoriseringsfanen i nettleseren.",
@@ -502,5 +502,10 @@
   "CLOUDFLARE_UNREACHABLE": "Fikk ikke kontakt med Cloudflare. Sjekk internettilkoblingen og prøv igjen.",
   "CLOUDFLARE_REFUSED": "Cloudflare avviste forespørselen.",
   "CLOUDFLARE_DNS_CHANGED": "Postene i sonen er endret siden de ble vist. Sammenlign dem på nytt.",
-  "CLOUDFLARE_NO_ADDRESS": "Dette nettstedet har ingen offentlig adresse ennå. Oppgi en i publiseringsmålet."
+  "CLOUDFLARE_NO_ADDRESS": "Dette nettstedet har ingen offentlig adresse ennå. Oppgi en i publiseringsmålet.",
+  "GITHUB_SIGNIN_DENIED": "Innloggingen ble avslått på GitHub. Start innloggingen igjen når du vil koble til.",
+  "GITHUB_APP_DEVICE_FLOW": "GitHub godtar ikke innlogging med kode for Observandas app akkurat nå. Prøv igjen senere, eller logg inn på en annen måte under Innstillinger → Integrasjoner.",
+  "GITHUB_APP_NOT_INSTALLED": "Observandas GitHub-app er ikke installert på eieren av dette repositoriet. Velg hvor Observanda kan publisere under Innstillinger → Integrasjoner, og publiser igjen.",
+  "GITHUB_APP_REACH": "Det nye repositoriet kunne ikke legges til i Observandas GitHub-app. Velg hvor Observanda kan publisere under Innstillinger → Integrasjoner, legg til repositoriet, og publiser igjen.",
+  "GITHUB_ACCOUNTS_FULL": "Denne datamaskinen har allerede 16 innloggede GitHub-kontoer. Glem en under Innstillinger → Integrasjoner, og logg inn igjen."
 }

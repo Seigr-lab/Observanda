@@ -85,7 +85,7 @@
   "GITHUB_ORGANIZATION_AUTH": "Denne organisasjonen krev godkjenning gjennom GitHub. Opne Handsam godkjenning på GitHub, godkjenn organisasjonen og prøv på nytt.",
   "GITHUB_PAGES_ACTIONS_OFF": "Nettstaden er lasta opp, men GitHub Pages kan ikkje byggje han fordi GitHub Actions er av for depotet. Tillat Actions i innstillingane til depotet på GitHub, og sjekk på nytt.",
   "GITHUB_RATE_LIMIT": "Førespurnadsgrensa til GitHub er nådd. Vent til ho blir nullstilt, og prøv på nytt. Den lagra tilkoplinga er framleis tilgjengeleg.",
-  "GITHUB_PERMISSION": "GitHub avviste denne operasjonen. Kontroller kodelagertilgangen til den valde kontoen og OAuth-policyen til organisasjonen. Pages-oppsett krev administratortilgang.",
+  "GITHUB_PERMISSION": "GitHub avviste denne operasjonen. Kontroller kodelagertilgangen til den valde kontoen og retningslinjene til organisasjonen for appar. Pages-oppsett krev administratortilgang.",
   "INTAKE_RECEIPT": "Denne publiseringskvitteringa inneheld ikkje den valde oppføringsrevisjonen. Klargjer den tilsikta utgåva først.",
   "INTAKE_COMPLETION": "Lagre arbeidet før du fullfører det, og knyt deretter til kvitteringane som fullføringspolicyen til dette prosjektet krev.",
   "INTAKE_INVALID": "Inntaksframlegget er ugyldig eller overskrid dei erklærte grensene. Sjå versjon 1-kontrakten i Hjelp.",
@@ -251,8 +251,8 @@
   "LAB_TRANSITION": "Denne handlinga er ikkje tilgjengeleg for den gjeldande resultatstatusen. Gjennomgåtte resultat krev ei endringserklæring før redigering.",
   "PUBLISH_CONFIG": "Kontroller målfelta. For ei GitHub-mappe bruker du namn skilde med /, til dømes lab/field-notes. SSH krev ei eiga vertsmappe.",
   "PUBLISH_AUTH": "Kople til GitHub i Innstillingar → Integrasjonar. Kontoen din treng løyve til å oppdatere det valde kodelageret og handsame Pages når du set opp ein nettstad.",
-  "GITHUB_HELPER_MISSING": "Nettlesarpålogging er ikkje tilgjengeleg i denne installasjonen. Installer eller reparer den gjeldande Observanda-pakka, som inneheld GitHub-tilkoplingsverktøya.",
-  "GITHUB_CREDENTIALS": "Den lokale påloggingshandsamaren kunne ikkje fullføre operasjonen. Kontroller påloggingslageret i operativsystemet og prøv å logge inn på nytt.",
+  "GITHUB_HELPER_MISSING": "Git Credential Manager er ikkje tilgjengeleg i denne installasjonen. Logg inn med GitHub i staden, eller installer eller reparer den gjeldande Observanda-pakka.",
+  "GITHUB_CREDENTIALS": "GitHub-innlogginga kunne ikkje fullførast, eller den lagra påloggingen kunne ikkje lesast. Logg inn på nytt under Innstillingar → Integrasjonar.",
   "GITHUB_CONNECTION_DAMAGED": "Dei lokale GitHub-kontoinnstillingane kunne ikkje lesast. Arbeidsområdet og GitHub-kodelagera dine er ikkje endra.",
   "GITHUB_RECONNECT": "GitHub-godkjenninga er utilgjengeleg eller tilbakekalla. Logg inn på nytt i Innstillingar → Integrasjonar; målet og den klargjorde nettstaden er bevarte.",
   "GITHUB_SIGNIN_CANCELLED": "GitHub-pålogginga vart avbroten. Du kan lukke godkjenningsfana i nettlesaren.",
@@ -502,5 +502,10 @@
   "CLOUDFLARE_UNREACHABLE": "Fekk ikkje kontakt med Cloudflare. Sjekk internettilkoplinga og prøv igjen.",
   "CLOUDFLARE_REFUSED": "Cloudflare avviste førespurnaden.",
   "CLOUDFLARE_DNS_CHANGED": "Postane i sona er endra sidan dei vart viste. Samanlikn dei på nytt.",
-  "CLOUDFLARE_NO_ADDRESS": "Denne nettstaden har inga offentleg adresse enno. Oppgje ei i publiseringsmålet."
+  "CLOUDFLARE_NO_ADDRESS": "Denne nettstaden har inga offentleg adresse enno. Oppgje ei i publiseringsmålet.",
+  "GITHUB_SIGNIN_DENIED": "Innlogginga vart avslått på GitHub. Start innlogginga på nytt når du vil kople til.",
+  "GITHUB_APP_DEVICE_FLOW": "GitHub godtek ikkje innlogging med kode for appen til Observanda akkurat no. Prøv på nytt seinare, eller logg inn på ein annan måte under Innstillingar → Integrasjonar.",
+  "GITHUB_APP_NOT_INSTALLED": "GitHub-appen til Observanda er ikkje installert på eigaren av dette repositoriet. Vel kvar Observanda kan publisere under Innstillingar → Integrasjonar, og publiser på nytt.",
+  "GITHUB_APP_REACH": "Det nye repositoriet kunne ikkje leggjast til i GitHub-appen til Observanda. Vel kvar Observanda kan publisere under Innstillingar → Integrasjonar, legg til repositoriet, og publiser på nytt.",
+  "GITHUB_ACCOUNTS_FULL": "Denne datamaskina har allereie 16 innlogga GitHub-kontoar. Gløym ein under Innstillingar → Integrasjonar, og logg inn på nytt."
 }

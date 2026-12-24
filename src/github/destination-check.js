@@ -13,6 +13,12 @@ const PAGE_SIZE=100,MAX_PAGES=10;
 // the check's problem, so the person always sees a result instead of nothing.
 const REPORTED=new Set(['PUBLISH_AUTH','GITHUB_RECONNECT','GITHUB_ORGANIZATION_AUTH','GITHUB_PERMISSION','GITHUB_RATE_LIMIT','PUBLISH_REMOTE','GITHUB_SIGNIN_BUSY','GITHUB_CREDENTIALS','GITHUB_HELPER_MISSING']);
 const get=(publisher,route,missing=false)=>publisher.github(route,'GET',undefined,missing);
+// Observanda's GitHub App sees only the owners it is installed on, and there perhaps only the
+// repositories chosen for it: null when the account did not sign in with the app.
+async function appReach(publisher,owner){
+ try{const installation=await publisher.githubInstallation?.(owner);return installation?{installed:true,selection:installation.selection}:null;}
+ catch(error){if(error instanceof AppError&&error.code==='GITHUB_APP_NOT_INSTALLED')return {installed:false,selection:null};if(error instanceof AppError&&REPORTED.has(error.code))return null;throw error;}
+}
 
 async function listed(publisher,route,missing=false){
  const items=[];
@@ -82,13 +88,17 @@ export async function checkGithubDestination(publisher,{owner='',repository=''}=
  if(named){ownerName('github.owner',owner);ownerName('github.repository',repository);}
  const refused=error=>{if(error instanceof AppError&&REPORTED.has(error.code))return {...result,problem:error.code};throw error;};
  try{result.account=await account(publisher);}catch(error){return refused(error);}
- if(!named)return result;
+ if(!named){
+  // Signed in with Observanda's GitHub App: where it is installed, so the person sees where it may publish.
+  try{const installations=await publisher.githubInstallations?.();if(installations)result.installations=installations.map(({owner,kind,selection})=>({owner,kind,selection}));}catch(error){return refused(error);}
+  return result;
+ }
  const base='/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repository);
  try{
   const repo=await get(publisher,base,true);
   if(!repo){
-   const holder=await get(publisher,'/users/'+encodeURIComponent(owner),true);
-   return {...result,owner:holder&&name(holder.login)?{login:holder.login,kind:holder.type==='Organization'?'organization':'user'}:null,problem:holder?'repositoryNotFound':'ownerNotFound'};
+   const holder=await get(publisher,'/users/'+encodeURIComponent(owner),true),app=holder?await appReach(publisher,owner):null;
+   return {...result,...(app?{app}:{}),owner:holder&&name(holder.login)?{login:holder.login,kind:holder.type==='Organization'?'organization':'user'}:null,problem:holder?'repositoryNotFound':'ownerNotFound'};
   }
   if(!Number.isSafeInteger(repo.id)||typeof repo.full_name!=='string'||!name(repo.owner?.login??owner))throw new AppError('PUBLISH_REMOTE');
   const push=repo.permissions?.push===true,archived=repo.archived===true;

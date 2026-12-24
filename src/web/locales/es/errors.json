@@ -85,7 +85,7 @@
   "GITHUB_ORGANIZATION_AUTH": "Esta organización requiere autorización a través de GitHub. Abre Gestionar la autorización en GitHub, autoriza la organización y reintenta.",
   "GITHUB_PAGES_ACTIONS_OFF": "El sitio web se ha subido, pero GitHub Pages no puede construirlo porque GitHub Actions está desactivado en el repositorio. Permite Actions en la configuración del repositorio en GitHub y vuelve a comprobarlo.",
   "GITHUB_RATE_LIMIT": "Se ha alcanzado el límite de solicitudes de GitHub. Espera a que se restablezca y reintenta. La conexión guardada sigue disponible.",
-  "GITHUB_PERMISSION": "GitHub ha denegado esta operación. Comprueba el acceso de la cuenta seleccionada al repositorio y la política OAuth de la organización. La configuración de Pages requiere acceso de administración.",
+  "GITHUB_PERMISSION": "GitHub ha denegado esta operación. Comprueba el acceso de la cuenta seleccionada al repositorio y la política de la organización para aplicaciones. La configuración de Pages requiere acceso de administración.",
   "INTAKE_RECEIPT": "Este recibo de publicación no incluye la revisión de registro seleccionada. Prepara primero la edición prevista.",
   "INTAKE_COMPLETION": "Guarda el trabajo antes de completarlo y después enlaza los recibos requeridos por la política de finalización de este proyecto.",
   "INTAKE_INVALID": "La propuesta de recepción no es válida o supera sus límites declarados. Consulta el contrato de versión 1 en Ayuda.",
@@ -251,8 +251,8 @@
   "LAB_TRANSITION": "Esta acción no está disponible para el estado actual del resultado. Los resultados revisados requieren una enmienda antes de editarlos.",
   "PUBLISH_CONFIG": "Comprueba los campos de destino. Para una carpeta de GitHub, utiliza nombres separados por /, como lab/field-notes. SSH requiere un directorio dedicado de alojamiento.",
   "PUBLISH_AUTH": "Conecta GitHub en Preferencias → Integraciones. Tu cuenta necesita permiso para actualizar el repositorio seleccionado y gestionar Pages al configurar un sitio web.",
-  "GITHUB_HELPER_MISSING": "El inicio de sesión en navegador no está disponible en esta instalación. Instala o repara el paquete actual de Observanda, que incluye sus herramientas de conexión con GitHub.",
-  "GITHUB_CREDENTIALS": "El gestor local de credenciales no ha podido completar la operación. Comprueba el almacén de credenciales del sistema operativo y vuelve a intentar iniciar sesión.",
+  "GITHUB_HELPER_MISSING": "Git Credential Manager no está disponible en esta instalación. Inicia sesión con GitHub, o instala o repara el paquete actual de Observanda.",
+  "GITHUB_CREDENTIALS": "No se ha podido completar el inicio de sesión en GitHub o no se ha podido leer la credencial guardada. Vuelve a iniciar sesión en Preferencias → Integraciones.",
   "GITHUB_CONNECTION_DAMAGED": "No se ha podido leer la configuración local de cuentas de GitHub. El espacio de trabajo y los repositorios de GitHub no se han modificado.",
   "GITHUB_RECONNECT": "La autorización de GitHub no está disponible o se ha revocado. Vuelve a iniciar sesión en Preferencias → Integraciones; se conservan el destino y el sitio web preparado.",
   "GITHUB_SIGNIN_CANCELLED": "El inicio de sesión en GitHub se ha cancelado. Puedes cerrar la pestaña de autorización del navegador.",
@@ -502,5 +502,10 @@
   "CLOUDFLARE_UNREACHABLE": "No se ha podido contactar con Cloudflare. Comprueba la conexión a internet y vuelve a intentarlo.",
   "CLOUDFLARE_REFUSED": "Cloudflare ha rechazado la petición.",
   "CLOUDFLARE_DNS_CHANGED": "Los registros de la zona han cambiado desde que se mostraron. Vuelve a compararlos.",
-  "CLOUDFLARE_NO_ADDRESS": "Este sitio web aún no tiene dirección pública. Indícala en su destino de publicación."
+  "CLOUDFLARE_NO_ADDRESS": "Este sitio web aún no tiene dirección pública. Indícala en su destino de publicación.",
+  "GITHUB_SIGNIN_DENIED": "Se ha rechazado el inicio de sesión en GitHub. Vuelve a iniciarlo cuando quieras conectar.",
+  "GITHUB_APP_DEVICE_FLOW": "Ahora mismo GitHub no acepta el inicio de sesión con código para la aplicación de Observanda. Inténtalo más tarde o inicia sesión de otra forma en Preferencias → Integraciones.",
+  "GITHUB_APP_NOT_INSTALLED": "La aplicación de GitHub de Observanda no está instalada en el propietario de este repositorio. En Preferencias → Integraciones, elige dónde puede publicar Observanda y vuelve a publicar.",
+  "GITHUB_APP_REACH": "No se ha podido añadir el repositorio nuevo a la aplicación de GitHub de Observanda. En Preferencias → Integraciones, elige dónde puede publicar Observanda, añade el repositorio y vuelve a publicar.",
+  "GITHUB_ACCOUNTS_FULL": "Este ordenador ya guarda 16 cuentas de GitHub con la sesión iniciada. Olvida una en Preferencias → Integraciones y vuelve a iniciar sesión."
 }

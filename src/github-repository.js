@@ -62,12 +62,17 @@ export class GithubRepositorySetup{
    if(repo)throw new AppError('PUBLISH_REPO_EXISTS');
    const account=await call('/user'),owner=await call('/users/'+c.owner);
    if(owner.type!=='Organization'&&account.login.toLowerCase()!==c.owner.toLowerCase())throw new AppError('PUBLISH_CONFIG');
+   // Signed in with Observanda's GitHub App, the app must be installed on the owner first.
+   await guard();await this.publisher.githubInstallation(c.owner);
    journal.createAttempted=true;await checkpoint();
    repo=await call(owner.type==='Organization'?'/orgs/'+c.owner+'/repos':'/user/repos','POST',{name:c.repository,private:visibility==='private',auto_init:false,has_issues:false,has_wiki:false});
    if(!Number.isSafeInteger(repo.id)||repo.full_name?.toLowerCase()!==`${c.owner}/${c.repository}`.toLowerCase()||repo.private!==(visibility==='private'))throw new AppError('PUBLISH_REMOTE');
    journal.repositoryId=repo.id;await checkpoint();
-   repo=await call(base);
+   repo=null;
   }
+  // An installation that reaches only chosen repositories does not see the new one until it is
+  // added; a retry after an interrupted addition adds it again (GitHub keeps one entry).
+  if(!repo&&journal.repositoryId){await guard();await this.publisher.grantRepository(await this.publisher.githubInstallation(c.owner),journal.repositoryId);repo=await call(base,'GET',undefined,true);}
   if(!repo||repo.id!==journal.repositoryId||repo.full_name?.toLowerCase()!==`${c.owner}/${c.repository}`.toLowerCase()||repo.private!==(visibility==='private')||!repo.permissions?.push)throw new AppError('PUBLISH_OWNERSHIP');
   if(d.intent.initialize&&repo.default_branch!==d.intent.initialize.defaultBranch&&!(journal.initialHead&&repo.default_branch===c.branch))throw new AppError('PUBLISH_STALE');
   await progress({stage:messages.initializing,done:1,total:3});

@@ -197,9 +197,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   diagnostics.record('service-start');
   const {GithubConnections}=await import('./github/connections.js');
   const {HostCredentials,hostCredentialsFile}=await import('./host-credentials.js');
-  const github=githubConnections??(preferencesFile?new GithubConnections({file:preferencesFile+'.github.json',request:publishingOptions?.request}):null);
   // FTP passwords belong to this computer, beside its device key, never to a workspace.
   publishingOptions={...publishingOptions,hostCredentials:publishingOptions?.hostCredentials??new HostCredentials({file:hostCredentialsFile(preferencesFile??deviceStore.file),deviceStore})};
+  // The GitHub App's tokens are kept with those passwords, under keys of their own.
+  const github=githubConnections??(preferencesFile?new GithubConnections({file:preferencesFile+'.github.json',request:publishingOptions.request,hostCredentials:publishingOptions.hostCredentials}):null);
   // The Cloudflare connection belongs to this installation too: its API token is kept with those
   // passwords under a key of its own. cloudflareRequest replaces the requests to Cloudflare in tests.
   const {CloudflareConnection}=await import('./cloudflare/connection.js');
@@ -762,7 +763,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
          const worker=selectedContext.jobs?.worker;if(publishing||worker?.running&&(!worker.active||['publication.deploy','publication.repository','publication.destination-review'].includes(worker.active.type)))throw new AppError('GITHUB_PUBLICATION_BUSY');
          if(operation==='start'&&headless)throw new AppError('GITHUB_BROWSER_UNAVAILABLE');
          publishing=true;try{publisher.token=null;
-          if(operation==='start')return json(await connection.start(),202);
+          if(operation==='start')return json(await connection.start({method:data.method??'app'}),202);
           if(operation==='cancel')return json(await connection.cancel());
           if(operation==='choose')return json(await connection.choose(data.login));
           return json(await connection.disconnect({forget:data.forget===true}));
@@ -1476,7 +1477,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         if(operation==='status')return json(await connection.status());
         if(operation==='cancel')return json(await connection.cancel());
         await assertGithubIdle();
-        if(operation==='start'){if(headless)throw new AppError('GITHUB_BROWSER_UNAVAILABLE');publisher.token=null;return json(await connection.start(),202);}
+        if(operation==='start'){if(headless)throw new AppError('GITHUB_BROWSER_UNAVAILABLE');publisher.token=null;return json(await connection.start({method:data.method??'app'}),202);}
         if(operation==='choose'){publisher.token=null;return json(await connection.choose(data.login));}
         if(operation==='disconnect'){publisher.token=null;return json(await connection.disconnect({forget:data.forget===true}));}
         throw new AppError('INVALID');

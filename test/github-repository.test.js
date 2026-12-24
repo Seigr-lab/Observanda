@@ -4,18 +4,19 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
 import {clearVault} from '../src/encryption.js';
 import {Publisher,defaultPublishing} from '../src/publishing.js';
 import {workspaceJobs,websitePublisher} from '../src/workspace-jobs.js';
 import {WebsiteFileStore} from '../src/website-file-store.js';
 import {fileSiteRepositorySetup,fileSiteWorkspace} from '../src/website-files-repository.js';
 import {repositoryFixture} from './github-fixture.js';
+import {AppError} from '../src/errors.js';
 const token='synthetic_github_token_1234567890';
-async function fixture(t,options){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-repository-')),f=await encryptedFixture(directory,sampleNotebook()),remote=repositoryFixture(options),base=new Publisher(f.workspace.root,{request:remote.request},f.vault),jobs=workspaceJobs(f.workspace,base),config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',pages:true});await base.connect(token);
+async function fixture(t,options){const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-repository-')),f=await encryptedFixture(directory,createNotebook('A closer look')),remote=repositoryFixture(options),base=new Publisher(f.workspace.root,{request:remote.request},f.vault),jobs=workspaceJobs(f.workspace,base),config=defaultPublishing();Object.assign(config.github,{owner:'example',repository:'notebook',pages:true});await base.connect(token);
  // Repository setup belongs to one website made in the website editor.
  const store=new WebsiteFileStore(f.workspace),siteId=(await store.create({name:'Repository site'})).site.id,publisher=websitePublisher(base,fileSiteWorkspace(f.workspace,store,siteId));
- t.after(async()=>{await jobs.worker.stop();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});return {...f,...jobs,remote,publisher,config,setup:fileSiteRepositorySetup({base:f.workspace,store,siteId,publisher,queue:jobs.queue}),command:{config,etag:'new',visibility:'public',confirmed:true}};}
+ t.after(async()=>{await jobs.worker.stop();await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});return {...f,...jobs,base,remote,publisher,config,setup:fileSiteRepositorySetup({base:f.workspace,store,siteId,publisher,queue:jobs.queue}),command:{config,etag:'new',visibility:'public',confirmed:true}};}
 async function run(queue){const job=await queue.claim();assert.ok(job);try{const output=await queue.definition(job).prepare(job,{signal:new AbortController().signal,progress:p=>queue.pulse(job.id,job.lease.token,p)});return await queue.complete(job.id,job.lease.token,output);}catch(error){return queue.release(job.id,job.lease.token,{error});}}
 test('new personal and organization repositories are initialized on main without publishing workspace content',async t=>{
  for(const ownerType of ['User','Organization']){
@@ -25,6 +26,24 @@ test('new personal and organization repositories are initialized on main without
   assert.equal(f.remote.blobs.size,1);assert.equal([...f.remote.blobs.values()][0].length,0);assert.equal(f.remote.calls.some(c=>c.route.endsWith('/pages')),false);
   assert.ok(!JSON.stringify(await f.setup.read(job.id)).includes(token));
  }
+});
+test('a repository made with Observanda’s GitHub App joins an installation of chosen repositories before it is read',async t=>{
+ const f=await fixture(t),steps=[];let refuse=true;
+ // Signed in with the app instead of a temporary token: the app reaches only chosen repositories.
+ f.base.token=null;let added=false;
+ // GitHub hides the new repository from the app until it is added to the installation.
+ const request=f.base.request;f.base.request=async(url,options={})=>!added&&url.endsWith('/repos/example/notebook')&&(options.method??'GET')==='GET'?new Response('{"message":"Not Found"}',{status:404}):request(url,options);
+ f.base.connection={summary:async()=>({selected:{id:1,login:'example'},connected:true,source:'app'}),token:async()=>token,reject:async()=>{},
+  installation:async owner=>{steps.push('installation '+owner);return {id:5,owner:'example',kind:'user',selection:'selected'};},
+  grant:async(installation,id)=>{steps.push('grant '+installation.id+' '+id);if(refuse){refuse=false;throw new AppError('GITHUB_APP_REACH');}added=true;}};
+ f.remote.setSetupHook(c=>{if(c.route==='/user/repos')steps.push('create');});
+ const job=await f.setup.start(f.command);
+ assert.equal((await run(f.queue)).state,'failed');
+ const id=steps.find(step=>step.startsWith('grant')).split(' ')[2];assert.match(id,/^\d+$/);
+ assert.deepEqual(steps,['installation example','create','installation example','grant 5 '+id]);
+ // The retry adds the same repository again instead of creating another one.
+ await f.queue.control(job.id,'retry');assert.equal((await run(f.queue)).state,'completed');
+ assert.equal(f.remote.calls.filter(c=>c.route==='/user/repos').length,1);assert.equal(steps.filter(step=>step==='grant 5 '+id).length,2);
 });
 test('lost initialization response resumes against the same created repository after restart',async t=>{
  const f=await fixture(t),job=await f.setup.start(f.command);let once=true;

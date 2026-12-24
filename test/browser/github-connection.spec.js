@@ -5,6 +5,9 @@ import os from 'node:os';
 import {labBookWorkspace,sampleRecords} from '../lab-book-fixture.js';
 import {startServer} from '../../src/server.js';
 import {GithubConnections} from '../../src/github/connections.js';
+import {GithubAppCredentials} from '../../src/github/app-credentials.js';
+import {GithubSignInHelpers} from '../../src/github/sign-in-helpers.js';
+import {HostCredentials} from '../../src/host-credentials.js';
 import {AppError} from '../../src/errors.js';
 import {randomUUID} from 'node:crypto';
 import {ResearchRecords} from '../../src/research.js';
@@ -59,4 +62,41 @@ for(const named of [false])test((named?'named website':'workspace preferences')+
   inspectingAccount=false;await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();await page.evaluate(route=>location.hash=route,destination);await expect(panel).toContainText('Connected as alice');inspectingAccount=true;await panel.getByText('Forget account on this computer',{exact:true}).first().click();await panel.getByRole('button',{name:'Forget account on this computer',exact:true}).click();await expect(panel).toContainText('No GitHub account is connected');expect(store.has('alice')).toBe(false);expect(store.has('bob')).toBe(true);expect(errors).toEqual([]);
   expect(loaded).toEqual([]);expect(requests.filter(route=>['/api/notebook','/api/workspace/read/page','/api/workspace/read/selection'].includes(route))).toEqual([]);expect(await page.content()).not.toContain('PRIVATE_RESEARCH_');
  }finally{ResearchCatalogue.prototype.record=original;await app?.close();await f.close();await rm(directory,{recursive:true,force:true});}
+});
+
+test('signing in with Observanda’s GitHub App shows where it may publish and keeps the other ways to sign in',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1366,height:720});
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-github-app-ui-')),f=await labBookWorkspace(directory,{records:()=>[]});
+ const access='ghu_synthetic_browser_access_000001',refresh='ghr_synthetic_browser_refresh_000001';let authorized=false;
+ // A stand-in for github.com: the code is accepted once the test says the person entered it.
+ const request=async(url,{headers,body}={})=>{
+  const target=new URL(url),fields=Object.fromEntries(new URLSearchParams(body??'')),reply=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+  if(url==='https://github.com/login/device/code')return reply({device_code:'device-1',user_code:'ABCD-5678',verification_uri:'https://github.com/login/device',expires_in:900,interval:5});
+  if(url==='https://github.com/login/oauth/access_token'){expect(fields.client_secret).toBeUndefined();return reply(authorized?{access_token:access,token_type:'bearer',expires_in:28800,refresh_token:refresh,refresh_token_expires_in:15897600}:{error:'authorization_pending'});}
+  expect(headers.Authorization).toBe('Bearer '+access);
+  if(target.pathname==='/user')return reply({id:1,login:'alice'});
+  if(target.pathname==='/user/installations')return reply({total_count:1,installations:[{id:9,account:{login:'alice',type:'User'},repository_selection:'selected'}]});
+  throw Error('Unexpected GitHub request '+target.pathname);
+ };
+ const credentials=new HostCredentials({file:path.join(directory,'host-credentials.json')});
+ const app=new GithubAppCredentials({credentials,request,sleep:()=>new Promise(resolve=>setTimeout(resolve,50))});
+ const manager={available:async()=>true,accounts:async()=>[],credential:async()=>{throw new AppError('GITHUB_RECONNECT');},store:async()=>{},forget:async()=>{}};
+ const connections=new GithubConnections({file:path.join(directory,'github.json'),request,helper:new GithubSignInHelpers({app,manager})});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));let server;
+ try{
+  server=await startServer({root:f.root,port:0,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json'),githubConnections:connections,publishingOptions:{request}});
+  await page.goto(server.url);await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible({timeout:30000});await page.evaluate(()=>location.hash='#/preferences/integrations');
+  const panel=page.locator('#github-connection');
+  await expect(panel).toContainText('GitHub shows the app you authorize as Observanda, published by Seigr Lab.');
+  await panel.getByRole('button',{name:'Sign in with GitHub',exact:true}).click();await expect(panel).toContainText('ABCD-5678');
+  authorized=true;await expect(panel).toContainText('Connected as alice through Observanda’s GitHub App');await expect(panel).not.toContainText('ABCD-5678');
+  await expect(panel.getByRole('link',{name:'Choose where Observanda may publish'}).first()).toHaveAttribute('href','https://github.com/apps/observanda/installations/new');
+  await panel.getByRole('button',{name:'Check connection status',exact:true}).click();
+  await expect(panel.locator('[data-github-check]')).toContainText('Observanda’s GitHub App is installed on alice and reaches only the repositories chosen for it.');
+  await panel.getByText('Other ways to sign in',{exact:true}).click();
+  await expect(panel.getByRole('button',{name:'Sign in with Git Credential Manager',exact:true})).toBeVisible();await expect(panel.getByLabel('GitHub token',{exact:true})).toBeVisible();
+  await page.screenshot({path:test.info().outputPath('github-app-connected.png'),fullPage:true});
+  const content=await page.content();expect(content).not.toContain(access);expect(content).not.toContain(refresh);
+  expect(await readFile(path.join(directory,'github.json'),'utf8')).not.toContain(access);expect(errors).toEqual([]);
+ }finally{await server?.close();await f.close();await rm(directory,{recursive:true,force:true});}
 });

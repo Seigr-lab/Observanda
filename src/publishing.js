@@ -141,6 +141,11 @@ export class Publisher {
     if (response.status === 204) return {};
     return response.json();
   }
+  // Observanda's GitHub App reaches only the owners it is installed on; null when the account
+  // did not sign in with the app (a temporary token or Git Credential Manager reach everything).
+  async githubInstallation(owner){return this.token?null:await this.connection?.installation?.(owner)??null;}
+  async githubInstallations(){return this.token?null:await this.connection?.installations?.()??null;}
+  async grantRepository(installation,repositoryId){if(installation&&!this.token)await this.connection.grant(installation,repositoryId);}
   async connect(token) {
     if (typeof token !== 'string' || !/^[a-zA-Z0-9_]{20,255}$/.test(token)) throw new AppError('PUBLISH_AUTH');
     this.token = token;
