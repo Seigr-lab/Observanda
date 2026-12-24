@@ -32,6 +32,16 @@ export function validRemoteFiles(value){
 }
 const parents=name=>{const result=[];let parent=path.posix.dirname(name);while(parent!=='.'){result.unshift(parent);parent=path.posix.dirname(parent);}return result;};
 const join=(root,name)=>root==='/'?'/'+name:root+'/'+name;
+// Pages are put in place last. A page asks for its stylesheets and scripts by an address that
+// names their content (style.css?v=…, website-asset-fingerprints.js); placed before them, it could
+// be read while the old file still answers that new address, and a browser or Cloudflare would keep
+// the old file under it. A publication started by an earlier version keeps the order it began with.
+async function* placingOrder(files,pagesLast){
+ const page=name=>name.endsWith('.html');
+ if(!pagesLast){yield* files;return;}
+ for await(const item of files)if(!page(item[0]))yield item;
+ for await(const item of files)if(page(item[0]))yield item;
+}
 // Reading a website file for upload can fail for a passing reason; it is tried again after a pause.
 const RETRY_READ=new Set(['STORAGE_INTERRUPTED','MEDIA_INVALID']),READ_RETRIES=3;
 const retryPause=(attempt,signal)=>new Promise((resolve,reject)=>{
@@ -52,7 +62,7 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
  const report=key=>progress({stage:publicationText(key),done:journal.uploadedCount??0,total:candidate.files.size});
  if(!journal.nonce){
   if(previousFiles!==null&&!validRemoteFiles(previousFiles))throw new AppError('JOB_DAMAGED');
-  Object.assign(journal,{nonce:randomUUID(),releaseId:candidate.id,total:candidate.files.size,phase:'claim',uploadedCount:0,activatedCount:0,remote:structuredClone(previousFiles??{}),lockAttempted:true});
+  Object.assign(journal,{nonce:randomUUID(),releaseId:candidate.id,total:candidate.files.size,phase:'claim',uploadedCount:0,activatedCount:0,pagesLast:true,remote:structuredClone(previousFiles??{}),lockAttempted:true});
   await checkpoint();
  }
  if(journal.releaseId!==candidate.id||!/^[a-f0-9-]{36}$/.test(journal.nonce)||!validRemoteFiles(journal.remote)||!['claim','upload','activate','remove','clean','done'].includes(journal.phase)||![journal.uploadedCount,journal.activatedCount].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=candidate.files.size)||journal.emptied!==undefined&&!(Array.isArray(journal.emptied)&&journal.emptied.every(remoteSitePath)))throw new AppError('JOB_DAMAGED');
@@ -125,7 +135,7 @@ export async function deployRemoteSite(transport,c,candidate,ownerId,{journal={}
     for(const [name,content] of moves)journal.remote[name]=[contentHash(content),contentSize(content)];
     journal.activatedCount+=batch.length;await checkpoint();uploads?.placed?.(journal.activatedCount);batch=[];
    };
-   for await(const item of candidate.files){if(position++<journal.activatedCount)continue;batch.push(item);if(batch.length===PLACE_BATCH)await flush();}
+   for await(const item of placingOrder(candidate.files,journal.pagesLast===true)){if(position++<journal.activatedCount)continue;batch.push(item);if(batch.length===PLACE_BATCH)await flush();}
    await flush();
    journal.phase='remove';await checkpoint();
   }

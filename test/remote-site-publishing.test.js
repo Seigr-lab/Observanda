@@ -31,6 +31,19 @@ test('a website is published in place, unchanged files are not sent again, and o
  assert.deepEqual(Object.keys(next.remote).sort(),[...second.files.keys()].sort());assert.deepEqual(uploadFolders(host),[]);
 });
 
+// A page asks for its stylesheets and scripts by an address naming their content: placed before
+// them, it could be read while the old file still answers that address, and be kept that way.
+test('pages are put in place after every other file',async()=>{
+ const host=memoryHost(),candidate=bookWebsiteCandidate(sampleNotebook()),placed=[],replace=(await host.transport.open()).replace;
+ const session=await host.transport.open();session.replace=async moves=>{placed.push(...moves.map(move=>move.to.slice('/public_html/'.length)));return replace(moves);};
+ const journal={};await deployRemoteSite(host.transport,config,candidate,randomUUID(),{journal});
+ assert.equal(journal.pagesLast,true);assert.ok(site(host,candidate));
+ const first=placed.findIndex(name=>name.endsWith('.html'));
+ assert.ok(first>0&&placed.slice(0,first).some(name=>/\.(?:css|js)$/.test(name)),'stylesheets and scripts go first');
+ assert.ok(placed.slice(first).every(name=>name.endsWith('.html')),'then only pages');
+ assert.deepEqual([...placed].sort(),[...candidate.files.keys()].sort());
+});
+
 test('a folder that already holds files is used only when the author allows it, and another owner is refused',async()=>{
  const host=memoryHost(),owner=randomUUID(),candidate=bookWebsiteCandidate(sampleNotebook());
  host.files.set('/public_html/index.html',Buffer.from('host default page'));host.files.set('/public_html/.htaccess',Buffer.from('rules'));host.directories.add('/public_html');
