@@ -492,5 +492,15 @@
   "PAGE_PUBLISH_BUSY": "Hay otra publicación en curso. Publica esta página cuando termine.",
   "WEBSITE_SCRIPTS_IN_USE": "Algunas páginas todavía cargan estos scripts. Quita primero los scripts de esas páginas, para que ninguna página quede rota.",
   "WEBSITE_SCRIPTS_MODULE_OFF": "Los scripts de los sitios web están desactivados en la configuración. Activa el módulo para usar scripts en los sitios web.",
-  "WEBSITE_SCRIPTS_OFF": "Los scripts están desactivados para este sitio web. Actívalos primero en Herramientas del sitio, en Scripts."
+  "WEBSITE_SCRIPTS_OFF": "Los scripts están desactivados para este sitio web. Actívalos primero en Herramientas del sitio, en Scripts.",
+  "CLOUDFLARE_NOT_CONNECTED": "Cloudflare no está conectado. Pega un token de API en Preferencias → Integraciones.",
+  "CLOUDFLARE_TOKEN": "Cloudflare no acepta este token de API. Comprueba que se copió entero o crea uno nuevo.",
+  "CLOUDFLARE_TOKEN_EXPIRED": "Este token de API de Cloudflare ha caducado o está desactivado. Crea uno nuevo en Cloudflare.",
+  "CLOUDFLARE_PERMISSION": "El token de API de Cloudflare no permite esto. Añade en Cloudflare el permiso que necesita.",
+  "CLOUDFLARE_ZONE": "La cuenta de Cloudflare del token no tiene ninguna zona para esta dirección.",
+  "CLOUDFLARE_RATE_LIMIT": "Cloudflare ha pedido ir más despacio. Vuelve a intentarlo dentro de un minuto.",
+  "CLOUDFLARE_UNREACHABLE": "No se ha podido contactar con Cloudflare. Comprueba la conexión a internet y vuelve a intentarlo.",
+  "CLOUDFLARE_REFUSED": "Cloudflare ha rechazado la petición.",
+  "CLOUDFLARE_DNS_CHANGED": "Los registros de la zona han cambiado desde que se mostraron. Vuelve a compararlos.",
+  "CLOUDFLARE_NO_ADDRESS": "Este sitio web aún no tiene dirección pública. Indícala en su destino de publicación."
 }

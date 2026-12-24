@@ -492,5 +492,15 @@
   "PAGE_PUBLISH_BUSY": "Another publication is running. Publish this page when it ends.",
   "WEBSITE_SCRIPTS_IN_USE": "Pages still load these scripts. Remove the scripts from those pages first, so no page is left broken.",
   "WEBSITE_SCRIPTS_MODULE_OFF": "Website scripts is turned off in Settings. Turn the module on to use scripts on websites.",
-  "WEBSITE_SCRIPTS_OFF": "Scripts are turned off for this website. Turn them on in Site tools, under Scripts, first."
+  "WEBSITE_SCRIPTS_OFF": "Scripts are turned off for this website. Turn them on in Site tools, under Scripts, first.",
+  "CLOUDFLARE_NOT_CONNECTED": "Cloudflare is not connected. Paste an API token in Preferences → Integrations.",
+  "CLOUDFLARE_TOKEN": "Cloudflare does not accept this API token. Check that it was copied whole, or create a new one.",
+  "CLOUDFLARE_TOKEN_EXPIRED": "This Cloudflare API token has expired or is disabled. Create a new one in Cloudflare.",
+  "CLOUDFLARE_PERMISSION": "The Cloudflare API token does not allow this. Add the permission it needs in Cloudflare.",
+  "CLOUDFLARE_ZONE": "The token's Cloudflare account has no zone for this address.",
+  "CLOUDFLARE_RATE_LIMIT": "Cloudflare asked to slow down. Try again in a minute.",
+  "CLOUDFLARE_UNREACHABLE": "Cloudflare could not be reached. Check the internet connection and try again.",
+  "CLOUDFLARE_REFUSED": "Cloudflare refused the request.",
+  "CLOUDFLARE_DNS_CHANGED": "The zone's records changed since they were shown. Compare them again.",
+  "CLOUDFLARE_NO_ADDRESS": "This website has no public address yet. Give it one in its publishing destination."
 }

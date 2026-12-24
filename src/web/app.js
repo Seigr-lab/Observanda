@@ -492,7 +492,7 @@ const labUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'la
 // The Publishing page and its texts load the first time it is shown.
 const publishingPage=lazyFeatureUI({enabled:()=>true,handles:()=>false,load:()=>import('./publishing-overview-ui.js').then(m=>m.publishingOverview({api,esc,render:()=>render(),active:()=>state.page==='publishing'&&!state.filesMode,workspaceId:()=>state.book?.id}))});
 let publishingLoaded=false;
-const publishUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'publishing'),handles:name=>name.startsWith('github-')||name.startsWith('server-login')||name==='publish-disconnect',load:()=>import('./integrations-ui.js').then(m=>m.integrationsUI({state,api,esc,field,option,render,notify}))});
+const publishUI=lazyFeatureUI({enabled:()=>enabledModule(state.dashboardSettings,'publishing'),handles:name=>name.startsWith('github-')||name.startsWith('server-login')||name.startsWith('cloudflare-')||name==='publish-disconnect',load:()=>import('./integrations-ui.js').then(m=>m.integrationsUI({state,api,esc,field,option,render,notify}))});
 const help=helpUI({state,esc,render}),taskHelp=contextualHelp({esc});
 let toolOrigin=null;
 function rememberToolOrigin(){if(['tools','module'].includes(state.page))return;toolOrigin={route:location.hash,history:{...history.state},title:document.querySelector('main h1')?.textContent??state.book.title,scroll:window.scrollY,context:state.storage?.contextId};}

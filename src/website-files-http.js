@@ -58,11 +58,14 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {githubOwners,githubRepositories,checkGithubDestination} from './github/destination-check.js';
 import {readWebsiteScripts,saveWebsiteScripts,addWebsiteScript,removeWebsiteScript,websiteScriptsInUse} from './website-scripts.js';
+import {readWebsiteCloudflare,saveWebsiteCloudflare,checkWebsiteCloudflare,websiteCloudflareVisitors,websiteCloudflareDns,applyWebsiteCloudflareDns,websiteCloudflareRewrites,websiteCloudflareChanged,cloudflareVisitorsOverview} from './cloudflare/website-cloudflare.js';
+import {publishedFiles,changedPaths,purgeAfterPublication} from './cloudflare/publication-purge.js';
+import {cloudflareSettings} from './website-options.js';
 
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','scripts/save','scripts/add-file','scripts/remove-file','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
+const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','scripts/save','scripts/add-file','scripts/remove-file','cloudflare/save','cloudflare/dns-apply','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -94,6 +97,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  if(!workspace)throw new AppError('MISSING');
  await check();
  const store=new WebsiteFileStore(workspace,{actor,scriptsModule}),operation=url.pathname.slice(prefix.length);
+ // This installation's Cloudflare connection (src/cloudflare/connection.js), when there is one.
+ const cloudflare=publisherOptions.cloudflare??null;
  const controller=new AbortController(),abort=()=>{if(!res.writableEnded)controller.abort();},releaseClose=onResponseClose(res,abort);
  const signal=controller.signal;
  // Long website work is recorded in Activity whoever started it: a plain answer (an agent's call) is
@@ -116,6 +121,14 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
  // Placed records are known only while the delivered revision is still the saved one, so a
  // publication reads them as it starts.
  const releaseRecords=(siteId,revision)=>placedReleaseRecords(store,siteId,revision,{signal}).catch(error=>{if(['CONFLICT','WEBSITE_SOURCES_UPDATING'].includes(error.code))return null;throw error;});
+ // Clearing Cloudflare's cache of what a publication changed, for a website whose Cloudflare settings
+ // ask for it (src/cloudflare/publication-purge.js). Its outcome is a line of its own: it never fails
+ // the publication. The changed public addresses are also remembered for agents.
+ const cloudflareSiteSettings=siteId=>store.scope(async()=>cloudflareSettings(await store.current(siteId,undefined,{updating:true})),{signal}).catch(()=>null);
+ const cloudflarePurge=async(target,siteId,settings,paths,scope)=>{
+  const saved=await target.read().catch(()=>null),base=saved?.configured?target.liveBase(saved.config):'';
+  return purgeAfterPublication({connection:cloudflare,settings,base,paths,siteId,scope,signal:req.agentCommand?undefined:signal});
+ };
  const recordRemoteRelease=async(target,transfer,version,expectedRevision,siteId,placed)=>{
   if(!transfer?.receipt||!['completed','settled'].includes(transfer.state))return;
   const saved=await target.read();if(!saved.destinationKey)return;
@@ -285,6 +298,8 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   }
   // The pages of every website that load their authors' own scripts (before the module is turned off).
   if(operation==='scripts/in-use'){if(Object.keys(data).length)throw new AppError('INVALID');json(await websiteScriptsInUse(store,{signal}));return true;}
+  // Visitors of every website counted by Cloudflare Web Analytics, for the Publishing page.
+  if(operation==='cloudflare/overview'){if(Object.keys(data).some(key=>key!=='days'))throw new AppError('INVALID');json(await cloudflareVisitorsOverview({store,connection:cloudflare,publisherOf:publisher,days:data.days??7,signal}));return true;}
   if(operation==='create'){json(await store.create({name:data.name,html:data.html,css:data.css,language:data.language,starter:data.starter,signal}));return true;}
   if(operation.startsWith('connection/')&&githubAccount){await githubAccount(operation.slice('connection/'.length),data);return true;}
   const {siteId,expectedRevision,...options}=data;
@@ -446,6 +461,19 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='cookies/write'){json(await cookies.writeCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
    if(operation==='cookies/save'){json(await cookies.saveCookieNotice(store,siteId,{expectedRevision,path,notice,footer,ownPage,signal}));return true;}
    if(operation==='cookies/live'){json(await cookies.checkPublishedCookies(store,siteId,{expectedRevision,path,signal}));return true;}
+  }
+  // The website's Cloudflare section: its settings, visitors, DNS records and page rewrites.
+  if(operation.startsWith('cloudflare/')){
+   const ctx={store,siteId,expectedRevision,connection:cloudflare,publisher:()=>publisher(siteId),signal};
+   if(operation==='cloudflare/read'){json(await readWebsiteCloudflare(ctx));return true;}
+   if(operation==='cloudflare/save'){json(await saveWebsiteCloudflare({...ctx,path:options.path,zone:options.zone,purgeAfterPublish:options.purgeAfterPublish,analyticsSite:options.analyticsSite}));return true;}
+   if(operation==='cloudflare/check'){json(await checkWebsiteCloudflare(ctx));return true;}
+   if(operation==='cloudflare/visitors'){json(await websiteCloudflareVisitors(ctx,{days:options.days??7}));return true;}
+   if(operation==='cloudflare/dns'){json(await websiteCloudflareDns(ctx,{target:options.target}));return true;}
+   // A DNS change is the person's own decision, confirmed in the editor's dialog: agents cannot make it.
+   if(operation==='cloudflare/dns-apply'){if(req.agentCommand)throw new AppError('AGENT_KEY_SCOPE');json(await applyWebsiteCloudflareDns(ctx,{target:options.target,change:options.change,confirmed:options.confirmed}));return true;}
+   if(operation==='cloudflare/rewrites'){json(await websiteCloudflareRewrites(ctx));return true;}
+   if(operation==='cloudflare/changed'){json(websiteCloudflareChanged(ctx));return true;}
   }
   // The website's own scripts (the Website scripts module).
   if(operation.startsWith('scripts/')){
@@ -629,7 +657,9 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    const pages=websitePagePublication({store,siteId,revision:expectedRevision,path:options.path,target,blockedValues,signal,check,withPublication,version,ownerId:workspace.vault?.id,
     // A page publication an agent started goes on when the agent stops waiting, as a full one does.
     uploadSignal:req.agentCommand?undefined:signal,
-    recordRemote:transfer=>recordRemoteRelease(target,transfer,version,expectedRevision,siteId,null)});
+    recordRemote:transfer=>recordRemoteRelease(target,transfer,version,expectedRevision,siteId,null),
+    // The page's sent files are cleared from Cloudflare's cache before its live check.
+    ...(cloudflare?{afterSend:async paths=>{const settings=await cloudflareSiteSettings(siteId);return settings?cloudflarePurge(target,siteId,settings,paths,'page'):null;}}:{})});
    await observed(()=>operationStage(operation==='page/plan'?'pagePublishPlan':'pagePublishSend',{},()=>operation==='page/plan'?pages.plan():pages.publish({planId:options.planId??null,includeShared:options.includeShared??false})));
    return true;
   }
@@ -656,10 +686,13 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
     }
     if(operation==='plan')return target.reviewDestination(candidate,options.configEtag,{signal,replaceExisting:options.replaceExisting===true,archiveBranch:options.archiveBranch??null,beforeCommit:()=>store.checkRevision(siteId,expectedRevision)});
     const placed=candidate.edition==='website'?await releaseRecords(siteId,expectedRevision):null;
+    // What the destination held before, to know which public addresses this publication changes.
+    const cloudflareSite=cloudflare&&await cloudflare.connected()?await cloudflareSiteSettings(siteId):null;
+    const before=cloudflareSite?await publishedFiles(target.workspace,saved.receipt?.fileInventory).catch(()=>null):null;
     // The upload holds only this website's publication writer, so every website stays editable
     // while it runs. It sends the release as saved when it started, and keeps that release's
     // stored files until it ends.
-    return withPublication(()=>store.protectUpload(candidate.files,async()=>{
+    const published=await withPublication(()=>store.protectUpload(candidate.files,async()=>{
      await store.checkRevision(siteId,expectedRevision);
      await rememberPublishTarget(target.workspace,'remote');
      // A publication an agent started continues when the agent stops waiting; website-files/destination
@@ -667,6 +700,10 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
      const result=await publishWebsiteTransfer(target,candidate,{configEtag:options.configEtag,id:options.destinationReview,ownerId:workspace.vault?.id,signal:req.agentCommand?undefined:signal,retryPages:options.retryPages===true,validateSSH:()=>sshReview(target.workspace,options.destinationReview,expectedRevision,saved.etag)});
      await recordRemoteRelease(target,result.transfer,version,expectedRevision,siteId,placed);return result;
     }));
+    if(!before||!published.receipt?.fileInventory)return published;
+    const after=await publishedFiles(target.workspace,published.receipt.fileInventory).catch(()=>null);if(!after)return published;
+    const {changed,removed}=changedPaths(before,after),purged=await cloudflarePurge(target,siteId,cloudflareSite,[...changed,...removed],'website');
+    return purged?{...published,cloudflare:purged}:published;
    }));
    return true;
   }

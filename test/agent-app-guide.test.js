@@ -93,7 +93,9 @@ test('every command in the published agent guide works as documented, in order, 
   'website-logo':reply=>{assert.equal(reply.path,'index.html');assert.deepEqual(reply.websiteLogos,[]);assert.deepEqual(reply.websiteLogoOptions,{place:'name',height:null});site(reply);},
   'website-addresses':reply=>{assert.deepEqual(reply.forwards,[]);assert.equal(reply.notFound,null);assert.equal(typeof reply.publicAddress,'boolean');assert.equal(reply.revision,values.siteRevision);},
   // A website starts with its Scripts switch off and no script files; the module is off by default.
+  // No Cloudflare connection in this app and no destination yet: nothing but the website's settings.
   'website-scripts':reply=>{assert.equal(reply.enabled,false);assert.deepEqual(reply.origins,[]);assert.deepEqual(reply.files,[]);assert.deepEqual(reply.addresses,[]);assert.equal(reply.module,false);assert.equal(reply.revision,values.siteRevision);},
+  'website-cloudflare':reply=>{assert.deepEqual(reply.settings,{zone:null,purgeAfterPublish:false,analyticsSite:null});assert.deepEqual(reply.connection,{connected:false,state:null});assert.equal(reply.address,null);assert.equal(reply.zone,null);assert.equal(reply.recent,null);assert.equal(reply.revision,values.siteRevision);},
   // The reviewed change is applied with the same body and the review's id: the page is archived, then deleted for good.
   'website-page-lifecycle':async reply=>{
    assert.equal(reply.action,'archive');assert.equal(reply.path,'results.html');assert.ok(reply.items.some(row=>row.kind==='page'));

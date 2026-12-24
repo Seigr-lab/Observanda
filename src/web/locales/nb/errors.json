@@ -492,5 +492,15 @@
   "PAGE_PUBLISH_BUSY": "En annen publisering pågår. Publiser denne siden når den er ferdig.",
   "WEBSITE_SCRIPTS_IN_USE": "Noen sider laster fortsatt disse skriptene. Fjern skriptene fra disse sidene først, slik at ingen side blir ødelagt.",
   "WEBSITE_SCRIPTS_MODULE_OFF": "Nettstedsskript er slått av i innstillingene. Slå på modulen for å bruke skript på nettsteder.",
-  "WEBSITE_SCRIPTS_OFF": "Skript er slått av for dette nettstedet. Slå dem på under Skript i Nettstedsverktøy først."
+  "WEBSITE_SCRIPTS_OFF": "Skript er slått av for dette nettstedet. Slå dem på under Skript i Nettstedsverktøy først.",
+  "CLOUDFLARE_NOT_CONNECTED": "Cloudflare er ikke koblet til. Lim inn et API-token under Innstillinger → Integrasjoner.",
+  "CLOUDFLARE_TOKEN": "Cloudflare godtar ikke dette API-tokenet. Sjekk at hele tokenet ble kopiert, eller opprett et nytt.",
+  "CLOUDFLARE_TOKEN_EXPIRED": "Dette Cloudflare-API-tokenet har utløpt eller er deaktivert. Opprett et nytt i Cloudflare.",
+  "CLOUDFLARE_PERMISSION": "Cloudflare-API-tokenet tillater ikke dette. Legg til tillatelsen det trenger, i Cloudflare.",
+  "CLOUDFLARE_ZONE": "Cloudflare-kontoen til tokenet har ingen sone for denne adressen.",
+  "CLOUDFLARE_RATE_LIMIT": "Cloudflare ba om å ta det roligere. Prøv igjen om et minutt.",
+  "CLOUDFLARE_UNREACHABLE": "Fikk ikke kontakt med Cloudflare. Sjekk internettilkoblingen og prøv igjen.",
+  "CLOUDFLARE_REFUSED": "Cloudflare avviste forespørselen.",
+  "CLOUDFLARE_DNS_CHANGED": "Postene i sonen er endret siden de ble vist. Sammenlign dem på nytt.",
+  "CLOUDFLARE_NO_ADDRESS": "Dette nettstedet har ingen offentlig adresse ennå. Oppgi en i publiseringsmålet."
 }

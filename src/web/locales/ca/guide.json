@@ -492,6 +492,15 @@
           ]
         },
         {
+          "id": "cloudflare",
+          "title": "Fes servir Cloudflare amb un lloc web",
+          "paragraphs": [
+            "Connecta Cloudflare un sol cop per a aquest ordinador: a Preferències → {ui:preferences.integrations}, enganxa un testimoni d'API que hagis creat al teu compte de Cloudflare i tria {ui:websiteFiles.cloudflareConnect}. El testimoni es comprova amb Cloudflare, es desa xifrat en aquest ordinador i mai en un espai de treball, i Observanda només contacta amb l'API de Cloudflare. La secció mostra què pot fer el testimoni i indica qualsevol permís que li falti.",
+            "A {ui:websiteFiles.siteTools}, {ui:websiteFiles.cloudflare} conté la configuració pròpia de cada lloc web: la zona (buida, la de l'adreça pública), {ui:websiteFiles.cloudflarePurge} i el lloc de Web Analytics on es compten les visites. Amb el buidatge activat, cada publicació, també la d'una sola pàgina, buida exactament les adreces dels fitxers que ha enviat, canviat o eliminat, i ho diu en una línia pròpia. Si el buidatge falla, la publicació compta igualment i la comprovació en línia es fa com sempre.",
+            "{ui:websiteFiles.cloudflareVisitorsLoad} mostra pàgines vistes i visites sense galetes per pàgina dels últims 7 o 30 dies, d'on van venir els visitants, els seus països i les Core Web Vitals; la pàgina Publicació mostra cada lloc web comptat. {ui:websiteFiles.cloudflareDnsLoad} compara els registres que necessita l'adreça del lloc web amb els de la zona, i afegeix o actualitza un registre només després que confirmis exactament aquest canvi; mai no n'elimina cap. {ui:websiteFiles.cloudflareRewritesLoad} indica la configuració de Cloudflare, com Rocket Loader, que afegeix scripts a les pàgines de camí als visitants, cosa que la comprovació en línia pot detectar; Observanda només la llegeix."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publica en una carpeta",
           "paragraphs": [

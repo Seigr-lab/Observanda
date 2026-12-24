@@ -739,6 +739,24 @@
 .website-scripts textarea,.website-scripts-add input:not([type=file]) { inline-size:100%; box-sizing:border-box; font:inherit }
 .website-scripts input[type=file] { max-inline-size:100% }
 .website-scripts .inline-actions { flex-wrap:wrap }
+/* Cloudflare: the website's settings, its visitors per page, DNS records and page rewrites. */
+.website-cloudflare h3 { margin-block:var(--ui-space-3) var(--ui-space-1) }
+.website-cloudflare h4 { margin-block:var(--ui-space-2) var(--ui-space-1); font-size:inherit }
+.website-cloudflare-field,.website-cloudflare-switch { display:grid; gap:var(--ui-space-1); margin-block:var(--ui-space-2) }
+.website-cloudflare-switch { display:flex; align-items:center }
+.website-cloudflare-field input,.website-cloudflare-field select { inline-size:100%; box-sizing:border-box; font:inherit }
+.website-cloudflare .inline-actions { flex-wrap:wrap }
+.website-cloudflare .table-scroll { max-inline-size:100%; overflow-x:auto }
+.website-cloudflare-pages th,.website-cloudflare-pages td { white-space:nowrap }
+.website-cloudflare-pages td { text-align:end; font-variant-numeric:tabular-nums }
+.website-cloudflare-pages th[scope=rowgroup] { text-align:start; white-space:normal }
+/* Five narrow number columns fit the Site tools panel: no record-list first-column width, tighter cells. */
+.website-cloudflare-pages :is(th,td) { padding-inline:var(--ui-space-1) }
+.website-cloudflare-pages td:first-child { min-width:0 }
+.website-cloudflare-pages th[scope=col] { text-align:end }
+.website-cloudflare-pages code { overflow-wrap:anywhere }
+.website-cloudflare-top,.cloudflare-capabilities { margin:0; padding-inline-start:var(--ui-space-3) }
+.website-cloudflare-top small,.cloudflare-capabilities small { color:var(--ui-muted) }
 /* Publishing one page on its own: the shared files or unpublished pages it names (website-page-publish.js). */
 dialog.confirm-action.website-page-publish-dialog { width:min(34rem,calc(100% - 30px)) }
 .website-page-publish-dialog>p { margin:0 0 var(--ui-space-2); color:var(--ui-muted) }

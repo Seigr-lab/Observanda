@@ -18,6 +18,8 @@ const SECTIONS=[
  {id:'cookies',key:'cookies',kind:'tool',action:'cookies',mode:'cookies',group:'website',picture:icon('<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="14.5" cy="9" r="0.9" fill="currentColor"/><circle cx="13.5" cy="14.5" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="0.8" fill="currentColor"/>')},
  // Shown only while the Website scripts module is on in Settings.
  {id:'scripts',key:'scripts',kind:'tool',action:'scripts',mode:'scripts',group:'website',picture:icon('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>')},
+ // Cloudflare: shown always; without the connection in Preferences it says how to make one.
+ {id:'cloudflare',key:'cloudflare',kind:'tool',action:'cloudflare',mode:'cloudflare',group:'website',picture:icon('<path d="M7 18h11a4 4 0 0 0 .5-8 6 6 0 0 0-11.6-1.6A4.8 4.8 0 0 0 7 18z"/>')},
  {id:'appearance',key:'siteAppearance',kind:'sheet',action:'appearance',group:'design',picture:icon('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>')},
  {id:'themes',key:'designThemes',kind:'sheet',action:'themes',group:'design',picture:icon('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.1-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>')},
  {id:'styles',key:'styleLibrary',kind:'sheet',action:'styles',group:'design',picture:icon('<path d="M5 19L19 5M7 5h4M5 7v4M13 19h6v-6"/>')},

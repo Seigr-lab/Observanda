@@ -417,6 +417,15 @@
           ]
         },
         {
+          "id": "cloudflare",
+          "title": "Use Cloudflare with a website",
+          "paragraphs": [
+            "Connect Cloudflare once for this computer: in Preferences → {ui:preferences.integrations}, paste an API token you created in your Cloudflare account and choose {ui:websiteFiles.cloudflareConnect}. The token is checked with Cloudflare, kept encrypted on this computer and never in a workspace, and Observanda contacts only Cloudflare's own API. The section lists what the token may do and names any permission it lacks.",
+            "In {ui:websiteFiles.siteTools}, {ui:websiteFiles.cloudflare} holds each website's own settings: its zone (left empty, the zone of its public address), {ui:websiteFiles.cloudflarePurge}, and the Web Analytics site its visitors are counted in. With clearing on, each publication, also of one page on its own, clears exactly the addresses of the files it sent, changed or removed, and says so in a line of its own. If clearing fails, the publication still counts and the live check runs as usual.",
+            "{ui:websiteFiles.cloudflareVisitorsLoad} shows cookie-free page views and visits per page for the last 7 or 30 days, where visitors came from, their countries and Core Web Vitals; the Publishing page lists each counted website. {ui:websiteFiles.cloudflareDnsLoad} compares the records the website's address needs with the zone's, and adds or updates a record only after you confirm that exact change; it never removes one. {ui:websiteFiles.cloudflareRewritesLoad} names the Cloudflare settings, such as Rocket Loader, that add scripts to pages on the way to visitors, which the live check can report; Observanda only reads them."
+          ]
+        },
+        {
           "id": "local-export",
           "title": "Publish to a folder",
           "paragraphs": [

@@ -492,5 +492,15 @@
   "PAGE_PUBLISH_BUSY": "Hi ha una altra publicació en curs. Publica aquesta pàgina quan acabi.",
   "WEBSITE_SCRIPTS_IN_USE": "Algunes pàgines encara carreguen aquests scripts. Treu primer els scripts d’aquestes pàgines, perquè cap pàgina no quedi trencada.",
   "WEBSITE_SCRIPTS_MODULE_OFF": "Els scripts dels llocs web estan desactivats a la configuració. Activa el mòdul per fer servir scripts als llocs web.",
-  "WEBSITE_SCRIPTS_OFF": "Els scripts estan desactivats per a aquest lloc web. Activa’ls primer a Eines del lloc, a Scripts."
+  "WEBSITE_SCRIPTS_OFF": "Els scripts estan desactivats per a aquest lloc web. Activa’ls primer a Eines del lloc, a Scripts.",
+  "CLOUDFLARE_NOT_CONNECTED": "Cloudflare no està connectat. Enganxa un testimoni d'API a Preferències → Integracions.",
+  "CLOUDFLARE_TOKEN": "Cloudflare no accepta aquest testimoni d'API. Comprova que s'ha copiat sencer o crea'n un de nou.",
+  "CLOUDFLARE_TOKEN_EXPIRED": "Aquest testimoni d'API de Cloudflare ha caducat o està desactivat. Crea'n un de nou a Cloudflare.",
+  "CLOUDFLARE_PERMISSION": "El testimoni d'API de Cloudflare no permet això. Afegeix-hi a Cloudflare el permís que necessita.",
+  "CLOUDFLARE_ZONE": "El compte de Cloudflare del testimoni no té cap zona per a aquesta adreça.",
+  "CLOUDFLARE_RATE_LIMIT": "Cloudflare ha demanat anar més a poc a poc. Torna-ho a provar d'aquí a un minut.",
+  "CLOUDFLARE_UNREACHABLE": "No s'ha pogut contactar amb Cloudflare. Comprova la connexió a internet i torna-ho a provar.",
+  "CLOUDFLARE_REFUSED": "Cloudflare ha rebutjat la petició.",
+  "CLOUDFLARE_DNS_CHANGED": "Els registres de la zona han canviat des que es van mostrar. Torna'ls a comparar.",
+  "CLOUDFLARE_NO_ADDRESS": "Aquest lloc web encara no té adreça pública. Indica-la a la seva destinació de publicació."
 }

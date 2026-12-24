@@ -1,4 +1,5 @@
 import './i18n/catalogues/publishingOverview.js';
+import './i18n/catalogues/websiteFiles.js';
 import {t,language} from './i18n/index.js';
 import {remoteAddress} from './website-remote-address.js';
 
@@ -31,7 +32,8 @@ export function publishingOverview({api,esc,render,active,workspaceId}){
  }
  async function load(){
   const token=++epoch;
-  try{const [sites,pdfs]=await Promise.all([websites(),documents()]);if(token!==epoch)return;data={sites,pdfs};error=null;}
+  // Visitors from Cloudflare Web Analytics are an extra: the page shows without them.
+  try{const [sites,pdfs,visitors]=await Promise.all([websites(),documents(),websiteRequest('cloudflare/overview',{days:7}).catch(()=>null)]);if(token!==epoch)return;data={sites,pdfs,visitors};error=null;}
   catch(reason){if(token!==epoch)return;error=reason;}
   finally{if(token===epoch){loading=null;if(active())render();}}
  }
@@ -66,6 +68,13 @@ export function publishingOverview({api,esc,render,active,workspaceId}){
    +(rows.length?table(['colWebsite','colDestination','colPublished','colState','colActions'],rows):'<p>'+esc(tr('noWebsites'))+'</p>')
    +'<div class="inline-actions">'+button(tr('newWebsite'),'data-action="website"')+button(tr('connections'),'data-action="integrations"')+'</div></section>';
  }
+ // Each website counted by Cloudflare Web Analytics, with its visitors of the last 7 days.
+ function visitorsView(){
+  const overview=data.visitors;if(!overview?.connected||!overview.sites.length)return '';
+  const cf=(key,values)=>t('websiteFiles',key,values),number=value=>new Intl.NumberFormat(language()).format(value);
+  const rows=overview.sites.map(row=>{const v=row.visitors,top=v?.pages[0];return '<tr data-publishing-visitors="'+esc(row.siteId)+'"><td>'+esc(row.name)+'</td>'+(v?'<td>'+number(v.views)+'</td><td>'+number(v.visits)+'</td><td>'+(top?'<code>'+esc(top.path||'/')+'</code> '+number(top.views):'–')+'</td>':'<td colspan="3">'+esc(cf('cloudflareOverviewFailed',{reason:t('errors',row.error??'CLOUDFLARE_UNREACHABLE')}))+'</td>')+'</tr>';});
+  return '<section class="panel" aria-labelledby="publishing-visitors"><h2 id="publishing-visitors">'+esc(cf('cloudflareVisitors'))+'</h2><p class="muted">'+esc(cf('cloudflareOverviewIntro',{count:overview.days}))+'</p><div class="table-scroll"><table class="records-table"><thead><tr><th scope="col">'+esc(cf('cloudflareColWebsite'))+'</th><th scope="col">'+esc(cf('cloudflareColViews'))+'</th><th scope="col">'+esc(cf('cloudflareColVisits'))+'</th><th scope="col">'+esc(cf('cloudflareColTopPage'))+'</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div></section>';
+ }
  function documentsView(){
   const rows=data.pdfs.map(({item,job})=>'<tr data-publishing-document="'+esc(item.id)+'"><td>'+esc(item.name)+'</td><td>'+(job?when(job.completedAt??job.createdAt):esc(tr('never')))+'</td><td>'+esc(documentState(item,job))+'</td><td>'
    +button(tr('openPdf'),'data-action="module-open" data-module-id="pdf-editor" data-module-path="'+esc(item.id)+'" aria-label="'+esc(tr('openPdfNamed',{name:item.name}))+'"')+'</td></tr>');
@@ -78,7 +87,7 @@ export function publishingOverview({api,esc,render,active,workspaceId}){
   const heading='<div class="page-heading"><h1 tabindex="-1">'+esc(tr('title'))+'</h1><p class="subtitle">'+esc(tr('intro'))+'</p></div>';
   if(error)return heading+'<section class="panel" role="alert"><p>'+esc(tr('failed'))+'</p>'+button(tr('retry'),'data-action="publishing-retry"')+'</section>';
   if(!data)return heading+'<p role="status">'+esc(tr('loading'))+'</p>';
-  return heading+websitesView()+documentsView();
+  return heading+websitesView()+visitorsView()+documentsView();
  }
  // Each visit reads the current state again.
  function reset(){epoch++;data=null;error=null;loading=null;}

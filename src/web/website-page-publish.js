@@ -1,3 +1,4 @@
+import {cloudflarePurgeLine} from './website-files-cloudflare.js';
 // "Publish page": the open page goes to the website's destination on its own, right after it is
 // saved, while the website's other changes wait for the next full publication
 // (src/website-page-publication.js). The click is the person's consent when nothing needs a choice;
@@ -77,6 +78,8 @@ export function websitePagePublish({request,tr,esc,notify,site,save,reason,publi
  function result(value){
   const page=value.plan.title,parts=[tr('pagePublishDone',{page,count:value.files.length})];
   if(value.waiting?.length)parts.push(tr('pagePublishWaiting',{count:value.waiting.length}));
+  // Clearing Cloudflare's cache of the sent files, before the live check (website-files-cloudflare.js).
+  if(value.cloudflare)parts.push(cloudflarePurgeLine(value.cloudflare,tr));
   const live=value.live;
   if(live?.state==='verified')parts.push(tr('pagePublishLive'));
   else if(live?.state==='notLive')parts.push(live.building?tr('pagePublishBuilding'):tr('pagePublishNotLive',{file:live.issue?.path??'publication.json'}));

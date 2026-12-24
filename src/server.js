@@ -200,6 +200,10 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   const github=githubConnections??(preferencesFile?new GithubConnections({file:preferencesFile+'.github.json',request:publishingOptions?.request}):null);
   // FTP passwords belong to this computer, beside its device key, never to a workspace.
   publishingOptions={...publishingOptions,hostCredentials:publishingOptions?.hostCredentials??new HostCredentials({file:hostCredentialsFile(preferencesFile??deviceStore.file),deviceStore})};
+  // The Cloudflare connection belongs to this installation too: its API token is kept with those
+  // passwords under a key of its own. cloudflareRequest replaces the requests to Cloudflare in tests.
+  const {CloudflareConnection}=await import('./cloudflare/connection.js');
+  publishingOptions.cloudflare??=new CloudflareConnection({credentials:publishingOptions.hostCredentials,request:publishingOptions.cloudflareRequest??fetch});
   const picker=folderPicker??createFolderPicker({headless}),folderRequests=new Set(),inventoryRequests=new Set();
   const websiteFolderPicker={
    capabilities:()=>picker.capabilities(),
@@ -1486,6 +1490,16 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       if (req.method === 'POST' && url.pathname.startsWith('/api/server-logins/')) {
         const data = await body(req),{serverLoginRequest}=await import('./server-login-requests.js');
         return json(await serverLoginRequest(url.pathname.slice('/api/server-logins/'.length),data,{workspace:selectedContext.workspace,hostCredentials:publishingOptions.hostCredentials,...(publishingOptions.ssh?{ssh:publishingOptions.ssh}:{}),...(publishingOptions.ftp?{ftp:publishingOptions.ftp}:{}),...(publishingOptions.sftp?{sftp:publishingOptions.sftp}:{})}));
+      }
+      // Integrations: this installation's Cloudflare connection, an API token the person pastes.
+      // The token is never answered; only whether it is kept and what it may do.
+      if(req.method==='POST'&&url.pathname.startsWith('/api/cloudflare/')){
+        const data=await body(req),connection=publishingOptions.cloudflare,operation=url.pathname.slice('/api/cloudflare/'.length);
+        if(operation==='status')return json(await connection.status());
+        if(operation==='connect')return json(await connection.connect(data.token,{remember:data.remember!==false}));
+        if(operation==='check')return json(await connection.check());
+        if(operation==='forget')return json(await connection.forget());
+        throw new AppError('NOT_FOUND');
       }
       // Integrations: a temporary GitHub token for this session, or forget it.
       if(req.method==='POST'&&['/api/publishing/connect','/api/publishing/disconnect'].includes(url.pathname)){

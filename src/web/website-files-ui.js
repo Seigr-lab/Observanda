@@ -47,6 +47,7 @@ import {websiteFilesVersions} from './website-files-versions.js';
 import {websiteFilesMedia} from './website-files-media.js';
 import {websiteFilesCookies} from './website-files-cookies.js';
 import {websiteFilesScripts} from './website-files-scripts.js';
+import {websiteFilesCloudflare,cloudflarePurgeLine} from './website-files-cloudflare.js';
 import {websiteScriptsModuleOn} from './website-scripts-model.js';
 import {websiteFilesReleases} from './website-files-releases.js';
 import {websiteFilesDiscovery} from './website-files-discovery.js';
@@ -267,6 +268,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  const scripts=websiteFilesScripts({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),
   openPage:async path=>{const id=siteId();scripts.reset();mode='visual';await open(id,path);},prepare:()=>beforeLeave(true)});
  const scriptsModule=()=>state?.dashboardSettings?websiteScriptsModuleOn(state.dashboardSettings):session?.scriptsModule===true;
+ // Cloudflare: the website's Cloudflare settings, visitors, DNS records and page rewrites.
+ const cloudflare=websiteFilesCloudflare({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),prepare:()=>beforeLeave(true)});
  const cookies=websiteFilesCookies({site:()=>opened,request,signal:()=>controller?.signal,tr,esc,render,notify,adopt:value=>adoptRelated(value),
   openPage:async path=>{const id=siteId();cookies.reset();mode='visual';await open(id,path);},prepare:()=>beforeLeave(true)});
  const versions=websiteFilesVersions({site:()=>opened,esc,tr,request,signal:()=>controller?.signal,render,run,adopt:adoptRelated,close:()=>{mode='visual';render();}});
@@ -547,6 +550,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='mediaFiles'){mediaFiles.reset();mode='visual';}
   if(mode==='cookies'){cookies.reset();mode='visual';}
   if(mode==='scripts'){scripts.reset();mode='visual';}
+  if(mode==='cloudflare'){cloudflare.reset();mode='visual';}
   if(mode==='releases'){releases.reset();mode='visual';}
   if(mode==='discovery'){discovery.reset();mode='visual';}
   if(mode==='review'){review.reset();mode='visual';}
@@ -659,7 +663,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   await initialPage();waitForPreparation();
  }
  function clear(){
-  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();cookies.reset();scripts.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
+  recovery.reset();sourcePane.reset();versions.reset();mediaFiles.reset();cookies.reset();scripts.reset();cloudflare.reset();releases.reset();discovery.reset();review.reset();lifecycle.reset();
   waitingView=null;openingAfterFence=false;
   presentation.close();
   viewport.reset();
@@ -1050,7 +1054,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   return '<section class="panel"><p>'+esc(tr('noWebsite'))+'</p><div class="inline-actions">'+button('create','new')+archived+'</div></section>';
  }
  // The name of the task on screen, for the heading and an open tool panel.
- function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',cookies:'cookies',scripts:'scripts',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
+ function taskLabel(){return ({publish:'publishOpen',menu:'menu',regions:'regions',exchange:'designExchange',preview:'preview',pages:'pagePanel',media:'recordings',mediaFiles:'mediaFiles',cookies:'cookies',scripts:'scripts',cloudflare:'cloudflare',destination:'destination',folder:'folderPublish','source-gallery':'galleryFromEntries','publish-review':remoteEdition==='withdrawal'?'releaseWithdraw':'publishUpdate','publish-choose':'publishUpdate',releases:'releasesTitle',discovery:'discoveryTitle',review:'reviewTitle'})[mode]??'title';}
  function view({leave=false}={}){
   flushCanvas();keepCanvas();keepSheet();keepPanelScroll();
   // Without the application's title bar (the editor opened on its own), the bar holds the way back.
@@ -1177,7 +1181,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
  // Site tools open in a panel beside the page instead of replacing it, so the
  // author never loses the page they are building. The page is shown read-only
  // while a tool is open, because tools such as the menu and pages write into it.
- const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles','cookies','scripts']);
+ const DOCKED=new Set(['menu','regions','exchange','pages','publish','versions','releases','discovery','review','media','mediaFiles','cookies','scripts','cloudflare']);
  function docked(){return DOCKED.has(mode)&&!!opened&&!form&&!stale;}
  // The editor's screens, for history: the editor itself and each screen that replaces it.
  // A tool docked beside the page, like switching between visual, HTML and CSS editing,
@@ -1214,6 +1218,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   else if(mode==='mediaFiles')return mediaFiles.view();
   else if(mode==='cookies')return cookies.view();
   else if(mode==='scripts')return scripts.view();
+  else if(mode==='cloudflare')return cloudflare.view();
   return '';
  }
  // Adds an element after the selected part of the page, or at the spot it was
@@ -1534,7 +1539,11 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
     const result=await remoteRequest('publish',{...data,destinationReview:retry?transfer.id:(plan.plan??plan).id,destinationReviewed:true,...(operation==='publish-pages'?{retryPages:true}:{})},{signal});
     if(!active())return;
     destination={...destination,receipt:result.receipt,transfer:result.transfer};
-    if(edition==='withdrawal'&&operation==='publish'){remoteEdition='website';notify(tr('releaseWithdrawn'));}else notify(t('publication','livePending'));
+    if(edition==='withdrawal'&&operation==='publish')remoteEdition='website';
+    // Clearing Cloudflare's cache never fails the publication; its line is added to the one notice, so the
+    // notice that the live website is still updating stays on screen with it.
+    const published=edition==='withdrawal'&&operation==='publish'?tr('releaseWithdrawn'):t('publication','livePending');
+    notify(result.cloudflare?published+' '+cloudflarePurgeLine(result.cloudflare,tr):published,result.cloudflare?.state==='failed');
    });
    uploading=task;
    task.catch(reason=>{
@@ -1646,6 +1655,8 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(operation.startsWith('cookies-')&&mode==='cookies'){await cookies.action(operation.slice(8),element);render();cookies.focus();}
    else if(operation==='scripts'&&scriptsModule()&&await beforeLeave(true)){mode='scripts';await scripts.open();}
    else if(operation.startsWith('scripts-')&&mode==='scripts'){await scripts.action(operation.slice(8),element);render();scripts.focus();}
+   else if(operation==='cloudflare'&&await beforeLeave(true)){mode='cloudflare';await cloudflare.open();}
+   else if(operation.startsWith('cloudflare-')&&mode==='cloudflare'){await cloudflare.action(operation.slice(11),element);render();cloudflare.focus();}
    else if(operation==='releases'&&await beforeLeave(true)){mode='releases';releases.reset();render();await releases.open();render();releases.focus();}
    else if(operation.startsWith('releases-')&&mode==='releases')await releaseAction(operation.slice(9),element);
    else if(operation==='review'&&await beforeLeave(true)){mode='review';review.reset();render();await review.open();render();review.focus();}
@@ -1746,7 +1757,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    else if(['visual','html','css','split-source'].includes(operation)){
     if(mode==='menu'&&!await beforeLeave(true))return;
     // Closing a docked tool clears what it held, as its own close does.
-    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='cookies')cookies.reset();else if(mode==='scripts')scripts.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
+    if(mode==='versions')versions.reset();else if(mode==='mediaFiles')mediaFiles.reset();else if(mode==='cookies')cookies.reset();else if(mode==='scripts')scripts.reset();else if(mode==='cloudflare')cloudflare.reset();else if(mode==='releases')releases.reset();else if(mode==='discovery')discovery.reset();else if(mode==='review')review.reset();
     if(sourcePane.pending&&['html','css'].includes(operation)){mode=operation;render();void sourcePane.check();return;}
     if(sourcePane.pending&&!await sourcePane.check())return;
     const next=mode==='preview'?trail[step]:null;
@@ -1860,6 +1871,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='mediaFiles'&&mediaFiles.input(element))return true;
   if(mode==='cookies'&&cookies.input(element))return true;
   if(mode==='scripts'&&scripts.input(element))return true;
+  if(mode==='cloudflare'&&cloudflare.input(element))return true;
   if(mode==='review'){
    const handled=review.input(element);
    if(handled?.then){void run(async()=>{await handled;render();});return true;}

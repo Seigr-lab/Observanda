@@ -165,6 +165,29 @@ export function withScriptSettings(manifest,{enabled,origins}={}){
  return result;
 }
 
+// The website's Cloudflare settings (src/cloudflare/website-cloudflare.js): the zone its addresses
+// belong to (null: the zone of its public address), whether a publication clears Cloudflare's cache
+// of the files it changed, and the Web Analytics site its visitors are counted in. Read tolerantly:
+// a value that does not check out is left unused, and values this version does not know stay.
+const zoneName=value=>typeof value==='string'&&value.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(value);
+const siteTag=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
+export function cloudflareSettings(manifest){
+ const entry=section(manifest,'cloudflare');
+ return {zone:zoneName(entry.zone)?entry.zone:null,purgeAfterPublish:entry.purgeAfterPublish===true,analyticsSite:siteTag(entry.analyticsSite)?entry.analyticsSite:null};
+}
+// The Cloudflare settings given by a caller, checked strictly.
+export function withCloudflareSettings(manifest,{zone,purgeAfterPublish,analyticsSite}={}){
+ if(zone!==null&&!zoneName(zone))invalid('zone');
+ if(typeof purgeAfterPublish!=='boolean')invalid('purgeAfterPublish');
+ if(analyticsSite!==null&&!siteTag(analyticsSite))invalid('analyticsSite');
+ const options=object(manifest.options)?manifest.options:{},entry=section(manifest,'cloudflare');
+ const kept=Object.fromEntries(Object.entries(entry).filter(([field])=>!['zone','purgeAfterPublish','analyticsSite'].includes(field)));
+ const next={...kept,...(zone?{zone}:{}),...(purgeAfterPublish?{purgeAfterPublish:true}:{}),...(analyticsSite?{analyticsSite}:{})};
+ const result={...manifest,options:{...options,cloudflare:next}};
+ if(!Object.keys(next).length){delete result.options.cloudflare;if(!Object.keys(result.options).length)delete result.options;}
+ return result;
+}
+
 // Entries whose list, page or forward is gone are dropped when this version saves the website, and so
 // are experiments no longer placed on their page. Sections this version does not know are kept as they are.
 // pageIdentity gives a page's lasting identity.
