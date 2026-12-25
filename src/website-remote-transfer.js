@@ -43,12 +43,15 @@ export async function remoteTransferStatus(target,saved){
 
 // Upload cursors include confirmed items from earlier attempts. The byte
 // count covers only payload acknowledged during this connection's attempt.
-function uploadProgress(){
- let phase;
- return {start(files,totalFiles){phase='remoteUpload';operationTransfer({phase,files,totalFiles,bytes:0});},
-  phase(next){if(phase!==next){phase=next;operationTransfer({phase});}},
-  placed(files){operationTransfer({placed:files});},
-  verified(files){operationTransfer({files});},
+// A transfer resumed after its upload starts at a later phase, so the first report of any phase
+// also carries the number of files when no upload has given it yet.
+function uploadProgress(totalFiles){
+ let phase,counted=false;
+ const total=()=>{if(counted)return {};counted=true;return {totalFiles,files:0,bytes:0};};
+ return {start(files,totalFiles){phase='remoteUpload';counted=true;operationTransfer({phase,files,totalFiles,bytes:0});},
+  phase(next){if(phase!==next){phase=next;operationTransfer({...total(),phase});}},
+  placed(files){operationTransfer({...total(),placed:files});},
+  verified(files){operationTransfer({...total(),files});},
   confirmed(files,bytes){operationTransferred({files,bytes});}};
 }
 
@@ -81,8 +84,8 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
   value.state='running';value.errorCode=null;delete value.githubAnswer;delete value.errorReply;delete value.errorFile;await write(target,value);
   const save=async journal=>{value.journal=journal;value.updatedAt=new Date().toISOString();await write(target,value);};
   try{
-   const receipt=page?await page.deploy({journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()})
-    :await target.deploy(candidate,configEtag,ownerId,{destinationReviewed:true},{plan:value.plan,journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()});
+   const receipt=page?await page.deploy({journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress(candidate.files.size)})
+    :await target.deploy(candidate,configEtag,ownerId,{destinationReviewed:true},{plan:value.plan,journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress(candidate.files.size)});
    value.journal.receipt=receipt;value.state='completed';await save(value.journal);
    return {receipt,transfer:summary(value)};
   }catch(error){

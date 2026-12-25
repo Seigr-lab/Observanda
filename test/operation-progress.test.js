@@ -58,6 +58,11 @@ test('the progress reader rejects malformed, interrupted, oversized and post-res
  const huge=(function*(){const chunk=Buffer.alloc(1024*1024,32);for(let i=0;i<65;i++)yield chunk;})();await assert.rejects(readProgressStream(response(huge),()=>{}));
  const bytes=Buffer.from('{"progress":{"item":"Ø"}}\n{"result":{"ok":true}}\n');let item;
  assert.deepEqual(await readProgressStream(response((function*(){for(const byte of bytes)yield Uint8Array.of(byte);})()),e=>item=e.item),{ok:true});assert.equal(item,'Ø');
+
+ // A fault in showing progress never ends the operation: the result still arrives.
+ const shown=console.error;console.error=()=>{};
+ try{assert.deepEqual(await readProgressStream(response([Buffer.from('{"progress":{}}\n{"result":{"ok":true}}\n')].values()),()=>{throw new TypeError('display failed');}),{ok:true});}
+ finally{console.error=shown;}
 });
 
 

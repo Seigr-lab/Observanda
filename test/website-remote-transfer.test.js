@@ -235,3 +235,21 @@ test('an FTP publication an agent started continues when the agent stops waiting
  assert.equal(result.receipt.status,'uploaded-remote');assert.ok(host.files.has('/public_html/index.html'));
  const transfer=(await call('destination')).transfer;assert.equal(transfer.uncertain,false);assert.equal(transfer.uploaded,transfer.total);
 });
+
+test('an FTP publication resumed while its files are put in place reports how many files there are from its first report',async t=>{
+ const computer=await mkdtemp(path.join(os.tmpdir(),'observanda-host-credentials-'));t.after(()=>rm(computer,{recursive:true,force:true}));
+ const host=memoryHost(),credentials=new HostCredentials({file:path.join(computer,'host-credentials.json'),deviceStore:{available:()=>false}});
+ const {page,workspace,call}=await fixture(t,{ftp:host.transport,hostCredentials:credentials},{serverLogins:true});
+ const logins=new ServerLogins(workspace),{logins:[login]}=await logins.save({name:'Hosting',protocol:'ftp',host:'shared.example',port:21,user:'site',security:'explicit'},'new');
+ await serverLoginRequest('password',{id:login.id,password:'host secret'},{workspace,hostCredentials:credentials});
+ const cfg=defaultPublishing();cfg.kind='ftp';cfg.ftp={login:login.id,directory:'/public_html',allowExisting:false};
+ const config=await call('destination/save',{config:cfg,etag:'new'}),plan=await call('plan',{expectedRevision:page.site.revision,configEtag:config.etag}),intent=confirmation(plan,page.site,config);
+ // Every file is uploaded, then the connection drops while the first one is put in place.
+ host.fail('replace');await assert.rejects(call('publish',intent));
+ const stopped=(await call('destination')).transfer;assert.equal(stopped.uploaded,stopped.total);
+ // The resumed attempt starts where files are put in place: no upload gives the number of files first.
+ const observed=[];const result=await withOperationProgress(value=>observed.push(value),()=>call('publish',intent));
+ assert.equal(result.receipt.status,'uploaded-remote');
+ const reports=observed.map(value=>value.transfer).filter(Boolean);
+ assert.ok(reports.length>0);assert.ok(reports.every(value=>value.totalFiles===stopped.total),JSON.stringify(reports[0]));
+});

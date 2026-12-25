@@ -7,7 +7,8 @@ export async function readProgressStream(response,onProgress){
   let event;try{event=JSON.parse(value);}catch{throw Error(t('operationStream','invalid'));}
   if(!event||typeof event!=='object'||Array.isArray(event)||Object.keys(event).length!==1)throw Error(t('operationStream','invalid'));
   if(event.error)throw event.error;
-  if(event.progress)onProgress(event.progress);
+  // Progress only shows how the operation goes: a fault in showing it never ends the operation.
+  if(event.progress){try{onProgress(event.progress);}catch(error){console.error(error);}}
   else if(event.result){result=event.result;finished=true;}
   else throw Error(t('operationStream','invalid'));
  }

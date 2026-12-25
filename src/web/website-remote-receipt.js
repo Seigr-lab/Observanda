@@ -16,7 +16,7 @@ export const liveCheckText=(live,{tr,t})=>live.failed?live.issue?.path?tr('remot
 // panel redrawn during the operation can put the section back.
 export async function remoteProgressRequest(request,operation,data,{signal,t,tr,shown=()=>{}}){
  const title=()=>tr(operation==='plan'?'remoteReview':operation==='publish/verify'?'remoteLiveCheck':operation==='publish/settle'?'remoteSettleProgress':'remotePublish');
- const host=document.querySelector('.website-files-publish'),number=n=>n.toLocaleString(document.documentElement.lang||undefined);
+ const host=document.querySelector('.website-files-publish'),number=n=>Number(n??0).toLocaleString(document.documentElement.lang||undefined);
  const progress=operationProgress({host,stageText:tr,title,compact:true,disableControls:false,presentation:value=>{
   const transfer=value.transfer,placing=transfer?.phase==='remoteActivate'&&Number.isFinite(transfer.placed),total=transfer?.totalFiles??value.total,completed=placing?transfer.placed:transfer?.files??value.completed??0;
   const label=transfer?tr(transfer.phase):value.stage==='preparing'?title():tr(value.stage);
