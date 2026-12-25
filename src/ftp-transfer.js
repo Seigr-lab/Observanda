@@ -11,27 +11,47 @@ export {FTP_SECURITY};
 const missing=error=>error instanceof FTPError&&error.code>=550&&error.code<=553;
 // Each failure says what went wrong: the server could not be reached, its
 // certificate is not valid for the server name, the login was refused, the
-// server refused a step (with its own reply), or an open connection was lost
-// (with the cause the connection reported).
+// server refused a step (with its own reply), an open connection was lost
+// (with the cause the connection reported), or anything else stopped the
+// transfer (again with what was reported, so the cause is never hidden).
 const CERTIFICATE=/CERT|SELF_SIGNED|ALTNAME|UNABLE_TO_(?:GET|VERIFY)/;
-const NETWORK=new Set(['ECONNREFUSED','ECONNRESET','ECONNABORTED','EPIPE','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH','ENETUNREACH','ENETRESET']);
-const connectionLost=error=>!(error instanceof AppError)&&!(error instanceof FTPError)&&error?.name!=='AbortError'&&(NETWORK.has(error?.code)||/^Timeout|closed|FIN packet|disconnected|transmission error/i.test(String(error?.message??'')));
+const NETWORK=new Set(['ECONNREFUSED','ECONNRESET','ECONNABORTED','EPIPE','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','EHOSTUNREACH','ENETUNREACH','ENETRESET','EPROTO','ERR_STREAM_PREMATURE_CLOSE']);
+// Besides the control connection, every file travels over a data connection of its own; when that
+// one fails to open, closes early or times out, the client reports it in words, not with a code.
+const LOST=/^Timeout|closed|FIN packet|disconnected|transmission error|data connection|premature close|socket hang up/i;
+const connectionLost=error=>!(error instanceof AppError)&&!(error instanceof FTPError)&&error?.name!=='AbortError'&&!CERTIFICATE.test(String(error?.code??''))&&(NETWORK.has(error?.code)||/^ERR_SSL_/.test(String(error?.code??''))||LOST.test(String(error?.message??'')));
+// A 4xx reply is a transient refusal (RFC 959): the server is busy, could not open or lost the data
+// connection, or the file is busy. Like a lost connection it is worth a new connection and a repeat.
+const TRANSIENT=new Set([421,425,426,450]);
+const passing=error=>error instanceof FTPError?TRANSIENT.has(error.code):connectionLost(error);
 const oneLine=value=>String(value).replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,300);
+const reported=error=>oneLine(error?.code?error.code+' '+(error.message??''):error?.message??error);
 const withText=(code,text)=>{const error=new AppError(code);error.details=[{reply:text}];error.message+=' '+text;return error;};
 const failed=(error,{open=false}={})=>{
  if(error instanceof AppError||error?.name==='AbortError')return error;
  if(error instanceof FTPError)return error.code===530?new AppError('PUBLISH_FTP_LOGIN'):withText('PUBLISH_FTP_REFUSED',oneLine(error.message));
  if(CERTIFICATE.test(String(error?.code??'')))return new AppError('PUBLISH_FTP_CERTIFICATE');
- if(connectionLost(error))return open?new AppError('PUBLISH_FTP_UNREACHABLE'):withText('PUBLISH_FTP_CONNECTION_LOST',oneLine(error.code?error.code+' '+(error.message??''):error.message));
- return new AppError('PUBLISH_FTP');
+ if(connectionLost(error))return open?new AppError('PUBLISH_FTP_UNREACHABLE'):withText('PUBLISH_FTP_CONNECTION_LOST',reported(error));
+ return open?withText('PUBLISH_FTP',reported(error)):withText('PUBLISH_FTP_STOPPED',reported(error));
 };
-// A lost connection is opened again and the interrupted step repeated: every
+// A lost connection (or a transient refusal) is opened again and the interrupted step repeated: every
 // step can be repeated safely (uploads write the same bytes, a repeated move
 // finds its source gone, removals ignore files already gone).
-const RECONNECTS=3;
+// A pause that ends early, with the cancellation, when the publication is stopped.
+const pause=(ms,signal)=>new Promise((resolve,reject)=>{
+ if(signal?.aborted)return reject(signal.reason);
+ const timer=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms);
+ function stop(){clearTimeout(timer);reject(signal.reason);}
+ signal?.addEventListener('abort',stop,{once:true});
+});
+// The pauses grow, since shared hosts that limit how often one account connects refuse a new
+// connection for a while; such a host answers a refused new login of an account it has just
+// accepted with 530, as for a wrong password, so after a first login 530 counts as passing too.
+const relogin=error=>error instanceof FTPError&&error.code===530;
+const RECONNECTS=5,PAUSES=[2000,5000,15000,30000,60000];
 
 export class FTPTransport{
- constructor({createClient=()=>new Client(30000),reconnectDelay=attempt=>1000*(attempt+1)}={}){this.createClient=createClient;this.reconnectDelay=reconnectDelay;}
+ constructor({createClient=()=>new Client(30000),reconnectDelay=attempt=>PAUSES[Math.min(attempt,PAUSES.length-1)]}={}){this.createClient=createClient;this.reconnectDelay=reconnectDelay;}
  async open(c,{signal,password}={}){
   if(!FTP_SECURITY.includes(c.security))throw new AppError('PUBLISH_CONFIG');
   if(typeof password!=='string')throw new AppError('PUBLISH_PASSWORD');
@@ -51,14 +71,21 @@ export class FTPTransport{
 class FTPSession{
  constructor(client,connect,delay,detach,signal){this.client=client;this.connect=connect;this.delay=delay;this.detach=detach;this.signal=signal;}
  async run(operation){
-  for(let attempt=0;;attempt++){
+  // attempt counts the new connections of this step; the step runs again only on an open one.
+  for(let attempt=0;;){
    try{return await operation(this.client);}
    catch(error){
     this.signal?.throwIfAborted();
-    if(!connectionLost(error)||attempt>=RECONNECTS)throw failed(error);
-    this.client.close();
-    await new Promise(resolve=>setTimeout(resolve,this.delay(attempt)));this.signal?.throwIfAborted();
-    try{this.client=await this.connect();}catch(again){this.signal?.throwIfAborted();if(attempt+1>=RECONNECTS||!connectionLost(again))throw failed(again);}
+    if(!passing(error))throw failed(error);
+    let reason=error;
+    for(;;){
+     // A new login refused to the end is reported as a connection that could not be opened again, with the server's reply.
+     if(attempt>=RECONNECTS)throw relogin(reason)?withText('PUBLISH_FTP_CONNECTION_LOST',oneLine(reason.message)):failed(reason);
+     this.client.close();
+     await pause(this.delay(attempt++),this.signal);
+     try{this.client=await this.connect();break;}
+     catch(again){this.signal?.throwIfAborted();if(!passing(again)&&!relogin(again))throw failed(again);reason=again;}
+    }
    }
   }
  }

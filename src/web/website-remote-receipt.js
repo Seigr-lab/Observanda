@@ -48,11 +48,12 @@ export function remoteReceiptView(destination,revision,{esc,t,tr,button}){
   (behind?'<p role="alert" data-website-files-unpublished>'+esc(tr('remoteBehind'))+'</p>':'')+
   (transfer?.scope==='page'&&transfer.page?'<p data-website-files-page-transfer>'+esc(tr('remotePageTransfer',{page:transfer.page}))+'</p>':'')+
   (unfinished?'<p role="status">'+esc(tr(transfer.uncertain?'remoteUnknown':'remoteIncomplete'))+'</p>'+(transfer.total===null?'':'<p>'+esc(tr('remoteProgress',{done:transfer.uploaded,total:transfer.total}))+'</p>')+
-   (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode))+'</p>':'')+(transfer.githubAnswer?'<p data-website-files-github-answer>'+esc(githubAnswerText(transfer.githubAnswer,tr))+'</p>':'')+
+   (transfer.errorCode?'<p>'+esc(t('errors',transfer.errorCode)+(transfer.errorReply?' '+transfer.errorReply:''))+'</p>':'')+(transfer.errorFile?'<p data-website-files-stopped-at>'+esc(tr('remoteStoppedFile',{file:transfer.errorFile}))+'</p>':'')+(transfer.githubAnswer?'<p data-website-files-github-answer>'+esc(githubAnswerText(transfer.githubAnswer,tr))+'</p>':'')+
    (same?button('remoteResume','publish-retry'):'<p>'+esc(tr('remoteChanged'))+'</p>')+
    button('remoteSettle','publish-settle'):'')+
   (transfer?.state==='settled'?'<p role="status">'+esc(tr('remoteSettled'))+'</p>':'')+
-  (receipt?'<p>'+esc(status)+'</p><dl>'+line(tr('remoteRelease'),receipt.releaseId)+(config.kind==='sftp'||config.kind==='ftp'?'':line(tr('remoteCommit'),receipt.commit))+line(tr('remoteRecorded'),date(receipt.at))+'</dl>'+
+  // Beside an unfinished attempt, the receipt is the earlier publication that is still online.
+  (receipt?(unfinished?'<h4 data-website-files-online-now>'+esc(tr('remoteOnlineNow'))+'</h4>':'')+'<p>'+esc(status)+'</p><dl>'+line(tr('remoteRelease'),receipt.releaseId)+(config.kind==='sftp'||config.kind==='ftp'?'':line(tr('remoteCommit'),receipt.commit))+line(tr('remoteRecorded'),date(receipt.at))+'</dl>'+
    (same&&transfer?.state==='completed'&&receipt.status==='uploaded-pages-setup-required'?button('remoteRetryPages','publish-pages'):'')+
    (live?'<p'+(live.failed?' role="alert"':'')+'>'+esc(liveCheckText(live,{tr,t}))+'</p>':'')+
    (config.publicUrl||config.kind==='github'&&config.github.pages!==false?button('remoteVerify','publish-verify'):''):'')+'</section>';

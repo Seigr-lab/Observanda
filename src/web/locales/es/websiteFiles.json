@@ -339,6 +339,8 @@
   "reviewCaptions": "Revisa los subtítulos de este vídeo. No se encontró una pista de subtítulos.",
   "reviewTableHeaders": "Revisa los encabezados de esta tabla. No se encontraron celdas de encabezado.",
   "remoteUnknown": "El destino aún no ha confirmado el resultado final. Reanuda la transferencia aprobada o comprueba su resultado antes de iniciar otra.",
+  "remoteStoppedFile": "Se detuvo en {file}.",
+  "remoteOnlineNow": "En línea ahora: la última publicación completada",
   "remoteIncomplete": "La transferencia no terminó. Puedes volver a intentarlo con la misma versión revisada.",
   "remoteProgress": "Se han subido {done} de {total} elementos.",
   "remoteStoppedAt": "Se ha detenido en {file}, después de enviar {uploaded} de {total} archivos. El sitio web publicado aún no ha cambiado; reanuda para enviar el resto.",

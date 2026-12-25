@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {mkdtemp,readdir,rm} from 'node:fs/promises';
-import os from 'node:os';
+import {mkdir,mkdtemp,readdir,rm} from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
 import {clearVault} from '../../src/encryption.js';
@@ -16,16 +16,20 @@ import {mountFilesEditor} from './mount-files-editor.js';
 import {AppError} from '../../src/errors.js';
 import {publishPanel} from './website-site-menu-helper.js';
 
+const work=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..','.local','probes','work');
+
 // Shared hosting from the website editor. The server login is set up once for
 // the workspace with its password on this computer; each website chooses that
 // login and its own folder, so two websites publish to one server side by side.
 test('websites publish to one FTPS server login, each into its own folder, with the password kept off the workspace',async({page})=>{
  test.setTimeout(90000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-host-publishing-')),id=randomUUID();let vault;
+ await mkdir(work,{recursive:true});const directory=await mkdtemp(path.join(work,'host-publishing-')),id=randomUUID();let vault;
  try{
   // Server logins are workspace metadata, kept in the workspace database.
   const created=await encryptedFixture(directory,createNotebook('Website workspace')),workspace=created.workspace,host=memoryHost(),passwords=[];vault=created.vault;
-  const ftp={open:async(c,options)=>{passwords.push([c.host,c.security,options.password]);return host.transport.open(c,options);}};
+  // stop, when set, is what the connection reports when the next file upload fails.
+  let stop=null;
+  const ftp={open:async(c,options)=>{passwords.push([c.host,c.security,options.password]);const session=await host.transport.open(c,options);return Object.assign(Object.create(session),{upload:async items=>{if(stop){const error=new AppError('PUBLISH_FTP_STOPPED');error.details=[{reply:stop}];error.message+=' '+stop;stop=null;throw error;}return session.upload(items);}});}};
   const hostCredentials=new HostCredentials({file:path.join(directory,'computer-preferences.json.host-credentials.json'),deviceStore:{available:()=>false}});
   // The analysis check of the first review answers only once the test lets it (see below).
   let answer;const held=new Promise(resolve=>{answer=resolve;});let analysisHeld=true;
@@ -86,6 +90,22 @@ test('websites publish to one FTPS server login, each into its own folder, with 
   expect((await request('/api/website-files/destination',{siteId:site.id})).config.ftp.directory).toBe('/public_html/atlas');
   expect(await readdir(path.join(workspace.root,'.observanda','website-files','sites',site.id,'publication','publishing-remote-files'))).toHaveLength(1);
   await expect(readdir(path.join(workspace.root,'.observanda','website-files','sites',second.id,'publication','publishing-remote-files'))).rejects.toThrow();
+  // A later publication that stops says what the connection reported and at which file, and the
+  // earlier publication is shown as the one still online, not as the result of this attempt.
+  const home=await request('/api/website-files/open',{siteId:site.id,path:'index.html'});
+  await request('/api/website-files/save',{siteId:site.id,path:'index.html',expectedRevision:home.site.revision,html:home.html.replace('</main>','<p>Later field note.</p></main>'),css:home.css});
+  await page.reload();await (await publishPanel(page)).getByRole('button',{name:'Publish update',exact:true}).click();
+  // Publish update opens the review of the saved destination by itself.
+  await expect(review).toBeVisible({timeout:15000});
+  stop='Upload should begin but no data connection is available.';
+  await review.getByRole('checkbox').check();await review.getByRole('button',{name:'Publish website'}).click();
+  await expect(transfer).toContainText('The transfer to the FTP server stopped with an error. Publishing again continues where it stopped. The connection reported: Upload should begin but no data connection is available.');
+  await expect(transfer.locator('[data-website-files-stopped-at]')).toHaveText(/^Stopped at .+\.$/);
+  await expect(transfer.locator('[data-website-files-online-now]')).toHaveText('Online now: the last completed publication');
+  await transfer.getByRole('button',{name:'Resume reviewed transfer'}).click();
+  await expect(transfer).toContainText('Remote publication confirmed');
+  await expect(transfer.locator('[data-website-files-online-now]')).toHaveCount(0);await expect(transfer.locator('[data-website-files-stopped-at]')).toHaveCount(0);
+  expect(host.files.get('/public_html/atlas/index.html').toString()).toContain('Later field note.');
  }finally{
   await page.close();await closeIdleMutationFiles();await clearVault(vault);await rm(directory,{recursive:true,force:true,maxRetries:8,retryDelay:150});
  }

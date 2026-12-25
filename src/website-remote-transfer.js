@@ -25,8 +25,9 @@ function summary(value){
  if(!value)return null;
  const {state,id,revision,configEtag,releaseId,kind,startedAt,updatedAt,errorCode,journal}=value;
  // githubAnswer is what GitHub answered to the request a failed transfer stopped at (older transfers have none).
+ // errorReply is what the server or connection reported when a transfer failed, errorFile the website file it stopped at.
  // scope is page for one page published on its own (website-page-publication.js), with page its path.
- return {state,id,revision,configEtag,releaseId,kind,scope:value.scope==='page'?'page':'website',page:value.scope==='page'?value.page??null:null,startedAt,updatedAt,errorCode,githubAnswer:value.githubAnswer??null,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
+ return {state,id,revision,configEtag,releaseId,kind,scope:value.scope==='page'?'page':'website',page:value.scope==='page'?value.page??null:null,startedAt,updatedAt,errorCode,githubAnswer:value.githubAnswer??null,errorReply:typeof value.errorReply==='string'?value.errorReply:null,errorFile:typeof value.errorFile==='string'?value.errorFile:null,uncertain:needsSettlement(value),uploaded:journal.uploadedCount??journal.uploaded?.length??0,total:journal.total??null,receipt:terminal.has(state)?journal.receipt??null:null};
 }
 // An attempt over SFTP or FTP is bound to the server and account it started
 // with. Once the login names another server or account it cannot be resumed;
@@ -77,7 +78,7 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
    const now=new Date().toISOString();
    value={version:1,siteId:candidate.siteId,id,revision:candidate.revision,releaseId:candidate.id,configEtag,destination:saved.destinationKey,kind:saved.config.kind,startedAt:now,updatedAt:now,state:'running',plan,journal:{},manifest:await reviewedManifest(candidate),fileInventory,...(page?{scope:'page',page:page.path}:{})};
   }
-  value.state='running';value.errorCode=null;delete value.githubAnswer;await write(target,value);
+  value.state='running';value.errorCode=null;delete value.githubAnswer;delete value.errorReply;delete value.errorFile;await write(target,value);
   const save=async journal=>{value.journal=journal;value.updatedAt=new Date().toISOString();await write(target,value);};
   try{
    const receipt=page?await page.deploy({journal:value.journal,save,signal,fileInventory:value.fileInventory,uploads:uploadProgress()})
@@ -87,6 +88,8 @@ export async function publishWebsiteTransfer(target,candidate,{configEtag,id,val
   }catch(error){
    value.state='failed';value.errorCode=error instanceof AppError?error.code:'PUBLISH_REMOTE';
    const answer=githubAnswerOf(error);if(answer)value.githubAnswer=answer;
+   const details=Array.isArray(error?.details)?error.details:[],reply=details.find(item=>typeof item?.reply==='string')?.reply,file=details.find(item=>typeof item?.file==='string')?.file;
+   if(reply)value.errorReply=reply.slice(0,300);if(file)value.errorFile=file.slice(0,1024);
    await save(value.journal);throw error;
   }
  });

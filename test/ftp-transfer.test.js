@@ -41,7 +41,7 @@ test('FTPS is used by default with the certificate checked for the host name, pl
  await assert.rejects(failing(Object.assign(new Error('self-signed certificate'),{code:'DEPTH_ZERO_SELF_SIGNED_CERT'})),{code:'PUBLISH_FTP_CERTIFICATE'});
  await assert.rejects(failing(Object.assign(new Error('connect ECONNREFUSED'),{code:'ECONNREFUSED'})),{code:'PUBLISH_FTP_UNREACHABLE'});
  await assert.rejects(failing(new Error('Timeout (control socket)')),{code:'PUBLISH_FTP_UNREACHABLE'});
- await assert.rejects(failing(new Error('something else')),{code:'PUBLISH_FTP'});
+ await assert.rejects(failing(new Error('something else')),error=>error.code==='PUBLISH_FTP'&&error.details[0].reply==='something else'&&error.message.endsWith('The connection reported: something else'));
  // A refused step carries the server's own reply, on one line.
  const c=client();c.uploadFrom=async()=>{throw new FTPError({code:553,message:'553 Prohibited file name:\r\n.observanda-owner'});};
  const session=await new FTPTransport({createClient:()=>c}).open({...host,security:'explicit'},{password:'secret'});
@@ -82,9 +82,41 @@ test('a connection lost during a transfer is opened again and the step repeated;
  // A connection that keeps dropping is given up after a few new connections, with what the connection reported.
  drops=Infinity;const failing=await transport.open({...host,security:'explicit'},{password:'secret'}),before=clients.length;
  await assert.rejects(failing.writeText('/public_html/.observanda-owner','owner'),error=>error.code==='PUBLISH_FTP_CONNECTION_LOST'&&error.details[0].reply==='Timeout (control socket)'&&error.message.endsWith('The connection reported: Timeout (control socket)'));
- assert.equal(clients.length-before,3);
+ assert.equal(clients.length-before,5);
  // A refusal is the server's answer, not a lost connection: it is not repeated.
  const refusing=client(),count=clients.length;refusing.uploadFrom=async()=>{throw new FTPError({code:552,message:'552 Disk quota exceeded'});};
  const refused=await new FTPTransport({createClient:()=>{clients.push(refusing);return refusing;},reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
  await assert.rejects(refused.writeText('/public_html/index.html','x'),{code:'PUBLISH_FTP_REFUSED'});assert.equal(clients.length,count+1);
+});
+
+test('a file whose data connection failed, or that the server refused for now, is sent again; any other stop says what was reported',async()=>{
+ // Each file travels over its own data connection; the client reports its failures in words.
+ for(const thrown of [new Error('Upload should begin but no data connection is available.'),new Error('Timeout when trying to open data connection to 192.0.2.1:40000'),new FTPError({code:425,message:'425 Unable to build data connection'}),new FTPError({code:421,message:'421 Too many connections'}),Object.assign(new Error('decryption failed or bad record mac'),{code:'ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC'})]){
+  const clients=[];let drops=1;
+  const create=()=>{const c=client();clients.push(c);const upload=c.uploadFrom;c.uploadFrom=async(stream,file)=>{if(drops>0){drops--;throw thrown;}return upload(stream,file);};return c;};
+  const session=await new FTPTransport({createClient:create,reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
+  await session.upload([{content:'<p>page</p>',target:'/public_html/index.html'}]);
+  assert.equal(clients.length,2,thrown.message);assert.equal(clients[1].files.get('/public_html/index.html').toString(),'<p>page</p>');
+  await session.close();
+ }
+ // A host that limits how often one account connects refuses the new login of an account it has just
+ // accepted with 530, as for a wrong password; that refusal is waited out like a lost connection.
+ {
+  const clients=[];let drops=1,refusals=2;
+  const create=()=>{const c=client();clients.push(c);const access=c.access;c.access=async options=>{if(clients.length>1&&refusals>0){refusals--;throw new FTPError({code:530,message:'530 Login authentication failed'});}return access(options);};const upload=c.uploadFrom;c.uploadFrom=async(stream,file)=>{if(drops>0){drops--;throw new Error('Server closed connection unexpectedly.');}return upload(stream,file);};return c;};
+  const session=await new FTPTransport({createClient:create,reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
+  await session.upload([{content:'<p>page</p>',target:'/public_html/index.html'}]);
+  assert.equal(clients.at(-1).files.get('/public_html/index.html').toString(),'<p>page</p>');await session.close();
+  // A new login refused every time is reported as a connection that could not be opened again, with the server's reply.
+  clients.length=0;refusals=Infinity;drops=1;const refusing=await new FTPTransport({createClient:create,reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
+  await assert.rejects(refusing.upload([{content:'x',target:'/public_html/a.html'}]),error=>error.code==='PUBLISH_FTP_CONNECTION_LOST'&&error.details[0].reply==='530 Login authentication failed');
+  // A first login refused with 530 is still a wrong user name or password.
+  const wrong=client();wrong.access=async()=>{throw new FTPError({code:530,message:'530 Login authentication failed'});};
+  await assert.rejects(new FTPTransport({createClient:()=>wrong}).open({...host,security:'explicit'},{password:'x'}),{code:'PUBLISH_FTP_LOGIN'});
+ }
+ // A failure of no known kind is not repeated, and the cause the client reported is kept.
+ const c=client();c.uploadFrom=async()=>{throw new Error("PASV returned another host (198.51.100.7) for data transfer");};
+ const created=[];const session=await new FTPTransport({createClient:()=>{created.push(c);return c;},reconnectDelay:()=>0}).open({...host,security:'explicit'},{password:'secret'});
+ await assert.rejects(session.upload([{content:'x',target:'/public_html/a.html'}]),error=>error.code==='PUBLISH_FTP_STOPPED'&&error.details[0].reply==='PASV returned another host (198.51.100.7) for data transfer'&&error.message.endsWith('The connection reported: PASV returned another host (198.51.100.7) for data transfer'));
+ assert.equal(created.length,1);await session.close();
 });

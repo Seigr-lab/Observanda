@@ -339,6 +339,8 @@
   "reviewCaptions": "Reviseu els subtítols d’aquest vídeo. No s’ha trobat cap pista de subtítols.",
   "reviewTableHeaders": "Reviseu les capçaleres d’aquesta taula. No s’han trobat cel·les de capçalera.",
   "remoteUnknown": "La destinació encara no ha confirmat el resultat final. Reprèn la transferència aprovada o comprova’n el resultat abans de començar-ne una altra.",
+  "remoteStoppedFile": "S’ha aturat a {file}.",
+  "remoteOnlineNow": "En línia ara: l’última publicació completada",
   "remoteIncomplete": "La transferència no ha acabat. Pots tornar a intentar-ho amb la mateixa versió revisada.",
   "remoteProgress": "S’han pujat {done} de {total} elements.",
   "remoteStoppedAt": "S’ha aturat a {file}, després d’enviar {uploaded} de {total} fitxers. El lloc web publicat encara no ha canviat; reprèn per enviar la resta.",

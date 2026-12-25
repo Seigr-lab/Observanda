@@ -339,6 +339,8 @@
   "reviewCaptions": "Review captions for this video. No caption track was found.",
   "reviewTableHeaders": "Review headers for this table. No header cells were found.",
   "remoteUnknown": "The destination has not confirmed the final result. Resume the approved transfer or check its outcome before starting another.",
+  "remoteStoppedFile": "Stopped at {file}.",
+  "remoteOnlineNow": "Online now: the last completed publication",
   "remoteIncomplete": "The transfer did not finish. You can retry the same reviewed version.",
   "remoteProgress": "Uploaded {done} of {total} items.",
   "remoteStoppedAt": "Stopped at {file}, after {uploaded} of {total} files were sent. The live website has not changed yet; resume to send the rest.",
