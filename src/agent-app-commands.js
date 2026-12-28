@@ -18,6 +18,12 @@ const websiteReads=new Set(['session','list','open','version','starters/preview'
 const websiteGets=/^(preview|edition|gallery\/image)\/|^export$|^designs\/export$/;
 // Reaching other workspaces' or lab books' credentials is the owner's alone.
 const credentials=/(^|\/)access\/|^\/api\/projects\/move\/target\/unlock$/;
+// Commands whose body names another project or lab book (moving records, lab
+// books or projects, comparing with other books, listing other owners): only a
+// workspace key reaches them, so a key for one project or lab book stays there.
+const crossOwner=/(^|\/)(research\/records\/transfer\/|research\/records\/runs\/comparison|storage\/move|directory\/reparent|workspace-owners$|workspace-owner-records$)/;
+// A key for one lab book reaches that book's own records and the files brought into them.
+const bookOwn=/^\/api\/projects\/[a-f0-9-]{36}\/lab-books\/[a-f0-9-]{36}\/(research\/|workspace\/read\/|media-imports\/|v1\/intake\/)/;
 
 // The command an agent addresses, or null when keys cannot reach it.
 export function agentAppCommand(method,pathname){
@@ -28,7 +34,7 @@ export function agentAppCommand(method,pathname){
   const request=projectRequest(route,method);
   if(!request||credentials.test(route.slice('/api/projects/'.length))||credentials.test(route))return null;
   const book=/^\/api\/projects\/[a-f0-9-]{36}\/lab-books\/([a-f0-9-]{36})\//.exec(route);
-  return {route,family:'research',write:!!request.write,projectId:request.projectId??null,labBookId:book?.[1]??null};
+  return {route,family:'research',write:!!request.write,projectId:request.projectId??null,labBookId:book?.[1]??null,...(crossOwner.test(route)?{workspace:true}:{}),bookOwn:bookOwn.test(route)};
  }
  // The workspace keeps only its own metadata; records live in lab books (above).
  if(method==='POST'&&workspaceReads.has(route))return {route,family:'research',write:false,workspace:true};
@@ -50,5 +56,5 @@ export function agentAppCommand(method,pathname){
 export function agentAppInScope(key,command){
  if(key.scope.kind==='workspace')return true;
  if(command.workspace||!command.projectId||command.projectId!==key.scope.projectId)return false;
- return key.scope.kind==='project'||command.labBookId===key.scope.labBookId;
+ return key.scope.kind==='project'||command.labBookId===key.scope.labBookId&&command.bookOwn===true;
 }

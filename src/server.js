@@ -387,10 +387,12 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
   // An app command reached with a key runs as the owner's own request would,
   // through the owner's unlocked session, within the key's scope and access.
   const agentAppRequest=async(req,res,url,command)=>{
-   const {key,owner}=await agentAuthority(req);
+   const {key,owner,selectedContext}=await agentAuthority(req);
    if(!agentAppInScope(key,command)||command.write&&key.access!=='write')throw new AppError('AGENT_KEY_SCOPE');
+   // The key was checked against this workspace: a workspace opened meanwhile is not its.
+   if(context!==selectedContext)throw new AppError('WORKSPACE_CHANGED');
    url.pathname=command.route;req.url=command.route+url.search;
-   req.headers['x-observanda-session']=owner.id;req.headers['x-observanda-workspace']=context.id;
+   req.headers['x-observanda-session']=owner.id;req.headers['x-observanda-workspace']=selectedContext.id;
    // A program may stop waiting before a long operation ends; the operation finishes on its own.
    req.agentCommand=true;
    // The owner sees every change an agent made, under the key's name.
@@ -511,7 +513,7 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== origin)) throw new AppError('ORIGIN');
       if (!['GET', 'POST'].includes(req.method)) throw new AppError('ORIGIN');
       // Programs on this computer call the agent API with a key and no browser origin.
-      const agentCall=req.url.startsWith('/api/v1/agent/')&&/^Bearer /.test(req.headers.authorization??'')&&!req.headers['x-observanda-session']&&!req.headers.cookie;
+      const agentCall=new URL(req.url,origin).pathname.startsWith('/api/v1/agent/')&&/^Bearer /.test(req.headers.authorization??'')&&!req.headers['x-observanda-session']&&!req.headers.cookie;
       if (req.method === 'POST' && req.headers.origin !== origin && !agentCall) throw new AppError('ORIGIN');
       const url = new URL(req.url, origin);
       if(agentCall&&url.pathname.startsWith(AGENT_APP_PREFIX)){
@@ -756,6 +758,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
         scriptsModule:async()=>websiteScriptsModuleOn(await currentDashboard(selectedContext,workspace)),
         withPublication:async work=>{if(publishing)throw new AppError('GITHUB_PUBLICATION_BUSY');publishing=true;try{return await work();}finally{publishing=false;}},
         githubAccount:async(operation,data)=>{
+         // Signing in, switching or forgetting the GitHub account stays with the owner.
+         if(operation!=='status'&&req.agentCommand)throw new AppError('AGENT_KEY_SCOPE');
          const connection=publisher?.connection;
          if(!connection){if(operation==='status')return json({available:false,accounts:[],selected:null,connected:false,signIn:null,error:null});throw new AppError('GITHUB_HELPER_MISSING');}
          if(operation==='status')return json(await connection.status());

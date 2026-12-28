@@ -234,6 +234,12 @@ test('agents run the app\'s own commands within their key: lab book data, websit
  assert.equal((await result(await app(prefix+'/research/records/values/read',{key:scoped,data:identity}))).value.value,true);
  assert.equal((await result(await app('projects/'+project.projectId+'/lab-books/'+other.labBookId+'/workspace/read/start',{key:scoped,data:{}}),403)).code,'AGENT_KEY_SCOPE');
  assert.equal((await result(await app('website-files/list',{key:scoped,data:{}}),403)).code,'AGENT_KEY_SCOPE');
+ // Moving records or the lab book elsewhere, or listing other owners, needs a workspace key.
+ for(const command of [prefix+'/research/records/transfer/start',prefix+'/storage/move',prefix+'/workspace-owners','projects/'+project.projectId+'/directory/reparent'])
+  assert.equal((await result(await app(command,{key:scoped,data:{}}),403)).code,'AGENT_KEY_SCOPE',command);
+ // The GitHub account is the owner's: an agent may see its status, never sign in, switch or forget it.
+ assert.equal((await app('website-files/connection/status',{key,data:{}})).status,200);
+ for(const operation of ['start','choose','disconnect'])assert.equal((await result(await app('website-files/connection/'+operation,{key,data:{}}),403)).code,'AGENT_KEY_SCOPE',operation);
  // Passwords, keys, preferences and storage stay with the owner.
  for(const command of [prefix+'/access/details','projects/'+project.projectId+'/access/details','security/agent-keys/list','preferences','access/lock','storage/check','workspaces'])
   assert.equal((await result(await app(command,{key,data:{}}),404)).code,'NOT_FOUND',command);
