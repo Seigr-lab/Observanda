@@ -86,7 +86,11 @@ function stopService(){
     quitting=true;app.quit();
   })();
 }
-if(!app.requestSingleInstanceLock()){app.quit();}
+// An installed app never opens a debugging port: another program could drive
+// the unlocked window through it.
+const debugging=['remote-debugging-port','remote-debugging-pipe','inspect','inspect-brk'].some(name=>app.commandLine.hasSwitch(name));
+if(app.isPackaged&&debugging){app.exit(1);}
+else if(!app.requestSingleInstanceLock()){app.quit();}
 else{
   app.on('second-instance',()=>{if(main&&!testLaunch){if(main.isMinimized())main.restore();main.maximize();main.show();main.focus();}});
   app.on('before-quit',event=>{if(quitting)return;event.preventDefault();if(main&&!main.isDestroyed())main.close();else void stopService();});
