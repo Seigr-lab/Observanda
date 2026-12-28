@@ -19,7 +19,7 @@ import { SSHHost } from './ssh-host.js';
 import {deployRemoteSite,validRemoteFiles} from './remote-site-publishing.js';
 import {SFTPTransport,sftpPath} from './sftp-transfer.js';
 import {FTPTransport} from './ftp-transfer.js';
-import {ServerLogins,serverIdentity} from './server-logins.js';
+import {ServerLogins,serverIdentity,ftpPasswordIdentity} from './server-logins.js';
 import {publicHttpsRequest} from './public-https.js';
 import {githubActionsEnabled} from './github/destination-check.js';
 
@@ -104,7 +104,7 @@ export class Publisher {
     let server=null;
     if(config&&SERVER_KINDS.includes(config.kind)&&config[config.kind].login){
       const login=(await serverLoginsOf(this.workspace).read()).logins.find(item=>item.id===config[config.kind].login&&item.protocol===config.kind)??null;
-      server=login?{id:login.id,name:login.name,protocol:login.protocol,host:login.host,port:login.port,user:login.user,...(login.protocol==='ftp'?{security:login.security,password:this.hostCredentials?{saved:await this.hostCredentials.has(serverIdentity(login)),persistent:this.hostCredentials.persistent()}:null}:{})}:{missing:true};
+      server=login?{id:login.id,name:login.name,protocol:login.protocol,host:login.host,port:login.port,user:login.user,...(login.protocol==='ftp'?{security:login.security,password:this.hostCredentials?{saved:await this.hostCredentials.has(ftpPasswordIdentity(login)),persistent:this.hostCredentials.persistent()}:null}:{})}:{missing:true};
     }
     return { receipt, config: config ?? defaultPublishing(), etag, destinationKey:config?this.destinationKey(config):null, configured: !!config, connected: !!this.token||!!account?.connected, temporaryToken:!!this.token, account:account?.selected??null, server };
   }
@@ -281,7 +281,7 @@ export class Publisher {
   async remoteSite(config){
     const c=await this.serverDestination(config);
     if(config.kind==='sftp')return {c,transport:this.sftp??new SFTPTransport({staging:this.staging()})};
-    if(config.kind==='ftp'){const ftp=this.ftp,credentials=this.hostCredentials;return {c,transport:{open:async(value,options)=>{if(!credentials)throw new AppError('PUBLISH_PASSWORD');return ftp.open(value,{...options,password:await credentials.read({protocol:'ftp',host:value.host,port:value.port,user:value.user})});}}};}
+    if(config.kind==='ftp'){const ftp=this.ftp,credentials=this.hostCredentials;return {c,transport:{open:async(value,options)=>{if(!credentials)throw new AppError('PUBLISH_PASSWORD');return ftp.open(value,{...options,password:await credentials.read(ftpPasswordIdentity(value))});}}};}
     throw new AppError('PUBLISH_CONFIG');
   }
   // The file record belongs to this website and to the server it was made on.

@@ -31,6 +31,10 @@ export function validServerLogin(value){
 }
 // The parts that identify where a login signs in; its name is only a label.
 export const serverIdentity=login=>({protocol:login.protocol,host:login.host.toLowerCase(),port:login.port,user:login.user});
+// Where an FTP password is kept on this computer. A password saved for an
+// encrypted login is never sent over plain FTP: switching a login to plain
+// FTP asks for its password again.
+export const ftpPasswordIdentity=login=>({...serverIdentity({...login,protocol:'ftp'}),...(login.security==='none'?{protocol:'ftp-plain'}:{})});
 
 export class ServerLogins{
  constructor(workspace){this.workspace=workspace;}

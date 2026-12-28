@@ -4,7 +4,8 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import {sampleNotebook} from '../src/sample.js';
+import {createNotebook} from '../src/model.js';
+import {labBookContent} from './lab-book-fixture.js';
 import {bookWebsiteCandidate} from './fixtures/website-candidate.js';
 import {encryptedFixture} from './browser/encrypted-fixture.js';
 import {clearVault} from '../src/encryption.js';
@@ -19,7 +20,7 @@ import {memoryHost} from './remote-host-fixture.js';
 import {publicationText} from '../src/web/publication-messages.js';
 
 async function setup(t){
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-server-logins-')),f=await encryptedFixture(directory,sampleNotebook());
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-server-logins-')),f=await encryptedFixture(directory,createNotebook('A closer look'));
  t.after(async()=>{await clearVault(f.vault);await rm(directory,{recursive:true,force:true});});
  const credentials=new HostCredentials({file:path.join(directory,'computer.host-credentials.json'),deviceStore:{available:()=>false}});
  return {directory,workspace:f.workspace,credentials};
@@ -46,6 +47,12 @@ test('server logins are set up once for the workspace, hold no secrets, and refu
  let listed=await serverLoginRequest('password',{id,password:'host secret'},{workspace:s.workspace,hostCredentials:s.credentials});
  assert.deepEqual(listed.logins[0].password,{saved:true,persistent:false});assert.equal(JSON.stringify(listed).includes('host secret'),false);
  assert.equal(JSON.stringify(await s.workspace.readMetadata('.observanda/server-logins.json',65536)).includes('host secret'),false);
+ // A password saved for an encrypted login is never sent over plain FTP: that login asks for it again.
+ const stored=({password,...login})=>login;
+ const plain=await serverLoginRequest('save',{login:{...stored(listed.logins[0]),security:'none'},etag:listed.etag},{workspace:s.workspace,hostCredentials:s.credentials});
+ assert.deepEqual(plain.logins[0].password,{saved:false,persistent:false});
+ listed=await serverLoginRequest('save',{login:{...stored(plain.logins[0]),security:'explicit'},etag:plain.etag},{workspace:s.workspace,hostCredentials:s.credentials});
+ assert.deepEqual(listed.logins[0].password,{saved:true,persistent:false});
  listed=await serverLoginRequest('password-forget',{id},{workspace:s.workspace,hostCredentials:s.credentials});assert.deepEqual(listed.logins[0].password,{saved:false,persistent:false});
  listed=await serverLoginRequest('remove',{id,etag:listed.etag},{workspace:s.workspace,hostCredentials:s.credentials});assert.deepEqual(listed.logins,[]);
 });
@@ -65,7 +72,7 @@ test('websites share one server login with their own folders, records and file o
  const first=await site('Atlas','/public_html/atlas'),second=await site('Diary','/public_html/diary');
  assert.equal(first.saved.server.name,'Shared hosting');assert.deepEqual(first.saved.server.password,{saved:true,persistent:false});
  assert.notEqual(first.publisher.destinationKey(first.saved.config),second.publisher.destinationKey(second.saved.config));
- const book=sampleNotebook(),atlas=bookWebsiteCandidate(book),diary=bookWebsiteCandidate({...structuredClone(book),title:'Bee yard diary'});
+ const book=labBookContent('A closer look'),atlas=bookWebsiteCandidate(book),diary=bookWebsiteCandidate({...structuredClone(book),title:'Bee yard diary'});
  await first.publisher.deploy(atlas,first.saved.etag,randomUUID());await second.publisher.deploy(diary,second.saved.etag,randomUUID());
  assert.ok(host.files.has('/public_html/atlas/index.html'));assert.ok(host.files.has('/public_html/diary/index.html'));
  assert.deepEqual(passwords,['host secret','host secret']);
@@ -90,7 +97,7 @@ test('a website published into the folder the login opens in, given as /, is fou
  host.files.set('/parking-page.shtml',Buffer.from('parked'));host.directories.add('/cgi-bin');
  config.kind='ftp';config.ftp={login:login.id,directory:'/',allowExisting:true};const saved=await publisher.save(config,'new');
  assert.equal((await publisher.checkRemoteSite(saved.config)).message,publicationText('remoteCheckExisting'));
- await publisher.deploy(bookWebsiteCandidate(sampleNotebook()),saved.etag,randomUUID());
+ await publisher.deploy(bookWebsiteCandidate(labBookContent('A closer look')),saved.etag,randomUUID());
  assert.ok(host.files.has('/index.html'));assert.ok(host.files.has('/.observanda-owner'));assert.ok(host.files.has('/parking-page.shtml'));assert.ok(host.directories.has('/cgi-bin'));
  assert.equal([...host.files.keys()].some(name=>name.startsWith('//')),false);
  assert.equal((await publisher.checkRemoteSite(saved.config)).message,publicationText('remoteCheckOwned'));
