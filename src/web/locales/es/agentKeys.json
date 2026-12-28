@@ -40,6 +40,7 @@
   "activityUnlink": "{key} quitó un enlace de «{title}»",
   "activityDelete": "{key} quitó «{title}»",
   "activityAttach": "{key} adjuntó archivos a «{title}»",
+  "activityRemoveMedia": "{key} quitó contenido multimedia de «{title}»",
   "activityResearch": "{key} cambió datos de un cuaderno de laboratorio ({title})",
   "activityWebsite": "{key} cambió un sitio web ({title})",
   "activityPdf": "{key} cambió un PDF ({title})",

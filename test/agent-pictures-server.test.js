@@ -65,4 +65,27 @@ test('agents add pictures from a folder on this computer to a record, private un
  // The owner sees the change under the key's name.
  const changes=(await result(await f.owner('/api/security/agent-keys/activity',{}))).activity;
  assert.deepEqual([changes[0].operation,changes[0].title,changes[0].recordId],['files/attach','Hive 3 inspection',record.id]);
+ // A wrong or outdated picture is taken off the record, as Remove media does in the app.
+ const remove=(data,options={})=>f.agent('/api/v1/agent/records/pictures/remove',{key,...options,data:{...place,recordId:record.id,...data}});
+ const removal=description.paths['/api/v1/agent/records/pictures/remove'].post;
+ assert.match(removal.description,/MEDIA_IN_USE/);assert.equal(removal.requestBody.content['application/json'].example.mediaId,'{mediaId}');
+ assert.equal((await result(await remove({expectedRevision:frame.revision,mediaId:frame.mediaId},{key:readOnly}),403)).code,'AGENT_KEY_SCOPE');
+ assert.equal((await result(await remove({expectedRevision:frame.revision,mediaId:frame.mediaId},{key:elsewhere}),403)).code,'AGENT_KEY_SCOPE');
+ assert.equal((await result(await remove({expectedRevision:hive.revision,mediaId:frame.mediaId}),409)).code,'RECORD_CHANGED');
+ assert.equal((await result(await remove({expectedRevision:frame.revision,mediaId:randomUUID()}),404)).code,'NOT_FOUND');
+ const removed=await result(await remove({expectedRevision:frame.revision,mediaId:frame.mediaId}));
+ assert.deepEqual([removed.id,removed.title,removed.mediaId],[record.id,'Hive 3 inspection',frame.mediaId]);assert.notEqual(removed.revision,frame.revision);
+ assert.deepEqual((await attachments()).map(item=>item.id),[hive.mediaId]);
+ const read=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:record.id}}));
+ assert.equal(read.revision,removed.revision);assert.deepEqual(read.attachments.map(item=>item.mediaId),[hive.mediaId]);
+ // The owner sees the removal under the key's name.
+ const after=(await result(await f.owner('/api/security/agent-keys/activity',{}))).activity;
+ assert.deepEqual([after[0].operation,after[0].title,after[0].recordId],['records/pictures/remove','Hive 3 inspection',record.id]);
+ // A picture placed in the text stays until its line is taken out of the text.
+ const placed=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:record.id,expectedRevision:removed.revision,changes:{text:'Calm colony.\n\n![A teal circle standing for the hive](figure:'+hive.mediaId+')'}}}));
+ assert.equal((await result(await remove({expectedRevision:placed.revision,mediaId:hive.mediaId}),422)).code,'MEDIA_IN_USE');
+ assert.deepEqual((await attachments()).map(item=>item.id),[hive.mediaId]);
+ const unplaced=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:record.id,expectedRevision:placed.revision,changes:{text:'Calm colony.'}}}));
+ await result(await remove({expectedRevision:unplaced.revision,mediaId:hive.mediaId}));
+ assert.deepEqual(await attachments(),[]);
 });

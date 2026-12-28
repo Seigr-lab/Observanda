@@ -47,7 +47,7 @@ const recordOutput={type:'object',properties:{
  occurredOn:{type:['string','object']},text:{type:'string',description:'The record text as plain text.'},
  sections:{type:'array',items:{type:'object',properties:{id,title:{type:'string'},text:{type:'string'},website:{type:'boolean',description:'false: this section is private and never reaches a website.'},pdf:{type:'boolean',description:'false: this section is private and never reaches a PDF.'}}}},
  links:{type:'array',items:{type:'object',properties:{id,type:{type:'string'},role:{type:['string','null']},label:{type:'string'},recordId:id,sameLabBook:{type:'boolean'}}}},
- attachments:{type:'array',description:'The record\'s images, audio and video, read-only here: records/pictures adds a picture, and research/records/values/save with field media:{mediaId} changes caption, alternative text and sharing.',items:{type:'object',properties:{mediaId:id,kind:{type:'string',enum:['image','audio','video']},caption:{type:'string'},alternativeText:{type:'string'},website:{type:'boolean',description:'Websites may show it when the record is shared.'},pdf:{type:'boolean',description:'PDFs may show it when the record is shared.'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
+ attachments:{type:'array',description:'The record\'s images, audio and video, changed by their own operations: records/pictures adds a picture, records/pictures/remove takes one off the record, and research/records/values/save with field media:{mediaId} changes caption, alternative text and sharing.',items:{type:'object',properties:{mediaId:id,kind:{type:'string',enum:['image','audio','video']},caption:{type:'string'},alternativeText:{type:'string'},website:{type:'boolean',description:'Websites may show it when the record is shared.'},pdf:{type:'boolean',description:'PDFs may show it when the record is shared.'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
 const written={type:'object',properties:{id,revision:{type:'string'},title:{type:'string'}}};
 
 export const AGENT_OPERATIONS=Object.freeze([
@@ -114,6 +114,14 @@ export const AGENT_OPERATIONS=Object.freeze([
    caption:{type:'string',maxLength:1500,description:'Shown with the picture. Defaults to empty.'},alternativeText:{type:'string',maxLength:1500,description:'Describes the picture for people who cannot see it. Defaults to empty.'},
    website:{type:'boolean',description:'Let websites show the picture when the record is shared. Defaults to false.'},pdf:{type:'boolean',description:'Let PDFs show the picture when the record is shared. Defaults to false.'}}},
   output:{type:'object',properties:{id,revision:{type:'string'},title:{type:'string'},mediaId:id,state:{type:'string',enum:['preparing','completed']}}}},
+ {name:'records/pictures/remove',method:'POST',access:'write',summary:'Take a picture, recording or video off a record, as Remove media does in the app: for one that is wrong or outdated.',
+  description:'mediaId is one of the record\'s attachments from records/get; expectedRevision must be the record\'s revision you last read, and a record changed since is refused with RECORD_CHANGED. '+
+   'The media leaves the record, so websites and PDFs made from it no longer show it. The original file stays in the workspace, and earlier revisions and other records that use it keep it. '+
+   'A picture still placed in the summary or a section (a line ![alternative text](figure:<mediaId>)) is refused with MEDIA_IN_USE: take that line out of the text with records/update first, then remove the picture. '+
+   'To replace a picture, add the new one with records/pictures, place it where the old one was, then remove the old one.',
+  example:{projectId:'{projectId}',labBookId:'{labBookId}',recordId:'{recordId}',expectedRevision:'{revision}',mediaId:'{mediaId}'},
+  input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision','mediaId'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'},mediaId:id}},
+  output:{type:'object',properties:{id,revision:{type:'string'},title:{type:'string'},mediaId:id}}},
  {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, an app screen, a website page or a PDF page, as a PNG picture.',
   description:'The desktop app draws the page in a hidden window with the app\'s own rendering and answers with the picture (Content-Type image/png); refusals are JSON, as for every operation. '+
    'A record page is the record\'s reading view in the app window; with a project or lab book key the picture shows only the page itself, without the app\'s navigation. '+
@@ -161,7 +169,7 @@ function check(schema,value,at='input'){
 
 export function agentRoute(method,pathname){
  if(pathname==='/api/v1/openapi.json')return method==='GET'?{description:true}:null;
- const match=/^\/api\/v1\/agent\/([a-z-]+(?:\/[a-z-]+)?)$/.exec(pathname),operation=match&&byName.get(match[1]);
+ const match=/^\/api\/v1\/agent\/([a-z-]+(?:\/[a-z-]+){0,2})$/.exec(pathname),operation=match&&byName.get(match[1]);
  return operation&&operation.method===method?{operation}:null;
 }
 const forbidden=()=>{throw new AppError('AGENT_KEY_SCOPE');};
@@ -364,6 +372,14 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   return {id:input.recordId,title:(await read(input.recordId)).record.title,proposalId:input.proposalId,state:applied.state};
  }
  if(operation.name==='records/pictures')return addPicture(input,{run,read,prefix,workspaceId,now,pause});
+ if(operation.name==='records/pictures/remove'){
+  // The app's Remove media command: it checks the media value's own revision and refuses a placed picture.
+  const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
+  if(!record.attachments.some(item=>item.id===input.mediaId))throw new AppError('NOT_FOUND');
+  const base=await run(prefix+'/research/records/values/read',{workspaceId,recordId:record.id,field:'media:'+input.mediaId});
+  await run(prefix+'/research/records/media',{workspaceId,recordId:record.id,action:'remove',mediaId:input.mediaId,expectedRevision:base.revision});
+  const saved=await read(record.id);return {id:record.id,revision:saved.revision,title:saved.record.title,mediaId:input.mediaId};
+ }
  if(operation.name==='records/link'){
   const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
   // The target's lab book must be one this key reaches, in the same project.

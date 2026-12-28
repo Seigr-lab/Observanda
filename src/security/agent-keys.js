@@ -14,7 +14,7 @@ import {refuseNewerFormat} from '../stored-format.js';
 import {preparePrivateDirectory} from './private-directory.js';
 
 export const AGENT_KEY_LIMIT=64;
-const LINE=String.fromCharCode(10),ACTIVITY_LIMIT=500,ACTIVITY_BYTES=4*1024*1024,ACTIVITY_OPERATIONS=['lab-books/create','records/create','records/update','records/link','records/unlink','records/delete','files/attach','app/research','app/website','app/pdf'];
+const LINE=String.fromCharCode(10),ACTIVITY_LIMIT=500,ACTIVITY_BYTES=4*1024*1024,ACTIVITY_OPERATIONS=['lab-books/create','records/create','records/update','records/link','records/unlink','records/delete','files/attach','records/pictures/remove','app/research','app/website','app/pdf'];
 const PREFIX='obsk_',uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const instant=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)&&new Date(value).toISOString()===value;
 const secretHash=secret=>createHash('sha256').update(secret).digest('hex');
