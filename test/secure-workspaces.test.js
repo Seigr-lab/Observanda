@@ -42,12 +42,16 @@ test('device encryption is unique, authenticated, recoverable and extensible wit
  const copied=path.join(parent,'hosted');await copyWorkspace(await copyPlan(root,copied,{vault}),{vault});assert.equal((await new Workspace(copied,other).read()).book.title,'Private sentinel');
  await unlink(path.join(root,'.observanda/access.json'));await assert.rejects(new Workspace(root).writeFile(path.join(root,'.observanda/leak'),'private'),{code:'ACCESS_LOCKED'});
 });
-test('removing a device grant re-checks the password, never removes the device in use and leaves content unchanged',async()=>{
+test('adding or removing a device grant and creating a recovery key re-check the password, never remove the device in use and leave content unchanged',async()=>{
  const {parent,a,b}=await devices(),root=path.join(parent,'work'),password='synthetic workspace passphrase';
  const access=await createWorkspaceAccess('',password,a),vault=takeCreatedVault(access);await initializeLocation(root,createNotebook('Private sentinel'),access,vault);
  const own=await a.identity(),other=await b.identity(),initial=await workspaceAccess(root,vault,{deviceStore:a});
- const self=await updateWorkspaceAccess(root,vault,{action:'grant',etag:initial.etag,identity:own,confirmed:true,verifiedFingerprint:own.id},{deviceStore:a});
- const shared=await updateWorkspaceAccess(root,vault,{action:'grant',etag:self.etag,identity:other,confirmed:true,verifiedFingerprint:other.id},{deviceStore:a});
+ // A device grant and a recovery key are lasting access to the workspace: each needs the current password.
+ for(const fields of [{action:'grant',identity:own,verifiedFingerprint:own.id},{action:'recovery'}])for(const currentPassword of [undefined,'wrong synthetic passphrase'])
+  await assert.rejects(updateWorkspaceAccess(root,vault,{etag:initial.etag,confirmed:true,...fields,...(currentPassword?{currentPassword}:{})},{deviceStore:a}),{code:'ACCESS_DENIED'},fields.action);
+ assert.deepEqual((await readAccess(root,{deviceStore:a})).value.devices,[]);assert.equal((await workspaceAccess(root,vault,{deviceStore:a})).recoveryAvailable,false);
+ const self=await updateWorkspaceAccess(root,vault,{action:'grant',etag:initial.etag,identity:own,confirmed:true,verifiedFingerprint:own.id,currentPassword:password},{deviceStore:a});
+ const shared=await updateWorkspaceAccess(root,vault,{action:'grant',etag:self.etag,identity:other,confirmed:true,verifiedFingerprint:other.id,currentPassword:password},{deviceStore:a});
  await clearVault(await verifyAccess(await readAccess(root,{deviceStore:b}),'','',{deviceStore:b}));
  const raw=await readFile(path.join(root,'workspace.observanda')),revoke=fields=>updateWorkspaceAccess(root,vault,{action:'revoke',etag:shared.etag,deviceId:other.id,confirmed:true,currentPassword:password,...fields},{deviceStore:a});
  await assert.rejects(revoke({confirmed:false}),{code:'ACCESS_CONFIRM'});

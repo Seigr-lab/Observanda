@@ -69,5 +69,13 @@ test('setup requires portable encryption when OS device protection is unavailabl
   expect(JSON.parse(await readFile(path.join(parent,'Portable research','.observanda','research.observanda'),'utf8')).format).toBe('observanda-postgresql');
   await app.close();app=await startServer({root:path.join(parent,'Portable research'),port:0,deviceStore,preferencesFile:path.join(parent,'preferences')});await page.goto(app.url);await expect(page.getByRole('heading',{name:'Unlock workspace',exact:true})).toBeVisible();
   await page.getByLabel('Password',{exact:true}).fill('portable browser test passphrase');await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();await expect(page.locator('.workspace-name')).toHaveText('Portable research');
+  // A recovery key is lasting access to the workspace: creating one asks for the current password, even while unlocked.
+  await preferences(page,'Storage & access');await page.getByRole('button',{name:'Manage workspace access',exact:true}).click();
+  await page.getByRole('button',{name:'Create recovery key',exact:true}).click();const dialog=page.getByRole('dialog');
+  await expect(dialog).toContainText('Enter the workspace password to confirm this change.');
+  await dialog.getByLabel('Current password',{exact:true}).fill('not the workspace passphrase');await dialog.getByRole('button',{name:'Generate recovery key',exact:true}).click();
+  await expect(page.locator('#notice')).toContainText('The supplied credentials are incorrect or no longer grant access.');
+  await dialog.getByLabel('Current password',{exact:true}).fill('portable browser test passphrase');await dialog.getByRole('button',{name:'Generate recovery key',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Save your recovery key'})).toBeVisible();await expect(page.getByLabel('Recovery key',{exact:true})).not.toHaveValue('');
  }finally{await app.close();}
 });
