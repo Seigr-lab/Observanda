@@ -9,7 +9,7 @@ const execute=promisify(execFile);
 
 export function browserLaunchCommand(url,platform=process.platform){
  if(new URL(url).protocol!=='file:')throw new AppError('INVALID');
- return platform==='win32'?{command:'rundll32.exe',args:['url.dll,FileProtocolHandler',url]}:platform==='darwin'?{command:'open',args:[url]}:{command:'xdg-open',args:[url]};
+ return platform==='win32'?{command:path.win32.join(process.env.SystemRoot??'C:\\Windows','System32','rundll32.exe'),args:['url.dll,FileProtocolHandler',url]}:platform==='darwin'?{command:'open',args:[url]}:{command:'xdg-open',args:[url]};
 }
 
 // The browser launcher sees a protected file URL, never a bearer in argv.

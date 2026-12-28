@@ -3,10 +3,17 @@ import {pipeline} from 'node:stream/promises';
 import {deploySSH} from './ssh-deployment.js';
 import { execFile, spawn } from 'node:child_process';
 import { AppError } from './errors.js';
+import {executableOnPath} from './parser-process.js';
 
-function execute(program, args, { input = '', cwd, signal } = {}) {
+// OpenSSH programs come only from the absolute folders of PATH.
+async function execute(name, args, options = {}) {
+  const program=await executableOnPath(name);
+  if(!program)throw new AppError('PUBLISH_SSH');
+  return run(program, name, args, options);
+}
+function run(program, name, args, { input = '', cwd, signal } = {}) {
   return new Promise((resolve, reject) => {
-    if(program==='sftp'){const child=spawn(program,args,{cwd,signal,timeout:180000,windowsHide:true,stdio:['pipe','ignore','pipe']});child.stderr.resume();child.on('error',()=>reject(new AppError('PUBLISH_SSH')));child.on('close',code=>code?reject(new AppError('PUBLISH_SSH')):resolve(''));child.stdin.on('error',()=>{});child.stdin.end(input);return;}
+    if(name==='sftp'){const child=spawn(program,args,{cwd,signal,timeout:180000,windowsHide:true,stdio:['pipe','ignore','pipe']});child.stderr.resume();child.on('error',()=>reject(new AppError('PUBLISH_SSH')));child.on('close',code=>code?reject(new AppError('PUBLISH_SSH')):resolve(''));child.stdin.on('error',()=>{});child.stdin.end(input);return;}
     const child = execFile(program, args, { cwd, signal, windowsHide: true, timeout: 180000, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (error, stdout) => error ? reject(new AppError('PUBLISH_SSH')) : resolve(stdout));
     child.stdin.on('error', () => {});
     if(input&&typeof input[Symbol.asyncIterator]==='function')pipeline(Readable.from(input),child.stdin).catch(()=>{child.kill();reject(new AppError('PUBLISH_SSH'));});

@@ -9,6 +9,7 @@ import path from 'node:path';
 import {AppError} from './errors.js';
 import {writePublicFile} from './file-content.js';
 import {SSHHost} from './ssh-host.js';
+import {executableOnPath} from './parser-process.js';
 
 const quote=value=>'"'+value.replaceAll('\\','\\\\').replaceAll('"','\\"')+'"';
 // sftp expands wildcards in remote names; such names are refused, not guessed.
@@ -16,9 +17,12 @@ export const sftpPath=value=>typeof value==='string'&&value.startsWith('/')&&!/[
 const listing=/^([dl-])[rwxsStT-]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s+(.+)$/;
 const parents=directory=>{const parts=directory.split('/').filter(Boolean),result=[];for(let i=1;i<=parts.length;i++)result.push('/'+parts.slice(0,i).join('/'));return result;};
 
-export function runSftp(args,{input,signal}){
+// The OpenSSH client comes only from the absolute folders of PATH.
+export async function runSftp(args,{input,signal}){
+ const program=await executableOnPath('sftp');
+ if(!program)throw new AppError('PUBLISH_SFTP');
  return new Promise((resolve,reject)=>{
-  const child=spawn('sftp',args,{signal,timeout:600000,windowsHide:true,stdio:['pipe','pipe','pipe']});let output='',size=0,failed=false;
+  const child=spawn(program,args,{signal,timeout:600000,windowsHide:true,stdio:['pipe','pipe','pipe']});let output='',size=0,failed=false;
   child.stdout.on('data',bytes=>{size+=bytes.length;if(size>16*1024*1024){failed=true;child.kill();return;}output+=bytes.toString('utf8');});
   child.stderr.resume();child.stdin.on('error',()=>{});
   child.on('error',()=>{failed=true;});

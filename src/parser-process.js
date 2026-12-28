@@ -10,13 +10,21 @@ export async function parserExecutable(binary,{env=process.env,platform=process.
  if(typeof binary!=='string'||!binary||binary.includes('\0'))throw new AppError('MEDIA_TOOL');
  const absolute=path.isAbsolute(binary);
  if(!absolute&&!['ffmpeg','ffprobe'].includes(binary))throw new AppError('MEDIA_TOOL');
+ const file=await executableOnPath(binary,{env,platform,absolute});
+ if(!file)throw new AppError('MEDIA_TOOL');
+ return file;
+}
+
+// A program found only in the absolute folders of PATH, never in the current
+// folder, which Windows would otherwise search first for a bare name.
+export async function executableOnPath(binary,{env=process.env,platform=process.platform,absolute=false}={}){
  const search=Object.entries(env).find(([key])=>key.toUpperCase()==='PATH')?.[1]??'';
  const candidates=absolute?[binary]:search.split(path.delimiter).filter(directory=>path.isAbsolute(directory)).map(directory=>path.join(directory,binary+(platform==='win32'?'.exe':'')));
  for(const candidate of candidates){
   try{const file=await realpath(candidate),stat=await lstat(file);if(!stat.isFile())continue;await access(file,platform==='win32'?constants.R_OK:constants.X_OK);return file;}
   catch(error){if(!['ENOENT','ENOTDIR','EACCES','EPERM'].includes(error.code))throw error;}
  }
- throw new AppError('MEDIA_TOOL');
+ return null;
 }
 export function parserEnvironment(executable,directory,{env=process.env,platform=process.platform}={}){
  const result={PATH:path.dirname(executable),HOME:directory,USERPROFILE:directory,TMPDIR:directory,TEMP:directory,TMP:directory,LANG:'C.UTF-8',LC_ALL:'C.UTF-8'};
