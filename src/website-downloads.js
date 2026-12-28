@@ -3,6 +3,7 @@ import {AppError} from './errors.js';
 import {websiteFileName} from './website-file-policy.js';
 import {fileReferences} from './website-page-dependencies.js';
 import {pendingDownloadName} from './web/website-download-link.js';
+import {checkSVG,SVG_MAX_BYTES} from './web/website-svg-picture.js';
 
 // Files an author offers to visitors, such as a paper, a dataset export or an
 // archive. They are the author's own uploads, never lab book material: research
@@ -13,11 +14,25 @@ export const websiteDownloadLimit=128*1024*1024;
 const folder='downloads/';
 const isDownload=file=>file.download===true&&file.name.startsWith(folder);
 
+// A download is served from the website's own address, so a file a browser
+// would run there (a web page, XML and its stylesheets) is never offered as
+// one; a drawing is, once it holds only a picture.
+const ACTIVE=new Set(['html','htm','xhtml','xht','shtml','mht','mhtml','xml','xsl','xslt','svgz']);
+function assertInertDownload(file,bytes){
+ const extension=file.includes('.')?file.slice(file.lastIndexOf('.')+1):'';
+ if(ACTIVE.has(extension))throw new AppError('WEBSITE_DOWNLOAD_ACTIVE');
+ if(extension!=='svg')return;
+ let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}catch{throw new AppError('WEBSITE_DOWNLOAD_ACTIVE');}
+ if(bytes.length>SVG_MAX_BYTES||!checkSVG(text))throw new AppError('WEBSITE_DOWNLOAD_ACTIVE');
+}
+
 export function downloadFileName(original,taken){
  const base=path.posix.basename(String(original??'').replaceAll('\\','/')).normalize('NFC');
  const dot=base.lastIndexOf('.'),extension=dot>0?base.slice(dot+1).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12):'';
  let stem=(dot>0?base.slice(0,dot):base).replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/-+/g,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,100)||'download';
  if(/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(stem))stem+='-file';
+ // public-… names belong to Observanda's own visitor scripts.
+ if(/^public-/i.test(stem))stem='download-'+stem;
  const name=suffix=>folder+stem+suffix+(extension?'.'+extension:'');
  let candidate=name(''),n=2;while(taken.has(candidate.toLowerCase()))candidate=name('-'+n++);
  websiteFileName(candidate);return candidate;
@@ -46,6 +61,7 @@ export function saveWebsiteDownload(store,id,{expectedRevision,path:page,html,cs
  if(!Buffer.isBuffer(bytes)||!bytes.length)throw new AppError('INVALID');if(bytes.length>websiteDownloadLimit)throw new AppError('LIMIT');
  if(typeof html!=='string'||typeof css!=='string'||!html.includes(folder+pendingDownloadName))throw new AppError('INVALID');
  const manifest=await store.current(id,expectedRevision),file=downloadFileName(name,new Set(manifest.files.map(item=>item.name.toLowerCase())));
+ assertInertDownload(file,bytes);
  const descriptor={...await store.siteFile(id,file,bytes,{signal}),download:true};
  const linked=html.replaceAll(folder+pendingDownloadName,file),candidate={...manifest,files:[...manifest.files,descriptor]};
  // A page that cannot be saved is refused before the upload changes the site.

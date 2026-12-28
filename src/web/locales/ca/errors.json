@@ -299,6 +299,7 @@
   "AUTH": "Aquesta finestra ja no està connectada a Observanda. Tanca Observanda i torna-la a obrir.",
   "ORIGIN": "Aquesta petició no prové de l'aplicació local d'Observanda.",
   "LIMIT": "Aquesta petició supera la mida de petició admesa.",
+  "WEBSITE_DOWNLOAD_ACTIVE": "Les pàgines web, els fitxers XML i els dibuixos amb scripts o enllaços externs s'executarien al teu lloc web, així que no es poden oferir com a baixades. Posa el fitxer en un arxiu ZIP per oferir-lo.",
   "STALE": "L'espai de treball ha canviat després de la previsualització. Crea una previsualització nova abans d'exportar.",
   "NOT_FOUND": "Aquest element no està disponible. Pot ser que s'hagi mogut o suprimit.",
   "IO": "No s'ha pogut completar l'operació. Comprova l'accés i l'espai de disc disponible; l'espai de treball existent es conserva.",

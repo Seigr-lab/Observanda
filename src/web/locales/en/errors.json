@@ -299,6 +299,7 @@
   "AUTH": "This window is no longer connected to Observanda. Close Observanda and open it again.",
   "ORIGIN": "This request did not come from the local Observanda application.",
   "LIMIT": "This request exceeds the supported request size.",
+  "WEBSITE_DOWNLOAD_ACTIVE": "Web pages, XML files and drawings with scripts or outside links would run on your website, so they cannot be offered as downloads. Put the file in a ZIP archive to offer it.",
   "STALE": "The workspace changed after preview. Create a new preview before exporting.",
   "NOT_FOUND": "This item is unavailable. It may have been moved or removed.",
   "IO": "The operation could not be completed. Check access and available disk space; your existing workspace is preserved.",

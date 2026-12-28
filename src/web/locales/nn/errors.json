@@ -299,6 +299,7 @@
   "AUTH": "Dette vindauget er ikkje lenger kopla til Observanda. Lukk Observanda og opne programmet att.",
   "ORIGIN": "Denne førespurnaden kom ikkje frå det lokale Observanda-programmet.",
   "LIMIT": "Denne førespurnaden overskrid den støtta førespurnadsstorleiken.",
+  "WEBSITE_DOWNLOAD_ACTIVE": "Nettsider, XML-filer og teikningar med skript eller eksterne lenkjer ville køyrt på nettstaden din, så dei kan ikkje tilbydast som nedlastingar. Legg fila i eit ZIP-arkiv for å tilby henne.",
   "STALE": "Arbeidsområdet er endra etter førehandsvisinga. Opprett ei ny førehandsvising før eksport.",
   "NOT_FOUND": "Dette elementet er ikkje tilgjengeleg. Det kan ha blitt flytta eller fjerna.",
   "IO": "Operasjonen kunne ikkje fullførast. Kontroller tilgang og ledig diskplass; det eksisterande arbeidsområdet ditt er bevart.",

@@ -30,6 +30,22 @@ test('download names are safe, unique and keep their file type',()=>{
  assert.equal(downloadFileName('Résultats été 2026 (final).csv',new Set()),'downloads/Résultats-été-2026-final.csv');
  assert.equal(downloadFileName('con.txt',new Set()),'downloads/con-file.txt');
  assert.equal(downloadFileName('.hidden',new Set()),'downloads/hidden');
+ // public-… names belong to Observanda's own visitor scripts.
+ assert.equal(downloadFileName('public-data.js',new Set()),'downloads/download-public-data.js');
+});
+
+test('a file that would run on the website is never offered as a download',async t=>{
+ const {store,id}=await fixture(t);
+ let revision=(await store.create({id,name:'Assay notes'})).site.revision;
+ const offer=async(name,text)=>{const page=await store.open(id,{path:'index.html'});return saveWebsiteDownload(store,id,{expectedRevision:revision,path:'index.html',html:linked(page.html),css:page.css,name,bytes:Buffer.from(text)});};
+ for(const [name,text] of [['report.html','<!doctype html><script>steal()</script>'],['notes.XHTML','<html xmlns="http://www.w3.org/1999/xhtml"><script>steal()</script></html>'],['data.xml','<?xml-stylesheet href="x.xsl"?><a/>'],['view.xsl','<xsl:stylesheet/>'],
+  ['figure.svg','<svg xmlns="http://www.w3.org/2000/svg"><script>steal()</script></svg>'],['linked.svg','<svg xmlns="http://www.w3.org/2000/svg"><image href="https://elsewhere.example/x.png"/></svg>']])
+  await assert.rejects(offer(name,text),{code:'WEBSITE_DOWNLOAD_ACTIVE'},name);
+ assert.deepEqual(await published(store,id,revision),[]);
+ // A drawing that holds only a picture is offered as it was sent.
+ const drawing='<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="teal"/></svg>';
+ const saved=await offer('figure.svg',drawing);revision=saved.site.revision;
+ assert.deepEqual(await contentBuffer((await store.export(id,{expectedRevision:revision})).files.get('downloads/figure.svg')),Buffer.from(drawing));
 });
 
 test('a download is delivered only while a page included in the publication links to it',async t=>{

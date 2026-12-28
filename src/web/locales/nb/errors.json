@@ -299,6 +299,7 @@
   "AUTH": "Dette vinduet er ikke lenger koblet til Observanda. Lukk Observanda og åpne programmet igjen.",
   "ORIGIN": "Denne forespørselen kom ikke fra det lokale Observanda-programmet.",
   "LIMIT": "Denne forespørselen overskrider støttet forespørselsstørrelse.",
+  "WEBSITE_DOWNLOAD_ACTIVE": "Nettsider, XML-filer og tegninger med skript eller eksterne lenker ville kjørt på nettstedet ditt, så de kan ikke tilbys som nedlastinger. Legg filen i et ZIP-arkiv for å tilby den.",
   "STALE": "Arbeidsområdet er endret etter forhåndsvisningen. Opprett en ny forhåndsvisning før eksport.",
   "NOT_FOUND": "Dette elementet er utilgjengelig. Det kan ha blitt flyttet eller fjernet.",
   "IO": "Operasjonen kunne ikke fullføres. Kontroller tilgang og ledig diskplass; det eksisterende arbeidsområdet er bevart.",
