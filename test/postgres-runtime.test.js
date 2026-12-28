@@ -49,14 +49,17 @@ test('runtime verification rejects altered and truncated installers before extra
 });
 
 test('actual PostgreSQL TLS validates both the authority and the requested host',async t=>{
- const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-tls-')),directory=path.join(parent,'database'),env=environment();let service;
- t.after(async()=>{await service?.close();await rm(parent,{recursive:true,force:true});});
- service=await startManagedPostgres({directory,env});await service.close();service=null;
+ const parent=await mkdtemp(path.join(os.tmpdir(),'observanda-tls-')),directory=path.join(parent,'database'),env=environment();let service,tls=null;
+ const pgCtl=path.join(env.OBSERVANDA_POSTGRES_BIN,process.platform==='win32'?'pg_ctl.exe':'pg_ctl');
+ t.after(async()=>{await service?.close();if(tls)await runtimeCommand(pgCtl,['-D',tls,'-m','fast','-w','stop'],{waitForPipes:false}).catch(()=>{});await rm(parent,{recursive:true,force:true});});
+ service=await startManagedPostgres({directory,env});const address=env.OBSERVANDA_DATABASE_URL;await service.close();service=null;env.OBSERVANDA_DATABASE_URL=address;
  const data=path.join(directory,'data'),cert=path.join(data,'server.crt'),key=path.join(data,'server.key');
  const requestConfig=path.join(parent,'request.cnf');await writeFile(requestConfig,'[req]\ndistinguished_name=dn\n[dn]\n');
  await runtimeCommand('openssl',['req','-config',requestConfig,'-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','2','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1']);await chmod(key,0o600);
- await appendFile(path.join(data,'postgresql.conf'),"\nssl=on\nssl_cert_file='server.crt'\nssl_key_file='server.key'\n");
- service=await startManagedPostgres({directory,env});
+ // A managed cluster never runs with settings it did not write, so this
+ // server, standing in for a remote one, gets TLS from its command line.
+ const port=new URL(env.OBSERVANDA_DATABASE_URL).port;
+ await runtimeCommand(pgCtl,['-D',data,'-l',path.join(parent,'tls.log'),'-o','-h 127.0.0.1 -p '+port+' -c unix_socket_directories= -c ssl=on -c ssl_cert_file=server.crt -c ssl_key_file=server.key','-w','-t','120','start'],{waitForPipes:false});tls=data;
  const verified={...env,OBSERVANDA_DATABASE_TLS:'verify-full',OBSERVANDA_DATABASE_CA:cert},baseline=databaseCapacity();let retained=0;
  const attempt=async(configuration,rejected=false)=>{
   let released=0;

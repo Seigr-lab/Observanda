@@ -5,6 +5,7 @@ import {validClusterId} from './database-cluster-identity.js';
 import {ensureOwnerRole,dropOwnerCatalogue as dropOwnerCatalogueSQL} from './owner-database-role.js';
 import {diagnosticPhase} from './operational-diagnostics.js';
 import {connectManagedAdmin,verifyManagedApplication} from './postgres-runtime-readiness.js';
+import {assertManagedClusterFiles,clusterStartOptions,verifyClusterCatalogue} from './postgres-cluster-admission.js';
 import {assertNotRenaming,workspaceRename} from './workspace-rename-state.js';
 // PostgreSQL process lifecycle. Portable clusters belong to their workspace;
 // the installation-wide mode exists for older installations and explicit tools.
@@ -303,15 +304,18 @@ async function manageGuardedPostgres({directory,env,signal,onProgress,workspace,
   // stopped, the log unchanged) is retried on a fresh port; any other state is
   // an error. The guard's start output pipe removes the known cause, cmd.exe
   // failing to redirect a shared NUL standard output to the server log.
+  // Every start, for this computer's clusters and for copies made elsewhere alike.
+  await assertManagedClusterFiles(data);
   for(let attempt=1;;attempt++){
    config.port=await freePort();if(workspace){config.ownerId=workspace.ownerId;config.running=true;config.activeDirectory=directory;delete config.localStopTicket;}await save();
    mayBeRunning=true;
-   try{await ctl(['-l',path.join(directory,'postgresql.log'),'-o','-h 127.0.0.1 -p '+config.port+' -c max_connections='+MANAGED_MAX_CONNECTIONS+' -c shared_buffers='+sharedBuffers+'MB -c work_mem=4MB -c temp_buffers=8MB -c max_parallel_workers=2 -c max_parallel_workers_per_gather=1 -c unix_socket_directories= -c password_encryption=scram-sha-256 -c log_statement=none','-w','-t','900','start'],{signal,waitForPipes:false,diagnose:true});break;}
+   try{await ctl(['-l',path.join(directory,'postgresql.log'),'-o','-h 127.0.0.1 -p '+config.port+' -c max_connections='+MANAGED_MAX_CONNECTIONS+' -c shared_buffers='+sharedBuffers+'MB -c work_mem=4MB -c temp_buffers=8MB -c max_parallel_workers=2 -c max_parallel_workers_per_gather=1 -c unix_socket_directories= -c password_encryption=scram-sha-256 -c log_statement=none'+clusterStartOptions(config.major),'-w','-t','900','start'],{signal,waitForPipes:false,diagnose:true});break;}
    catch(error){if(error.code!=='DATABASE_INSTALL'||attempt>=3||signal?.aborted||!await serverStopped().catch(()=>false))throw error;mayBeRunning=false;await new Promise(resolve=>setTimeout(resolve,500*attempt));}
   }
   // The template password stays recorded until ready: a copy interrupted
   // before then is discarded and copied again (see templateCopy above).
   if(config.bootstrapPassword)await diagnosticPhase('runtime-connect',()=>adoptClusterCredentials(config,{signal,deadline:startupDeadline}));
+  await diagnosticPhase('runtime-connect',()=>verifyClusterCatalogue(database=>connectManagedAdmin(config,{signal,deadline:startupDeadline,database,checking:true})));
   const admin=await diagnosticPhase('runtime-connect',()=>connectManagedAdmin(config,{signal,deadline:startupDeadline}));
   try{
    if(config.phase==='initializing')await initializeManagedApplication(admin,config,{freshCluster});
