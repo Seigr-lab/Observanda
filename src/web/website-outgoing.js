@@ -94,6 +94,16 @@ export function scriptSourceOrigin(src){
 // The policy a page may carry: the strict one, allowing only its own forms' and embeds' addresses.
 export const strictPagePolicy="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self'";
 // scriptOrigins: the listed addresses the page's own scripts load from (never inline code or eval).
+// Cloudflare Web Analytics, which Cloudflare adds to the pages of a website it serves.
+export const cloudflareAnalyticsScript='https://static.cloudflareinsights.com',cloudflareAnalyticsReport='https://cloudflareinsights.com';
+// The policy publishing gives a page that has none (src/website-page-security.js): the page's own
+// policy, with the style attributes and blocks the editor writes, and Cloudflare's visitor
+// counting when the website is served by Cloudflare.
+export function publishedPagePolicy(formOrigins=[],frameOrigins=[],scriptOrigins=[],{analytics=false}={}){
+ let policy=pagePolicy(formOrigins,frameOrigins,analytics?[...scriptOrigins,cloudflareAnalyticsScript]:scriptOrigins).replace("style-src 'self'","style-src 'self' 'unsafe-inline'");
+ if(analytics)policy=policy.replace("connect-src 'self'","connect-src 'self' "+cloudflareAnalyticsReport);
+ return policy;
+}
 export function pagePolicy(formOrigins=[],frameOrigins=[],scriptOrigins=[]){
  const forms=[...new Set(formOrigins)].sort(),frames=[...new Set(frameOrigins)].sort(),scripts=[...new Set(scriptOrigins)].sort();
  let policy=strictPagePolicy.replace("form-action 'none'",'form-action '+(forms.length?forms.join(' '):"'none'"));

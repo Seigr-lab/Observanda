@@ -58,5 +58,6 @@ test('an experiment placed with its runs keeps them after it, in run order, as r
  manifest=await stored();
  const saved=await changeWebsitePlacement(store,site,'remove',{expectedRevision:manifest.revision,path:'index.html',sourceId:experiment,sourceRevision:manifest.sources.find(row=>row.id===experiment).revision,ordinal:0});
  assert.deepEqual(headings(saved.html),['Run 1','Run 2','Run 3','Run 4','Run 5']);
- assert.equal((await stored()).options,undefined);
+ // The page's experiments go with their last placement; the website's other options stay.
+ assert.deepEqual((await stored()).options,{pageSecurity:{enabled:true}});
 });

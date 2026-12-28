@@ -65,7 +65,9 @@ export const websiteHTMLByteLimit=16*1024*1024;
 // The policy a page's own content calls for: open only to the addresses its forms send to and its
 // embeds load from.
 // A page with the author's own scripts from listed addresses opens script-src to exactly those.
-function ownPagePolicy(root){
+function ownPagePolicy(root){const {forms,frames,scripts}=pageOrigins(root);return pagePolicy(forms,frames,scripts);}
+// The addresses a page's forms send to, its embeds load from and its scripts come from.
+export function pageOrigins(root){
  const formOrigins=[],frameOrigins=[],scriptOrigins=[];
  (function collect(node){
   const value=name=>node.attrs?.find(attr=>attr.name===name)?.value;
@@ -74,7 +76,7 @@ function ownPagePolicy(root){
   if(node.tagName==='script'){const origin=scriptSourceOrigin(value('src'));if(origin)scriptOrigins.push(origin);}
   for(const child of node.childNodes??[])collect(child);if(node.content)collect(node.content);
  })(root);
- return pagePolicy(formOrigins,frameOrigins,scriptOrigins);
+ return {forms:formOrigins,frames:frameOrigins,scripts:scriptOrigins};
 }
 // A page written by the app rather than its author (a list's pages, a page a list is placed on)
 // keeps a policy tag the author gave it, brought up to date with what the page now holds.

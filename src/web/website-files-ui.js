@@ -1030,6 +1030,16 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   const rows=(value.files.length?'<li>'+esc(tr('scriptsPublishFiles',{names:value.files.join(', ')}))+'</li>':'')+(value.origins.length?'<li>'+esc(tr('scriptsPublishOrigins',{origins:value.origins.join(', ')}))+'</li>':'');
   return '<section class="website-publish-group" data-website-publish-scripts><h3>'+esc(tr('scriptsPublishTitle'))+'</h3><p class="hint">'+esc(tr('scriptsPublishHelp'))+'</p><ul>'+rows+'</ul></section>';
  }
+ // Page security: whether each published page carries a policy that lets it load only what it uses.
+ // Its confirmation is shown in its own group, as side panels do, never in the editor bar.
+ let pageSecurityMessage='';
+ function pageSecurityView(){
+  if(!opened)return '';const on=opened.site.pageSecurity===true;
+  return '<section class="website-publish-group" data-website-page-security-group><h3>'+esc(tr('pageSecurityTitle'))+'</h3>'+
+   '<label class="website-scripts-switch"><input type="checkbox" role="switch" data-website-page-security aria-describedby="website-page-security-help"'+(on?' checked':'')+'> '+esc(tr('pageSecurityEnable'))+'</label>'+
+   '<p class="hint" id="website-page-security-help">'+esc(tr(on?'pageSecurityOnHelp':'pageSecurityOffHelp'))+'</p>'+
+   '<p role="status" data-website-page-security-status>'+esc(pageSecurityMessage)+'</p></section>';
+ }
  function publishPanelView(){
   const step=(key,operation,text,extra='')=>'<li>'+button(key,operation,extra)+'<p class="hint">'+esc(tr(text))+'</p></li>';
   const group=(title,rows)=>'<section class="website-publish-group"><h3>'+esc(tr(title))+'</h3><ul>'+rows+'</ul></section>';
@@ -1038,7 +1048,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
    group('publishGroupPage','<li>'+pagePublish.button()+pagePublish.hintView()+'</li>')+
    group('publishGroupWhere',step('destination','destination','destinationText'))+
    group('publishGroupCheck',step('checkWebsite','check-website','checkWebsiteText')+step('reviewTitle','review','reviewText')+step('discoveryTitle','discovery','discoveryText'))+
-   scriptsPublished()+
+   scriptsPublished()+pageSecurityView()+
    group('publishGroupSend',step('publishUpdate','publish-update','publishUpdateText','data-website-file-requires-clean')+step('folderPublish','folder','folderPublishText')+step('download','download','downloadText','data-website-file-requires-clean'))+
    group('publishGroupHistory',step('releasesTitle','releases','releasesText'))+'</section>';
  }
@@ -1734,7 +1744,7 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
 
    else if(operation==='form-cancel'){form=null;render();}
    else if(operation==='pages'){if(await beforeLeave(true)){mode='pages';pagesPanel.open();}}
-   else if(operation==='publish-panel'){if(mode==='publish')mode='visual';else if(await beforeLeave(true))mode='publish';render();}
+   else if(operation==='publish-panel'){pageSecurityMessage='';if(mode==='publish')mode='visual';else if(await beforeLeave(true))mode='publish';render();}
    else if(operation.startsWith('pages-'))await pagesPanel.handle(operation,element);
    else if(operation==='regions'){if(await beforeLeave(true)){await regions.open();mode='regions';render();}}
    else if(operation.startsWith('regions-'))await regions.handle(operation,element);
@@ -1871,6 +1881,17 @@ export function websiteFilesUI({api,esc,render,notify:appNotify=()=>{},onDirty=(
   if(mode==='mediaFiles'&&mediaFiles.input(element))return true;
   if(mode==='cookies'&&cookies.input(element))return true;
   if(mode==='scripts'&&scripts.input(element))return true;
+  if(mode==='publish'&&opened&&element.matches('[data-website-page-security]')){
+   const enabled=element.checked,{site,path}=opened;
+   // The panel is drawn again once the editor is no longer busy, so the switch keeps the keyboard focus.
+   void (async()=>{
+    let saved=false;
+    await run(async()=>{adoptRelated(await request('page-security/save',{siteId:site.id,expectedRevision:site.revision,path,enabled},{signal:controller?.signal}));saved=true;});
+    pageSecurityMessage=saved?tr(enabled?'pageSecurityTurnedOn':'pageSecurityTurnedOff'):'';
+    render();document.querySelector('[data-website-page-security]')?.focus();
+   })();
+   return true;
+  }
   if(mode==='cloudflare'&&cloudflare.input(element))return true;
   if(mode==='review'){
    const handled=review.input(element);

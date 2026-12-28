@@ -112,12 +112,19 @@ export function websiteFilesCloudflare({site,request,signal,tr,esc,adopt,prepare
    (notes.length?'<div class="website-cookie-warning" role="note">'+notes.map(line=>'<p>'+esc(line)+'</p>').join('')+'</div>':'')+
    (changes?'<div class="inline-actions">'+changes+'</div>':rows?'<p>'+esc(tr('cloudflareDnsNoChanges'))+'</p>':'');
  }
+ // With page security on, what a setting that rewrites pages does to the published website.
+ function securityNote(item){
+  if(site()?.site.pageSecurity!==true||item.state!=='on')return '';
+  const key={rocketLoader:'cloudflareRewriteRocketLoaderSecurity',javascriptDetections:'cloudflareRewriteDetectionsSecurity',
+   webAnalytics:result.settings.analyticsSite||result.settings.zone||result.settings.purgeAfterPublish?null:'cloudflareRewriteAnalyticsSecurity'}[item.id];
+  return key?'<p class="website-cookie-warning" role="note">'+esc(tr(key))+'</p>':'';
+ }
  function rewritesView(){
   const head='<h3>'+esc(tr('cloudflareRewrites'))+'</h3>'+(result.hostAdded?'<p class="website-cookie-warning" role="note">'+esc(tr('cloudflareRewritesHostAdded',{count:result.hostAdded}))+'</p>':'')+'<p class="hint">'+esc(tr('cloudflareRewritesReadOnly'))+'</p>';
   const load='<div class="inline-actions">'+button('cloudflareRewritesLoad','rewrites')+'</div>';
   if(!rewrites)return head+load;
   return head+'<ul class="website-cookie-list" data-cloudflare-rewrites>'+rewrites.items.map(item=>'<li data-cloudflare-rewrite="'+esc(item.id)+'"><strong>'+esc(tr('cloudflareRewriteState_'+item.state))+'</strong> '+esc(tr('cloudflareRewrite_'+item.id))+
-   (item.state==='on'?' '+esc(tr(item.canTurnOff?'cloudflareRewriteCanTurnOff':'cloudflareRewriteLocked')):'')+'</li>').join('')+'</ul>'+load;
+   (item.state==='on'?' '+esc(tr(item.canTurnOff?'cloudflareRewriteCanTurnOff':'cloudflareRewriteLocked')):'')+securityNote(item)+'</li>').join('')+'</ul>'+load;
  }
  function view(){
   if(!result||openSite!==site()?.site.id)

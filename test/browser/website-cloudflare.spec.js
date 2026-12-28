@@ -40,7 +40,7 @@ function syntheticCloudflare({zone='public.example'}={}){
   if(route==='/user/tokens/verify')return ok({id:'x',status:'active'});
   if(route==='/zones')return ok(!address.searchParams.has('name')||address.searchParams.get('name')===zone?[{id:zoneId,name:zone,status:'active',account:{id:accountId}}]:[]);
   if(route==='/zones/'+zoneId+'/dns_records')return refused(403,10000);
-  if(route==='/zones/'+zoneId+'/settings/rocket_loader')return ok({id:'rocket_loader',value:'off',editable:true});
+  if(route==='/zones/'+zoneId+'/settings/rocket_loader')return ok({id:'rocket_loader',value:'on',editable:true});
   if(route==='/zones/'+zoneId+'/settings/email_obfuscation')return ok({id:'email_obfuscation',value:'on',editable:true});
   if(route==='/zones/'+zoneId+'/bot_management')return ok({enable_js:false,fight_mode:false});
   if(route==='/accounts/'+accountId+'/rum/site_info/list')return ok([{site_tag:siteTag,auto_install:false,rules:[{host:zone}],ruleset:{zone_name:zone,zone_tag:zoneId}}]);
@@ -146,7 +146,10 @@ test('a website saves its Cloudflare settings, shows its visitors, and its publi
   await expect(panel.locator('[data-cloudflare-visitors] tbody').first()).toContainText('/research/');await expect(panel.locator('[data-cloudflare-visitors] tbody').first()).toContainText('1,800 ms');
   // Settings that change pages on the way to visitors, read only.
   await panel.getByRole('button',{name:'Check page changes',exact:true}).click();
-  await expect(panel.locator('[data-cloudflare-rewrite="rocketLoader"]')).toContainText('Off:');
+  // A new website publishes with page security, which Rocket Loader would stop: the panel says so.
+  await expect(panel.locator('[data-cloudflare-rewrite="rocketLoader"]')).toContainText('On:');
+  await expect(panel.locator('[data-cloudflare-rewrite="rocketLoader"] [role="note"]')).toHaveText(/^With page security on, Rocket Loader stops this website's scripts from running/);
+  await expect(panel.locator('[data-cloudflare-rewrite="emailObfuscation"] [role="note"]')).toHaveCount(0);
   await expect(panel.locator('[data-cloudflare-rewrite="emailObfuscation"]')).toContainText('On:');
   await page.screenshot({path:test.info().outputPath('1-cloudflare.png')});
   expect(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);

@@ -61,7 +61,22 @@ test('the owner turns on Website scripts, then Scripts for a website, and sees t
   await expect(named.getByRole('heading',{name:'Scripts that will run',exact:true})).toBeVisible();
   await expect(named.getByText('Script files: station.js',{exact:true})).toBeVisible();
   await expect(named.getByText('Scripts from: https://cdn.example.org',{exact:true})).toBeVisible();
+  // A website made before page security publishes as it did; its author turns it on beside the scripts.
+  const security=publish.locator('[data-website-page-security-group]');
+  await expect(security.getByRole('heading',{name:'Page security',exact:true})).toBeVisible();
+  await expect(security.getByRole('switch',{name:'Let published pages load only what they use',exact:true})).not.toBeChecked();
+  await expect(security.getByText(/^Published pages carry no such limit/)).toBeVisible();
+  await security.getByRole('switch',{name:'Let published pages load only what they use',exact:true}).check();
+  await expect(publish.locator('[data-website-page-security-status]')).toHaveText('Page security is on.');
+  const turned=publish.locator('[data-website-page-security-group]');
+  await expect(turned.getByRole('switch',{name:'Let published pages load only what they use',exact:true})).toBeChecked();
+  await expect(turned.getByRole('switch',{name:'Let published pages load only what they use',exact:true})).toBeFocused();
+  await expect(turned.getByText(/^Each published page tells visitors' browsers/)).toBeVisible();
   await browser.screenshot({path:test.info().outputPath('2-publish.png')});
+  expect(await publish.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  // The confirmation fits beside the editor's actions: Publish stays on the bar's one row.
+  const bar=await browser.getByRole('button',{name:'Publish',exact:true}).boundingBox(),visual=await browser.locator('[data-action="website-files-new-page"]').boundingBox();
+  expect(Math.abs(bar.y-visual.y)).toBeLessThan(8);
   expect(errors).toEqual([]);
  }finally{await app?.close();await runtime.close();detach();if(fixture)await clearVault(fixture.vault);await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

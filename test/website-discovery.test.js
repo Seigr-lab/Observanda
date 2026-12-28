@@ -13,6 +13,7 @@ import {contentBuffer} from '../src/file-content.js';
 import {normalizeBaseUrl} from '../src/website-discovery-settings.js';
 import {publicPageURL} from '../src/website-discovery-output.js';
 import {applyCredit} from '../src/website-credit.js';
+import {PUBLISHED_POLICY_MARK,withoutPublishedPolicy} from '../src/website-page-security.js';
 
 async function fixture(t){
  const root=await mkdtemp(path.join(os.tmpdir(),'observanda-discovery-'));await mkdir(path.join(root,'.observanda'));
@@ -60,7 +61,9 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  const published=await text(files.get('index.html'));
  // The page's picture opens at full size, so the picture viewer comes with it.
  assert.match(published,viewer);
- assert.equal(published.replace(viewer,'').replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),publishedHome,'Only a generated head block is added');
+ // A new website publishes its pages with page security (src/website-page-security.js).
+ assert.match(published,new RegExp(PUBLISHED_POLICY_MARK));
+ assert.equal(withoutPublishedPolicy(published).replace(viewer,'').replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\n/,''),publishedHome,'Only a generated head block is added');
  assert.match(published,/<link rel="canonical" href="https:\/\/example\.org\/atlas\/">/);
  assert.match(published,/<link rel="alternate" hreflang="ca" href="https:\/\/example\.org\/atlas\/ca\/">/);
  assert.match(published,/<link rel="alternate" hreflang="x-default" href="https:\/\/example\.org\/atlas\/">/);
@@ -93,7 +96,7 @@ test('a bilingual site in a subdirectory publishes canonical, language, social a
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:''}});assert.equal(saved.discovery.settings.siteIcon,picture);
  saved=await call('discovery/save',{expectedRevision:saved.site.revision,settings:{baseUrl:null,indexing:true,sitemap:true,socialImage:null,socialImageAlt:'',siteIcon:null}});
  const cleared=await text((await store.export(siteId,{expectedRevision:saved.site.revision})).files.get('index.html'));
- assert.match(cleared,viewer);assert.equal(cleared.replace(viewer,''),publishedHome);
+ assert.match(cleared,viewer);assert.equal(withoutPublishedPolicy(cleared).replace(viewer,''),publishedHome);
 
  // Authored HTML policy is unchanged: absolute metadata links stay generated declarations.
  await assert.rejects(store.save(siteId,{expectedRevision:saved.site.revision,path:'index.html',html:authoredHome.replace('</head>','<link rel="canonical" href="https://elsewhere.example/">\n</head>'),css:''}),{code:'INVALID'});

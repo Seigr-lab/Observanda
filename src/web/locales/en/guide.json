@@ -418,6 +418,14 @@
           ]
         },
         {
+          "id": "page-security",
+          "title": "Limit what published pages can load",
+          "paragraphs": [
+            "Each website has {ui:websiteFiles.pageSecurityEnable} in {ui:websiteFiles.publishOpen}. It is on for websites made in this version and off for websites made earlier, until you turn it on. When it is on, every published page tells visitors' browsers to load only the website's own files, the addresses its forms send to, the players and maps it embeds, and the script addresses listed in Scripts. Anything else that gets into a page, such as a script added by a hosting service, is blocked. Your pages in the editor are not changed, and a page that already has a policy of its own keeps it.",
+            "When the website's Cloudflare settings are filled in, Cloudflare Web Analytics is also allowed, so visitors can still be counted. Cloudflare's Rocket Loader and JavaScript detections add scripts the policy blocks: {ui:websiteFiles.cloudflare} warns you when either is on, so you can turn it off in Cloudflare or turn page security off."
+          ]
+        },
+        {
           "id": "cloudflare",
           "title": "Use Cloudflare with a website",
           "paragraphs": [

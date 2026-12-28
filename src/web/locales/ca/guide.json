@@ -493,6 +493,14 @@
           ]
         },
         {
+          "id": "page-security",
+          "title": "Limitar el que poden carregar les pàgines publicades",
+          "paragraphs": [
+            "Cada lloc web té {ui:websiteFiles.pageSecurityEnable} a {ui:websiteFiles.publishOpen}. Està activat per als llocs web fets amb aquesta versió i desactivat per als fets abans, fins que l'activeu. Quan està activat, cada pàgina publicada indica als navegadors dels visitants que carreguin només els fitxers del lloc web, les adreces a què envien els seus formularis, els reproductors i mapes que incrusta i les adreces d'scripts de la llista d'Scripts. Qualsevol altra cosa que entri en una pàgina, com un script afegit per un servei d'allotjament, es bloqueja. Les pàgines de l'editor no canvien, i una pàgina que ja té una política pròpia la conserva.",
+            "Quan la configuració de Cloudflare del lloc web està emplenada, també es permet Cloudflare Web Analytics, perquè es puguin seguir comptant els visitants. Rocket Loader i les deteccions de JavaScript de Cloudflare afegeixen scripts que la política bloqueja: {ui:websiteFiles.cloudflare} us avisa quan algun està activat, perquè el pugueu desactivar a Cloudflare o desactivar la seguretat de les pàgines."
+          ]
+        },
+        {
           "id": "cloudflare",
           "title": "Fes servir Cloudflare amb un lloc web",
           "paragraphs": [

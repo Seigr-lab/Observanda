@@ -41,7 +41,8 @@ import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js
 import {applyCookieNotice,applyCookieNoticePage,cookieNoticePlan,embedKinds,CONSENT_SCRIPT,CONSENT_STYLESHEET,CONSENT_CSS} from './website-cookie-notice.js';
 import {PUBLIC_CONSENT_SCRIPT} from './publication-consent.js';
 import {cookieNoticeSettings} from './website-options.js';
-import {scriptSettings} from './website-options.js';
+import {scriptSettings,pageSecuritySettings} from './website-options.js';
+import {applyPageSecurity} from './website-page-security.js';
 import {AllowedScripts,websiteScriptUse} from './website-scripts.js';
 import {authorScriptName} from './web/website-scripts-model.js';
 import {syncPopupsScript} from './website-copy-script.js';
@@ -85,6 +86,8 @@ import {validBreakpoints} from './web/website-breakpoint-model.js';
 import {beginVersionWrite,prepareVersionRetention} from './website-version-retention.js';
 
 // The Scripts summary a website's answers carry: its switch, listed origins and own script files.
+// A website made in this version publishes its pages with page security on (src/website-page-security.js).
+const newWebsiteOptions=Object.freeze({pageSecurity:Object.freeze({enabled:true})});
 function websiteScriptsSummary(manifest){
  const settings=scriptSettings(manifest),files=manifest.files.filter(file=>authorScriptName(file.name)).map(file=>file.name).sort();
  return settings.enabled||files.length?{scripts:{enabled:settings.enabled,origins:settings.origins,files:files.slice(0,200)}}:{};
@@ -575,7 +578,7 @@ export class WebsiteFileStore{
   const active=manifest.pages.filter(p=>!p.archived),archivedPages=manifest.pages.length-active.length;
   const archived=archivedPages?new Set(manifest.pages.filter(p=>p.archived).map(p=>p.path)):null;
   const feeds=manifest.feeds?.length?websiteFeedPages(manifest).filter(p=>!archived?.has(p.ownerPage)):null;
-  return {id:manifest.id,name:manifest.name,revision:manifest.revision,pages:active.map(({path,title,draft})=>({path,title,...(draft?{draft:true}:{})})),...(feeds?.length?{feedPages:feeds}:{}),...(archivedPages?{archivedPages}:{}),...(manifest.breakpoints?{breakpoints:manifest.breakpoints}:{}),cssPath:pageStylesheet(manifest,page),pictures:manifest.files.filter(file=>file.picture&&/^pictures\/[^/]+\.png$/.test(file.name)).map(file=>file.name).sort().slice(0,500),...websiteScriptsSummary(manifest)};
+  return {id:manifest.id,name:manifest.name,revision:manifest.revision,pages:active.map(({path,title,draft})=>({path,title,...(draft?{draft:true}:{})})),...(feeds?.length?{feedPages:feeds}:{}),...(archivedPages?{archivedPages}:{}),...(manifest.breakpoints?{breakpoints:manifest.breakpoints}:{}),cssPath:pageStylesheet(manifest,page),pictures:manifest.files.filter(file=>file.picture&&/^pictures\/[^/]+\.png$/.test(file.name)).map(file=>file.name).sort().slice(0,500),...websiteScriptsSummary(manifest),pageSecurity:pageSecuritySettings(manifest).enabled};
  }
  async commit(manifest,options={}){
   const {signal}=options;
@@ -707,7 +710,7 @@ export class WebsiteFileStore{
   name=title(name);
   if(starter!==undefined&&starter!=='blank'){
    if(!STARTER_IDS.includes(starter)||html!=null||css!=null)throw new AppError('INVALID');
-   const text=await starterText(language),created=await this.importFiles(id,{name,files:starterFiles(starter,{name,language,text}),signal});
+   const text=await starterText(language),created=await this.importFiles(id,{name,files:starterFiles(starter,{name,language,text}),options:newWebsiteOptions,signal});
    try{return await applyStarter(this,created,starter,{name,text,signal});}
    catch(error){
     // Never leave a half-made site in the list: archive it, keeping it restorable.
@@ -720,7 +723,7 @@ export class WebsiteFileStore{
   }
   css??=html==null?starterStyles:'';
   html??=starterPage({title:name,stylesheet:'style.css',language},escapeWebsiteText);
-  return this.importFiles(id,{name,files:new Map([['index.html',html],['style.css',css]]),signal});
+  return this.importFiles(id,{name,files:new Map([['index.html',html],['style.css',css]]),options:newWebsiteOptions,signal});
  }
  importFiles(id,{name,files,draftFiles=new Map(),expectedRevision,options,signal,onFile}={}){return this.scope(async()=>{
   siteName(id);name=title(name);if(!(files instanceof Map)||!files.has('index.html'))throw new AppError('INVALID');const previous=await this.raw(id,{missing:true});
@@ -1057,6 +1060,8 @@ export class WebsiteFileStore{
   await applyNotFoundPage(manifest,files,{signal});
   await applyWebsiteCredit(files,{signal});
   await applyForwards(manifest,files,{signal});
+  // Last of the page changes, so each page's policy covers everything added to it.
+  await applyPageSecurity(manifest,files,{signal});
   await applyAssetFingerprints(files,{signal});
   if(await this.siteVersion(id,{signal})!==manifest.revision)throw new AppError('CONFLICT');
   return {revision:manifest.revision,site,files,styles:layout};

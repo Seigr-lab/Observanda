@@ -493,6 +493,14 @@
           ]
         },
         {
+          "id": "page-security",
+          "title": "Avgrens kva publiserte sider kan lasta inn",
+          "paragraphs": [
+            "Kvar nettstad har {ui:websiteFiles.pageSecurityEnable} i {ui:websiteFiles.publishOpen}. Det er på for nettstader laga i denne versjonen og av for nettstader laga tidlegare, til du slår det på. Når det er på, ber kvar publiserte side nettlesarane til dei besøkjande om å lasta inn berre dei eigne filene til nettstaden, adressene skjemaa sender til, spelarane og karta han byggjer inn, og skriptadressene som står i Skript. Alt anna som kjem inn på ei side, til dømes eit skript lagt til av ei vertsteneste, vert blokkert. Sidene dine i redigeringsprogrammet vert ikkje endra, og ei side som alt har sin eigen policy, held på han.",
+            "Når Cloudflare-innstillingane til nettstaden er fylte ut, er òg Cloudflare Web Analytics tillate, slik at besøkjande framleis kan teljast. Rocket Loader og JavaScript-deteksjonane til Cloudflare legg til skript som policyen blokkerer: {ui:websiteFiles.cloudflare} varslar deg når ein av dei er på, slik at du kan slå han av i Cloudflare eller slå av sidetryggleik."
+          ]
+        },
+        {
           "id": "cloudflare",
           "title": "Bruke Cloudflare med ein nettstad",
           "paragraphs": [

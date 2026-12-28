@@ -188,6 +188,20 @@ export function withCloudflareSettings(manifest,{zone,purgeAfterPublish,analytic
  return result;
 }
 
+// Page security (src/website-page-security.js): whether each published page carries a policy that
+// lets it load only what it uses. On for websites made from this version on; off for earlier
+// websites until their author turns it on. Read tolerantly: anything but true is off.
+export function pageSecuritySettings(manifest){return {enabled:section(manifest,'pageSecurity').enabled===true};}
+export function withPageSecurity(manifest,{enabled}={}){
+ if(typeof enabled!=='boolean')invalid('enabled');
+ const options=object(manifest.options)?manifest.options:{},entry=section(manifest,'pageSecurity');
+ const kept=Object.fromEntries(Object.entries(entry).filter(([field])=>field!=='enabled'));
+ // Off is written too, so a website made with it on keeps the author's later choice.
+ return {...manifest,options:{...options,pageSecurity:{...kept,enabled}}};
+}
+// Whether the website names Cloudflare settings: its pages may then load Cloudflare's visitor counting.
+export function cloudflareLinked(manifest){const value=cloudflareSettings(manifest);return Boolean(value.zone||value.purgeAfterPublish||value.analyticsSite);}
+
 // Entries whose list, page or forward is gone are dropped when this version saves the website, and so
 // are experiments no longer placed on their page. Sections this version does not know are kept as they are.
 // pageIdentity gives a page's lasting identity.

@@ -6,6 +6,7 @@ import {websiteFileName,validateWebsiteHTML,validateWebsiteCSS} from './website-
 import {withNativeTree,nativeTreeFiles,nativeMemberCursor} from './native-storage-tree.js';
 import {nativeFileBlocks} from './native-destination.js';
 import {plainAssetLinks} from './website-asset-fingerprints.js';
+import {withoutPublishedPolicy} from './website-page-security.js';
 import {scriptSourceOrigin,scriptOriginLimit} from './web/website-outgoing.js';
 import {authorScriptName} from './web/website-scripts-model.js';
 
@@ -73,7 +74,7 @@ export function reviewWebsiteImport(input,{scripts:scriptsModule=false}={}){
  }
  if(!files.has('index.html'))issues.push(issue('index.html','importIndex'));
  const scripts=new Set([...files.keys()].filter(name=>name.endsWith('.js')));
- for(const [name,value] of files)if(name.endsWith('.html')&&typeof value==='string')files.set(name,plainAssetLinks(value,name,file=>files.has(file)));
+ for(const [name,value] of files)if(name.endsWith('.html')&&typeof value==='string')files.set(name,plainAssetLinks(withoutPublishedPolicy(value),name,file=>files.has(file)));
  const own=importedScripts(files);
  if(!scriptsModule){
   for(const name of own.files)issues.push(issue(name,'importScriptsModule'));
@@ -199,7 +200,8 @@ export async function importStaticWebsite(store,{name,read,source,signal}){
  const review=reviewWebsiteImport(entries,{scripts:await store.authorScriptsAllowed()});
  if(review.issues.length)return {issues:review.issues.slice(0,200),issueCount:review.issues.length,skipped:review.skipped.length};
  // A website with its own scripts arrives with its Scripts switch on, its script addresses listed.
- const options=review.scripts?{scripts:{enabled:true,...(review.scripts.origins.length?{origins:review.scripts.origins}:{})}}:undefined;
+ // It is a new website here, so its pages are published with page security, like any new one.
+ const options={pageSecurity:{enabled:true},...(review.scripts?{scripts:{enabled:true,...(review.scripts.origins.length?{origins:review.scripts.origins}:{})}}:{})};
  try{return {...await store.importFiles(randomUUID(),{name,files:review.files,options,signal}),skipped:review.skipped.length,...(review.scripts?{scripts:{enabled:true,...review.scripts}}:{})};}
  catch(error){
   if(error.code==='INVALID'||error.code==='UNSAFE'||error.code==='LIMIT'||error.code==='PRIVACY')return {issues:[issue('',error.code==='PRIVACY'?'importPrivacy':error.code==='LIMIT'?'importLimit':'importInvalid')],issueCount:1,skipped:review.skipped.length};

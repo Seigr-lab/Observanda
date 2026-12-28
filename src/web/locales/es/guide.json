@@ -493,6 +493,14 @@
           ]
         },
         {
+          "id": "page-security",
+          "title": "Limitar lo que pueden cargar las páginas publicadas",
+          "paragraphs": [
+            "Cada sitio web tiene {ui:websiteFiles.pageSecurityEnable} en {ui:websiteFiles.publishOpen}. Está activado para los sitios web hechos con esta versión y desactivado para los hechos antes, hasta que lo actives. Cuando está activado, cada página publicada indica a los navegadores de los visitantes que carguen solo los archivos del sitio web, las direcciones a las que envían sus formularios, los reproductores y mapas que incrusta y las direcciones de scripts de la lista de Scripts. Cualquier otra cosa que entre en una página, como un script añadido por un servicio de alojamiento, se bloquea. Tus páginas en el editor no cambian, y una página que ya tiene una política propia la conserva.",
+            "Cuando la configuración de Cloudflare del sitio web está rellenada, también se permite Cloudflare Web Analytics, para que se puedan seguir contando los visitantes. Rocket Loader y las detecciones de JavaScript de Cloudflare añaden scripts que la política bloquea: {ui:websiteFiles.cloudflare} te avisa cuando alguno está activado, para que puedas desactivarlo en Cloudflare o desactivar la seguridad de las páginas."
+          ]
+        },
+        {
           "id": "cloudflare",
           "title": "Usar Cloudflare con un sitio web",
           "paragraphs": [

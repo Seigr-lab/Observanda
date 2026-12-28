@@ -11,6 +11,7 @@ import {insertWebsiteSources,updateWebsiteSource} from '../src/website-file-html
 import {validateWebsiteHTML,validateWebsiteCSS} from '../src/website-file-policy.js';
 import {contentBuffer} from '../src/file-content.js';
 import {applyCredit} from '../src/website-credit.js';
+import {withPublishedPolicy} from '../src/website-page-security.js';
 
 test('a reviewed batch of eligible entries is placed in order or leaves the saved page untouched',async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'website-reviewed-batch-'));await mkdir(path.join(root,'.observanda'));
@@ -122,7 +123,8 @@ test('saved HTML, CSS and copied source survive unavailable research; changing v
   // The copied source has no styles of its own, so its empty sheet and link are left out; the site sheet is linked in styles/,
   // with a fingerprint of its content so cached copies of an earlier sheet are not used.
   const sourceLink='<link rel="stylesheet" href="source-'+sourceId+'.css">';assert.ok(authored.html.includes(sourceLink));
-  assert.equal(published,applyCredit(authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"')));
+  // A new website publishes its pages with page security, its policy written right after the character set.
+  assert.equal(published,withPublishedPolicy(applyCredit(authored.html.replace(sourceLink,'').replace('href="style.css"','href="styles/style.css?v='+createHash('sha256').update('body{color:navy}').digest('hex').slice(0,12)+'"'))));
   await assert.rejects(store.save(id,{expectedRevision:authored.site.revision,path:'index.html',html:authored.html.replace('data-observanda-source=','data-old-source='),css:authored.css}),{code:'WEBSITE_PLACEMENT_MISSING'});
   const abandoned=await store.beginSourceUpdate({sourceId}),update=await store.beginSourceUpdate({sourceId});
   // While the copy updates, the editor opens the website with the copy it holds and names the one updating;

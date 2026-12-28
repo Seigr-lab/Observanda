@@ -50,7 +50,7 @@ test('a list chooses several record types, leaves types out, and leaves out runs
  assert.deepEqual(feed.criteria,{});assert.deepEqual(manifest.options.feeds[feed.id].include,[{recordType:'experiment'},{recordType:'note'}]);
  // One type alone stays in the criteria every version reads.
  saved=await save({feedId:feed.id,include:[{recordType:'note'}]});
- manifest=await stored();assert.deepEqual(manifest.feeds[0].criteria,{recordType:'note'});assert.equal(manifest.options,undefined);
+ manifest=await stored();assert.deepEqual(manifest.feeds[0].criteria,{recordType:'note'});assert.equal(manifest.options.feeds,undefined);
  await assert.rejects(save({feedId:feed.id,criteria:{recordType:'note'},include:[{recordType:'run'},{recordType:'note'}]}),{code:'INVALID'});
  // Every type but runs.
  saved=await save({feedId:feed.id,exclude:[{recordType:'run'}]});

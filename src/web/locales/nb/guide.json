@@ -493,6 +493,14 @@
           ]
         },
         {
+          "id": "page-security",
+          "title": "Begrens hva publiserte sider kan laste inn",
+          "paragraphs": [
+            "Hvert nettsted har {ui:websiteFiles.pageSecurityEnable} i {ui:websiteFiles.publishOpen}. Det er på for nettsteder laget i denne versjonen og av for nettsteder laget tidligere, til du slår det på. Når det er på, ber hver publiserte side besøkendes nettlesere om å laste inn bare nettstedets egne filer, adressene skjemaene sender til, spillerne og kartene den bygger inn, og skriptadressene som står i Skript. Alt annet som kommer inn på en side, for eksempel et skript lagt til av en vertstjeneste, blokkeres. Sidene dine i redigeringsprogrammet endres ikke, og en side som allerede har sin egen policy, beholder den.",
+            "Når nettstedets Cloudflare-innstillinger er fylt ut, tillates også Cloudflare Web Analytics, slik at besøkende fortsatt kan telles. Cloudflares Rocket Loader og JavaScript-deteksjoner legger til skript som policyen blokkerer: {ui:websiteFiles.cloudflare} varsler deg når en av dem er på, slik at du kan slå den av i Cloudflare eller slå av sidesikkerhet."
+          ]
+        },
+        {
           "id": "cloudflare",
           "title": "Bruke Cloudflare med et nettsted",
           "paragraphs": [

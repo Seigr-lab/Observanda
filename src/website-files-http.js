@@ -65,7 +65,7 @@ import {cloudflareSettings} from './website-options.js';
 const prefix='/api/website-files/';
 // Component operations that change pages.
 const componentWrites=new Set(['create','insert','wrap','update','detach','remove','customize']);
-const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','scripts/save','scripts/add-file','scripts/remove-file','cloudflare/save','cloudflare/dns-apply','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
+const writes=new Set(['create','logos/save','listing-summary/save','cookies/write','cookies/save','cookies/live','scripts/save','page-security/save','scripts/add-file','scripts/remove-file','cloudflare/save','cloudflare/dns-apply','import/folder','downloads/remove','media-files/remove','media-files/rename','addresses/remove-forward','save','insert-source','insert-sources','feed/save','feed/remove','gallery/source-save','gallery/source-look','library/saved-searches/save','library/saved-searches/remove','destination/save','plan','publish','publish/settle','publish/verify','folder/plan','folder/apply','folder/discard','page/plan','page/publish']);
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const sshReviewKey='.observanda/website-ssh-review.json';
 // Hosts reached over SSH, SFTP or FTP are reviewed by the files they will receive.
@@ -486,6 +486,10 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
    if(operation==='scripts/save'){json(await saveWebsiteScripts(store,siteId,{expectedRevision,path,enabled,origins,signal}));return true;}
    if(operation==='scripts/add-file'){json(await addWebsiteScript(store,siteId,{expectedRevision,path,name,text,blockedValues,signal}));return true;}
    if(operation==='scripts/remove-file'){json(await removeWebsiteScript(store,siteId,{expectedRevision,path,name,signal}));return true;}
+  }
+  if(operation==='page-security/save'){
+   const {savePageSecurity}=await import('./website-page-security.js');
+   json(await savePageSecurity(store,siteId,{expectedRevision,path:options.path,enabled:options.enabled,signal}));return true;
   }
   // What the public pages send to or load from other websites, reviewed before publishing.
   if(operation==='outgoing'){const {websiteOutgoing}=await import('./website-outgoing-review.js');json(await websiteOutgoing(store,siteId,{expectedRevision,signal}));return true;}
