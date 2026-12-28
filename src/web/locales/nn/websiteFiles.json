@@ -2603,6 +2603,7 @@
   "scriptsAdded": "Skriptfila {name} er lagd til.",
   "scriptsAddressesUsed": "Skript frå andre adresser",
   "scriptsNotListed": "Ikkje oppgjeven",
+  "scriptsNoIntegrity": "Blir lasta utan ein integritetshash: besøkjande får det denne nettstaden leverer, sjølv om det endrar seg. Legg til integrity- og crossorigin=\"anonymous\"-attributta til skriptet når leverandøren publiserer ein hash.",
   "scriptsPublishTitle": "Skript som vil køyre",
   "scriptsPublishHelp": "Desse køyrer i nettlesarane til dei besøkjande når nettstaden er publisert.",
   "scriptsPublishFiles": "Skriptfiler: {names}",

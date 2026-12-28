@@ -41,7 +41,7 @@ export function websiteFilesScripts({site,request,signal,tr,esc,adopt,openPage,p
  function addresses(){
   if(!result.addresses.length)return '';
   return '<h3>'+esc(tr('scriptsAddressesUsed'))+'</h3><ul class="website-cookie-list">'+result.addresses.map(row=>'<li><code>'+esc(row.origin)+'</code>'+
-   (row.listed?'':' <strong>'+esc(tr('scriptsNotListed'))+'</strong>')+(row.pages.length?'<p class="website-cookie-pages"><span>'+esc(tr('scriptsUsedOn'))+'</span> '+pageList(row.pages)+'</p>':'')+'</li>').join('')+'</ul>';
+   (row.listed?'':' <strong>'+esc(tr('scriptsNotListed'))+'</strong>')+(row.unchecked?'<p class="hint">'+esc(tr('scriptsNoIntegrity'))+'</p>':'')+(row.pages.length?'<p class="website-cookie-pages"><span>'+esc(tr('scriptsUsedOn'))+'</span> '+pageList(row.pages)+'</p>':'')+'</li>').join('')+'</ul>';
  }
  function settings(){
   const wrong=form.checked?wrongOrigins():[],many=form.checked&&typedOrigins().length>scriptOriginLimit;

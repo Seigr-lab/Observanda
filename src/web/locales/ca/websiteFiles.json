@@ -2603,6 +2603,7 @@
   "scriptsAdded": "S’ha afegit el fitxer d’script {name}.",
   "scriptsAddressesUsed": "Scripts d’altres adreces",
   "scriptsNotListed": "No indicada",
+  "scriptsNoIntegrity": "Es carrega sense un hash d'integritat: els visitants reben el que serveixi aquest lloc web, encara que canviï. Afegeix els atributs integrity i crossorigin=\"anonymous\" de l'script si el proveïdor publica un hash.",
   "scriptsPublishTitle": "Scripts que s’executaran",
   "scriptsPublishHelp": "S’executen als navegadors dels visitants quan es publica el lloc web.",
   "scriptsPublishFiles": "Fitxers d’script: {names}",

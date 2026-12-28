@@ -51,17 +51,18 @@ export async function websiteScriptUse(store,manifest,{signal}={}){
   const file=files.get(page.path);if(!file)continue;
   signal?.throwIfAborted();
   const html=await store.readText(file,{signal});if(!/<script\b/i.test(html))continue;
-  const scripts=new Set(),origins=new Set();
+  const scripts=new Set(),origins=new Set(),unchecked=new Set();
   for(const node of descendants(parse(html))){
    if(node.tagName!=='script')continue;
    const src=attr(node,'src');if(!src)continue;
-   const origin=scriptSourceOrigin(src);if(origin){origins.add(origin);continue;}
+   // A script from another website without an integrity hash runs whatever that website serves.
+   const origin=scriptSourceOrigin(src);if(origin){origins.add(origin);if(!attr(node,'integrity'))unchecked.add(origin);continue;}
    const name=websiteLocalURL(src.split('#')[0].split('?')[0],page.path);
    if(name&&authorScriptName(name))scripts.add(name);
   }
   const pending=[...scripts];
   while(pending.length){for(const next of await importsOf(pending.pop()))if(!scripts.has(next)&&authorScriptName(next)){scripts.add(next);pending.push(next);}}
-  if(scripts.size||origins.size)use.set(page.path,{path:page.path,title:page.title??'',draft:page.draft===true,files:scripts,origins});
+  if(scripts.size||origins.size)use.set(page.path,{path:page.path,title:page.title??'',draft:page.draft===true,files:scripts,origins,unchecked});
  }
  return use;
 }
@@ -77,7 +78,7 @@ export async function websiteScriptsResult(store,manifest,{signal}={}){
  const files=manifest.files.filter(file=>authorScriptName(file.name)).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
   .map(file=>({name:file.name,size:file.size,pages:pagesOf(row=>row.files.has(file.name))}));
  const origins=[...new Set([...settings.origins,...use.flatMap(row=>[...row.origins])])].sort()
-  .map(origin=>({origin,listed:settings.origins.includes(origin),pages:pagesOf(row=>row.origins.has(origin))}));
+  .map(origin=>({origin,listed:settings.origins.includes(origin),pages:pagesOf(row=>row.origins.has(origin)),unchecked:use.some(row=>row.unchecked.has(origin))}));
  return {revision:manifest.revision,module:await store.authorScriptsAllowed(),enabled:settings.enabled,origins:settings.origins,files,addresses:origins};
 }
 export async function readWebsiteScripts(store,siteId,{expectedRevision,signal}={}){

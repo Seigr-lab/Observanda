@@ -121,10 +121,17 @@ test('a website runs its own scripts only with the module and its switch on, and
  assert.deepEqual(answer.scripts.files.map(file=>[file.name,file.pages.length]),[['js/app.js',0],['js/lib.js',0]]);
  const opened=await store().open(id);
  const html=page('Weather','<script type="module" src="js/app.js"></script><script defer src="https://cdn.example.org/chart.js"></script>');
- const saved=await store().save(id,{expectedRevision:opened.site.revision,path:'index.html',html,css:opened.css});
+ let saved=await store().save(id,{expectedRevision:opened.site.revision,path:'index.html',html,css:opened.css});
  const read=await readWebsiteScripts(store(),id,{expectedRevision:saved.site.revision});
  assert.deepEqual(read.files.map(file=>[file.name,file.pages.map(row=>row.path)]),[['js/app.js',['index.html']],['js/lib.js',['index.html']]],'a module the page\'s script imports is in use too');
  assert.deepEqual(read.addresses.map(row=>[row.origin,row.listed,row.pages.map(page=>page.path)]),[['https://cdn.example.org',true,['index.html']]]);
+ // A script from another website loaded without an integrity hash is pointed out; with one it is not.
+ assert.equal(read.addresses[0].unchecked,true);
+ const hashed=await store().save(id,{expectedRevision:saved.site.revision,path:'index.html',html:html.replace('<script defer src="https://cdn.example.org/chart.js">','<script defer src="https://cdn.example.org/chart.js" integrity="sha384-'+'A'.repeat(64)+'" crossorigin="anonymous">'),css:opened.css});
+ assert.equal((await readWebsiteScripts(store(),id,{expectedRevision:hashed.site.revision})).addresses[0].unchecked,false);
+ const unhashed=await store().save(id,{expectedRevision:hashed.site.revision,path:'index.html',html,css:opened.css});
+ assert.equal((await readWebsiteScripts(store(),id,{expectedRevision:unhashed.site.revision})).addresses[0].unchecked,true);
+ saved=unhashed;
  // Published with the website, to every destination alike.
  const exported=await store().export(id,{expectedRevision:saved.site.revision});
  assert.equal((await contentBuffer(exported.files.get('js/app.js'))).toString('utf8'),'import "./lib.js";\n'+script);

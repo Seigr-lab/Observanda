@@ -2603,6 +2603,7 @@
   "scriptsAdded": "Se ha añadido el archivo de script {name}.",
   "scriptsAddressesUsed": "Scripts de otras direcciones",
   "scriptsNotListed": "No indicada",
+  "scriptsNoIntegrity": "Se carga sin un hash de integridad: los visitantes reciben lo que sirva ese sitio web, aunque cambie. Añade los atributos integrity y crossorigin=\"anonymous\" del script si el proveedor publica un hash.",
   "scriptsPublishTitle": "Scripts que se ejecutarán",
   "scriptsPublishHelp": "Se ejecutan en los navegadores de los visitantes cuando se publica el sitio web.",
   "scriptsPublishFiles": "Archivos de script: {names}",
