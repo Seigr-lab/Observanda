@@ -1,4 +1,5 @@
 import path from 'node:path';
+import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {AppError} from '../errors.js';
@@ -39,8 +40,16 @@ const fileId=(id,name)=>{
 
 // A source folder on this computer: absolute, not a drive root, and neither inside
 // the workspace nor holding it. Also used by local media imports (media-import-local.js).
+// A Windows device path (\\?\, \\.\) or a network path back to this computer
+// (\\localhost\…, an administrative share such as \\server\E$) can name a
+// folder of this computer in a form the workspace check cannot compare, so
+// such paths are refused; ordinary network shares are kept.
+const loopbackShare=/^[\\/]{2}(?:localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0:0:0:0:0:0:0:1)(?:[\\/]|$)/i;
+const devicePath=/^[\\/]{2}[?.](?:[\\/]|$)/,administrativeShare=/^[\\/]{2}[^\\/]+[\\/][^\\/]*\$(?:[\\/]|$)/;
+const thisComputer=source=>{const host=/^[\\/]{2}([^\\/]+)/.exec(source)?.[1].toLowerCase(),own=os.hostname().toLowerCase();return !!host&&(host===own||host.startsWith(own+'.'));};
 export function sourceRoot(materials,source){
  if(!text(source,4096,true)||!path.isAbsolute(source))invalid();
+ if(devicePath.test(source)||loopbackShare.test(source)||administrativeShare.test(source)||thisComputer(source))invalid();
  const root=path.resolve(source);
  if(root===path.parse(root).root||!external(materials.workspace.root,root)||!external(root,materials.workspace.root))invalid();
  return root;
