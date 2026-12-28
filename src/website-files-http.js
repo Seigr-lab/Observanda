@@ -88,6 +88,10 @@ async function sshReview(metadata,id,revision,etag){
 }
 // Only files belonging to this saved revision can be embedded. The same
 // loopback origin also serves protected research routes.
+// Preview and edition files share the app's own address. Their pages never
+// run scripts, so a request to load one of their files as a script or worker
+// can only come from somewhere else and is refused.
+const scriptDestinations=new Set(['script','worker','sharedworker','serviceworker','audioworklet','paintworklet']);
 const previewPolicy=directory=>"default-src 'none'; style-src "+directory+" 'unsafe-inline'; img-src "+directory+" data:; media-src "+directory+"; font-src "+directory+"; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 // Runs after ordinary workspace authentication, before any research routing.
@@ -149,7 +153,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(req.method==='GET'&&(operation.startsWith('preview/')||operation.startsWith('edition/'))){
    const editor=operation.startsWith('preview/');
    const match=/^(?:preview|edition)\/([^/]+)\/([a-f0-9]{64})\/(.+)$/.exec(operation);
-   if(!match||!researchId(match[1]))throw new AppError('INVALID');
+   if(!match||!researchId(match[1])||scriptDestinations.has(req.headers['sec-fetch-dest']))throw new AppError('INVALID');
    const policy=previewPolicy(url.origin+prefix+(editor?'preview/':'edition/')+match[1]+'/'+match[2]+'/');
    if(editor&&url.searchParams.get('canvas')==='1'){
     await store.canvasDocument(match[1],decodeURIComponent(match[3]),match[2],{signal});

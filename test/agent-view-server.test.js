@@ -97,6 +97,10 @@ test('agents see pages through the desktop app, only within their key\'s scope, 
  const app=(command,data)=>f.agent('/api/v1/agent/app/'+command,{key:workspaceKey,data});
  const site=(await result(await app('website-files/create',{name:'Bench site',html:'<!doctype html><html lang="en"><head><title>Bench</title></head><body><main><h1>Bench</h1></main></body></html>'}))).site;
  const draft=(await result(await app('website-files/page/create',{siteId:site.id,expectedRevision:site.revision,path:'notes.html',title:'Notes',language:'en',inclusion:'private'}))).site;
+ // Preview files share the app's address and are never handed out to be run as a script or worker.
+ const previewFile=destination=>fetch(f.app.origin+'/api/website-files/preview/'+site.id+'/'+draft.revision+'/index.html',{headers:{'X-Observanda-Session':f.session,'X-Observanda-Workspace':f.contextId,'Sec-Fetch-Dest':destination}});
+ assert.equal((await previewFile('iframe')).status,200);
+ for(const destination of ['script','worker','serviceworker'])assert.equal((await result(await previewFile(destination),422)).code,'INVALID',destination);
  probe=async input=>{
   const opened=await claim(input.launch);captureSession=opened.session;
   const page=await as(captureSession,input.path);assert.equal(page.status,200);assert.match(await page.text(),/<h1>Bench<\/h1>|Notes/);
