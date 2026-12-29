@@ -456,7 +456,7 @@
           "title": "Review and publish an update",
           "paragraphs": [
             "Save the website, then choose {ui:websiteFiles.publishOpen} and {ui:websiteFiles.publishUpdate}. The review shows {ui:websiteFiles.recordUpdatesTitle} for placed records changed in the lab book, {ui:websiteFiles.analysisTitle}, {ui:websiteFiles.outgoingTitle} for every form, video or map that reaches another site, the destination and the files to add, change and remove. Tick the confirmations and choose {ui:websiteFiles.publish}. Private draft pages and material whose permission was withdrawn are left out.",
-            "{ui:websiteFiles.reviewTitle} lets colleagues approve the exact saved edition first; {ui:websiteFiles.reviewRequireApproval} blocks publishing until it is approved. {ui:websiteFiles.discoveryTitle} sets the public address, search-engine indexing, the sitemap, preview images and language versions. After publishing to GitHub or a server, {ui:websiteFiles.remoteVerify} compares the live files with the reviewed edition."
+            "{ui:websiteFiles.reviewTitle} lets colleagues approve the exact saved edition first; {ui:websiteFiles.reviewRequireApproval} blocks publishing until it is approved. {ui:websiteFiles.discoveryTitle} sets the public address, search-engine indexing, the sitemap, preview images and language versions. Canonical addresses, language links and the sitemap are written only when the public address is set; when the publishing destination already knows the address, {ui:websiteFiles.discoveryUseAddress} fills it in. After publishing to GitHub or a server, {ui:websiteFiles.remoteVerify} compares the live files with the reviewed edition."
           ]
         },
         {
