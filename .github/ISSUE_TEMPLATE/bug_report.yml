@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in Observanda does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Everything you write here is public: use examples that contain no private work, personal data or credentials.
+        A security problem is never reported here; see the [security policy](https://github.com/Seigr-lab/Observanda/security/policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What went wrong? Include any message Observanda showed, word for word.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The steps that lead to the problem, from opening Observanda.
+      placeholder: |
+        1. Open a lab book
+        2. Choose ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Observanda version
+      description: The version you installed, or the commit if you run it from source.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Ubuntu or another Linux
+        - macOS
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Lab books and records
+        - Website editor or publishing
+        - PDF editor
+        - Workspaces, backup or recovery
+        - Agent API
+        - Something else
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots or details that might help. Check that they show nothing private.

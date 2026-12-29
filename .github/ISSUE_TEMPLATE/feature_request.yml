@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something that would make Observanda better for your work.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Everything you write here is public. Use examples that contain no private work.
+  - type: textarea
+    id: work
+    attributes:
+      label: The work you are doing
+      description: What are you trying to record, make or publish? Describe the situation, not only the change you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What gets in the way today
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: Your idea of a solution, if you have one.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do instead now
+      description: Any workaround or other tool you use for this.

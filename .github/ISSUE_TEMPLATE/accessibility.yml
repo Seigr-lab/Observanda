@@ -1,0 +1,38 @@
+name: Accessibility barrier
+description: Something in Observanda, or in a website or PDF it made, is hard or impossible for you to use.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: Barriers are treated as defects. Everything you write here is public, so leave out private work and personal details you do not want to share.
+  - type: textarea
+    id: task
+    attributes:
+      label: What you were trying to do
+    validations:
+      required: true
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What got in the way
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - In the Observanda app
+        - On a website made with Observanda
+        - In a PDF made with Observanda
+    validations:
+      required: true
+  - type: input
+    id: technology
+    attributes:
+      label: Assistive technology
+      description: For example a screen reader, magnifier, speech input, switch or keyboard only, with its version.
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Observanda version

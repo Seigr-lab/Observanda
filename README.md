@@ -235,7 +235,7 @@ You can support development by [becoming a sponsor on GitHub](https://github.com
 
 ## Help and feedback
 
-Use **Help** in the app for the offline guide. Report bugs or suggest improvements through [GitHub Issues](https://github.com/Seigr-lab/Observanda/issues). Use examples that contain no private work or credentials.
+Use **Help** in the app for the offline guide. Report bugs or suggest improvements through [GitHub Issues](https://github.com/Seigr-lab/Observanda/issues). Use examples that contain no private work or credentials. Report security problems privately as [SECURITY.md](SECURITY.md) describes, and accessibility barriers as [ACCESSIBILITY.md](ACCESSIBILITY.md) describes. To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 **Anonymous problem reports** are off until you turn them on in **Preferences > General**. When they are on, Observanda sends Seigr Lab's report service a short report when something goes wrong: the kind of error, the place in Observanda's own code where it happened, how often, the day it was first seen, the Observanda version and the type of computer. Reports never hold records, files, names, folders or anything you typed. The service files each problem once as a public GitHub issue labelled *automatic report* and does not keep your internet address. **Show what is sent** lets you read the exact report first, and turning reports off deletes anything still waiting.
 
