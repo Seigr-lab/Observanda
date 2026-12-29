@@ -2,8 +2,9 @@ import {cloudflarePurgeLine} from './website-files-cloudflare.js';
 // "Publish page": the open page goes to the website's destination on its own, right after it is
 // saved, while the website's other changes wait for the next full publication
 // (src/website-page-publication.js). The click is the person's consent when nothing needs a choice;
-// shared files are sent only when the person chooses so in a small dialog, and links to unpublished
-// pages stop the publication with their names. The upload runs on its own: the editor stays usable,
+// published pages it links to that are not live yet go with it, and shared files are sent only when
+// the person chooses so, in a small dialog that names them; links to draft, private or missing pages
+// stop the publication with their names. The upload runs on its own: the editor stays usable,
 // and its progress and result show in the editor's status line.
 // The button is the first choice under Publish in the publish panel; the status line sits in the
 // editor bar's status slot, so a page that is still going shows while the person goes on editing.
@@ -69,14 +70,24 @@ export function websitePagePublish({request,tr,esc,notify,site,save,reason,publi
   if(!file.otherPages&&(kind==='Stylesheet'||kind==='Script'))return tr('pagePublishShared'+kind+'Live');
   return tr('pagePublishShared'+kind,{count:file.otherPages});
  }
- const sharedChoice=plan=>dialog({title:tr('pagePublishSharedTitle'),text:tr('pagePublishSharedText'),
-  items:plan.shared.map(file=>({name:file.path,detail:sharedDetail(file)})),
-  actions:[[tr('cancel'),'cancel','button'],[tr('pagePublishPageOnly'),'page','button'],[tr('pagePublishWithFiles'),'all','button primary']]});
+ // Published pages it links to that are not live yet go with it; they are named first, then the
+ // shared files, which are sent only when chosen.
+ function sendChoice(plan){
+  const linked=plan.linked??[],pages=linked.length>0,shared=plan.shared.length>0;
+  const items=[...linked.map(page=>({name:page.title||page.path,detail:tr('pagePublishLinkedPage')})),...plan.shared.map(file=>({name:file.path,detail:sharedDetail(file)}))];
+  const text=[pages?tr('pagePublishLinkedText'):'',shared?tr('pagePublishSharedText'):''].filter(Boolean).join(' ');
+  const actions=shared
+   ?[[tr('cancel'),'cancel','button'],[tr(pages?'pagePublishPagesOnly':'pagePublishPageOnly'),'page','button'],[tr(pages?'pagePublishPagesWithFiles':'pagePublishWithFiles'),'all','button primary']]
+   :[[tr('cancel'),'cancel','button'],[tr('pagePublishWithPages',{count:linked.length}),'page','button primary']];
+  return dialog({title:tr(pages?'pagePublishLinkedTitle':'pagePublishSharedTitle'),text,items,actions});
+ }
  const blockedChoice=plan=>dialog({title:tr('pagePublishBlockedTitle'),text:tr('pagePublishBlockedText'),
-  items:plan.blockers.map(page=>({name:tr(page.reason==='missing'?'pagePublishBlockedMissing':page.reason==='private'?'pagePublishBlockedPrivate':'pagePublishBlockedNotLive',{page:page.title||page.path}),detail:page.title&&page.title!==page.path?page.path:''})),
+  items:plan.blockers.map(page=>({name:tr(page.reason==='missing'?'pagePublishBlockedMissing':'pagePublishBlockedPrivate',{page:page.title||page.path}),
+   detail:[page.title&&page.title!==page.path?page.path:'',page.from?tr('pagePublishBlockedFrom',{page:page.from.title||page.from.path}):''].filter(Boolean).join(' · ')})),
   actions:[[tr('pagePublishClose'),'cancel','button'],[tr('pagePublishWhole'),'whole','button primary']]});
  function result(value){
   const page=value.plan.title,parts=[tr('pagePublishDone',{page,count:value.files.length})];
+  if(value.plan.linked?.length)parts.push(tr('pagePublishLinkedSent',{count:value.plan.linked.length}));
   if(value.waiting?.length)parts.push(tr('pagePublishWaiting',{count:value.waiting.length}));
   // Clearing Cloudflare's cache of the sent files, before the live check (website-files-cloudflare.js).
   if(value.cloudflare)parts.push(cloudflarePurgeLine(value.cloudflare,tr));
@@ -94,7 +105,7 @@ export function websitePagePublish({request,tr,esc,notify,site,save,reason,publi
    if(plan.state==='current'){show(tr('pagePublishCurrent',{page:plan.title}));return;}
    show(null);
    if(plan.state==='blocked'){if(await blockedChoice(plan)==='whole')await publishWhole();return;}
-   const choice=await sharedChoice(plan);if(choice==='cancel')return;
+   const choice=await sendChoice(plan);if(choice==='cancel')return;
    show(tr('pagePublishRunning',{page:plan.title}));
    value=await request('page/publish',{...data,planId:plan.id,includeShared:choice==='all'},{onProgress:progress(plan.title)});
   }

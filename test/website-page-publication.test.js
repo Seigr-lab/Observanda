@@ -52,13 +52,31 @@ test('a page sends its new files, asks for changed shared ones, and names pages 
  assert.deepEqual(plan.send.map(file=>file.path),['pictures/new.png']);
  assert.deepEqual(plan.shared.map(file=>[file.path,file.kind,file.otherPages,file.everyPage]),[['pictures/logo.png','picture',1,true],['pictures/paper.png','picture',1,true],['styles/site.css','stylesheet',1,true]]);
  assert.ok(![...plan.send,...plan.shared,...plan.unchanged].some(file=>file.path==='sitemap.xml'||file.path==='publication.json'));
- // A link to a page that is saved but not live, to a private or draft page left out of the export,
- // and to no page at all each stop the publication.
+ // A link to a private or draft page left out of the export, and to no page at all, each stop the publication.
  const linked=new Map(after);linked.set('notes.html',Buffer.from(page('<h1>Notes</h1>')));
  linked.set('index.html',Buffer.from(page('<a href="notes.html">N</a><a href="draft.html">D</a><a href="gone.html">G</a><a href="about.html">A</a>')));
  const blocked=await classifyPagePublication({path:'index.html',files:linked,live,pages});
  assert.equal(blocked.state,'blocked');
- assert.deepEqual(blocked.blockers.map(item=>[item.path,item.reason]),[['draft.html','private'],['gone.html','missing'],['notes.html','notLive']]);
+ assert.deepEqual(blocked.blockers.map(item=>[item.path,item.reason]),[['draft.html','private'],['gone.html','missing']]);
+ // Published pages it links to that are not live yet (its language versions, linking back and to each
+ // other) go with it, with the files they need; a page linked from those goes too, and a draft
+ // linked from one of them stops the publication, named with the page that holds the link.
+ const versions=new Map(after);
+ const list='<a href="index.html">EN</a><a href="ca/index.html">CA</a><a href="es/index.html">ES</a>';
+ versions.set('index.html',Buffer.from(page('<h1>Home</h1>'+list+'<a href="about.html">A</a>')));
+ versions.set('ca/index.html',Buffer.from(page('<h1>Inici</h1><img src="../pictures/ca.png">'+list.replaceAll('href="','href="../'),'<link rel="stylesheet" href="../styles/site.css?v=abc123">')));
+ versions.set('es/index.html',Buffer.from(page('<h1>Inicio</h1><a href="../es/notas.html">Notas</a>'+list.replaceAll('href="','href="../'),'<link rel="stylesheet" href="../styles/site.css?v=abc123">')));
+ versions.set('es/notas.html',Buffer.from(page('<h1>Notas</h1>')));versions.set('pictures/ca.png',Buffer.from('ca'));
+ const languages=[...pages,{path:'ca/index.html',title:'Inici'},{path:'es/index.html',title:'Inicio'},{path:'es/notas.html',title:'Notas'}];
+ const together=await classifyPagePublication({path:'index.html',files:versions,live,pages:languages});
+ assert.equal(together.state,'ready');assert.deepEqual(together.blockers,[]);
+ assert.deepEqual(together.linked.map(file=>[file.path,file.title,file.kind]),[['ca/index.html','Inici','page'],['es/index.html','Inicio','page'],['es/notas.html','Notas','page']]);
+ assert.ok(together.send.some(file=>file.path==='pictures/ca.png'),'A file a linked page needs was left behind');
+ // Pages going together are not counted as other live pages that use a shared file.
+ assert.equal(together.livePages,1);
+ versions.set('es/notas.html',Buffer.from(page('<h1>Notas</h1><a href="../draft.html">D</a>')));
+ const held=await classifyPagePublication({path:'index.html',files:versions,live,pages:languages});
+ assert.equal(held.state,'blocked');assert.deepEqual(held.blockers,[{path:'draft.html',title:'Draft',reason:'private',from:{path:'es/notas.html',title:'Notas'}}]);
  // A draft or private page is not exported, so there is nothing to send.
  assert.deepEqual(await classifyPagePublication({path:'draft.html',files:after,live,pages}),{state:'private',path:'draft.html',title:'Draft'});
  await assert.rejects(classifyPagePublication({path:'unknown.html',files:after,live,pages}),{code:'NOT_FOUND'});
@@ -109,16 +127,30 @@ test('a saved page goes to the published folder on its own, other files stay, an
   const pageOnly=await call('page/publish',{siteId,expectedRevision:styled.site.revision,path:'index.html',planId:asked.plan.id,includeShared:false});
   assert.equal(pageOnly.sent,true);assert.equal(pageOnly.waiting.length,1);
   assert.equal(await readFile(path.join(folder,'styles','style.css'),'utf8'),styleBefore);
-  // A link to a page that is not live stops the publication and names it.
+  // A published page it links to that is not live yet is named first, then goes with it.
   const notes=await store.createPage(siteId,{expectedRevision:styled.site.revision,path:'notes.html',title:'Notes',inclusion:'included'});
   const opened=await store.open(siteId);
   const linked=await call('save',{siteId,path:'index.html',html:opened.html.replace('</main>','<p><a href="notes.html">Notes</a></p></main>'),css:opened.css,expectedRevision:notes.site.revision});
-  const stopped=await call('page/publish',{siteId,expectedRevision:linked.site.revision,path:'index.html'});
-  assert.equal(stopped.sent,false);assert.equal(stopped.plan.state,'blocked');assert.deepEqual(stopped.plan.blockers.map(item=>[item.path,item.title,item.reason]),[['notes.html','Notes','notLive']]);
-  await assert.rejects(call('page/publish',{siteId,expectedRevision:linked.site.revision,path:'index.html',planId:stopped.plan.id,includeShared:false}),{code:'PAGE_PUBLISH_BLOCKED'});
+  const named=await call('page/publish',{siteId,expectedRevision:linked.site.revision,path:'index.html'});
+  assert.equal(named.sent,false);assert.equal(named.plan.state,'ready');assert.deepEqual(named.plan.linked.map(item=>[item.path,item.title]),[['notes.html','Notes']]);
   assert.doesNotMatch(await readFile(path.join(folder,'index.html'),'utf8'),/notes\.html/);
+  const both=await call('page/publish',{siteId,expectedRevision:linked.site.revision,path:'index.html',planId:named.plan.id,includeShared:false});
+  assert.equal(both.sent,true);assert.deepEqual(both.files.map(file=>file.path).slice(0,2),['index.html','notes.html']);
+  assert.match(await readFile(path.join(folder,'index.html'),'utf8'),/notes\.html/);await readFile(path.join(folder,'notes.html'));
+  const listed=JSON.parse(await readFile(path.join(folder,'publication.json'),'utf8')).files.map(file=>file.path);
+  assert.deepEqual(listed.sort(),[...JSON.parse(before).files.map(file=>file.path),'notes.html'].sort(),'The live file list did not gain exactly the linked page');
+  // A link to a draft page is left out of the published copy, so it never goes with the page.
+  const draft=await store.createPage(siteId,{expectedRevision:linked.site.revision,path:'later.html',title:'Later'});
+  const reopened=await store.open(siteId);
+  const held=await call('save',{siteId,path:'index.html',html:reopened.html.replace('</main>','<p><a href="later.html">Later</a></p></main>'),css:reopened.css,expectedRevision:draft.site.revision});
+  // The changed style sheet chosen to wait above is still shared, so the plan is shown first.
+  const asking=await call('page/publish',{siteId,expectedRevision:held.site.revision,path:'index.html'});
+  assert.equal(asking.sent,false);assert.equal(asking.plan.state,'ready');assert.deepEqual(asking.plan.linked,[]);assert.deepEqual(asking.plan.blockers,[]);
+  const alone=await call('page/publish',{siteId,expectedRevision:held.site.revision,path:'index.html',planId:asking.plan.id,includeShared:false});
+  assert.equal(alone.sent,true);
+  assert.doesNotMatch(await readFile(path.join(folder,'index.html'),'utf8'),/later\.html/);
   // Unknown options are refused.
-  await assert.rejects(call('page/plan',{siteId,expectedRevision:linked.site.revision,path:'index.html',extra:true}),{code:'INVALID'});
+  await assert.rejects(call('page/plan',{siteId,expectedRevision:held.site.revision,path:'index.html',extra:true}),{code:'INVALID'});
  }finally{await closeIdleMutationFiles();await rm(area,{recursive:true,force:true});}
 });
 

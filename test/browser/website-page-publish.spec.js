@@ -10,7 +10,7 @@ import {closeIdleMutationFiles} from '../../src/mutation-files.js';
 import {mountFilesEditor} from './mount-files-editor.js';
 
 // "Publish page", the first choice in the website editor's publish panel: the open page goes to the published folder on its own,
-// shared files are sent only when chosen, and links to unpublished pages stop it with their names.
+// published pages it links to that are not live yet go with it once named, and shared files are sent only when chosen.
 const html=(title,body='')=>'<!doctype html><html><head><title>'+title+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+title+'</h1>'+body+'</main></body></html>';
 const work=path.resolve('test','run','work');
 
@@ -78,20 +78,25 @@ test('a changed shared style sheet is named and is sent only when chosen',async(
  }finally{await fixture.cleanup();}
 });
 
-test('a link to a page that is not published stops the page and names that page',async({page})=>{
+test('a published page it links to that is not live yet is named and goes with it',async({page})=>{
  test.setTimeout(90000);
- const fixture=await publishedSite(page,first=>new Map(first).set('index.html',html('Stations','<p><a href="about.html">About</a> <a href="notes.html">Notes</a></p>')).set('notes.html',html('Notes')));
+ const fixture=await publishedSite(page,first=>new Map(first).set('index.html',html('Stations','<p><a href="about.html">About</a> <a href="notes.html">Notes</a></p>')).set('notes.html',html('Notes','<p><a href="index.html">Stations</a></p>')));
  try{
   await openPublish(page);
   await publishButton(page).press('Enter');
-  const dialog=page.getByRole('dialog',{name:'This page links to pages that are not published'});
+  const dialog=page.getByRole('dialog',{name:'This page links to pages that are not live yet'});
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Notes: not published yet')).toBeVisible();
-  await expect(dialog.getByRole('button',{name:'Publish the whole website'})).toBeVisible();
-  await dialog.getByRole('button',{name:'Close',exact:true}).press('Enter');
-  await expect(dialog).toHaveCount(0);
+  for(const [width,height] of [[1366,720],[1904,960]]){await page.setViewportSize({width,height});await page.screenshot({path:test.info().outputPath('linked-'+width+'.png')});}
+  await expect(dialog.getByText('They are published with it, so the live website never has a broken link.')).toBeVisible();
+  await expect(dialog.getByText('Notes',{exact:true})).toBeVisible();
+  await expect(dialog.getByText('Linked page, not live yet',{exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Cancel'})).toBeFocused();
+  // Nothing goes before the person chooses.
   expect(await readFile(path.join(fixture.destination,'index.html'),'utf8')).not.toContain('notes.html');
-  expect(fixture.calls.includes('folder/apply')).toBe(true);
-  expect(fixture.calls.filter(op=>op==='page/publish')).toHaveLength(1);
+  await dialog.getByRole('button',{name:'Publish this page and 1 linked page',exact:true}).press('Enter');
+  await expect(status(page)).toContainText('1 linked page went with it.');
+  expect(await readFile(path.join(fixture.destination,'index.html'),'utf8')).toContain('notes.html');
+  expect(await readFile(path.join(fixture.destination,'notes.html'),'utf8')).toContain('Notes');
+  expect(fixture.calls.filter(op=>op==='page/publish')).toHaveLength(2);
  }finally{await fixture.cleanup();}
 });

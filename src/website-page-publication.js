@@ -11,8 +11,10 @@
 // Each file the page uses is unchanged (the live copy has the same bytes), sent (the page
 // itself, and files not live yet or used by no other live page), or shared (a changed style
 // sheet or script, or a changed picture or file that other live pages use). Shared files go only
-// when the person chooses to send them, since they change how other live pages look. A link to a
-// site page that is not live stops the publication, so the live website never gets a broken link.
+// when the person chooses to send them, since they change how other live pages look. Published
+// pages it links to that are not live yet (its language versions, a new page it points to) go with
+// it, once the person has seen them named; a link to a draft, private or missing page stops the
+// publication, so the live website never gets a broken link.
 //
 // A page publication never removes anything: the live file list is kept, with the sent files
 // replaced or added, and that merged list becomes the live publication.json, the receipt and the
@@ -128,12 +130,24 @@ export async function classifyPagePublication({path,files,live,pages=[],signal})
   while(pending.length)for(const inner of await scriptFiles(pending.pop()))if(!found.files.has(inner)){found.files.add(inner);if(files.has(inner))pending.push(inner);}
   return found;
  };
- const own=await uses(path);
- const others=[...files.keys()].filter(name=>name!==path&&pageName(name)&&live.has(name)),usedBy=new Map();
+ // The page, and every published page it links to that is not live yet, with the pages those link
+ // to in turn: they go together, so the live website never gets a broken link. Links to a draft,
+ // private or missing page still stop it, named with the page that holds the link.
+ const together=new Map([[path,await uses(path)]]),blockers=[],named=new Set();
+ for(const [from,found] of together)for(const name of [...found.links].sort()){
+  if(together.has(name)||files.has(name)&&live.has(name))continue;
+  if(files.has(name)){signal?.throwIfAborted();together.set(name,await uses(name));continue;}
+  if(named.has(name))continue;named.add(name);
+  const known=pages.some(row=>row.path===name);
+  blockers.push({path:name,title:titleOf(name),reason:known?'private':'missing',...(from===path?{}:{from:{path:from,title:titleOf(from)}})});
+ }
+ const own=new Set();for(const found of together.values())for(const ref of found.files)own.add(ref);
+ const others=[...files.keys()].filter(name=>!together.has(name)&&pageName(name)&&live.has(name)),usedBy=new Map();
  for(const name of others){signal?.throwIfAborted();for(const ref of (await uses(name)).files)usedBy.set(ref,(usedBy.get(ref)??0)+1);}
  const page={...describe(path,files.get(path))};page.changed=!same(live.get(path),page);
+ const linked=[...together.keys()].filter(name=>name!==path).sort().map(name=>({...describe(name,files.get(name)),title:titleOf(name)}));
  const send=[],shared=[],unchanged=[];
- for(const name of [...own.files].sort()){
+ for(const name of [...own].sort()){
   if(PAGE_PUBLICATION_HELD.has(name)||!files.has(name))continue;
   const file=describe(name,files.get(name)),current=live.get(name);
   if(same(current,file)){unchanged.push(file);continue;}
@@ -142,14 +156,8 @@ export async function classifyPagePublication({path,files,live,pages=[],signal})
   if(file.kind==='stylesheet'||file.kind==='script'||otherPages>0)shared.push({...file,otherPages,everyPage:others.length>0&&otherPages===others.length});
   else send.push(file);
  }
- const blockers=[];
- for(const name of [...own.links].sort()){
-  if(files.has(name)&&live.has(name))continue;
-  const known=pages.some(row=>row.path===name);
-  blockers.push({path:name,title:titleOf(name),reason:!known&&!files.has(name)?'missing':!files.has(name)?'private':'notLive'});
- }
- const nothing=!page.changed&&!send.length&&!shared.length;
- return {state:blockers.length?'blocked':nothing?'current':'ready',path,title:titleOf(path),page,send,shared,unchanged,blockers,livePages:others.length};
+ const nothing=!page.changed&&!linked.length&&!send.length&&!shared.length;
+ return {state:blockers.length?'blocked':nothing?'current':'ready',path,title:titleOf(path),page,linked,send,shared,unchanged,blockers,livePages:others.length};
 }
 
 // The live file list after the publication: every live file stays, the sent files replace or join them.
@@ -201,9 +209,9 @@ export async function livePagePublication(target){
 const brief=file=>({path:file.path,kind:file.kind,bytes:file.bytes});
 function planSummary(revision,live,result,full){
  const base={revision,path:result.path,title:result.title,state:result.state,destination:live.destination,basedOn:live.basis.releaseId,editionId:full.id};
- if(result.state==='private')return {...base,id:digest(serialize({revision,path:result.path,basis:live.basis,state:'private'})),page:null,send:[],shared:[],unchanged:0,blockers:[]};
- const id=digest(serialize({revision,path:result.path,basis:live.basis,page:result.page.sha256,send:result.send.map(f=>[f.path,f.sha256]),shared:result.shared.map(f=>[f.path,f.sha256]),blockers:result.blockers.map(f=>f.path)}));
- return {...base,id,page:{path:result.page.path,changed:result.page.changed,bytes:result.page.bytes},send:result.send.map(brief),
+ if(result.state==='private')return {...base,id:digest(serialize({revision,path:result.path,basis:live.basis,state:'private'})),page:null,linked:[],send:[],shared:[],unchanged:0,blockers:[]};
+ const id=digest(serialize({revision,path:result.path,basis:live.basis,page:result.page.sha256,linked:result.linked.map(f=>[f.path,f.sha256]),send:result.send.map(f=>[f.path,f.sha256]),shared:result.shared.map(f=>[f.path,f.sha256]),blockers:result.blockers.map(f=>f.path)}));
+ return {...base,id,page:{path:result.page.path,changed:result.page.changed,bytes:result.page.bytes},linked:result.linked.map(file=>({...brief(file),title:file.title})),send:result.send.map(brief),
   shared:result.shared.map(file=>({...brief(file),otherPages:file.otherPages,everyPage:file.everyPage})),unchanged:result.unchanged.length,blockers:result.blockers,livePages:result.livePages};
 }
 
@@ -359,7 +367,8 @@ export function websitePagePublication(ctx){
  return {
   async plan(){const prepared=await prepare();await store.checkRevision(siteId,revision);return prepared.summary;},
   // planId: the plan the person saw; without one, the page goes only when nothing needs a choice
-  // (no shared files, no blockers), and otherwise the plan comes back to be shown.
+  // (no linked pages going with it, no shared files, no blockers), and otherwise the plan comes back
+  // to be shown.
   async publish({planId=null,includeShared=false}={}){
    if(planId!==null&&!/^[a-f0-9]{64}$/.test(planId??'')||typeof includeShared!=='boolean')throw new AppError('INVALID');
    return store.protectUpload(new Map(),async protect=>{
@@ -367,10 +376,10 @@ export function websitePagePublication(ctx){
     if(planId!==null&&planId!==summary.id)throw new AppError('PAGE_PUBLISH_CHANGED');
     if(summary.state==='private'||summary.state==='current')return {sent:false,plan:summary};
     if(summary.state==='blocked'){if(planId===null)return {sent:false,plan:summary};throw new AppError('PAGE_PUBLISH_BLOCKED');}
-    if(planId===null&&summary.shared.length)return {sent:false,plan:summary};
+    if(planId===null&&(summary.shared.length||summary.linked.length))return {sent:false,plan:summary};
     await ctx.check?.();
     await assertPublicationApproval(target.workspace,full);
-    const chosen=[result.page,...result.send,...(includeShared?result.shared:[])];
+    const chosen=[result.page,...result.linked,...result.send,...(includeShared?result.shared:[])];
     prepared.members=mergedPageManifest(prepared.live.rows,chosen);
     const candidate=new WebsitePageCandidate(full,path,chosen.map(file=>file.path),prepared.members);
     const sent=prepared.live.basis.kind==='folder'?await sendFolder(prepared,candidate):await sendRemote(prepared,candidate);
