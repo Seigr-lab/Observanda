@@ -58,8 +58,12 @@ test('author book blocks and follow a saved reading journey through exact method
   expect(await titlesFit(page)).not.toContain(false);
   await page.getByText('Read table row by row',{exact:true}).first().focus();await page.keyboard.press('Enter');await expect(page.locator('.book-table-linear').first()).toHaveAttribute('open','');await page.screenshot({path:testInfo.outputPath('book-reader-narrow.png')});
   await page.emulateMedia({media:'print'});await expect(page.locator('.book-table-scroll').first()).toBeHidden();await expect(page.locator('.book-table-linear ol').first()).toBeVisible();await page.emulateMedia({media:'screen'});
-  // The website copy of the shared concept shows its placed figure and no private record.
   await page.setViewportSize({width:1440,height:1000});
+  // A wide window gives the reading page its width, and a table of long text wraps to fit it instead of overflowing.
+  await page.evaluate(()=>document.documentElement.style.removeProperty('--app-font-size'));
+  const fit=await page.evaluate(()=>{const reader=document.querySelector('.record-reader'),area=reader.parentElement.getBoundingClientRect(),view=[...document.querySelectorAll('.record-reader .book-table-scroll')].find(v=>v.querySelector('table tbody td+td'));for(const cell of view.querySelectorAll('td'))cell.textContent='A long observation that runs well past the width of one column and has to wrap onto several lines to fit. '.repeat(3);view.scrollIntoView({block:'center'});return {share:reader.getBoundingClientRect().width/area.width,overflow:view.scrollWidth>view.clientWidth+1};});
+  expect(fit.share).toBeGreaterThan(.9);expect(fit.overflow).toBe(false);await page.screenshot({path:testInfo.outputPath('book-reader-wide.png')});
+  // The website copy of the shared concept shows its placed figure and no private record.
   const current=(await storage.workspace.read()).book,copy=await convertPublicationRecord(storage.workspace,current,{...current.entries.find(e=>e.id===concept.id),share:true}),context=await browser.newContext(),published=await context.newPage();
   try{await published.goto(await routeRecordCopy(context,'https://book.invalid',copy));await expect(published.locator('.book-figure-placement img')).toBeVisible();await expect(published.locator('body')).not.toContainText(f.privateRecord.title);const narrowed=await overflowing(published);expect(narrowed.length).toBeGreaterThan(0);expect(narrowed).not.toContain(false);expect(await titlesFit(published)).not.toContain(false);}finally{await context.close();}
   expect(requests.filter(p=>p==='/api/workspace/read/page')).toEqual([]);expect(errors).toEqual([]);

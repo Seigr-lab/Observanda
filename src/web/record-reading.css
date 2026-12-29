@@ -4,10 +4,12 @@
 .lab-book-reading-entry>header h2{font-size:1.5rem}
 .lab-book-reading-entry>.record-revision{border-top:0;padding-top:0}
 .record-reader .prose,.lab-book-reading-entry .prose{font-family:var(--ui-font,system-ui);font-size:var(--app-font-size,17px);line-height:var(--app-line-height,1.6)}
-:is(.record-reader,.lab-book-reading-entry) :is(.prose p,.prose blockquote,.result-statement-text){max-width:85ch}
+/* Running text keeps a readable line length; the page itself uses the window's width for tables, figures and galleries. */
+:is(.record-reader,.lab-book-reading-entry) :is(.prose p,.prose blockquote,.prose ul,.prose ol,.result-statement-text){max-width:85ch}
 :is(.record-reader,.lab-book-reading-entry) :is(.record-revision,.prose,.result-statements,.result-statements>section,.attempt-details){min-width:0;max-width:100%}
 :is(.record-reader,.lab-book-reading-entry) :is(.book-table-scroll,.table-scroll){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-gutter:stable;scrollbar-width:auto}
-:is(.record-reader,.lab-book-reading-entry) .book-table table{table-layout:auto;width:max-content;max-width:none}
+/* A table fills the page and wraps its text to fit; it scrolls sideways only when its columns cannot fit even wrapped. */
+:is(.record-reader,.lab-book-reading-entry) .book-table table{table-layout:auto;width:100%;max-width:none}
 :is(.record-reader,.lab-book-reading-entry) .book-table :is(th,td){word-break:normal;overflow-wrap:break-word}
 :is(.record-reader,.lab-book-reading-entry) .book-table th{overflow-wrap:normal}
 .reading-table-hint{margin:.5rem 0;font-size:.9em;color:var(--ui-muted)}
@@ -50,9 +52,9 @@
 .record-media-tile-audio,.record-media-tile-video{grid-column:1/-1}
 .record-media-tile audio,.record-media-tile video{max-width:100%}
 .record-media-credit{margin:.25rem 0 0;font-size:.875em}
-/* A record read as a lab book page: one surface, a readable column and a clear ladder of
+/* A record read as a lab book page: one surface as wide as the window allows, readable lines and a clear ladder of
    type: the record's facts, its title, its tags, the summary, then each section under its own heading. */
-.record-reader:not(.record-editing){max-width:52rem;margin-inline:auto;padding:clamp(1.25rem,3vw,2.75rem);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
+.record-reader:not(.record-editing){max-width:120rem;margin-inline:auto;padding:clamp(1.25rem,3vw,2.75rem);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
 .record-document-head{margin:0 0 1.75rem;padding-bottom:1.5rem;border-bottom:1px solid var(--ui-border)}
 .record-document-head h1{margin:.6rem 0 .75rem;font-family:var(--ui-heading);font-size:clamp(1.9rem,1.2rem + 1.6vw,2.6rem);line-height:1.15;letter-spacing:-.01em}
 .record-meta,.record-tag-list{display:flex;flex-wrap:wrap;gap:.4rem;margin:0;padding:0;list-style:none}
