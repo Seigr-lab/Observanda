@@ -31,5 +31,8 @@
   "purposeCategory": "Tipos de elementos de inventario y sus campos",
   "purposeMovement": "Existencias añadidas, utilizadas o retiradas",
   "purposeReservation": "Existencias reservadas para trabajo planificado",
-  "purposeTransfer": "Existencias trasladadas entre ubicaciones"
+  "purposeTransfer": "Existencias trasladadas entre ubicaciones",
+  "loadingPlaces": "Cargando los proyectos del espacio de trabajo…",
+  "placesFailed": "No se han podido cargar los proyectos del espacio de trabajo, así que no se pueden mostrar las ubicaciones de las existencias.",
+  "retryPlaces": "Volver a cargar los proyectos"
 }

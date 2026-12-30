@@ -2,6 +2,10 @@ import {researchContext} from './project-context.js';
 import {moduleOwnerApi} from './modules/owner-api.js';
 import {projectToolScope} from './project-tools.js';
 import {parseScope,normalizeScopePath} from './modules/scope.js';
+import {workspaceTool} from './modules/location-tools.js';
+// A location tool opens only at projects that use it; the workspace inventory's location is a place where its
+// stock is held, so every place of the workspace opens it.
+const scopeAvailable=(state,module)=>!module.locationTool||workspaceTool(module)||Boolean(projectToolScope(state.book,parseScope(state.modulePath).projectId,module.id));
 import {FEATURE_MODULES,enabledModule} from './feature-modules.js';
 import {moduleLabel,moduleLocationLabel} from './module-presentation.js';
 import './i18n/catalogues/supportEditors.js';
@@ -24,7 +28,7 @@ export function moduleWorkbench(services){
  async function ready(id){
   reconcile();const module=descriptor(id);
   if(!module||!enabledModule(state.dashboardSettings,id)||!module.createUI)return null;
-  if(module.locationTool&&!projectToolScope(state.book,parseScope(state.modulePath).projectId,id))return null;
+  if(!scopeAvailable(state,module))return null;
   const context=scope,waiting=starting.get(id);
   if(waiting?.valid&&waiting.context===context)return waiting.operation;
   if(instances.has(id)){
@@ -47,7 +51,7 @@ export function moduleWorkbench(services){
  }
  const active=()=>instances.get(state.moduleId);
  const selection=()=>JSON.stringify([researchContext(state),state.page,state.moduleId,state.modulePath]);
- const available=()=>{const module=descriptor(state.moduleId);return module&&enabledModule(state.dashboardSettings,module.id)&&(!module.locationTool||projectToolScope(state.book,parseScope(state.modulePath).projectId,module.id));};
+ const available=()=>{const module=descriptor(state.moduleId);return module&&enabledModule(state.dashboardSettings,module.id)&&scopeAvailable(state,module);};
  return {
   ready,
   async captureReturn(){

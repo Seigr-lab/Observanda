@@ -34,3 +34,15 @@ test('credentials stay out of reach of every key',()=>{
  for(const route of [book+'access/unlock','projects/'+projectId+'/access/password','projects/move/target/unlock','security/agent-keys/list','github-connection/start','preferences/save'])
   assert.equal(agentAppCommand('POST',AGENT_APP_PREFIX+route),null,route);
 });
+
+test('the workspace inventory is reached only with a workspace key, and only its command route changes anything',()=>{
+ for(const name of ['items','item','labels','version','inventory/stock','inventory/ledger','inventory/dashboard','inventory/discovery','inventory/places']){
+  assert.deepEqual(reach('modules/'+name),{workspace:true,project:false,book:false},name);
+  assert.equal(agentAppCommand('POST',AGENT_APP_PREFIX+'modules/'+name).write,false,name);
+ }
+ assert.deepEqual(reach('modules/command'),{workspace:true,project:false,book:false});
+ assert.equal(agentAppCommand('POST',AGENT_APP_PREFIX+'modules/command').write,true);
+ // Only those routes: the workspace's module drafts and history stay with the app, and reads are POST only.
+ for(const name of ['drafts/write','history/page','references/owners'])assert.equal(agentAppCommand('POST',AGENT_APP_PREFIX+'modules/'+name),null,name);
+ assert.equal(agentAppCommand('GET',AGENT_APP_PREFIX+'modules/items'),null);
+});

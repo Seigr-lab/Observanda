@@ -1,5 +1,5 @@
 import {moduleLabel,moduleNavigationLabel} from './module-presentation.js';
-import {locationTools,locationToolLabel} from './modules/location-tools.js';
+import {locationTools,locationToolLabel,workspaceTool} from './modules/location-tools.js';
 import {scopePath,parseScope} from './modules/scope.js';
 import {childrenOf,ancestors} from './workspace-structure.js';
 import {notebookDirectory} from './laboratory/notebook-model.js';
@@ -138,8 +138,10 @@ export function workspaceNavigation({state,icon,pinnedTools=()=>[],expanded=()=>
         let node=item.tools.get(module.id);
         if(!node){node=button('module-open',module.locationTool.label,'tools');node.classList.add('location-tool-link');node.dataset.moduleId=module.id;item.tools.set(module.id,node);}
         text(node.querySelector('.tree-title'),locationToolLabel(book,project.id,module));
-        node.dataset.modulePath=scopePath(project.id,module.locationTool.path);node.dataset.moduleProjectId=project.id;
-        active(node,state.page==='module'&&state.moduleId===module.id&&parseScope(state.modulePath).projectId===project.id);ordered.push(node);
+        node.dataset.modulePath=scopePath(project.id,module.locationTool.path);
+        // The inventory opens the workspace's inventory at this project; other tools open the project's own.
+        if(workspaceTool(module)){node.dataset.moduleWorkspace='true';delete node.dataset.moduleProjectId;}else{node.dataset.moduleProjectId=project.id;delete node.dataset.moduleWorkspace;}
+        active(node,state.page==='module'&&state.moduleId===module.id&&parseScope(state.modulePath).projectId===project.id&&(!workspaceTool(module)||!state.projectOwner));ordered.push(node);
       }
       for(const [id,node] of item.tools)if(!wantedTools.has(id)){node.remove();item.tools.delete(id);}
       for(const notebook of notebookDirectory(book,project.id,{counts:(state.workspaceOutline??state.recordScope)?.notebookCounts})){

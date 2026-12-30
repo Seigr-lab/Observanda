@@ -1,7 +1,7 @@
-import {locationTools} from './location-tools.js';
+import {locationTools,workspaceTool} from './location-tools.js';
 import {t} from '../i18n/index.js';
 // Project navigation needs counts, never the original inventories or agendas.
-export function locationToolCounts({state,api,esc}){
+export function locationToolCounts({state,api,esc,rootBook=()=>state.book}){
  let signature=null,controller=null,results=new Map(),failed=false;
  const active=()=>['project','projects'].includes(state.page)&&state.book&&!state.access?.locked&&!state.storageUnavailable;
  const stop=()=>{controller?.abort();controller=null;signature=null;results.clear();failed=false;};
@@ -16,10 +16,11 @@ export function locationToolCounts({state,api,esc}){
  }
  async function load(modules,projectId){
   controller?.abort();const request=new AbortController();controller=request;failed=false;
-  const workspaceId=state.book.id;
   await Promise.all(modules.map(async module=>{
+   // The workspace inventory counts what it holds at this project.
+   const workspace=workspaceTool(module),workspaceId=workspace?rootBook().id:state.book.id;
    try{
-    const result=await api('/api/modules/items',{workspaceId,moduleId:module.id,types:module.locationTool.types,projectId,limit:1},{adopt:false,signal:request.signal});
+    const result=await api('/api/modules/items',{workspaceId,moduleId:module.id,types:module.locationTool.types,projectId,limit:1},{adopt:false,signal:request.signal,...(workspace?{owner:null}:{})});
     if(request.signal.aborted||controller!==request)return;
     if(result?.workspaceId!==workspaceId||!Number.isSafeInteger(result.total)||result.total<0||result.offset!==0||!Array.isArray(result.items)||result.items.length!==Math.min(1,result.total))throw Error('Invalid count');
     results.set(module.id,result.total);

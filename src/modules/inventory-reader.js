@@ -11,6 +11,11 @@ export class InventoryReader{
   if(!Array.isArray(ids)||ids.length>25||new Set(ids).size!==ids.length||!ids.every(uuid)||scopeIds!==null&&(!Array.isArray(scopeIds)||scopeIds.length>10000||!scopeIds.every(id=>id===null||uuid(id))))throw new AppError('INVALID');
   return this.reader.context(workspaceId,async c=>({workspaceId,revision:c.head.revision,items:[...(await inventoryQuantities(c,ids,{signal,scope:scopeIds&&new Set(scopeIds)})).values()]}));
  }
+ // The locations stock can be held at: central stock (id null) and each project.
+ // In the workspace inventory these are the workspace's projects; workspace says so.
+ async places({workspaceId},{signal}={}){
+  return this.reader.context(workspaceId,async c=>{signal?.throwIfAborted();return {workspaceId,revision:c.head.revision,workspace:Boolean(c.inventoryPlaces),title:c.book.title,places:c.book.projects.map(project=>({id:project.id,title:project.title,parentId:project.parentId??null}))};});
+ }
  async page(command,{signal}={}){
   if(!types.includes(command.type))throw new AppError('INVALID');
   const page=await this.reader.list({...command,moduleId:'resources'},{signal});

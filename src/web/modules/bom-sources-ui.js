@@ -64,7 +64,7 @@ export function bomSourcesUI(services,c){
   for(const group of groups){
    const ref=bomResourceReference(group,state.book.id),node=[...root.querySelectorAll('[data-bom-requirement]')].find(row=>row.dataset.bomRequirement===key(ref,group.projectId));if(!node)continue;
    const local=localBOMResource(group,state.book.id),item=local?c.inventory.get(local):values.get(key(ref,group.projectId)),resource=local?item:item?.resource,stock=local?item:item?.stock,row=stock?.locations.find(value=>value.projectId===group.projectId),unit=current().data.lines.find(line=>line.resourceId&&key(reference(line),line.sourceProjectId)===key(ref,group.projectId))?.unit??'';
-   const location=local?inventoryLocation(state.book,group.projectId):item?.selectedPlacements.find(value=>value.id===group.projectId)?.title;
+   const location=local?inventoryLocation(c.locationBook??state.book,group.projectId):item?.selectedPlacements.find(value=>value.id===group.projectId)?.title;
    text(node.querySelector('[data-bom-stock-title]'),resource?(resource.data.name+(location?' / '+location:'')+': '):'');text(node.querySelector('[data-bom-stock-need]'),tr('need',{quantity:group.quantity,unit})+' / ');
    let status=tr(loading?'loading':'unavailable');if(row){status=tr('available',{quantity:row.available,unit});if(compare(group.quantity,row.available)>0)status+=' / '+tr('short',{quantity:add(group.quantity,negate(row.available)),unit});}
    text(node.querySelector('[data-bom-stock-state]'),status);

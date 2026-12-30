@@ -23,7 +23,7 @@ export function workspaceUI({state,api,esc,field,option,icon,dirty,save,render,s
   const projectStorage=projectStorageUI({state,api,esc,field,showDialog,accessProject,projectDirectory,rootBook,projectRoot:id=>projectDirectory.entries().find(entry=>entry.projectId===id)?.root,deleteProject:entry=>projectDeletion.confirm(entry),moved:async(result,targetPath)=>{await enterProject(null);state.page='projects';state.project=null;location.hash='#/projects';projectMoves.completed(result,targetPath);render();}});
   const labNotebooks=projectNotebooksUI({state,api,esc,field,option,showDialog,render,notify,projectDirectory,labBookDirectory,accessProject,enterProject,rootBook});
   const ownedRecent=projectRecentRecords({state,api,access:accessProject,esc,table:recordsTable});
-  const toolCounts=locationToolCounts({state,api,esc});
+  const toolCounts=locationToolCounts({state,api,esc,rootBook});
   const records = id => labNotebooks.generalRecords(id);
   let recentSession=null,recentContext=null;
   const recentActive=()=>state.page==='project'&&state.workspaceOutline&&!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace;

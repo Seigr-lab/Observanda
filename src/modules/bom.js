@@ -6,6 +6,7 @@ import {decimal,add,compare,negate} from '../web/modules/quantities.js';
 import {requiredQuantity,validBOMResource,bomResourceReference,localBOMResource} from '../web/modules/bom-model.js';
 import {validateExternalBOMStock} from './bom-integrity.js';
 import {resourceDefinitions} from './resources.js';
+import {inventoryPlace} from './ownership.js';
 import {bomConstraintTypes,validateBOMSource} from './bom-constraints.js';
 
 const positive=value=>decimal(value)&&compare(value,'0')>0;
@@ -94,7 +95,8 @@ export const bomDefinitions={
      if(!unchanged){requireValue(!!tx.bomResources,'Choose an authorized inventory owner','MODULE_REFERENCE');await tx.bomResources.validate(reference,{unit:line.unit,sourceProjectId:line.sourceProjectId});}
     }else{
      if(local){const r=tx.get(local);requireValue(r?.type==='resource'&&r.data.kind==='material'&&r.data.unit===line.unit,'Choose a material stock item with the same unit');}
-     requireValue(line.sourceProjectId===null||tx.book.projects.some(p=>p.id===line.sourceProjectId),'Choose an existing stock source');
+     // In the workspace inventory a line keeps a source whose project has since left the workspace until it is changed.
+     requireValue(line.sourceProjectId===null||inventoryPlace(tx,line.sourceProjectId)||Boolean(tx.inventoryPlaces)&&!!old?.data.lines.some(value=>value.id===line.id&&value.sourceProjectId===line.sourceProjectId),'Choose an existing stock source');
     }
    }
    tx.put('bom',p.id,data);

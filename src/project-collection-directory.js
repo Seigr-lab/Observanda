@@ -2,7 +2,9 @@
 // resolve directly, and every consumer receives only its current owner's scope.
 import {LabBookDirectory} from './lab-book-directory.js';
 import {AppError} from './errors.js';
-export function withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,signal},consume){
+// `workspaceStock`: the workspace inventory holds the stock of every project, so a collection of
+// inventory reads the workspace store for each project it covers, limited to those projects.
+export function withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,workspaceStock=false,signal},consume){
  return registry.inspect(async view=>{
   const active=async id=>{const row=await view.get(id);return row?.state==='active'?row.entry:null;},root=scope?await active(scope):null;
   if(scope&&!root)throw new AppError('NOT_FOUND');if(workspaceId!==(root?.namespaceId??registry.workspaceId))throw new AppError('WORKSPACE_CHANGED');
@@ -19,9 +21,17 @@ export function withProjectCollectionDirectory(registry,{workspaceId,query,scope
   const notebookIds=selection?.notebookMode==='selected'?new Set(selection.notebookIds):null;
   const ownerScope=async entry=>{
    if(!selection)return null;const entries=entry?[entry]:[],ids=new Set(entries.map(value=>value.projectId));if(!entry&&!scope&&selection.includeWorkspace)ids.add(null);
+   if(!entry&&workspaceStock)for(const id of await coveredProjects())ids.add(id);
    return {projectIds:ids,projectOwners:new Map(entries.map(value=>[value.projectId,value.namespaceId??null])),projectLabels:labels,notebookIds};
   };
-  const includeRoot=selection?!scope&&selection.includeWorkspace:!scope&&(!chosen||!registered);
+  // The projects a selection covers, whatever their own stores hold.
+  const coveredProjects=async()=>{
+   const ids=[];
+   if(selection.scopeMode!=='all'){for(const entry of selected.values())if(await accepts(entry))ids.push(entry.projectId);return ids;}
+   for await(const row of view.entries({index:'namespace',signal})){signal?.throwIfAborted();if(row.state==='active'&&await accepts(row.entry))ids.push(row.entry.projectId);}
+   return ids;
+  };
+  const includeRoot=selection?workspaceStock||!scope&&selection.includeWorkspace:!scope&&(!chosen||!registered);
   const directory={revision:view.revision,includeRoot,chosen,ownerScope,async *projects(){
    if(namespaces){
     const ids=new Map();for(const namespaceId of namespaces){signal?.throwIfAborted();const row=await view.get(namespaceId,{index:'namespace'});if(row?.state==='active')ids.set(row.entry.projectId,row.entry);else if(namespaceId!==registry.workspaceId){const book=await new LabBookDirectory(registry).read(namespaceId);if(book){const entry=await active(book.projectId);if(entry)ids.set(entry.projectId,entry);}}}

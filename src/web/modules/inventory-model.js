@@ -1,10 +1,14 @@
 import {balance,add} from './quantities.js';
 import {locationName} from '../workspace-structure.js';
+import {modelMessages} from '../model-messages.js';
+import messages from '../locales/en/moduleEditors.json' with {type:'json'};
 
 export const stockTracked=data=>['material','software'].includes(data.kind);
 export const assetPlacement=resource=>Object.hasOwn(resource.data,'placementId')?resource.data.placementId:(resource.data.projectId??null);
-export const inventoryLocation=(book,id)=>id?locationName(book,id):book.title+' / Central stock';
-export const inventoryOwner=(book,id)=>id?locationName(book,id):book.title;
+// Stock still held at a project that is no longer in the book is named as a removed location.
+const text=modelMessages('moduleEditors',messages);
+export const inventoryLocation=(book,id)=>id?(locationName(book,id)||text('removedLocation')):text('centralStock',{name:book.title});
+export const inventoryOwner=(book,id)=>id?(locationName(book,id)||text('removedLocation')):book.title;
 // A chosen location shows its own stock; without one, all stock or only the unallocated stock.
 export const inventoryScope=(book,projectId=null,recursive=true)=>projectId?new Set([projectId]):recursive?null:new Set([null]);
 export function inventoryLocations(entities,resourceId){

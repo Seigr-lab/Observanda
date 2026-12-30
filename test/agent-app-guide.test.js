@@ -43,7 +43,11 @@ test('every command in the published agent guide works as documented, in order, 
  const drafted=await result(await labBook('research/configurations/change',{...owner,configurationPin:opened.configurationPin,draftId:null,expectedRevision:null,commandId:randomUUID(),operations:[{type:'append',collection:'sections',value:recording},{type:'append',collection:'sections',value:release}]}));
  await result(await labBook('research/configurations/save',{...owner,configurationPin:opened.configurationPin,draftId:drafted.draft.id,expectedRevision:drafted.draft.revision,commandId:randomUUID()}));
  const album=await result(await labBook('research/records/lists/create',{workspaceId:owner.workspaceId,notebookId:book.labBookId,profileId:null,recordType:'release',title:'Girth',occurredOn:'2026-12-06',values:{}}));
- const values={projectId:project.projectId,labBookId:book.labBookId,recordId:record.id,newId:randomUUID(),recordTypeKey:'recording',listOwnerId:album.record.id,listFieldKey:'tracks'};
+ const values={projectId:project.projectId,labBookId:book.labBookId,recordId:record.id,newId:randomUUID(),recordTypeKey:'recording',listOwnerId:album.record.id,listFieldKey:'tracks',
+  commandId:randomUUID(),categoryId:randomUUID(),itemId:randomUUID(),equipmentId:randomUUID()};
+ // Each inventory change names the entity it changed; the next change takes a new command id.
+ const changed=(reply,id)=>{assert.equal(reply.workspaceId,workspaceId);assert.equal(reply.replayed,false);const entity=reply.entities.find(item=>item.id===id);assert.ok(entity,id);values.commandId=randomUUID();return entity;};
+ const stockItem=reply=>{const item=changed(reply,values.itemId);values.itemRevision=item.revision;return item;};
  const site=reply=>{values.siteRevision=reply.site.revision;};
  // One check per guide step: a step added to the guide without a check fails here.
  const checks={
@@ -70,6 +74,37 @@ test('every command in the published agent guide works as documented, in order, 
   },
   'record-list-entries':reply=>{assert.deepEqual(reply.entries.map(({id,state,title,typeLabel,duration,website,pdf})=>({id,state,title,typeLabel,duration,website,pdf})),[{id:values.listedRecord.id,state:'present',title:'Opening',typeLabel:'Recording',duration:'4:12',website:false,pdf:false}]);},
   'workspace-start':reply=>{assert.equal(reply.metadata.id,workspaceId);values.rootWorkspaceId=reply.metadata.id;},
+  // The workspace inventory keeps stock at the workspace's projects, here the guide's project.
+  'inventory-places':reply=>{assert.equal(reply.workspaceId,workspaceId);assert.equal(reply.workspace,true);assert.deepEqual(reply.places,[{id:values.projectId,title:'Field trials',parentId:null}]);},
+  'inventory-category-save':reply=>{const category=changed(reply,values.categoryId);assert.equal(category.type,'category');assert.equal(category.data.name,'Electronic parts');values.categoryRevision=category.revision;},
+  'inventory-item-create':reply=>{
+   const item=stockItem(reply);assert.equal(item.type,'resource');assert.equal(item.data.categoryId,values.categoryId);
+   assert.deepEqual(reply.entities.filter(entity=>entity.type==='movement').map(entity=>[Number(entity.data.delta),entity.data.projectId]),[[100,null]]);
+  },
+  'inventory-item-save':reply=>{const item=stockItem(reply);assert.equal(item.data.location,'Drawer B1');},
+  'inventory-stock-transfer':reply=>{stockItem(reply);assert.deepEqual(reply.entities.filter(entity=>entity.type==='stock-transfer').map(entity=>[entity.data.fromProjectId,entity.data.toProjectId,Number(entity.data.quantity)]),[[null,values.projectId,30]]);},
+  'inventory-stock-reserve':reply=>{
+   stockItem(reply);const reservation=reply.entities.find(entity=>entity.type==='reservation');
+   assert.equal(reservation.data.projectId,values.projectId);assert.equal(reservation.data.status,'active');values.reservationId=reservation.id;values.reservationRevision=reservation.revision;
+  },
+  'inventory-stock-resolve':reply=>{stockItem(reply);assert.equal(reply.entities.find(entity=>entity.id===values.reservationId).data.status,'consumed');},
+  'inventory-stock-move':reply=>{stockItem(reply);assert.deepEqual(reply.entities.filter(entity=>entity.type==='movement').map(entity=>[Number(entity.data.delta),entity.data.projectId]),[[50,null]]);},
+  'inventory-equipment-create':reply=>{const item=changed(reply,values.equipmentId);assert.equal(item.data.kind,'equipment');values.equipmentRevision=item.revision;},
+  'inventory-assign':reply=>{const item=changed(reply,values.equipmentId);assert.equal(item.data.placementId,values.projectId);assert.ok(reply.entities.some(entity=>entity.type==='asset-transfer'&&entity.data.toProjectId===values.projectId));},
+  'inventory-items':reply=>{assert.equal(reply.workspaceId,workspaceId);assert.deepEqual(reply.items.map(item=>item.id).sort(),[values.itemId,values.equipmentId].sort());assert.equal(reply.total,2);},
+  'inventory-item':reply=>{assert.equal(reply.entity.id,values.itemId);assert.equal(reply.entity.revision,values.itemRevision);assert.equal(reply.entity.data.location,'Drawer B1');},
+  // 100 opening, 30 to the project, 12 of them used, 50 received centrally.
+  'inventory-stock':reply=>{
+   const held=Object.fromEntries(reply.items[0].locations.map(row=>[row.projectId??'central',[Number(row.physical),Number(row.reserved),Number(row.available)]]));
+   assert.deepEqual(held,{central:[120,0,120],[values.projectId]:[18,0,18]});
+  },
+  'inventory-ledger':reply=>{assert.equal(reply.total,4);assert.deepEqual(reply.items.map(item=>item.type).sort(),['movement','movement','movement','stock-transfer']);},
+  'inventory-dashboard':reply=>{
+   const item=reply.items.find(row=>row.key===values.itemId),label=id=>item.holdings.find(row=>row.projectId===id)?.label;
+   assert.equal(label(values.projectId),'Field trials');assert.match(label(null),/ \/ Central stock$/);
+  },
+  'inventory-discovery':reply=>{assert.deepEqual(reply.items.map(item=>[item.key,item.title]),[[values.equipmentId,'Bench oscilloscope']]);},
+  'inventory-labels':reply=>{assert.deepEqual(reply.items.map(item=>item.title).sort(),['10 kΩ resistor','Electronic parts'].sort());assert.deepEqual(reply.missing,[]);},
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},
   'website-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.siteId,'Lab results']]);assert.equal(reply.items[0].revision,values.siteRevision);},

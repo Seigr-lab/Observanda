@@ -19,6 +19,7 @@ import {createCatalogueConnections} from './catalogue-connections.js';
 import {withoutCatalogueContext} from './catalogue-context.js';
 import {withoutCatalogueReadContext} from './storage.js';
 import {projectModuleDomainReader} from './project-module-domain-reader.js';
+import {workspaceInventoryPlaces,commandPlaceIds} from './inventory-places.js';
 export class ProjectModuleCommands{
  constructor(storage,namespaceId){this.storage=storage;this.namespaceId=namespaceId;this.domains=new ProjectDomains(storage,namespaceId);}
  initialize(){return this.domains.initialize(moduleDomains,{commands:true});}
@@ -39,6 +40,10 @@ export class ProjectModuleCommands{
   try{
   if(['bom.reserve','bom.finish','bom.cancel'].includes(command.action)){const result=await executeInventoryOperation(this.storage,this.namespaceId,command,{sourceAccess:inventorySourceAccess,referencedRecord,check:async()=>{await check?.();await references?.verify();},signal});if(result)return result;}
   const plan=moduleCommandPlan(command),participants=[...plan.read,...plan.write].sort(),fingerprint=moduleCommandFingerprint(command),owner=workspaceModules(this.storage);
+  // The workspace inventory places stock at the workspace's projects: look up the ones this command names before the transaction.
+  // A stock command without a place uses the item's own place, which only the transaction reads: it takes every place.
+  const storedPlace=['stock.move','stock.reserve'].includes(command.action)&&!Object.hasOwn(command.payload,'projectId');
+  const inventoryPlaces=participants.some(domain=>['bom','inventory'].includes(domain))?await workspaceInventoryPlaces(this.storage,storedPlace?{}:{ids:commandPlaceIds(command.payload)}):null;
   const retained=async()=>{signal?.throwIfAborted();await check?.();return this.storage.catalogue(async research=>{
    const reader=await projectModuleDomainReader(research);
    if(reader.registry.namespaceId!==this.namespaceId)throw new AppError('WORKSPACE_CHANGED');
@@ -55,7 +60,7 @@ export class ProjectModuleCommands{
    if(command.action==='bom.save')await assertNoPendingBOM(context,command.payload.id);
    const snapshot=await research.snapshot(),book=snapshot.metadata;
    const lookup=async(id,summary)=>{requireValue(uuid(id),'Record identity');const member=await research.member(snapshot,id);return summary?materialRecordSummary(research,member):Boolean(member);};
-   const event=await prepareModuleCommand(owner,federation,federation.head,{book,hasRecord:id=>lookup(id,false),recordSummary:id=>lookup(id,true),externalReference,referencedRecord,referenceStore,taskPrerequisites,bomResources},command,fingerprint);
+   const event=await prepareModuleCommand(owner,federation,federation.head,{book,hasRecord:id=>lookup(id,false),recordSummary:id=>lookup(id,true),externalReference,referencedRecord,referenceStore,taskPrerequisites,bomResources,inventoryPlaces},command,fingerprint);
    return writeProjectModuleEvent({owner,identities,federation,plan,command,fingerprint,event});
   },{write:plan.write,signal,consistent:true,check:current});}catch(error){if(!['40001','40P01'].includes(error.code)||attempt>=2)throw error;signal?.throwIfAborted();}
   };

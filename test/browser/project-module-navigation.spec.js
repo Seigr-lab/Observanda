@@ -16,8 +16,10 @@ import {ProjectModuleCommands} from '../../src/project-module-commands.js';
 import {ProjectModuleReader} from '../../src/project-module-reader.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security/dashboard-storage.js';
+import {assetPlacement} from '../../src/web/modules/inventory-model.js';
 
-test('project sidebar inventory and planning retain their database while global tools return to the workspace',async({page})=>{
+// The inventory is one for the whole workspace: a project's Inventory opens it at that project. Planning keeps the project's own database.
+test('project sidebar inventory opens the workspace inventory at the project while planning keeps the project database',async({page})=>{
  test.setTimeout(120000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-project-module-navigation-'));
  const runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),vaults=[],errors=[],requests=[];
@@ -34,21 +36,25 @@ test('project sidebar inventory and planning retain their database while global 
   const main=page.locator('main'),nav=page.locator('#workspace-navigation'),projectTool=id=>nav.locator('details[data-project-id="'+projectId+'"] > [data-module-id="'+id+'"]');
   await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+projectId+'/projects/'+projectId);
   await expect(projectTool('resources')).toBeVisible();await projectTool('resources').click();
-  await expect(page).toHaveURL(new RegExp('/owners/'+projectId+'/modules/resources/'));
+  await expect(page).toHaveURL(new RegExp('#/modules/resources/scope/'+projectId+'/resource'));expect(page.url()).not.toContain('/owners/');
+  await expect(main.getByLabel('Inventory location')).toHaveValue(projectId);
   await main.getByRole('button',{name:'New item',exact:true}).click();await main.getByLabel('Item name',{exact:true}).fill('Bench instrument');await main.getByRole('button',{name:'Save item',exact:true}).click();await expect(main.getByRole('heading',{name:'Placement',exact:true})).toBeVisible();await main.getByRole('button',{name:'Details',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
-  const reader=new ProjectModuleReader(storage,book.id),rootReader=new ProjectModuleReader(f.workspace,f.metadata.id),list=await reader.list({workspaceId:book.id,type:'resource'}),item=list.items[0];
-  expect(list.total).toBe(1);expect(item.title).toBe('Bench instrument');expect((await rootReader.list({workspaceId:f.metadata.id,type:'resource'})).total).toBe(0);
+  // The item is the workspace's, placed at the project; the project's own inventory stays empty.
+  const reader=new ProjectModuleReader(storage,book.id),rootReader=new ProjectModuleReader(f.workspace,f.metadata.id),list=await rootReader.list({workspaceId:f.metadata.id,type:'resource'}),item=list.items[0];
+  expect(list.total).toBe(1);expect(item.title).toBe('Bench instrument');expect((await reader.list({workspaceId:book.id,type:'resource'})).total).toBe(0);
+  expect(assetPlacement((await rootReader.selected({workspaceId:f.metadata.id,id:item.id})).entity)).toBe(projectId);
   await main.getByRole('button',{name:'Details',exact:true}).click();await main.getByLabel('Item name',{exact:true}).fill('Calibrated bench instrument');await main.getByRole('button',{name:'Save item',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
-  await projectTool('planning').click();await expect(page).toHaveURL(new RegExp('/owners/'+projectId+'/modules/planning/'));await expect(main.locator('[data-calendar-view]')).toBeVisible();
+  await page.goto(app.origin+'/#/owners/'+projectId+'/projects/'+projectId);await projectTool('planning').click();await expect(page).toHaveURL(new RegExp('/owners/'+projectId+'/modules/planning/'));await expect(main.locator('[data-calendar-view]')).toBeVisible();
   await main.locator('[data-command="list"][data-type="task"]').click();await main.getByRole('button',{name:'New task',exact:true}).click();await main.getByLabel('Task title',{exact:true}).fill('Inspect the instrument');await main.getByRole('button',{name:'Save task',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   expect((await reader.list({workspaceId:book.id,type:'task'})).items.map(item=>item.title)).toEqual(['Inspect the instrument']);expect((await rootReader.list({workspaceId:f.metadata.id,type:'task'})).total).toBe(0);
-  await nav.locator('[data-module-nav="resources"] [data-module-id="resources"]').click();await expect(page).toHaveURL(/#\/modules\/resources/);await expect(main.locator('[data-module-items-status]')).toContainText('No items yet');
-  await nav.getByRole('button',{name:'Projects',exact:true}).click();await main.locator('.location-tools [data-module-id="resources"]').click();await expect(page).toHaveURL(/#\/modules\/resources\/scope\/workspace\/resource/);await expect(main.locator('[data-module-items-status]')).toContainText('No items yet');
-  expect(requests.length).toBe(3);expect(requests.every(request=>request.path==='/api/projects/'+projectId+'/modules/command'&&request.data.workspaceId===book.id)).toBe(true);
+  // The sidebar's Inventory, opened inside the project, also opens the workspace inventory at the project.
+  await nav.locator('[data-module-nav="resources"] [data-module-id="resources"]').click();await expect(page).toHaveURL(new RegExp('#/modules/resources/scope/'+projectId+'/resource'));await expect(main.getByLabel('Inventory location')).toHaveValue(projectId);await expect(main.getByRole('heading',{name:'Calibrated bench instrument',exact:true})).toBeVisible();
+  await nav.getByRole('button',{name:'Projects',exact:true}).click();await main.locator('.location-tools [data-module-id="resources"]').click();await expect(page).toHaveURL(/#\/modules\/resources\/scope\/workspace\/resource/);await expect(main.getByRole('heading',{name:'Calibrated bench instrument',exact:true})).toBeVisible();
+  expect(requests.map(request=>[request.path,request.data.workspaceId])).toEqual([['/api/modules/command',f.metadata.id],['/api/modules/command',f.metadata.id],['/api/projects/'+projectId+'/modules/command',book.id]]);
   await page.goto('about:blank');await app.close();app=await testServer(options);
   await page.goto(app.url);await page.goto(app.origin+'/#/owners/'+projectId+'/projects/'+projectId);await expect(projectTool('resources')).toBeVisible();await projectTool('resources').click();await main.getByRole('button',{name:'Open item',exact:true}).click();
   await expect(main.getByLabel('Item name',{exact:true})).toHaveValue('Calibrated bench instrument');await main.getByRole('button',{name:'History',exact:true}).click();await main.locator('[data-command="history-open"][data-revision="1"]').click();await expect(main.locator('.module-history')).toContainText('Bench instrument');
-  expect((await reader.selected({workspaceId:book.id,id:item.id})).entity.data.name).toBe('Calibrated bench instrument');expect((await rootReader.list({workspaceId:f.metadata.id,type:'resource'})).total).toBe(0);expect(errors).toEqual([]);
+  expect((await rootReader.selected({workspaceId:f.metadata.id,id:item.id})).entity.data.name).toBe('Calibrated bench instrument');expect((await reader.list({workspaceId:book.id,type:'resource'})).total).toBe(0);expect(errors).toEqual([]);
   await page.screenshot({path:test.info().outputPath('project-inventory-history.png'),fullPage:true});
  }finally{
   await page.close();await app?.close();await runtime.close();detach();await Promise.all(vaults.map(clearVault));await f?.close();

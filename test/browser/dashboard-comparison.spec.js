@@ -3,8 +3,7 @@ import {workDirectory} from '../../scripts/work-directory.js';
 import {mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {createNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {workspaceModules} from '../../src/modules/index.js';
 import {InventoryReader} from '../../src/modules/inventory-reader.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
@@ -14,10 +13,10 @@ import {sessionRequest} from './session-fixture.js';
 
 test('one inventory card compares chosen wings and items, retains exact quantities and saves every setting',async({page})=>{
  test.setTimeout(120000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(await workDirectory('test-work'),'dashboard-comparison-')),book=createNotebook('Seigr');
- const wing=name=>({id:randomUUID(),title:name,parentId:null,kind:'Wing',description:'',share:false,logoId:null,tools:['resources']});
- const a=wing('Field Lab'),b=wing('Sound Studio'),c=wing('Nature Archive');book.projects=[a,b,c];
- const {workspace:ws,deviceStore}=await encryptedFixture(directory,book),root=ws.root;const store=workspaceModules(ws);
+ const directory=await mkdtemp(path.join(await workDirectory('test-work'),'dashboard-comparison-')),f=await labBookWorkspace(directory,{records:()=>[]});
+ // The wings are projects created the way the app creates them, each using the inventory tool.
+ const wing=name=>f.addProject(name,{tools:['resources']}),a=await wing('Field Lab'),b=await wing('Sound Studio'),c=await wing('Nature Archive');
+ const {workspace:ws,deviceStore}=f,root=f.root,book=f.metadata;const store=workspaceModules(ws);
  const cmd=(action,payload)=>store.execute({workspaceId:book.id,commandId:randomUUID(),action,payload});
  // A current workspace reads inventory through its reader, not as one module document.
  const reader=new InventoryReader(ws),revision=async id=>(await reader.stock({workspaceId:book.id,ids:[id]})).items[0].revision;
@@ -131,5 +130,5 @@ test('one inventory card compares chosen wings and items, retains exact quantiti
   expect(errors).toEqual([]);
   expect((await reader.discover({workspaceId:book.id,type:'resource',limit:25})).total).toBe(2);
   expect((await ws.read()).book.entries).toHaveLength(0);
- }finally{await app.close();}
+ }finally{await app.close();await f.close();}
 });

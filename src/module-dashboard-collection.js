@@ -33,6 +33,7 @@ export async function moduleDashboardCollection(pages,client,command,{scope=null
    // Selected labels are indexed identity reads, not a second collection scan.
    for(const id of localKeys){signal?.throwIfAborted();const member=await c.member(id);if(member){const view=await c.view(member);if(view.type===type)collect(view);}}
   }else{
+   // The inventory's places are among the book's projects: only a scope naming central stock and every place covers all locations.
    const allLocations=scopeIds?.includes(null)&&c.book.projects.every(project=>scopeIds.includes(project.id));
    await reader.list({workspaceId:address.workspaceId,type,moduleId:area==='planning'?'planning':'resources',scopeIds:allLocations?null:scopeIds,key:pinned?source.key:null,keys:localKeys,query:mode==='discovery'?'':options.search??'',status:options.status??'',...(type==='resource'?{kind:options.kind||null}:{}),limit:1},{signal,consume:async({source:matching,revision,queryHash})=>{
     if(identities||pinned){for await(const view of matching())collect(view);return;}
@@ -49,7 +50,7 @@ export async function moduleDashboardCollection(pages,client,command,{scope=null
    // Indexed identity reads tell it apart from an item that was removed.
    if(selected)for(const id of localKeys??[]){const key=address.workspaceId+'/'+id;if(found.has(key))continue;signal?.throwIfAborted();const member=await c.member(id);if(member&&(await c.view(member)).type===type)present.add(key);}
   }
- },{signal}),{workspaceId,scope,selection,namespaces,includeOwner:owner=>selection.notebookMode!=='selected'||Boolean(owner.labBookId),onUnavailable:partial?unavailable.record:null,signal});
+ },{signal}),{workspaceId,scope,selection,namespaces,workspaceStock:area==='inventory',includeOwner:owner=>selection.notebookMode!=='selected'||Boolean(owner.labBookId),onUnavailable:partial?unavailable.record:null,signal});
  const owners=partial?{unavailable:unavailable.list,unavailableTotal:unavailable.total}:{};
  if(session.snapshots&&Object.keys(session.snapshots).some(id=>!Object.hasOwn(snapshots,id)))throw new AppError('RECORD_QUERY_CURSOR');
  if(!namespaces&&selection.notebookMode==='selected'&&selection.notebookIds.some(id=>!seenBooks.has(id)))throw new AppError('RECORD_VIEW_SCOPE');
@@ -64,7 +65,7 @@ export async function moduleDashboardCollection(pages,client,command,{scope=null
    if(moduleQueryRevision(c)!==snapshots[owner.workspaceId])throw new AppError('RECORD_QUERY_CURSOR');
    const rows=result.records.filter(row=>row.owner.workspaceId===owner.workspaceId),values=await presenter.present(c,rows,{type,scopeIds:scopeByOwner.get(owner.workspaceId),signal});
    for(let i=0;i<values.length;i++){const item=values[i],row=rows[i];items.set(row.key,{...item,key:row.key,owner:row.owner,data:{...item.data,owner:owner.projectId?[row.owner.projectTitle,row.owner.notebookTitle].filter(Boolean).join(' / '):item.data.owner},action:{name:'module-open-owned',data:{...item.action.data,workspaceId:owner.workspaceId,projectId:owner.projectId??'',labBookId:owner.labBookId??''}}});}
-  },{signal}),{workspaceId,scope,selection,namespaces,signal});
+  },{signal}),{workspaceId,scope,selection,namespaces,workspaceStock:area==='inventory',signal});
   if(items.size!==result.records.length)throw new AppError('RECORD_QUERY_CURSOR');
  }
  const encode=pages.retain(session,snapshots),next=session.offset+result.records.length;

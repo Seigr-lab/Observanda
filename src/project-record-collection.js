@@ -22,9 +22,9 @@ function locatedOnce(registry){
  return view;
 }
 export function projectRecordCollection(application,client,check){
- return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,includeBooks=true,includeOwner=()=>true,onUnavailable=null})=>{
+ return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null})=>{
   const registry=await application.registry();
-  return withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,signal},async directory=>{
+  return withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,workspaceStock,signal},async directory=>{
   // The directory already owns its pinned read. Keep access rechecks on
   // separate request-owned connections so nested project/book reads cannot
   // queue behind that snapshot. Reuse never extends a check's transaction.

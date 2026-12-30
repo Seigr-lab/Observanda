@@ -97,6 +97,8 @@ import {previewSurface} from './preview-surface.js';
 import {shellNavigation} from './shell-navigation.js';
 import {lazyFeatureUI} from './lazy-feature-ui.js';
 import {enabledModule,moduleForPage,moduleDestination,FEATURE_MODULES} from './feature-modules.js';
+import {workspaceTool} from './modules/location-tools.js';
+import {scopePath} from './modules/scope.js';
 import {dashboardUI} from './dashboard-ui.js';
 import {helpUI} from './help/ui.js';
 import {contextualHelp} from './help/context-ui.js';
@@ -862,7 +864,14 @@ function showCreatedRecord(e){
 // The latest page the author chose. Opening a website for an earlier choice
 // can finish after it and must not replace the newer page.
 let navigationChoice={action:null};
+// The inventory is one for the whole workspace: the sidebar, a pinned tool and the Tools page
+// open the workspace's inventory, at the project (or the lab book's project) the author is in.
+function workspaceToolOpening(dataset){
+  const module=dataset.action==='module-open'&&!dataset.modulePath&&dataset.moduleProjectId===undefined&&FEATURE_MODULES.find(value=>value.id===dataset.moduleId);
+  return module&&workspaceTool(module)?{action:'module-open',moduleId:module.id,moduleWorkspace:'true',modulePath:scopePath(state.projectOwner?.projectId??null,module.locationTool.path)}:null;
+}
 async function rawAction(button) {
+  const opening=workspaceToolOpening(button.dataset);if(opening)return rawAction({dataset:opening,closest:()=>null});
   const choice=navigationActions.has(button.dataset.action)?navigationChoice={action:button.dataset.action}:navigationChoice;
   // A page chosen while an earlier address is still opening replaces it: the earlier
   // opening is abandoned, so it neither blocks this page nor returns later.

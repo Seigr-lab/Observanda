@@ -13,12 +13,12 @@ export function stockPreview(d,c){
  if(c.bomSources?.handles(d))return c.bomSources.preview(d);
  if(c.inventory&&(c.inventory.loading||c.inventory.error))return c.inventory.message();
  const {esc}=c;
- try{const rows=c.inventory?bomRequirements(d).map(group=>{const item=c.inventory.get(group.resourceId),available=item?.locations.find(r=>r.projectId===group.projectId)?.available??'0';return {...group,item,available,shortage:compare(group.quantity,available)>0?add(group.quantity,negate(available)):'0'};}):bomAvailability(d,c.all());return '<ul>'+rows.map(row=>'<li>'+c.esc(m('requirement',{item:row.item?.data.name??m('unavailableItem'),location:inventoryLocation(c.services.state.book,row.projectId),quantity:row.quantity,available:row.available})+(row.shortage!=='0'?m('shortage',{quantity:row.shortage}):''))+'</li>').join('')+'</ul>';}
+ try{const rows=c.inventory?bomRequirements(d).map(group=>{const item=c.inventory.get(group.resourceId),available=item?.locations.find(r=>r.projectId===group.projectId)?.available??'0';return {...group,item,available,shortage:compare(group.quantity,available)>0?add(group.quantity,negate(available)):'0'};}):bomAvailability(d,c.all());return '<ul>'+rows.map(row=>'<li>'+c.esc(m('requirement',{item:row.item?.data.name??m('unavailableItem'),location:inventoryLocation(c.locationBook??c.services.state.book,row.projectId),quantity:row.quantity,available:row.available})+(row.shortage!=='0'?m('shortage',{quantity:row.shortage}):''))+'</li>').join('')+'</ul>';}
  catch{return '<p>'+esc(m('validQuantities'))+'</p>';}
 }
 export function bomForm(d,c){
- const v=d.data,{esc,field,input,button}=c,book=c.services.state.book,locked=bomReadonly(d)||!!c.bomOperations?.summary()&&!c.bomOperations.summary().terminal;
- const places=[[null,inventoryLocation(book,null)],...book.projects.map(p=>[p.id,p.title])];
+ const v=d.data,{esc,field,input,button}=c,book=c.locationBook??c.services.state.book,locked=bomReadonly(d)||!!c.bomOperations?.summary()&&!c.bomOperations.summary().terminal;
+ const places=[[null,inventoryLocation(book,null)],...book.projects.map(p=>[p.id,inventoryLocation(book,p.id)])];
  const attrs=(line,key)=>' data-bom-line="'+line.id+'" data-bom-field="'+key+'"';
  const partInput=(line,key,label)=>field(esc(label),'<input'+attrs(line,key)+' value="'+esc(line[key])+'" '+(['value','quantity','unit'].includes(key)?'required':'')+'>');
  const lines=v.lines.map((line,i)=>'<fieldset class="bom-line"><legend>'+esc(m('componentNumber',{number:i+1}))+'</legend><div class="form-grid">'+

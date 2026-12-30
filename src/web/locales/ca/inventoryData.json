@@ -31,5 +31,8 @@
   "purposeCategory": "Tipus d'elements d'inventari i els seus camps",
   "purposeMovement": "Existències afegides, utilitzades o retirades",
   "purposeReservation": "Existències reservades per a feina planificada",
-  "purposeTransfer": "Existències traslladades entre ubicacions"
+  "purposeTransfer": "Existències traslladades entre ubicacions",
+  "loadingPlaces": "S'estan carregant els projectes de l'espai de treball…",
+  "placesFailed": "No s'han pogut carregar els projectes de l'espai de treball i no es poden mostrar les ubicacions de les existències.",
+  "retryPlaces": "Torna a carregar els projectes"
 }

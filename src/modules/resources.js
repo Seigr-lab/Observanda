@@ -4,7 +4,7 @@ import {validateManagedReservation,validateManagedReservationLedger} from './bom
 import {validResourceTags} from '../web/modules/resource-tags.js';
 import {AppError} from '../errors.js';
 import {stockTracked,assetPlacement,inventoryLocations} from '../web/modules/inventory-model.js';
-import {ownedShape,checkOwner} from './ownership.js';
+import {ownedShape,inventoryPlace} from './ownership.js';
 import {prose} from './validation.js';
 import {randomUUID} from 'node:crypto';
 import {exact,object,text,uuid,linksValid,linkCheck,requireValue,unique,saved} from './validation.js';
@@ -29,7 +29,13 @@ function validateAssignment(d){
 }
 const hasPlace=p=>Object.hasOwn(p,'projectId');
 const place=(r,p)=>hasPlace(p)?p.projectId:(r.data.projectId??null);
-function checkPlace(tx,id){requireValue(id===null||uuid(id)&&tx.book.projects.some(p=>p.id===id),'Choose an existing inventory location','MODULE_REFERENCE');}
+function checkPlace(tx,id){requireValue(id===null||uuid(id)&&inventoryPlace(tx,id),'Choose an existing inventory location','MODULE_REFERENCE');}
+// In the workspace inventory, stock still held at a project that was deleted or
+// moved out of the workspace can always be transferred out; the available
+// stock check that follows proves the place still holds it.
+function checkSource(tx,id){if(tx.inventoryPlaces&&uuid(id))return;checkPlace(tx,id);}
+// An item kept at such a project can still be edited while its place is unchanged.
+const keptPlace=(tx,old,d,key)=>Boolean(tx.inventoryPlaces&&old&&Object.hasOwn(d,key)&&(old.data[key]??null)===(d[key]??null));
 async function checkAvailable(tx,r,projectId,quantity){
  const b=await tx.balance(r.id,new Set([projectId]));
  requireValue(compare(b.available,quantity)>=0,'Not enough available stock at the selected location','STOCK_UNAVAILABLE');
@@ -67,7 +73,7 @@ export const resourceDefinitions={
   },
   'category.save'(tx,p){saved(tx,p,'category');validateCategory(p.data);tx.put('category',p.id,p.data);},
   async 'resource.save'(tx,p){
-   const old=saved(tx,p,'resource'),d=p.data;validateResource(d);checkOwner(tx,d);if(Object.hasOwn(d,'placementId'))checkPlace(tx,d.placementId);
+   const old=saved(tx,p,'resource'),d=p.data;validateResource(d);if(!keptPlace(tx,old,d,'projectId'))requireValue(d.projectId==null||inventoryPlace(tx,d.projectId),'Choose an existing owner location','MODULE_REFERENCE');if(Object.hasOwn(d,'placementId')&&!keptPlace(tx,old,d,'placementId'))checkPlace(tx,d.placementId);
    await verifyResourceQuality(tx.workspace,d.quality,old?.data.quality);
    if(old?.data.quality){
     const previous=old.data.quality;
@@ -102,7 +108,7 @@ export const resourceDefinitions={
   },
   async 'stock.transfer'(tx,p){
    requireValue(exact(p,['resourceId','expectedRevision','fromProjectId','toProjectId','quantity','reason','links']),'Transfer command');
-   const r=stockResource(tx,p);checkPlace(tx,p.fromProjectId);checkPlace(tx,p.toProjectId);
+   const r=stockResource(tx,p);checkSource(tx,p.fromProjectId);checkPlace(tx,p.toProjectId);
    requireValue(r.data.status==='available','Item is not available','STOCK_UNAVAILABLE');
    const data={resourceId:r.id,fromProjectId:p.fromProjectId,toProjectId:p.toProjectId,quantity:p.quantity,unit:r.data.unit,reason:p.reason,links:p.links};
    validateTransfer(data);await linkCheck(tx,p.links);await checkAvailable(tx,r,p.fromProjectId,p.quantity);

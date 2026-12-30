@@ -11,9 +11,12 @@ import {withScratch} from './scratch-work.js';
 import {replayProjectModuleEvent,writeProjectModuleEvent} from './project-module-event.js';
 import {InventoryOperationStore} from './inventory-operation-store.js';
 import {AppError} from './errors.js';
+import {workspaceInventoryPlaces,withInventoryPlaces} from './inventory-places.js';
 
 export async function inventoryOwnerTransaction(storage,workspaceId,domain,options,operation){
  const write=options.write?[domain]:[],participants=options.events?['bom','inventory']:[domain];
+ // An inventory owner's book names its stock places, the workspace's projects in the workspace inventory.
+ const places=domain==='inventory'?await workspaceInventoryPlaces(storage):null;
  for(let attempt=0;;attempt++)try{return await new ProjectDomains(storage,workspaceId).run(participants,async(_get,context)=>{
   const store=await context.inspect(domain),journal=new InventoryOperationStore(store),identities=new ProjectModuleIdentities(context.research,context.registry,context.inspect);
   const federation=await projectModuleFederation(identities,participants),owner=workspaceModules(storage),plan={primary:domain,read:participants.filter(value=>value!==domain).sort(),write:[domain]};
@@ -32,6 +35,6 @@ export async function inventoryOwnerTransaction(storage,workspaceId,domain,optio
     return {result,event,evidence:{commandId:command.commandId,id:event.id,ordinal,hash:moduleEventHash(event)}};
    });
   }
-  return operation({store,journal,selected,event,context,identities,federation,plan,owner,book:async()=>(await context.research.snapshot()).metadata});
+  return operation({store,journal,selected,event,context,identities,federation,plan,owner,book:async()=>withInventoryPlaces((await context.research.snapshot()).metadata,places)});
  },{write,consistent:true,check:options.check,signal:options.signal});}catch(error){if(!['40001','40P01'].includes(error.code)||attempt>=2)throw error;options.signal?.throwIfAborted();}
 }

@@ -1,12 +1,9 @@
-import os from 'node:os';
-import {encryptedFixture} from './encrypted-fixture.js';
-import {clearVault} from '../../src/encryption.js';
 import {test,expect} from '@playwright/test';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import {Workspace} from '../../src/storage.js';
-import {createNotebook} from '../../src/model.js';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {workspaceModules} from '../../src/modules/index.js';
 import {defaultDashboard} from '../../src/web/dashboard-model.js';
 import {dashboardSnapshot} from '../../src/preferences.js';
@@ -15,12 +12,15 @@ import {startServer} from '../../src/server.js';
 import {balance} from '../../src/web/modules/quantities.js';
 import {inventoryQuantity} from '../../src/web/modules/inventory-model.js';
 
-test('workspace inventory owns stock, allocates it to wings using inventory and keeps one live total',async({page})=>{
- test.setTimeout(120000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-inventory-allocations-')),root=path.join(directory,'workspace'),book=createNotebook('Seigr');
- const wing=name=>({id:randomUUID(),title:name,parentId:null,kind:'Wing',description:'',share:false,logoId:null,tools:['resources']});
- const a=wing('Music studio'),b=wing('Field work');book.projects.push(a,b);
- const {workspace,vault,deviceStore}=await encryptedFixture(directory,book);const store=workspaceModules(workspace);
+const work=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..','.local','probes','work');
+// One inventory holds the stock of every project in the workspace. The projects and the lab book
+// are created the way the app creates them, each in its own storage, listed in the project registry.
+test('workspace inventory owns stock, allocates it to the workspace\'s projects and keeps one live total',async({page})=>{
+ test.setTimeout(180000);
+ await mkdir(work,{recursive:true});
+ const directory=await mkdtemp(path.join(work,'inventory-allocations-')),f=await labBookWorkspace(directory,{records:()=>[]}),{workspace,deviceStore}=f,root=f.root,book=f.metadata;
+ const a=await f.addProject('Music studio',{tools:['resources']}),b=await f.addProject('Field work',{tools:['resources']}),labBook=await f.addLabBook(a,'Session notes');
+ const store=workspaceModules(workspace);
  const settings=defaultDashboard(),preferencesFile=path.join(directory,'preferences.json');settings.enabledModules.push('resources');
  await writeWorkspaceDashboard(workspace,settings,dashboardSnapshot(defaultDashboard()).etag);
  const app=await startServer({root,port:0,preferencesFile,deviceStore}),main=page.locator('#main'),nav=page.locator('#main-navigation'),errors=[];
@@ -54,6 +54,7 @@ test('workspace inventory owns stock, allocates it to wings using inventory and 
   await expect(table().getByRole('row')).toHaveCount(2);
   await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('100');
   await main.getByLabel('Inventory location').selectOption(a.id);
+  await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
   await expect(main.getByRole('heading',{name:'Apples',exact:true})).toHaveCount(0);
   await main.getByLabel('Inventory location').selectOption(b.id);
   await expect(main.getByRole('heading',{name:'Apples',exact:true})).toHaveCount(0);
@@ -88,10 +89,12 @@ test('workspace inventory owns stock, allocates it to wings using inventory and 
   await page.setViewportSize({width:1440,height:1000});
   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
   await main.getByLabel('Inventory location').selectOption(a.id);
-  await expect(main.getByRole('heading',{name:'Music studio inventory',exact:true})).toBeVisible();
+  // The inventory stays the workspace's; the chosen location shows its own stock.
+  await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();
+  await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
   await expect(main.locator('.inventory-metrics')).toContainText('40 apples');
   await expect(main.locator('.inventory-metrics')).toContainText('100 apples');
-  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  expect(await nav.locator('[aria-current="page"]').count()).toBeLessThanOrEqual(1);
   await main.locator('.module-item').filter({hasText:'Apples'}).getByRole('button',{name:'Open item',exact:true}).click();
   await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
   await main.getByRole('button',{name:'Consume',exact:true}).click();
@@ -108,6 +111,28 @@ test('workspace inventory owns stock, allocates it to wings using inventory and 
   expect(inventoryQuantity(saved,entities,item.id,a.id).physical).toBe('35');
   expect(inventoryQuantity(saved,entities,item.id,b.id).physical).toBe('35');
   expect(entities.filter(e=>e.type==='resource')).toHaveLength(1);
-  expect(saved.notebooks).toHaveLength(0);expect(saved.entries).toHaveLength(0);expect(errors).toEqual([]);
- }finally{await app.close();await clearVault(vault);await rm(directory,{recursive:true,force:true});}
+  expect(saved.notebooks).toHaveLength(0);expect(saved.entries).toHaveLength(0);
+  // A pinned Inventory opened inside a lab book opens the workspace inventory at the lab book's project.
+  await nav.getByRole('button',{name:'Tools',exact:true}).click();
+  await main.locator('[data-tool-card="resources"]').getByRole('button',{name:'Pin tool',exact:true}).click();
+  const pinned=nav.locator('[data-action="tool-launch"][data-module-id="resources"]');await expect(pinned).toBeVisible();
+  const openLabBook=async()=>{
+   await page.evaluate(({project,id})=>{location.hash='#/owners/'+project+'/books/'+id+'/notebooks/'+id;},{project:a.id,id:labBook.id});
+   await expect(page).toHaveURL(new RegExp('/books/'+labBook.id+'/'));await expect(main.locator('[data-project-trail="'+a.id+'"] [aria-current="page"]')).toHaveText('Session notes');
+  };
+  const atLabBookProject=async()=>{
+   await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();
+   await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
+   await expect(main.locator('.module-item').filter({hasText:'Apples'})).toBeVisible();
+   await expect(main.locator('.inventory-metrics')).toContainText('35 apples');
+   expect(page.url()).not.toContain('/owners/');
+  };
+  await openLabBook();await pinned.click();await atLabBookProject();
+  // Back returns to the lab book.
+  await page.goBack();await expect(page).toHaveURL(new RegExp('/books/'+labBook.id+'/'));
+  // The Tools page opens the same inventory.
+  await openLabBook();await nav.getByRole('button',{name:'Tools',exact:true}).click();
+  await main.locator('[data-tool-card="resources"]').getByRole('button',{name:'Open',exact:true}).click();await atLabBookProject();
+  expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();await rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });

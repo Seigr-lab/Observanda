@@ -8,6 +8,7 @@ import {resourceTagsUI} from './resource-tags-ui.js';
 import {newBOM,bomForm,bomStock,bomReadonly,bomInput,bomAction,bomSubmit,stockPreview} from './bom-ui.js';
 import {moduleSchemaFields} from './schema-fields.js';
 import {inventoryClient} from './inventory-client.js';
+import {inventoryPlacesClient} from './inventory-places-client.js';
 import {t} from '../i18n/index.js';
 import {proseText} from '../prose-model.js';
 import {moduleEditor} from './workbench.js';
@@ -21,8 +22,9 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  return moduleEditor(services,{
  listQuery:tags.query,listTools:tags.filters,listInput:tags.filterInput,
  id:'resources',initialType:'resource',scoped:true,paged:true,get label(){return m('inventory')},readOnly:d=>bomReadonly(d)||d.type==='bom'&&!!context?.bomOperations?.summary()&&!context.bomOperations.summary().terminal,
- setup(c){context=c;c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:inventoryCardFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);},
- bind:c=>{c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();},deactivate:c=>{quality.close();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();},dispose:c=>{quality.close();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();},
+ setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:inventoryCardFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);},
+ locationBook:c=>c.places.book(),locationStatus:c=>c.places.status(),
+ bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();},deactivate:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();},dispose:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();},
  commandRequest:(run,command)=>context.bomOperations?context.bomOperations.commandRequest(run,command):run(),
  pendingCommand:(result,command)=>context.bomOperations.pendingCommand(result,command),
  itemFields:d=>d?.type==='resource'?[{key:'categoryId',type:'category',query:{archived:false},select:async item=>{const value=await category(item.id);return ()=>applyCategory(d,value);}}]:d?.type==='bom'?d.data.lines.filter(line=>!line.resourceId||localBOMResource(line,services.state.book.id)).map(line=>({key:'bom-'+line.id,type:'resource',query:{kind:'material'},get:()=>localBOMResource(line,services.state.book.id),select:async item=>{const value=await context.inventory.selected(item.id);return ()=>{line.resourceId=item.id;line.unit=value.data.unit;if(!line.value)line.value=value.data.name;};}})):[],
@@ -30,8 +32,9 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  get operationConflictMessage(){return m('transactionChanged')},
  availableItems:entities=>entities,entityAvailable:()=>true,scopeItems:inventoryItems,scopeControl:c=>c.current?.type==='bom'?'':inventoryScopeControl(c),
  showTabs:c=>c.current?.type!=='bom',backLabel:d=>d.type==='bom'?m('allBoms'):null,
- ownerLabel:(e,c)=>m('ownedBy',{owner:inventoryOwner(c.services.state.book,e.data.projectId)}),
- listTitle:(type,c)=>type.id==='resource'?m('inventoryTitle',{name:c.scopeId?inventoryOwner(c.services.state.book,c.scopeId):c.services.state.book.title}):type.label,
+ ownerLabel:(e,c)=>m('ownedBy',{owner:inventoryOwner(c.locationBook,e.data.projectId)}),
+ // The workspace inventory is named for the workspace; the chosen location shows beside it.
+ listTitle:(type,c)=>type.id==='resource'?m('inventoryTitle',{name:c.scopeId&&c.services.state.projectOwner?inventoryOwner(c.locationBook,c.scopeId):c.services.state.book.title}):type.label,
  saveCommand(d){
   if(d.type!=='resource')return;
   const {openingQuantity,openingProjectId,...data}=d.data;
@@ -76,6 +79,7 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
   if(await quality.action(name,c)||await bomAction(name,node,c))return;
   if(c.schema.action(name,node))return;
   const d=c.current,a=node.dataset;
+  if(name==='inventory-places-retry'){c.places.retry();return;}
   if(await c.inventory.action(name,node))return;
   if(name==='clear-category'){applyCategory(d,null);c.change();c.draw();}
   if(name==='upgrade-schema'){const value=await category(d.data.categoryId);if(c.current!==d)return;applyCategory(d,value);c.change();c.draw();}

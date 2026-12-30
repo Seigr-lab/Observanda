@@ -31,5 +31,8 @@
   "purposeCategory": "Typar lagervarer og felta deira",
   "purposeMovement": "Behaldning lagd til, brukt eller fjerna",
   "purposeReservation": "Behaldning reservert for planlagt arbeid",
-  "purposeTransfer": "Behaldning flytta mellom stader"
+  "purposeTransfer": "Behaldning flytta mellom stader",
+  "loadingPlaces": "Lastar inn prosjekta i arbeidsområdet…",
+  "placesFailed": "Prosjekta i arbeidsområdet kunne ikkje lastast inn, så lagerstadene kan ikkje visast.",
+  "retryPlaces": "Last inn prosjekta på nytt"
 }

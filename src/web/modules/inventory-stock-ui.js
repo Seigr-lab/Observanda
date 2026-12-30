@@ -6,9 +6,11 @@ import {balance,compare,negate,add} from './quantities.js';
 import {projectUsesTool,projectToolScope} from '../project-tools.js';
 import {language as appLanguage} from '../i18n/index.js';
 
-export function inventoryPlaces(c,{existing=[]}={}){
- const book=c.services.state.book;
- return [[null,inventoryLocation(book,null)],...book.projects.filter(p=>projectUsesTool(book,p.id,'resources')||existing.includes(p.id)).map(p=>[p.id,inventoryLocation(book,p.id)])];
+// removed adds the places that still hold stock but are no longer projects here, so it can be transferred out.
+export function inventoryPlaces(c,{existing=[],removed=false}={}){
+ const book=c.locationBook;
+ return [[null,inventoryLocation(book,null)],...book.projects.filter(p=>projectUsesTool(book,p.id,'resources')||existing.includes(p.id)).map(p=>[p.id,inventoryLocation(book,p.id)]),
+  ...(removed?[...new Set(existing)].filter(id=>id&&!book.projects.some(p=>p.id===id)).map(id=>[id,inventoryLocation(book,id)]):[])];
 }
 const placeSelect=(c,label,key,value,choices)=>c.field(c.esc(label),`<select data-operation-field="${key}" required>${choices.map(([id,label])=>c.option(id??'workspace',label,value??'workspace')).join('')}</select>`);
 const destinationSelect=(c,label,key,value,choices)=>c.field(c.esc(label),`<select data-operation-field="${key}" required>${c.option('',m('chooseLocation'),value??'')}${choices.map(([id,label])=>c.option(id??'workspace',label,value??'')).join('')}</select>`);
@@ -16,15 +18,15 @@ const placeId=value=>value==='workspace'?null:value;
 const stockTotals=rows=>rows.reduce((sum,row)=>({physical:add(sum.physical,row.physical),reserved:add(sum.reserved,row.reserved),available:add(sum.available,row.available)}),{physical:'0',reserved:'0',available:'0'});
 
 export function inventoryScopeControl(c){
- const {book}=c.services.state,{esc}=c;
+ const book=c.locationBook,{esc}=c;
  return `<div class="operations-scope"><label>${esc(m('inventoryLocation'))}<select data-operation-scope><option value="">${esc(m('allInventory',{name:book.title}))}</option>${book.projects.filter(p=>projectToolScope(book,p.id,'resources')).map(p=>`<option value="${p.id}" ${p.id===c.scopeId?'selected':''}>${esc(inventoryLocation(book,p.id))}</option>`).join('')}</select></label>${c.scopeId?'':`<label class="checkbox"><input type="checkbox" data-operation-descendants ${c.recursive?'checked':''}>${esc(m('includeAllocations'))}</label>`}</div>`;
 }
 export function inventoryBreakdown(resource,c){
- const {book}=c.services.state,{esc}=c,rows=(c.inventory?c.inventory.get(resource.id)?.locations??[]:inventoryLocations(c.all(),resource.id)).filter(row=>compare(row.physical,'0')!==0||compare(row.reserved,'0')!==0);
+ const book=c.locationBook,{esc}=c,rows=(c.inventory?c.inventory.get(resource.id)?.locations??[]:inventoryLocations(c.all(),resource.id)).filter(row=>compare(row.physical,'0')!==0||compare(row.reserved,'0')!==0);
  return `<div class="inventory-allocation-table"><table><caption>${esc(m('stockHeld'))}</caption><thead><tr><th scope="col">${esc(m('location'))}</th><th scope="col">${esc(m('onHand'))}</th><th scope="col">${esc(m('reserved'))}</th><th scope="col">${esc(m('available'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(inventoryLocation(book,row.projectId))}</th><td data-inventory-label="${esc(m('onHand'))}">${esc(row.physical)}</td><td data-inventory-label="${esc(m('reserved'))}">${esc(row.reserved)}</td><td data-inventory-label="${esc(m('available'))}">${esc(row.available)}</td></tr>`).join('')||'<tr><td colspan="4">'+esc(m('noStock'))+'</td></tr>'}</tbody></table></div>`;
 }
 export function inventoryCardFacts(resource,c){
- const {book}=c.services.state,{esc}=c,v=resource.data;
+ const book=c.locationBook,{esc}=c,v=resource.data;
  if(!stockTracked(v))return `<p><strong>${esc(m('heldAt'))}</strong> ${esc(inventoryLocation(book,assetPlacement(resource)))}</p>`;
  if(c.inventory&&!c.inventory.get(resource.id))return c.inventory.message();
  const scope=inventoryScope(book,c.scopeId,c.recursive),rows=c.inventory?.get(resource.id)?.locations,total=c.inventory?stockTotals(rows):balance(c.all(),resource.id),shown=c.inventory?stockTotals(rows.filter(r=>!scope||scope.has(r.projectId))):inventoryQuantity(book,c.all(),resource.id,c.scopeId,c.recursive),specific=c.scopeId||!c.recursive;
@@ -32,10 +34,10 @@ export function inventoryCardFacts(resource,c){
  return `<dl class="module-metrics inventory-metrics"><div><dt>${esc(specific?m('atLocation'):m('totalOnHand'))}</dt><dd>${esc(shown.physical+' '+v.unit)}</dd></div><div><dt>${esc(m('available'))}</dt><dd>${esc(shown.available+' '+v.unit)}</dd></div><div><dt>${esc(specific?m('acrossLocations'):m('reserved'))}</dt><dd>${esc((specific?total.physical:total.reserved)+' '+v.unit)}</dd></div></dl>${use.builds?'<p class="inventory-bom-use">'+esc(m('bomStockUse',{used:use.used+' '+v.unit,scrapped:use.scrapped+' '+v.unit,count:use.builds}))+'</p>':''}${!specific?inventoryBreakdown(resource,c):''}`;
 }
 export function inventoryStockSection(c){
- const d=c.current,resource=c.get(d.id),{esc,field,button}=c,{book}=c.services.state;
+ const d=c.current,resource=c.get(d.id),{esc,field,button}=c,book=c.locationBook;
  if(!resource)return '<section class="module-block"><p>'+esc(m('saveTransfer'))+'</p></section>';
  const v=resource.data,tracked=stockTracked(v),op=c.operation,rows=c.inventory?c.inventory.get(d.id)?.locations??[]:inventoryLocations(c.all(),d.id);
- const places=inventoryPlaces(c,{existing:rows.map(r=>r.projectId).concat(assetPlacement(resource))});
+ const places=inventoryPlaces(c,{existing:rows.map(r=>r.projectId).concat(assetPlacement(resource)),removed:c.operation?.kind==='transfer'});
  if(op){
   const moving=op.kind==='transfer',asset=op.kind==='assign',titles={receive:m('receiveStock'),consume:m('consumeStock'),adjust:m('reconcileStock'),reserve:m('reserveStock'),transfer:m('transferStock'),assign:m('moveItem')};
   const from=moving?placeId(op.values.fromProjectId):asset?assetPlacement(resource):placeId(op.values.projectId);
