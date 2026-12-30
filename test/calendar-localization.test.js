@@ -7,6 +7,7 @@ import {localCalendar} from './module-projections.js';
 import {ownerDescriptor,ownerLabel} from '../src/web/modules/scope.js';
 import {calendarSourceName,calendarSourceOwner,calendarEventOrigin,calendarSourceError} from '../src/web/modules/calendar-presentation.js';
 import {calendarUI} from '../src/web/modules/calendar-ui.js';
+import {planningProjects} from '../src/web/modules/planning-projects.js';
 import {createDataRegistry} from '../src/web/data-registry.js';
 import {registerCombinedCalendar} from '../src/web/modules/calendar-data.js';
 import {CalendarSources} from '../src/calendar/service.js';
@@ -25,7 +26,7 @@ test('calendar and dashboard presentation translate generated labels while prese
  const original=structuredClone({book,entities}),data=localCalendar(book,entities),events=data.events.map(event=>({...event,source:data.sources.find(source=>source.id===event.sourceId)}));
  const response={workspaceId:book.id,version:'version',sources:data.sources,events,total:events.length,offset:0,cursor:'events',nextCursor:null,previousCursor:null,sourceErrors:[],sourcePage:{offset:0,total:data.sources.length,cursor:'sources',nextCursor:null,previousCursor:null}};
  const state={page:'module',moduleId:'planning',modulePath:'scope/workspace/agenda',book,storage:{contextId:'context'}};
- const ui=calendarUI({state,api:async()=>response,esc,render:()=>{},showDialog:()=>{},notify:()=>{}},{navigation:()=>'',activate:async()=>{},dispose:()=>{}});context.after(()=>ui.dispose());await ui.activate({});
+ const services={state,api:async()=>response,esc,render:()=>{},showDialog:()=>{},notify:()=>{}},ui=calendarUI(services,{navigation:()=>'',activate:async()=>{},dispose:()=>{}},planningProjects(services));context.after(()=>ui.dispose());await ui.activate({});
  const registry=createDataRegistry();registerCombinedCalendar(registry);const provider=registry.get('calendar-agenda'),english=await catalogue('en');
  for(const locale of ['en','ca','es','nb','nn']){
   const messages=await catalogue(locale);validateCatalogue(messages,english);assert.deepEqual(Object.keys(messages).sort(),Object.keys(english).sort());await load(locale);
