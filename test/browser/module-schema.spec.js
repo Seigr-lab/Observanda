@@ -40,6 +40,8 @@ for(const nearLimit of [false,true])test((nearLimit?'Boundary':'Large')+' resour
   await main.getByLabel('Find fields',{exact:true}).fill('Part');await expect(main.getByLabel('Field label',{exact:true})).toHaveCount(1);
   await main.getByLabel('Find choices',{exact:true}).fill(String(data.fields[0].choices.length-1).padStart(10,'0'));await expect(main.locator('[data-schema-choice]')).toHaveCount(1);
   await main.locator('[data-schema-choice]').fill('Changed last choice');
+  // The draft being edited is already on screen, so the list of unsaved drafts above the form leaves it out and the form does not move.
+  await expect(main.locator('.module-drafts')).toHaveCount(0);
   // Leaving never waits for a draft write. A write whose reply was lost is settled by reading the draft back, so
   // the newer edit follows instead of waiting behind replays, and nothing is reported as lost.
   let readsBack=0,writing=0;page.on('requestfinished',r=>{if(r.url().endsWith('/api/modules/drafts/read'))readsBack++;});
