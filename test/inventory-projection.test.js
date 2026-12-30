@@ -19,7 +19,8 @@ async function fixture(values,workspaceId=randomUUID()){
  const head={workspaceId,entities:[...entities.values()]},index=new InventoryProjection(catalogue);head.stockIndex={version:1,root:await index.prepare(head)};
  catalogue.stockProjection=()=>[{head,index:new InventoryProjection(catalogue)}];
  const context={head,book:{id:workspaceId},members:options=>catalogue.members(head,options),member:id=>catalogue.member(head,id),constraint:member=>catalogue.constraint(head,member),view:async member=>({title:member.data.name}),stockProjection:()=>catalogue.stockProjection()};
- const replace=async(after)=>{const before=entities.get(after.id);head.stockIndex.root=await new InventoryProjection(catalogue).replace(head.stockIndex.root,before?moduleConstraint(before):null,moduleConstraint(after),workspaceId);entities.set(after.id,after);};
+ // Each change is written as the catalogue writes it: the projection's pending entries are flushed once per change.
+ const replace=async(after)=>{const before=entities.get(after.id),projection=new InventoryProjection(catalogue);head.stockIndex.root=await projection.replace(head.stockIndex.root,before?moduleConstraint(before):null,moduleConstraint(after),workspaceId);await projection.flush();entities.set(after.id,after);};
  Object.assign(calls,{nodes:0,values:0,scans:0,constraints:0});return {state,entities,head,catalogue,context,index,calls,replace};
 }
 const normalize=map=>[...map.values()].map(item=>({...item,locations:[...item.locations].sort((a,b)=>String(a.projectId).localeCompare(String(b.projectId)))}));
@@ -61,5 +62,7 @@ test('inventory projection fallback, cancellation and authenticated damage remai
  const index=new InventoryProjection(f.catalogue);assert.equal(index.available({entities:[r]}),false);assert.equal(index.available({entities:[]}),true);
  const entry=await index.tree.find(f.head.stockIndex,'quantity:'+r.id+':-'),slot='module-stock-value:'+(await import('../src/storage-format.js')).digest(entry.id),original=f.state.get(slot),value=JSON.parse(original);value.value.physical='200';f.state.set(slot,Buffer.from(JSON.stringify(value)));
  await assert.rejects(inventoryQuantities(f.context,[r.id]),{code:'CATALOGUE_DAMAGED'});f.state.set(slot,original);f.state.delete('module-stock-index:'+f.head.stockIndex.root.key);
+ // A database connection keeps the index entries it already checked; a missing entry is found on the next connection.
+ f.catalogue.store.db={...f.catalogue.store.db};
  await assert.rejects(inventoryQuantities(f.context,[r.id]),{code:'CATALOGUE_DAMAGED'});
 });

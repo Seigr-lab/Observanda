@@ -27,7 +27,7 @@ test('inventory reconciliation resumes from a durable slice after cancellation a
 });
 test('inventory reconciliation resumes a large entity at its contribution cursor',async()=>{
  const f=await fixture(0),resource=f.values[0],bom=entity('bom',{status:'finished',lines:[],usage:[]});for(let i=0;i<300;i++){const id=randomUUID();bom.data.lines.push({id,resourceId:resource.id,sourceProjectId:null});bom.data.usage.push({lineId:id,used:'0.1',scrapped:'0'});}f.values.push(bom);f.entities.set(bom.id,bom);f.head.root.count++;f.head.revision++;
- f.head.stockIndex.root=await new InventoryProjection(f.catalogue).replace(f.head.stockIndex.root,null,bom,f.job.scope);f.saveHead();const controller=new AbortController();
+ const projection=new InventoryProjection(f.catalogue);f.head.stockIndex.root=await projection.replace(f.head.stockIndex.root,null,bom,f.job.scope);await projection.flush();f.saveHead();const controller=new AbortController();
  await assert.rejects(f.make({contributions:32}).prepare({signal:controller.signal,write:async operation=>{const result=await f.write(operation),saved=await f.make().read();if(saved.offset)controller.abort(Error('Pause contribution'));return result;}}),/Pause contribution/);
  assert.equal((await f.make().read()).offset,31);f.job.attempt++;const prepared=await f.make({contributions:32}).prepare({write:f.write});assert.equal((await f.make().commit(prepared)).verified,true);assert.equal(prepared.members,2);assert.equal(f.counts.selected,3,'The resumed large original is read once, not once per contribution page');
 });
