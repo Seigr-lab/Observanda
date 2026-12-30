@@ -556,7 +556,7 @@ const projectOwners=projectContexts({state,api,bookOwner:id=>labBookDirectoryUI.
 const migration=migrationUI({state,api,esc,field,render,showDialog});
 const migrationProvenance=migrationProvenanceUI({state,api,esc});
 const reviews=reviewsUI({getRecord:displayedRecord,state,api,esc,showDialog,notify,render});
-const modules=moduleWorkbench({state,api,esc,field,option,icon,render,notify,showDialog,documents,reviews,recordsTable:renderRecordTable,openReference:target=>openModuleReference(target),access:(operation,options)=>withProjectAccess(operation,options)});
+const modules=moduleWorkbench({state,api,esc,field,option,icon,render,notify,dismissNotice:()=>dismissPreviousSuccess(),showDialog,documents,reviews,recordsTable:renderRecordTable,openReference:target=>openModuleReference(target),access:(operation,options)=>withProjectAccess(operation,options)});
 async function captureResearchReturn(){
  const origin=researchReturn(state);
  if(state.page==='module')origin.moduleReturn=await modules.captureReturn();

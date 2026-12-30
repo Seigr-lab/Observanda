@@ -28,7 +28,7 @@ export function projectModuleRequest(route){
   try{const result=await owner[reference[1]](data);await owner.verify();return result;}finally{await owner.close();}
  }};
  if(route==='/api/modules/bom-source')return {write:false,limit:MODULE_BYTES,run:(storage,data,options)=>readBOMSource(storage,data,options)};
- const query={'/api/modules/version':['version','version'],'/api/modules/inventory/dashboard':['inventory','page'],'/api/modules/inventory/discovery':['inventory','discover'],'/api/modules/inventory/stock':['inventory','stock'],'/api/modules/inventory/ledger':['inventory','ledger'],'/api/modules/inventory/places':['inventory','places'],'/api/modules/planning/dashboard':['planning','page'],'/api/modules/planning/discovery':['planning','discover']}[route];
+ const query={'/api/modules/version':['version','version'],'/api/modules/inventory/dashboard':['inventory','page'],'/api/modules/inventory/discovery':['inventory','discover'],'/api/modules/inventory/stock':['inventory','stock'],'/api/modules/inventory/ledger':['inventory','ledger'],'/api/modules/inventory/places':['inventory','places'],'/api/modules/inventory/costs':['inventory','costs'],'/api/modules/inventory/supplier':['inventory','supplier'],'/api/modules/inventory/spending':['inventory','spending'],'/api/modules/inventory/place-costs':['inventory','placeCosts'],'/api/modules/planning/dashboard':['planning','page'],'/api/modules/planning/discovery':['planning','discover']}[route];
  if(query)return {write:false,limit:MODULE_BYTES,run:async(storage,data,options)=>{
   const state=await requestState(storage,data);
   return new ProjectModuleQueries(storage,state.namespaceId).run(...query,data,options);

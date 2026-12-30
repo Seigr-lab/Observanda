@@ -20,9 +20,16 @@ function stockMembership(context,scope,{signal,check}){
   }return false;
  };
 }
+async function* supplierCandidates(c,type,supplierId,{signal,check}){
+ const plan=c.inventoryProjection?.();if(!plan)return;
+ const prefix=(type==='purchase'?'supplier-purchase:':'supplier:')+supplierId+':';
+ for await(const {id} of plan.index.entries(plan.head,prefix,{signal})){
+  check();const member=await c.member(id.slice(prefix.length));if(!member)throw new AppError('CATALOGUE_DAMAGED');yield {member};
+ }
+}
 // A single bounded iterator owns module predicates and per-candidate fact reuse.
 // Consumers must exhaust or return it inside the admitted catalogue context.
-export async function* moduleQuerySource(c,{workspaceId,type,types,reference,query,status,tags,tagMode,kind,archived,moduleId,projectId,scopeIds,key,keys,resourceId,recursive,plans,referenceNamespaces},{signal,check=()=>{}}={}){
+export async function* moduleQuerySource(c,{workspaceId,type,types,reference,query,status,tags,tagMode,kind,archived,moduleId,projectId,scopeIds,key,keys,resourceId,supplierId=null,recursive,plans,referenceNamespaces},{signal,check=()=>{}}={}){
  const needle=query.toLowerCase(),scope=scopeIds&&new Set(scopeIds),namespaces=new Set(referenceNamespaces??(reference?[reference.workspaceId]:[]));
    const stockScope=moduleId==='resources'?(scope??inventoryScope(c.book,projectId,recursive)):null;
    // Explicit selections are already bounded by the public query limit. Read
@@ -41,6 +48,9 @@ export async function* moduleQuerySource(c,{workspaceId,type,types,reference,que
    const inStockScope=stockScope?stockMembership(c,stockScope,{signal,check}):null;
    async function* candidates(){
     if(selected)yield* selected;
+    // A supplier's items and purchases are read from the inventory projection: only
+    // they are candidates, so the filter costs what the supplier holds, not the inventory.
+    else if(supplierId)yield* supplierCandidates(c,type,supplierId,{signal,check});
     else if(plans){for(const plan of plans){if(plan.candidates)yield* plan.candidates();else for await(const view of plan.rows()){const member=await c.member(view.id);if(!member)throw new AppError('CATALOGUE_DAMAGED');yield {member,view};}}}
     else for await(const member of c.members({signal,types:type?[type]:types}))yield {member};
    }
@@ -55,7 +65,7 @@ export async function* moduleQuerySource(c,{workspaceId,type,types,reference,que
      if(stockScope){
       const constraint=await fact('constraint'),d=constraint.data;
       if(constraint.type!=='category'&&!stockScope.size)continue;
-      if(!['resource','category'].includes(constraint.type)){
+      if(!['resource','category','supplier','purchase'].includes(constraint.type)){
        if(['stock-transfer','asset-transfer'].includes(constraint.type)){
         const value=constraint.type==='asset-transfer'?(await fact('inventory')).data:d;
         if(!stockScope.has(value.fromProjectId)&&!stockScope.has(value.toProjectId))continue;

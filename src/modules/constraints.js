@@ -7,7 +7,9 @@ export function moduleConstraint(entity){
  const d=entity.data;let data={};
  switch(entity.type){
   case 'resource':data=pick(d,['code','kind','unit','projectId','placementId','capacity','categoryId','status']);break;
-  case 'movement':data=pick(d,['resourceId','projectId','delta','unit','reservationId']);break;
+  case 'movement':data=pick(d,['resourceId','projectId','delta','unit','reservationId','receipt']);break;
+  case 'supplier':data=pick(d,['currency']);break;
+  case 'purchase':data={...pick(d,['supplierId','orderDate','currency','pricesIncludeVat','vatRate','status']),lines:d.lines.map(line=>pick(line,['id','resourceId','partNumber','quantity','unitPrice','received'])),charges:d.charges.map(charge=>pick(charge,['amount']))};break;
   case 'reservation':data=pick(d,['resourceId','projectId','quantity','unit','status','links','managed']);break;
   case 'stock-transfer':data=pick(d,['resourceId','fromProjectId','toProjectId','quantity','unit']);break;
   case 'asset-transfer':data=pick(d,['resourceId']);break;
@@ -28,7 +30,7 @@ export async function moduleCommandOriginals(catalogue,head,command){
  const entities=new Map(),pending=new Set(),p=command.payload;
  const add=id=>{if(typeof id==='string'&&!entities.has(id))pending.add(id);};
  add(p.id);add(p.resourceId);
- for(const key of ['categoryId','calendarId','labId','resourceId'])add(p.data?.[key]);
+ for(const key of ['categoryId','calendarId','labId','resourceId','supplierId'])add(p.data?.[key]);
  if(Array.isArray(p.data?.lines))for(const line of p.data.lines)add(localBOMResource(line,command.workspaceId));
  if(Array.isArray(p.resources))for(const resource of p.resources)add(localBOMResource({resourceId:resource?.id},command.workspaceId));
  while(pending.size){
@@ -40,6 +42,8 @@ export async function moduleCommandOriginals(catalogue,head,command){
    for(const allocation of entity.data.allocations)if(!allocation.workspaceId||allocation.workspaceId===command.workspaceId)add(allocation.reservationId);
   }
   if(entity.type==='reservation')add(entity.data.resourceId);
+  // Receiving a purchase line reads the line's item and the purchase's supplier.
+  if(entity.type==='purchase'){add(entity.data.supplierId);for(const line of entity.data.lines)add(line.resourceId);}
  }
  return entities;
 }

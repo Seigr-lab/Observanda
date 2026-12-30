@@ -10,7 +10,7 @@ import {recordStarterRequest} from './record-starter-requests.js';
 const get=new Set(['/api/dashboard','/api/modules/data','/api/modules/version','/api/modules/history','/api/laboratory','/api/media-policy','/api/fonts']);
 const post=new Set([
  ...['version','start','changes','change-page','selection','labels','dashboard','dashboard-types','record-types','discovery','timeline','record-content','record-selectors'].map(name=>'/api/workspace/read/'+name),
- ...['items','item','labels','bom-source','inventory/dashboard','inventory/discovery','inventory/stock','inventory/ledger','inventory/places','planning/dashboard','planning/discovery','planning/readiness'].map(name=>'/api/modules/'+name),
+ ...['items','item','labels','bom-source','inventory/dashboard','inventory/discovery','inventory/stock','inventory/ledger','inventory/places','inventory/costs','inventory/supplier','inventory/spending','inventory/place-costs','planning/dashboard','planning/discovery','planning/readiness'].map(name=>'/api/modules/'+name),
  ...['query','open','history/list','history/read','runs','runs/comparison','writing/read','writing/outline','values/read','values/figures','values/figure-copy-choices','values/figure-copy-source','values/attempt-context','runs/prepare','lists/entries','lists/type'].map(name=>'/api/research/records/'+name),
  ...['owners','query','labels','resolve','incoming'].map(name=>'/api/modules/references/'+name),
  '/api/calendars/page','/api/calendars/event','/api/sharing/configuration','/api/sharing/figure',

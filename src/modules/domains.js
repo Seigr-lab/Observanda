@@ -4,7 +4,7 @@ import {AppError} from '../errors.js';
 const owners={
  calculator:['calculation'],stoichiometry:['reaction'],spreadsheet:['sheet'],
  chemistry:['chemical'],timeline:['timeline-view'],
- inventory:['category','resource','movement','reservation','stock-transfer','asset-transfer'],
+ inventory:['category','resource','movement','reservation','stock-transfer','asset-transfer','supplier','purchase'],
  bom:['bom'],tasks:['task'],equipment:['booking'],
  calendars:['calendar','event','subscription','calendar-connection'],
  samples:[],pdf:[],

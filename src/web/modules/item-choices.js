@@ -54,7 +54,8 @@ export function moduleItemChoices(services,{current,changed,draw,moduleId,fields
   if(['module-choice-open','module-choice-field'].includes(node.dataset.action)){
    stopPicker();const draft=current();if(!draft)return true;
    const fieldConfig=node.dataset.action==='module-choice-field'?fields(draft).find(f=>f.key===node.dataset.field):null;if(node.dataset.action==='module-choice-field'&&!fieldConfig)return true;
-   showDialog(`<h2 id="dialog-title">${esc(tr('choose'))}</h2>${field(esc(tr('search')),`<input type="search" data-module-choice-search maxlength="256">`)}<div data-module-choice-results></div><div class="dialog-actions"><button class="button" type="button" data-action="module-choice-cancel">${esc(tr('cancel'))}</button></div>`);
+   // A field names what it chooses, such as a category or a supplier; a link may choose any module item.
+   showDialog(`<h2 id="dialog-title">${esc(fieldConfig?.title??tr('choose'))}</h2>${field(esc(fieldConfig?.search??tr('search')),`<input type="search" data-module-choice-search maxlength="256">`)}<div data-module-choice-results></div><div class="dialog-actions"><button class="button" type="button" data-action="module-choice-cancel">${esc(tr('cancel'))}</button></div>`);
    const root=document.querySelector('[data-module-choice-results]'),dialog=root.closest('dialog');
    session={draft,field:fieldConfig,identity:identity(),root,dialog,pages:moduleItemPages({api,workspaceId:state.book.id,esc,draw:paint,prefix:'choice',action:'module-choice-page'})};dialog.addEventListener('close',stopPicker);
    await session.pages.load(fieldConfig?{type:fieldConfig.type,...fieldConfig.query}:undefined);return true;

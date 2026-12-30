@@ -41,7 +41,8 @@ export const inventoryQuantity=(book,entities,resourceId,projectId=null,recursiv
 
 export function inventoryReference(entity,entities){
  if(entity.type==='bom')return {title:entity.data.title,path:'bom/'+entity.id};
- if(['resource','category'].includes(entity.type))return {title:entity.data.name,path:entity.type+'/'+entity.id};
+ if(['resource','category','supplier'].includes(entity.type))return {title:entity.data.name,path:entity.type+'/'+entity.id};
+ if(entity.type==='purchase')return {title:entity.data.orderNumber||entity.data.invoiceNumber||entity.data.orderDate,path:'purchase/'+entity.id};
  const resource=entities.find(e=>e.type==='resource'&&e.id===entity.data.resourceId);
  return {title:(resource?.data.name??'Item')+' / '+entity.data.reason,path:'resource/'+entity.data.resourceId};
 }

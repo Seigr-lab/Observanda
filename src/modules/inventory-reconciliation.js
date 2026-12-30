@@ -9,7 +9,7 @@ import {AppError} from '../errors.js';
 
 const hash=value=>digest(serialize(value)),revision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value),integer=value=>Number.isSafeInteger(value)&&value>=0;
 const damaged=()=>{throw new AppError('JOB_DAMAGED');},stale=()=>{throw new AppError('CONFLICT');};
-const inventoryTypes=new Set(['resource','movement','reservation','stock-transfer','bom']);
+const inventoryTypes=new Set(['resource','movement','reservation','stock-transfer','bom','purchase']);
 const memberCount=head=>head.memberVersion===1?head.root?.count??0:head.entities.length;
 const directory=id=>{if(!researchId(id))throw new AppError('INVALID');return '.observanda/inventory-maintenance/'+id;};
 

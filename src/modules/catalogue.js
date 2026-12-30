@@ -2,6 +2,7 @@ import {hasStructuredCalculator} from '../structured-calculator-format.js';
 import {usesResourceQuality,assertResourceQualityFormat,requireResourceQualityFormat} from '../resource-quality-domain.js';
 import {catalogueFormat,catalogueRequiresCalculationPolicies,requireCalculationPolicies,catalogueRequiresStructuredCalculator,requireStructuredCalculator} from '../catalogue-format.js';
 import {hasCalculationPolicy} from '../web/tools/calculation-policy.js';
+import {usesInventoryPurchases,inventoryPurchasesPresent,requireInventoryPurchases} from '../inventory-purchases-format.js';
 // Current module entities and retained command receipts have separate read
 // paths. A normal view or command never materializes the full event history.
 import {AppError} from '../errors.js';
@@ -33,15 +34,16 @@ export const moduleEntityBytes=entity=>{
 // transaction they run after the final check, just before commit (see project-domains.js).
 export async function moduleCatalogueFeaturesPresent(db,entities){
  const format=await catalogueFormat(db);
- return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format));
+ return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format)||entities.some(usesInventoryPurchases)&&!await inventoryPurchasesPresent(db));
 }
 export async function requireModuleCatalogueFeatures(db,entities){
  if(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data)))await requireStructuredCalculator(db);
  if(entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data)))await requireCalculationPolicies(db);
+ if(entities.some(usesInventoryPurchases))await requireInventoryPurchases(db);
 }
 export class ModuleCatalogue{
  constructor(store){this.store=store;this.currentSizes=new WeakMap();this.membersIndex=new ModuleMemberIndex(store);}
- async checkPolicy(entity){if(usesResourceQuality(entity))await assertResourceQualityFormat(this.store);if(hasStructuredCalculator(entity?.type,entity?.data)&&!catalogueRequiresStructuredCalculator(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(hasCalculationPolicy(entity?.type,entity?.data)&&!catalogueRequiresCalculationPolicies(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();}
+ async checkPolicy(entity){if(usesResourceQuality(entity))await assertResourceQualityFormat(this.store);if(hasStructuredCalculator(entity?.type,entity?.data)&&!catalogueRequiresStructuredCalculator(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(hasCalculationPolicy(entity?.type,entity?.data)&&!catalogueRequiresCalculationPolicies(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(usesInventoryPurchases(entity)&&!await inventoryPurchasesPresent(this.store.catalogueDb??this.store.db))damaged();}
  async head(workspaceId){
   const s=this.store,row=await moduleStateRow(s,'modules'),head=row?s.decode('state','modules',row.payload):{workspaceId,revision:0,entities:[]};
   const verify=async()=>{

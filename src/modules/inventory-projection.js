@@ -3,9 +3,10 @@ import {writeCatalogueRows} from '../catalogue-writes.js';
 import {withScratch} from '../scratch-work.js';
 import {digest,serialize} from '../storage-format.js';
 import {AppError} from '../errors.js';
-import {add,negate} from '../web/modules/quantities.js';
+import {add,negate,compare} from '../web/modules/quantities.js';
 import {stockTracked,assetPlacement} from '../web/modules/inventory-model.js';
 import {localBOMResource} from '../web/modules/bom-model.js';
+import {lineAmount,chargeAmount} from '../web/modules/purchase-model.js';
 import {moduleStateRow} from './read-state.js';
 const fail=()=>{throw new AppError('CATALOGUE_DAMAGED');};
 const hash=value=>digest(serialize(value));
@@ -29,10 +30,31 @@ export function* inventoryContributions(entity,workspaceId){
   yield {resource:d.resourceId,place:d.projectId,scope:Object.hasOwn(d,'projectId'),stock:true,physical:type==='movement'?d.delta:'0',reserved:type==='reservation'&&d.status==='active'?d.quantity:'0'};
   if(type==='reservation'&&d.managed?.settlement?.action==='finish')yield {resource:d.resourceId,place:d.projectId,usage:true,used:d.managed.settlement.used,scrapped:d.managed.settlement.scrapped,build:'managed:'+d.managed.bom.workspaceId+':'+d.managed.bom.id};
  }
+ if(type==='purchase'){yield* purchaseContributions(id,d);return;}
  if(type==='bom'&&d.status==='finished'&&!d.externalStock){
   const lines=new Map(d.lines.map(line=>[line.id,line]));
   for(const usage of d.usage){const line=lines.get(usage.lineId),resource=localBOMResource(line,workspaceId);if(resource)yield {resource,place:line.sourceProjectId,usage:true,used:usage.used,scrapped:usage.scrapped,build:'local:'+id};}
  }
+}
+
+// What a purchase adds: which items each supplier sells (any line of a purchase
+// that is not cancelled), and from received lines the item's cost and price
+// history and the supplier's spending per month, with charges. Totals keep
+// their currency; amounts are counted with VAT (purchase-model.js).
+export function* purchaseContributions(id,d){
+ const supplier=d.supplierId,currency=d.currency;
+ yield {ref:'supplier-purchase:'+supplier+':'+id};
+ if(d.status==='cancelled')return;
+ let lines='0',received=false;
+ for(const line of d.lines){
+  yield {ref:'supplier:'+supplier+':'+line.resourceId};yield {ref:'item-supplier:'+line.resourceId+':'+supplier};
+  if(compare(line.received,'0')<=0)continue;
+  const amount=lineAmount(line,d);received=true;lines=add(lines,amount);
+  yield {sum:'cost:'+line.resourceId+':'+currency,values:{quantity:line.received,amount}};
+  yield {sum:'supplier-item:'+supplier+':'+line.resourceId+':'+currency,values:{quantity:line.received,amount}};
+  yield {point:'price:'+line.resourceId+':'+d.orderDate+':'+id+':'+line.id,value:{purchaseId:id,lineId:line.id,supplierId:supplier,partNumber:line.partNumber,orderDate:d.orderDate,currency,unitPrice:line.unitPrice,pricesIncludeVat:d.pricesIncludeVat,vatRate:d.vatRate,quantity:line.quantity,received:line.received}};
+ }
+ if(received)yield {sum:'spend:'+supplier+':'+d.orderDate.slice(0,7)+':'+currency,values:{lines,charges:d.charges.reduce((total,charge)=>add(total,chargeAmount(charge,d)),'0')}};
 }
 
 // The same delta algebra serves transactional maintenance and the independent
@@ -41,6 +63,9 @@ export async function applyInventoryContribution(change,item,direction){
  const place=placeKey(item.place),q='quantity:'+item.resource+':'+place,t='total:'+item.resource;
  const adjust=(value,delta)=>add(value,direction===1?delta:negate(delta));
  const reference=async key=>{let transition;await change(key,previous=>{const before=previous?.count??0,after=count(before,direction);transition=Number(after>0)-Number(before>0);return after?{count:after}:null;});return transition;};
+ if(item.ref){await reference(item.ref);return;}
+ if(item.sum){await change(item.sum,previous=>{const value={refs:count(previous?.refs??0,direction)};for(const [key,amount] of Object.entries(item.values))value[key]=adjust(previous?.[key]??'0',amount);return value.refs?value:null;});return;}
+ if(item.point){await change(item.point,previous=>{if(direction===1&&previous||direction===-1&&!previous)fail();return direction===1?item.value:null;});return;}
  if(item.scope)await reference('scope:'+place+':'+item.resource);
  if(item.stock||item.usage)await change(q,previous=>{
   const value=previous??quantity();value.stockRefs=count(value.stockRefs,item.stock?direction:0);value.usageRefs=count(value.usageRefs,item.usage?direction:0);
@@ -67,6 +92,17 @@ export class InventoryProjection{
  async *entries(head,prefix,{signal}={}){
   this.check(head);const index=head.stockIndex??{root:null},lower=await this.tree.rank(index,prefix),upper=await this.tree.rank(index,prefix+'\uffff');
   for(let at=lower;at<upper;at++){signal?.throwIfAborted();const entry=await this.tree.entryAt(index,at);if(!entry?.id.startsWith(prefix))fail();yield {id:entry.id,value:await this.value(entry)};}
+ }
+ // The last entry under a prefix, such as an item's latest purchase price.
+ async last(head,prefix){
+  this.check(head);const index=head.stockIndex??{root:null},lower=await this.tree.rank(index,prefix),upper=await this.tree.rank(index,prefix+'\uffff');
+  if(upper<=lower)return null;const entry=await this.tree.entryAt(index,upper-1);if(!entry?.id.startsWith(prefix))fail();return {id:entry.id,value:await this.value(entry)};
+ }
+ async count(head,prefix){this.check(head);const index=head.stockIndex??{root:null};return await this.tree.rank(index,prefix+'\uffff')-await this.tree.rank(index,prefix);}
+ // Entries under a prefix from a position, for paging a long list such as a supplier's items.
+ async *entriesFrom(head,prefix,offset,{signal}={}){
+  this.check(head);const index=head.stockIndex??{root:null},lower=await this.tree.rank(index,prefix),upper=await this.tree.rank(index,prefix+'\uffff');
+  for(let at=lower+offset;at<upper;at++){signal?.throwIfAborted();const entry=await this.tree.entryAt(index,at);if(!entry?.id.startsWith(prefix))fail();yield {id:entry.id,value:await this.value(entry)};}
  }
  async flush(){
   await this.tree.writePending();

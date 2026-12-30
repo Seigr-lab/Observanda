@@ -66,7 +66,7 @@ export async function moduleEditor(services,definition){
    const latest=get(draft.id);if(latest){draft.expectedRevision=latest.revision;draft.base=structuredClone(latest.data);draft.data=structuredClone(latest.data);}
   }
  }
- const context={get itemsPage(){return itemPages?.page;},get listSearch(){return query;},get listFilter(){return filter;},get scopeId(){return scopeId;},get locationBook(){return definition.locationBook?.(context)??state.book;},get creationScopeId(){return projectUsesTool(context.locationBook,scopeId,definition.id)?scopeId:null;},get recursive(){return recursive;},ownerField:(label=m('ownerLocation'))=>{const book=context.locationBook;return field(esc(label),`<select data-module-field="projectId">${[['',m('workspaceName',{name:book.title})],...book.projects.filter(p=>projectUsesTool(book,p.id,definition.id)||p.id===context.current?.data.projectId).map(p=>[p.id,ownerLabel(book,p.id)])].map(([id,label])=>option(id,label,ownerOf(context.current,snapshot.entities)??'')).join('')}</select>`);},disclosure,openDisclosure,services,all,get,esc,field,option,button,edit,refresh,command,openOperation,links,referenceFields,recordField:linkedWork.recordField,history,select,input,area,check,change,draw:()=>render(),get current(){return drafts.get(currentId);},get operation(){return operation;},get section(){return section;},list,get snapshot(){return snapshot;}};
+ const context={get itemsPage(){return itemPages?.page;},get listType(){return listType;},get listSearch(){return query;},get listFilter(){return filter;},get scopeId(){return scopeId;},get locationBook(){return definition.locationBook?.(context)??state.book;},get creationScopeId(){return projectUsesTool(context.locationBook,scopeId,definition.id)?scopeId:null;},get recursive(){return recursive;},ownerField:(label=m('ownerLocation'))=>{const book=context.locationBook;return field(esc(label),`<select data-module-field="projectId">${[['',m('workspaceName',{name:book.title})],...book.projects.filter(p=>projectUsesTool(book,p.id,definition.id)||p.id===context.current?.data.projectId).map(p=>[p.id,ownerLabel(book,p.id)])].map(([id,label])=>option(id,label,ownerOf(context.current,snapshot.entities)??'')).join('')}</select>`);},disclosure,openDisclosure,services,all,get,esc,field,option,button,edit,refresh,command,openOperation,links,referenceFields,recordField:linkedWork.recordField,history,select,input,area,check,change,draw:()=>render(),get current(){return drafts.get(currentId);},get operation(){return operation;},get section(){return section;},list,get snapshot(){return snapshot;}};
  context.itemField=(key,label)=>itemChoices.field(key,label);context.itemLabel=id=>itemChoices.label(id);context.bindItemLabels=()=>itemChoices?.bind();
  context.edit=switchEdit;
  definition.setup?.(context);
@@ -104,7 +104,7 @@ export async function moduleEditor(services,definition){
   void recovery.refresh();return true;
  }
  async function list(type=listType){if(!await releaseDrafts())return;returnGeneration++;cancelReads();historyPages.clear();currentId=null;operation=null;failedId=null;releaseClean();listType=type;state.modulePath=route(definition.listPath?.(type,context)??type);query='';filter='';if(itemPages)void loadItems();render();}
- async function switchEdit(id,type,initial={}){if(!drafts.has(id)&&!await releaseDrafts())return;edit(id,type,initial);}
+ async function switchEdit(id,type,initial={}){if(!drafts.has(id)&&!await releaseDrafts())return;edit(id,type,initial);if(currentId===id)openAtTop();}
  function edit(id,type,initial={},{draw=true}={}){
   returnGeneration++;
   // A list response must never replace an editor after its input has focus.
@@ -141,8 +141,18 @@ export async function moduleEditor(services,definition){
    const descriptor=definition.types.find(t=>t.id===type);if(!descriptor)throw new Error(m('typeUnavailable'));
    if(definition.canCreate?.(descriptor,context)===false)return;
    if(!await releaseDrafts())return;
-   await definition.prepareCreate?.(type,context);edit(crypto.randomUUID(),type,initial);
+   await definition.prepareCreate?.(type,context);edit(crypto.randomUUID(),type,initial);openAtTop();
   }catch(e){error=e;if(!disposed)render();}
+ }
+ // A form opened from a list starts at its top, a new one with its first field ready,
+ // and a notice left from the previous save no longer covers it.
+ function openAtTop({focus=true}={}){
+  services.dismissNotice?.();
+  requestAnimationFrame(()=>{
+   if(disposed||!currentId||state.page!=='module'||state.moduleId!==definition.id)return;
+   window.scrollTo(0,0);if(!focus)return;const form=document.querySelector('.module-workbench [data-module-form]');
+   (form?.querySelector('[data-module-field="name"],[data-module-field="title"]')??form?.querySelector('input:not([type=hidden]),select,textarea'))?.focus({preventScroll:true});
+  });
  }
  async function refresh(){if(itemPages){if(currentId&&context.current.expectedRevision!==null)await openExisting(currentId,context.current.type,{refresh:true});else await loadItems();return;}adopt((await api('/api/modules/data')).data);error=null;if(!disposed)render();}
  async function activate({background=false}={}){
@@ -231,13 +241,13 @@ export async function moduleEditor(services,definition){
   const d=drafts.get(currentId),type=definition.types.find(t=>t.id===(d?.type??listType)),unsaved=[...drafts.values()].filter(x=>dirty(x)&&x.id!==currentId); // The open draft is already on screen; listing it above the form would push the form down on the first edit.
   if(itemPages&&!d&&listQueryKey!==JSON.stringify(listQuery())){listQueryKey=JSON.stringify(listQuery());queueMicrotask(()=>{if(!disposed&&state.page==='module'&&state.moduleId===definition.id)void loadItems();});}
   if(d&&definition.scoped&&!(definition.entityAvailable?.(d,context)??projectUsesTool(state.book,ownerOf(d,snapshot.entities),definition.id)))return '<section class="panel"><h1>'+esc(m('toolDisabled'))+'</h1><p>'+esc(m('enableTool'))+'</p><button class="button" data-action="dashboard-settings">'+esc(m('manageModules'))+'</button></section>';
-  return `<div class="module-workbench" aria-busy="${busy}" ${busy?'inert':''}><header class="module-heading"><div><p class="eyebrow">${esc(definition.label)}</p><h1>${esc(d?(d.data.name||d.data.title||m('newItem',{type:type.singular})):(definition.listTitle?.(type,context)??type.label))}</h1></div><div class="module-actions">${d?button(definition.backLabel?.(d)??m('backTo',{type:type.label}),'list'):button(m('newItem',{type:type.singular}),'new',definition.canCreate?.(type,context)===false?'disabled':'','primary')}${button(m('refresh'),'refresh')}</div></header>
+  return `<div class="module-workbench" aria-busy="${busy}" ${busy?'inert':''}><header class="module-heading"><div><p class="eyebrow">${esc(definition.label)}</p><h1>${esc(d?(definition.draftTitle?.(d)||d.data.name||d.data.title||m('newItem',{type:type.singular})):(definition.listTitle?.(type,context)??type.label))}</h1></div><div class="module-actions">${d?button(definition.backLabel?.(d)??m('backTo',{type:type.label}),'list'):button(m('newItem',{type:type.singular}),'new',definition.canCreate?.(type,context)===false?'disabled':'','primary')}${button(m('refresh'),'refresh')}</div></header>
    ${navigation()}
    ${definition.scoped?definition.scopeControl?.(context)??'':''}${definition.tools?.(context)??''}
    ${error?`<div class="module-error" role="alert"><strong>${esc(moduleErrorMessage(error)??m('saveInterrupted'))}</strong>${(error.details??[]).map(e=>'<p>'+esc(moduleErrorDetail(e))+'</p>').join('')}${error.code==='MODULE_CHANGED'&&!operation?button(m('compareSaved'),'compare'):''}</div>`:''}
    <p class="module-recovery-status" data-recovery-status role="status"></p>
    ${recoveryView()}
-   ${unsaved.length?`<div class="module-drafts">${esc(m('drafts'))} ${unsaved.map(d=>button(d.data.name||d.data.title||m('newItem',{type:definition.types.find(type=>type.id===d.type)?.singular??m('itemName')}),'edit',`data-id="${d.id}" data-type="${d.type}"`,'subtle')).join('')}</div>`:''}
+   ${unsaved.length?`<div class="module-drafts">${esc(m('drafts'))} ${unsaved.map(d=>button(definition.draftTitle?.(d)||d.data.name||d.data.title||m('newItem',{type:definition.types.find(type=>type.id===d.type)?.singular??m('itemName')}),'edit',`data-id="${d.id}" data-type="${d.type}"`,'subtle')).join('')}</div>`:''}
    ${d?editor(d,type):listing(type)+(definition.extraList?.(type,context)??'')}
    </div>`;
  }
@@ -302,7 +312,7 @@ export async function moduleEditor(services,definition){
   else if(name==='remove-recovery'){await recovery.remove(a.id);render();}
   else if(name==='cancel-operation'){operation=null;error=null;checkpoint();render();}
   else if(name==='new')await create();
-  else if(name==='edit')await openExisting(a.id,a.type??get(a.id)?.type??listType);
+  else if(name==='edit'){const opening=a.id!==currentId;await openExisting(a.id,a.type??get(a.id)?.type??listType);if(opening&&currentId===a.id)openAtTop({focus:false});}
   else if(name==='list')await list(a.type??listType);
   else if(name==='section'){
    section=a.section;operation=null;

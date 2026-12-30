@@ -7,6 +7,7 @@ const add=(action,primary,read=[],write=[primary])=>plans.set(action,{primary,re
 for(const type of ['calculation','reaction','sheet','chemical','timeline-view','category','task','calendar','event','subscription','calendar-connection','lab-space','lab-entry'])add(type+'.save',moduleDomain(type));
 for(const action of ['resource.create','stock.move','stock.reserve','stock.transfer','resource.assign'])add(action,'inventory');
 add('resource.save','inventory',['equipment']);
+for(const action of ['supplier.save','purchase.save','purchase.receive'])add(action,'inventory');
 add('stock.resolve','inventory',['bom']);
 add('booking.save','equipment',['inventory']);
 add('bom.save','bom',['inventory']);

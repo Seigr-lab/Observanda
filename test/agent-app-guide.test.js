@@ -44,7 +44,7 @@ test('every command in the published agent guide works as documented, in order, 
  await result(await labBook('research/configurations/save',{...owner,configurationPin:opened.configurationPin,draftId:drafted.draft.id,expectedRevision:drafted.draft.revision,commandId:randomUUID()}));
  const album=await result(await labBook('research/records/lists/create',{workspaceId:owner.workspaceId,notebookId:book.labBookId,profileId:null,recordType:'release',title:'Girth',occurredOn:'2026-12-06',values:{}}));
  const values={projectId:project.projectId,labBookId:book.labBookId,recordId:record.id,newId:randomUUID(),recordTypeKey:'recording',listOwnerId:album.record.id,listFieldKey:'tracks',
-  commandId:randomUUID(),categoryId:randomUUID(),itemId:randomUUID(),equipmentId:randomUUID()};
+  commandId:randomUUID(),categoryId:randomUUID(),itemId:randomUUID(),equipmentId:randomUUID(),supplierId:randomUUID(),purchaseId:randomUUID(),lineId:randomUUID(),chargeId:randomUUID()};
  // Each inventory change names the entity it changed; the next change takes a new command id.
  const changed=(reply,id)=>{assert.equal(reply.workspaceId,workspaceId);assert.equal(reply.replayed,false);const entity=reply.entities.find(item=>item.id===id);assert.ok(entity,id);values.commandId=randomUUID();return entity;};
  const stockItem=reply=>{const item=changed(reply,values.itemId);values.itemRevision=item.revision;return item;};
@@ -105,6 +105,30 @@ test('every command in the published agent guide works as documented, in order, 
   },
   'inventory-discovery':reply=>{assert.deepEqual(reply.items.map(item=>[item.key,item.title]),[[values.equipmentId,'Bench oscilloscope']]);},
   'inventory-labels':reply=>{assert.deepEqual(reply.items.map(item=>item.title).sort(),['10 kΩ resistor','Electronic parts'].sort());assert.deepEqual(reply.missing,[]);},
+  'inventory-supplier-save':reply=>{const supplier=changed(reply,values.supplierId);assert.equal(supplier.type,'supplier');assert.equal(supplier.data.currency,'NOK');},
+  'inventory-purchase-save':reply=>{const purchase=changed(reply,values.purchaseId);assert.equal(purchase.type,'purchase');assert.equal(purchase.data.status,'ordered');values.purchaseRevision=purchase.revision;},
+  // 150 of the 200 ordered resistors arrive at the guide's project, as a receipt that names its purchase line.
+  'inventory-purchase-receive':reply=>{
+   const purchase=changed(reply,values.purchaseId);assert.equal(purchase.data.status,'partly-received');assert.equal(Number(purchase.data.lines[0].received),150);values.purchaseRevision=purchase.revision;
+   const receipt=reply.entities.find(entity=>entity.type==='movement');assert.deepEqual([Number(receipt.data.delta),receipt.data.projectId,receipt.data.receipt],[150,values.projectId,{purchaseId:values.purchaseId,lineId:values.lineId}]);
+   const item=reply.entities.find(entity=>entity.id===values.itemId);assert.ok(item);values.itemRevision=item.revision;
+  },
+  'inventory-items-by-supplier':reply=>{assert.deepEqual(reply.items.map(item=>item.id),[values.itemId]);assert.equal(reply.total,1);},
+  'inventory-costs':reply=>{
+   const [item]=reply.items;assert.equal(item.id,values.itemId);
+   assert.deepEqual(item.costs.map(row=>[row.currency,Number(row.quantity),Number(row.amount),Number(row.average)]),[['NOK',150,67.5,0.45]]);
+   assert.equal(item.last.supplierId,values.supplierId);assert.equal(item.last.partNumber,'CF14-10K');assert.deepEqual(item.suppliers.map(row=>row.title),['Component shop']);
+  },
+  'inventory-supplier':reply=>{
+   assert.deepEqual(reply.items.map(item=>[item.id,item.title]),[[values.itemId,'10 kΩ resistor']]);assert.equal(reply.purchases,1);
+   assert.deepEqual(reply.totals.map(row=>[row.currency,Number(row.lines),Number(row.charges),Number(row.total)]),[['NOK',67.5,79,146.5]]);
+  },
+  'inventory-spending':reply=>{assert.deepEqual(reply.periods.map(row=>[row.period,row.currency,Number(row.total)]),[['2026-12','NOK',146.5]]);assert.deepEqual(reply.suppliers.map(row=>row.supplier),['Component shop']);},
+  // 30 transferred and 150 received at the project, 12 used there, at 0.45 each.
+  'inventory-place-costs':reply=>{
+   const item=reply.items.find(row=>row.id===values.itemId);assert.deepEqual([Number(item.in),Number(item.used)],[180,12]);
+   assert.deepEqual(item.values.map(row=>[row.currency,Number(row.in),Number(row.used)]),[['NOK',81,5.4]]);
+  },
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},
   'website-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.siteId,'Lab results']]);assert.equal(reply.items[0].revision,values.siteRevision);},

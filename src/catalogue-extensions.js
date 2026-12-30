@@ -6,4 +6,6 @@
 export const CATALOGUE_EXTENSION_FEATURES=[
  // Shared lab books: a workspace's working routes and a lab book's shared base, working state and applied markers.
  'sharedLabBooks',
+ // Inventory suppliers and purchases: supplier and purchase entities, and stock receipts that name their purchase line.
+ 'inventoryPurchases',
 ];

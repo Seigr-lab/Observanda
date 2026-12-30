@@ -36,7 +36,7 @@ test('credentials stay out of reach of every key',()=>{
 });
 
 test('the workspace inventory is reached only with a workspace key, and only its command route changes anything',()=>{
- for(const name of ['items','item','labels','version','inventory/stock','inventory/ledger','inventory/dashboard','inventory/discovery','inventory/places']){
+ for(const name of ['items','item','labels','version','inventory/stock','inventory/ledger','inventory/dashboard','inventory/discovery','inventory/places','inventory/costs','inventory/supplier','inventory/spending','inventory/place-costs']){
   assert.deepEqual(reach('modules/'+name),{workspace:true,project:false,book:false},name);
   assert.equal(agentAppCommand('POST',AGENT_APP_PREFIX+'modules/'+name).write,false,name);
  }

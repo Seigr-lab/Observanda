@@ -3,6 +3,13 @@ function parts(v){if(!decimal(v))throw new TypeError('Invalid decimal quantity.'
 function format(n,scale){const sign=n<0n?'-':'';let digits=(n<0n?-n:n).toString().padStart(scale+1,'0');if(scale)digits=digits.slice(0,-scale)+'.'+digits.slice(-scale);return sign+digits.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');}
 export function add(a,b){a=parts(a);b=parts(b);const scale=Math.max(a.scale,b.scale);return format(a.n*10n**BigInt(scale-a.scale)+b.n*10n**BigInt(scale-b.scale),scale);}
 export function multiply(a,b){a=parts(a);b=parts(b);const value=format(a.n*b.n,a.scale+b.scale);if(!decimal(value))throw new RangeError('Quantity exceeds supported precision.');return value;}
+// A derived figure such as an average price, rounded half away from zero to scale digits.
+export function divide(a,b,scale=6){
+ a=parts(a);b=parts(b);if(b.n===0n)throw new RangeError('Division by zero.');
+ const numerator=a.n*10n**BigInt(b.scale+scale+1),denominator=b.n*10n**BigInt(a.scale),negative=(numerator<0n)!==(denominator<0n);
+ let q=(numerator<0n?-numerator:numerator)/(denominator<0n?-denominator:denominator);q=(q+5n)/10n;
+ return format(negative?-q:q,scale);
+}
 export const negate=v=>v.startsWith('-')?v.slice(1):v==='0'?'0':'-'+v;
 export const compare=(a,b)=>{const n=parts(add(a,negate(b))).n;return n<0n?-1:n>0n?1:0;};
 // Without a location filter, transfers cancel out and never inflate owned stock.

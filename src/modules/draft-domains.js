@@ -7,7 +7,7 @@ const owners={
  spreadsheet:{domain:'spreadsheet',types:['sheet']},
  'chemical-import':{domain:'chemistry',types:['chemical']},
  timeline:{domain:'timeline',types:['timeline-view']},
- resources:{domain:'inventory',types:['category','resource','movement','reservation','stock-transfer','asset-transfer','bom']},
+ resources:{domain:'inventory',types:['category','resource','movement','reservation','stock-transfer','asset-transfer','bom','supplier','purchase']},
  planning:{domain:'calendars',types:['task','booking','calendar','event','subscription','calendar-connection']}
 };
 export const moduleDraftOwners=Object.freeze(Object.keys(owners).sort());

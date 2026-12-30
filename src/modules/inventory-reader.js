@@ -4,7 +4,8 @@ import {uuid} from './validation.js';
 import {inventoryQuantities,sumInventoryRows} from './inventory-query.js';
 import {inventoryLocation,inventoryOwner} from '../web/modules/inventory-model.js';
 import {discoveryMatches} from '../web/data-discovery.js';
-const types=['resource','category','movement','reservation','stock-transfer','asset-transfer','bom'];
+import {itemCosts,supplierItems,spending,placeCosts} from './inventory-costs.js';
+const types=['resource','category','movement','reservation','stock-transfer','asset-transfer','bom','supplier','purchase'];
 export class InventoryReader{
  constructor(workspace,{reader=new ModuleReader(workspace)}={}){this.reader=reader;}
  async stock({workspaceId,ids,scopeIds=null},{signal}={}){
@@ -16,6 +17,11 @@ export class InventoryReader{
  async places({workspaceId},{signal}={}){
   return this.reader.context(workspaceId,async c=>{signal?.throwIfAborted();return {workspaceId,revision:c.head.revision,workspace:Boolean(c.inventoryPlaces),title:c.book.title,places:c.book.projects.map(project=>({id:project.id,title:project.title,parentId:project.parentId??null}))};});
  }
+ // Costs from received purchase lines: per item, per supplier and month, and per place.
+ async costs({workspaceId,ids,history=10},{signal}={}){return this.reader.context(workspaceId,async c=>({workspaceId,revision:c.head.revision,items:await itemCosts(c,ids,{history,signal})}));}
+ async supplier({workspaceId,supplierId,offset=0,limit=25},{signal}={}){return this.reader.context(workspaceId,async c=>({workspaceId,revision:c.head.revision,supplierId,...await supplierItems(c,{supplierId,offset,limit},{signal})}));}
+ async spending({workspaceId,supplierId=null,from=null,to=null},{signal}={}){return this.reader.context(workspaceId,async c=>({workspaceId,revision:c.head.revision,from,to,...await spending(c,{supplierId,from,to},{signal})}));}
+ async placeCosts({workspaceId,projectId=null,offset=0,limit=25},{signal}={}){return this.reader.context(workspaceId,async c=>({workspaceId,revision:c.head.revision,...await placeCosts(c,{projectId,offset,limit},{signal})}));}
  async page(command,{signal}={}){
   if(!types.includes(command.type))throw new AppError('INVALID');
   const page=await this.reader.list({...command,moduleId:'resources'},{signal});
