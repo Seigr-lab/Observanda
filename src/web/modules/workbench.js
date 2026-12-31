@@ -2,7 +2,7 @@ import '../i18n/catalogues/moduleReferences.js';
 import '../i18n/catalogues/moduleRecovery.js';
 import {moduleReferencesUI} from './references-ui.js';
 import {moduleReferenceLinks} from './reference-links.js';
-import {t} from '../i18n/index.js';
+import {t,language} from '../i18n/index.js';
 import {moduleErrorMessage,moduleErrorDetail} from './module-validation-presentation.js';
 import {researchKindLabel} from '../research-reference.js';
 import {projectUsesTool} from '../project-tools.js';
@@ -20,6 +20,8 @@ import {moduleItemChoices} from './item-choices.js';
 // Common editing lifecycle; feature definitions own their fields and commands.
 const tr=(key,values)=>t('moduleReferences',key,values);
 const currentText=(key,values)=>t('moduleCurrent',key,values);
+// A list's type label is a heading ("Suppliers"); inside a sentence it reads in lower case ("Search suppliers").
+const inSentence=type=>type.label.toLocaleLowerCase(language());
 
 export async function moduleEditor(services,definition){
  const {state,api,esc,field,option,render,notify}=services;
@@ -252,9 +254,9 @@ export async function moduleEditor(services,definition){
    </div>`;
  }
  function listing(type){
-  if(itemPages)return `${definition.listTools?.(type,context)??''}${field(esc(currentText('search')),`<input type="search" data-module-search maxlength="256" value="${esc(query)}">`)}${type.statuses?field(esc(currentText('status')),`<select data-module-filter>${option('',currentText('allStatuses'),filter)}${type.statuses.map(([id,title])=>option(id,title,filter)).join('')}</select>`):''}${itemPages.view(e=>`<article class="module-item">${definition.summaryCard?.(e,context)??`<h2>${esc(e.title)}</h2>${e.status?`<p>${esc(type.statuses?.find(([id])=>id===e.status)?.[1]??e.status)}</p>`:''}`}${button(currentText('open',{name:type.singular}),'edit',`data-id="${e.id}" data-type="${e.type}"`)}</article>`)}`;
+  if(itemPages)return `${definition.listTools?.(type,context)??''}${field(esc(m('searchItems',{type:inSentence(type)})),`<input type="search" data-module-search maxlength="256" value="${esc(query)}">`)}${type.statuses?field(esc(currentText('status')),`<select data-module-filter>${option('',currentText('allStatuses'),filter)}${type.statuses.map(([id,title])=>option(id,title,filter)).join('')}</select>`):''}${itemPages.view(e=>`<article class="module-item">${definition.summaryCard?.(e,context)??`<h2>${esc(e.title)}</h2>${e.status?`<p>${esc(type.statuses?.find(([id])=>id===e.status)?.[1]??e.status)}</p>`:''}`}${button(currentText('open',{name:type.singular}),'edit',`data-id="${e.id}" data-type="${e.type}"`)}</article>`,{empty:type.empty})}`;
   const items=(definition.scoped&&type.id!=='category'?(definition.scopeItems?definition.scopeItems(context.locationBook,all(),scopeId,recursive):scopedItems(all(),scopeId)).filter(e=>e.type===type.id):all(type.id)).filter(e=>definition.filterItem?.(e,context)!==false).filter(e=>(!query||JSON.stringify(e.data).toLowerCase().includes(query.toLowerCase()))&&(!filter||e.data.status===filter));
-  return `${definition.listTools?.(type,context)??''}<div class="module-list-tools">${field(esc(m('searchItems',{type:type.label})),`<input type="search" data-module-search value="${esc(query)}" placeholder="${esc(m('searchPlaceholder'))}">`)}${type.statuses?field(esc(m('status')),`<select data-module-filter>${[['',m('all')],...type.statuses].map(([id,label])=>option(id,label,filter)).join('')}</select>`):''}<span>${esc(m('itemCount',{count:items.length,type:items.length===1?type.singular:type.label}))}</span></div><div class="module-collection">${items.map(e=>`<article class="module-item">${definition.scoped&&e.type!=='category'?`<p class="operation-owner">${esc(definition.ownerLabel?.(e,context)??ownerLabel(state.book,ownerOf(e,snapshot.entities)))}</p>`:''}${definition.card(e,context)}<div class="module-item-actions">${button(m('openItem',{type:type.singular}),'edit',`data-id="${e.id}"`)}<small>${esc(m('revision',{revision:e.revision}))}</small></div></article>`).join('')||`<div class="module-empty"><h2>${esc(query||filter?m('noMatching',{type:type.label}):m('firstItem',{type:type.singular}))}</h2><p>${esc(type.empty)}</p></div>`}</div>`;
+  return `${definition.listTools?.(type,context)??''}<div class="module-list-tools">${field(esc(m('searchItems',{type:inSentence(type)})),`<input type="search" data-module-search value="${esc(query)}" placeholder="${esc(m('searchPlaceholder'))}">`)}${type.statuses?field(esc(m('status')),`<select data-module-filter>${[['',m('all')],...type.statuses].map(([id,label])=>option(id,label,filter)).join('')}</select>`):''}<span>${esc(m('itemCount',{count:items.length,type:items.length===1?type.singular:type.label}))}</span></div><div class="module-collection">${items.map(e=>`<article class="module-item">${definition.scoped&&e.type!=='category'?`<p class="operation-owner">${esc(definition.ownerLabel?.(e,context)??ownerLabel(state.book,ownerOf(e,snapshot.entities)))}</p>`:''}${definition.card(e,context)}<div class="module-item-actions">${button(m('openItem',{type:type.singular}),'edit',`data-id="${e.id}"`)}<small>${esc(m('revision',{revision:e.revision}))}</small></div></article>`).join('')||`<div class="module-empty"><h2>${esc(query||filter?m('noMatching',{type:inSentence(type)}):m('firstItem',{type:type.singular}))}</h2><p>${esc(type.empty)}</p></div>`}</div>`;
  }
  function compareFields(d){
   const latest=get(d.id)?.data??{},base=d.base??{};

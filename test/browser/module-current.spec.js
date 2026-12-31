@@ -33,7 +33,7 @@ for(const count of [65,650])test('spreadsheet pages and edits load selected orig
   await page.context().route('**/modules/items',route=>route.fulfill({status:503,json:{message:'Synthetic list interruption'}}),{times:1});
   await main.getByRole('button',{name:'Next items',exact:true}).click();await expect(main.getByRole('alert')).toContainText('Synthetic list interruption');await expect(main.locator('.module-item')).toHaveCount(25);
   await main.getByRole('button',{name:'Retry items',exact:true}).click();await expect(main.locator('[data-module-items-status]')).toContainText('51');
-  await main.getByLabel('Search items',{exact:true}).fill('Sheet 030');await expect(main.locator('.module-item')).toHaveCount(1);
+  await main.getByLabel('Search spreadsheets',{exact:true}).fill('Sheet 030');await expect(main.locator('.module-item')).toHaveCount(1);
   await main.getByRole('button',{name:'Open spreadsheet',exact:true}).focus();await page.keyboard.press('Enter');await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Sheet 030');expect(loaded).toEqual([entities[30].id]);await measure();
   await main.getByLabel('Name',{exact:true}).fill('Authored table');await main.getByRole('button',{name:'Choose module item',exact:true}).click();await dialog.getByLabel('Search linked work',{exact:true}).fill('Reference calculation');await expect(dialog.locator('[data-reference-command="choose"]')).toHaveCount(1);await dialog.getByRole('button',{name:'Reference calculation',exact:true}).click();
   await expect(main.locator('.module-link-list')).toContainText('Reference calculation');expect(loaded).toEqual([entities[30].id]);
@@ -43,7 +43,7 @@ for(const count of [65,650])test('spreadsheet pages and edits load selected orig
   const edits=count===65?6:60;
   for(let i=0;i<edits;i++){
    if(i===30)continue;
-   await main.getByLabel('Search items',{exact:true}).fill('Sheet '+String(i).padStart(3,'0'));await expect(main.locator('.module-item')).toHaveCount(1);
+   await main.getByLabel('Search spreadsheets',{exact:true}).fill('Sheet '+String(i).padStart(3,'0'));await expect(main.locator('.module-item')).toHaveCount(1);
    await main.getByRole('button',{name:'Open spreadsheet',exact:true}).click();await expect(main.getByLabel('Name',{exact:true})).toHaveValue('Sheet '+String(i).padStart(3,'0'));await measure();
    await main.getByLabel('Name',{exact:true}).fill('Unfinished sheet '+i);
    await main.getByRole('button',{name:'Back to Spreadsheets',exact:true}).click();await expect(main.locator('.module-item')).toHaveCount(25);

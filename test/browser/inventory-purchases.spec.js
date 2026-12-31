@@ -53,6 +53,9 @@ test('a purchase from a supplier is received into a project and its costs show o
 
   // The supplier.
   await tab('Suppliers').click();
+  // An empty list names its own kind, never generic items.
+  await expect(main.locator('[data-module-items-status]')).toHaveText('No suppliers yet. Add the shops and vendors you buy from.');
+  await expect(main.getByLabel('Search suppliers',{exact:true})).toBeVisible();
   await main.getByRole('button',{name:'New supplier',exact:true}).click();
   await expect(main.getByLabel('Supplier name',{exact:true})).toBeFocused();
   await main.getByLabel('Supplier name',{exact:true}).fill('Parts shop');
