@@ -40,9 +40,10 @@ test('restoring old access files cannot revive old passwords and older copies us
 test('revoked device unlock and rotated recovery grants stay revoked when their files are replayed',async t=>{
  const f=await fixture(t,{device:true}),original=await readFile(f.file);await unlock(f.root,f.store);
  await changeAccess(f.root,{username:'',password:newPassword},(await readAccess(f.root,{deviceStore:f.store})).etag,{deviceStore:f.store,vault:f.vault});
+ // The workspace now has a password: each new recovery key asks for it, as the app does.
  const current=await readFile(f.file);await writeFile(f.file,original);await assert.rejects(unlock(f.root,f.store),{code:'DEVICE_UNKNOWN'});assert.deepEqual(await unlock(f.root,f.store,newPassword),f.vault.key);await writeFile(f.file,current);
- const first=await updateWorkspaceAccess(f.root,f.vault,{action:'recovery',etag:(await workspaceAccess(f.root,f.vault,{deviceStore:f.store})).etag,confirmed:true},{deviceStore:f.store}),previous=await readFile(f.file);
- const second=await updateWorkspaceAccess(f.root,f.vault,{action:'recovery',etag:first.etag,confirmed:true},{deviceStore:f.store});await writeFile(f.file,previous);
+ const first=await updateWorkspaceAccess(f.root,f.vault,{action:'recovery',etag:(await workspaceAccess(f.root,f.vault,{deviceStore:f.store})).etag,confirmed:true,currentPassword:newPassword},{deviceStore:f.store}),previous=await readFile(f.file);
+ const second=await updateWorkspaceAccess(f.root,f.vault,{action:'recovery',etag:first.etag,confirmed:true,currentPassword:newPassword},{deviceStore:f.store});await writeFile(f.file,previous);
  await assert.rejects(unlock(f.root,f.store,'',first.recovery),{code:'ACCESS_DENIED'});assert.deepEqual(await unlock(f.root,f.store,'',second.recovery),f.vault.key);
 });
 
