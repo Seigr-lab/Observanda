@@ -31,10 +31,16 @@ export class ModuleFacetBrowseIndex{
   await this.tree.writePending();
  }
  async replace(index,before,after,beforeConstraint,afterConstraint,member){
-  let root=index.root;const next=new Set(keys(after,afterConstraint));
+  // A deleted item has no view after the change: only its keys leave.
+  let root=index.root;const next=new Set(after?keys(after,afterConstraint):[]);
   if(before)for(const key of keys(before,beforeConstraint))if(!next.has(key))root=await this.tree.change(root,key,null);
   for(const key of next)root=await this.tree.change(root,key,hash(member));await this.tree.writePending({whenLarge:true});
-  return {version:1,root,types:[...new Set([...index.types,after.type])].sort()};
+  return {version:1,root,types:after?[...new Set([...index.types,after.type])].sort():index.types};
+ }
+ // After deletions, a type no current item has leaves the index's type list.
+ async retainTypes(index,types,count){
+  const empty=[];for(const type of new Set(types))if(await count(type)===0)empty.push(type);
+  return empty.length?{...index,types:index.types.filter(type=>!empty.includes(type))}:index;
  }
  async prepare(head){
   this.check(head);if(head.facetIndex)return head.facetIndex;

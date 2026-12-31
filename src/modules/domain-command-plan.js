@@ -1,6 +1,6 @@
 // Explicit command participants. Owning a UUID or following a link cannot
 // silently add a writer. The command kernel still validates every input/link.
-import {moduleDomain,moduleDomainOf} from './domains.js';
+import {moduleDomain,moduleDomainOf,moduleItemDomains} from './domains.js';
 import {AppError} from '../errors.js';
 const plans=new Map();
 const add=(action,primary,read=[],write=[primary])=>plans.set(action,{primary,read,write});
@@ -12,7 +12,15 @@ add('stock.resolve','inventory',['bom']);
 add('booking.save','equipment',['inventory']);
 add('bom.save','bom',['inventory']);
 for(const action of ['bom.reserve','bom.finish','bom.cancel'])add(action,'bom',[],['bom','inventory']);
+// Deleting an item writes only its own tool's store and reads every other tool
+// that holds items, since any of their items may still name it.
+function deletionPlan(command){
+ const type=command.payload?.type;if(typeof type!=='string')throw new AppError('MODULE_FORMAT');
+ const primary=moduleDomain(type);
+ return {primary,read:moduleItemDomains.filter(domain=>domain!==primary).sort(),write:[primary]};
+}
 export function moduleCommandPlan(command){
+ if(command?.action==='item.delete')return deletionPlan(command);
  const plan=plans.get(command?.action);if(!plan)throw new AppError('MODULE_FORMAT');
  const write=new Set(plan.write),read=new Set(plan.read),payload=command.payload;
  // Previously retained unresolved links remain the kernel's responsibility;

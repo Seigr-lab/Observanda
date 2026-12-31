@@ -8,4 +8,6 @@ export const CATALOGUE_EXTENSION_FEATURES=[
  'sharedLabBooks',
  // Inventory suppliers and purchases: supplier and purchase entities, and stock receipts that name their purchase line.
  'inventoryPurchases',
+ // Deleted module items: module events that name removed items, and the removal markers of their tools' stores.
+ 'moduleItemRemovals',
 ];

@@ -13,6 +13,8 @@ export async function verifyProjectModuleIdentities(research,registry,inspect){
   let count=0;
   for(const domain of registry.domains){const {catalogue,head}=await identities.owner(domain);
    for await(const member of catalogue.members(head)){const route=await identities.read('entity',member.id);if(route?.domain!==domain)damaged();count++;}
+   // A deleted item's route stays with its tool beside the tool's removal marker.
+   for await(const marker of catalogue.removals()){const route=await identities.read('entity',marker.id);if(route?.domain!==domain||await catalogue.member(head,marker.id))damaged();count++;}
    for await(const row of catalogue.store.db.rows('SELECT command_id,ordinal,payload FROM module_events ORDER BY ordinal',[],{batchSize:1})){
     const receipt=await identities.read('command',row.command_id);if(!receipt?.fragments.some(f=>f.domain===domain&&f.ordinal===row.ordinal))damaged();
     if(await work.add(row.command_id)){await identities.fragments(receipt);if(receipt.originHash!==null)damaged();count++;}

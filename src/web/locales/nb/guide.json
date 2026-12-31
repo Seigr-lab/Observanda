@@ -429,6 +429,14 @@
             "I en stykkliste åpner {ui:moduleReferences.prototype} det samme oppføringssøket. Lagring låser den valgte kjøringsrevisjonen. Gjennomgå en endret kjøring før du reserverer beholdning. Knytt prototypestykklister til lagerelementer. Registrer mengdene som faktisk er brukt, og skill dem fra planlagt behov og reservasjoner. En stykkliste er en plan; den er ikke bevis på at komponentene ble forbrukt.",
             "Gjennomgå tilgjengelige og brukte mengder før en ny bygging. Behold erstatninger og monteringsutfall i eksperimentoppføringen, slik at komponentvalget kan forstås sammen med resultatene."
           ]
+        },
+        {
+          "id": "delete",
+          "title": "Slett et element som ble lagt inn ved en feil",
+          "paragraphs": [
+            "Åpne et lagret element i et hvilket som helst verktøy, for eksempel en lagervare, en leverandør, et innkjøp, en oppgave eller en beregning, og velg {ui:moduleEditors.deleteItem} ved siden av lagringsknappen. Observanda ber deg bekrefte, fordi en sletting ikke kan angres. Elementet forsvinner da fra listen; de lagrede revisjonene blir værende i verktøyets historikklogg, men kan ikke lenger åpnes.",
+            "En lagervare slettes sammen med sin egen lagerhistorikk: bevegelser, overføringer, plasseringsendringer og avsluttede reservasjoner. Et element som noe annet fortsatt bruker, blir værende til denne bruken er fjernet: lager som fortsatt er reservert, en innkjøpslinje, en linje i en stykkliste, en booking, en oppgave eller en lenke. En kategori blir værende så lenge varer bruker den, en leverandør så lenge et innkjøp nevner den, en kalender så lenge den har hendelser og et laboratorierom så lenge det har poster. Et innkjøp som har mottatt lager, blir værende, fordi lageret det brakte inn er en del av varenes historikk; slett et innkjøp som ikke har mottatt noe, og deretter varene eller leverandøren hvis også de ble lagt inn ved en feil."
+          ]
         }
       ]
     },

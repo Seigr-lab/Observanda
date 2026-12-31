@@ -7,8 +7,14 @@ import {exact,uuid,instant,requireValue,object} from './validation.js';
 import {ModuleCatalogue,moduleEntityBytes} from './catalogue.js';
 import {MODULE_BYTES} from './capacity.js';
 
+// A deleted item is named in its deleting event: its type, its last revision and
+// the facts its history needs. An event names no item twice, and it changes or
+// removes at least one item.
+export const validModuleRemoval=r=>exact(r,['id','type','revision','createdAt','historyFrom','hash'])&&uuid(r.id)&&typeof r.type==='string'&&Number.isSafeInteger(r.revision)&&r.revision>0&&instant(r.createdAt)&&Number.isSafeInteger(r.historyFrom)&&r.historyFrom>=0&&r.historyFrom<=r.revision&&/^[a-f0-9]{64}$/.test(r.hash);
 export function validateModuleEvent(event){
- if(!exact(event,['id','commandId','fingerprint','action','at','changes'])||!uuid(event.id)||!uuid(event.commandId)||!/^[a-f0-9]{64}$/.test(event.fingerprint)||typeof event.action!=='string'||!instant(event.at)||!Array.isArray(event.changes)||!event.changes.length||!event.changes.every(e=>uuid(e.id)&&Number.isSafeInteger(e.revision)&&e.revision>0&&object(e.data))||new Set(event.changes.map(e=>e.id)).size!==event.changes.length)throw new AppError('MODULE_FORMAT');
+ const removing=Object.hasOwn(event??{},'removed');
+ if(!exact(event,['id','commandId','fingerprint','action','at','changes',...(removing?['removed']:[])])||!uuid(event.id)||!uuid(event.commandId)||!/^[a-f0-9]{64}$/.test(event.fingerprint)||typeof event.action!=='string'||!instant(event.at)||!Array.isArray(event.changes)||!event.changes.every(e=>uuid(e.id)&&Number.isSafeInteger(e.revision)&&e.revision>0&&object(e.data))||removing&&(!Array.isArray(event.removed)||!event.removed.length||!event.removed.every(validModuleRemoval))||!event.changes.length&&!removing)throw new AppError('MODULE_FORMAT');
+ const ids=[...event.changes,...(event.removed??[])].map(e=>e.id);if(new Set(ids).size!==ids.length)throw new AppError('MODULE_FORMAT');
  return event;
 }
 // Validators are shared by dedicated domain owners and the catalogue reader.
@@ -18,7 +24,7 @@ export class ModuleStore{
   if(!exact(e,['id','type','revision','createdAt','updatedAt','data'])||!uuid(e.id)||!Number.isSafeInteger(e.revision)||e.revision<1||!instant(e.createdAt)||!instant(e.updatedAt)||!this.definitions.types[e.type])throw new AppError('MODULE_FORMAT');
   this.definitions.types[e.type](e.data);return e;
  }
- validateEvent(event){validateModuleEvent(event);for(const entity of event.changes)this.validateEntity(entity);return event;}
+ validateEvent(event){validateModuleEvent(event);for(const entity of event.changes)this.validateEntity(entity);for(const removal of event.removed??[])if(!this.definitions.types[removal.type])throw new AppError('MODULE_FORMAT');return event;}
  async validateSource(source,types=null){
   for(const {accepts,validate} of this.definitions.sourceValidators)if(!types||accepts.some(type=>types.has(type)))await validate(source);
  }

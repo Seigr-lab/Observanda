@@ -90,7 +90,7 @@ test('every command in the published agent guide works as documented, in order, 
   'inventory-stock-resolve':reply=>{stockItem(reply);assert.equal(reply.entities.find(entity=>entity.id===values.reservationId).data.status,'consumed');},
   'inventory-stock-move':reply=>{stockItem(reply);assert.deepEqual(reply.entities.filter(entity=>entity.type==='movement').map(entity=>[Number(entity.data.delta),entity.data.projectId]),[[50,null]]);},
   'inventory-equipment-create':reply=>{const item=changed(reply,values.equipmentId);assert.equal(item.data.kind,'equipment');values.equipmentRevision=item.revision;},
-  'inventory-assign':reply=>{const item=changed(reply,values.equipmentId);assert.equal(item.data.placementId,values.projectId);assert.ok(reply.entities.some(entity=>entity.type==='asset-transfer'&&entity.data.toProjectId===values.projectId));},
+  'inventory-assign':reply=>{const item=changed(reply,values.equipmentId);assert.equal(item.data.placementId,values.projectId);assert.ok(reply.entities.some(entity=>entity.type==='asset-transfer'&&entity.data.toProjectId===values.projectId));values.equipmentRevision=item.revision;},
   'inventory-items':reply=>{assert.equal(reply.workspaceId,workspaceId);assert.deepEqual(reply.items.map(item=>item.id).sort(),[values.itemId,values.equipmentId].sort());assert.equal(reply.total,2);},
   'inventory-item':reply=>{assert.equal(reply.entity.id,values.itemId);assert.equal(reply.entity.revision,values.itemRevision);assert.equal(reply.entity.data.location,'Drawer B1');},
   // 100 opening, 30 to the project, 12 of them used, 50 received centrally.
@@ -128,6 +128,12 @@ test('every command in the published agent guide works as documented, in order, 
   'inventory-place-costs':reply=>{
    const item=reply.items.find(row=>row.id===values.itemId);assert.deepEqual([Number(item.in),Number(item.used)],[180,12]);
    assert.deepEqual(item.values.map(row=>[row.currency,Number(row.in),Number(row.used)]),[['NOK',81,5.4]]);
+  },
+  // The equipment goes with its own placement history; the item can no longer be read.
+  'inventory-item-delete':async reply=>{
+   assert.equal(reply.workspaceId,workspaceId);assert.equal(reply.replayed,false);assert.deepEqual(reply.entities,[]);values.commandId=randomUUID();
+   assert.ok(reply.removedIds.includes(values.equipmentId));assert.equal(reply.removedIds.length,2,'the item and its one placement change');
+   assert.equal((await app('modules/item',{key,data:{workspaceId,id:values.equipmentId}})).status,404);
   },
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},

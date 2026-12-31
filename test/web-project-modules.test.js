@@ -28,6 +28,11 @@ test('partial editor receipts preserve separate domain revisions and reject inco
  const next=applyModuleDomainReceipt(snapshot,receipt);assert.deepEqual(next.revisions,{spreadsheet:3,calculator:7});assert.equal(next.revision,undefined);assert.equal(next.entities[0].revision,2);assert.deepEqual(next.entities[1],b);assert.equal(snapshot.entities[0].revision,1);
  assert.throws(()=>applyModuleDomainReceipt({...snapshot,partial:false},receipt));assert.throws(()=>applyModuleDomainReceipt(snapshot,{...receipt,changedIds:[]}));
  assert.throws(()=>applyModuleDomainReceipt(next,{...receipt,baseRevisions:{spreadsheet:0},revisions:{spreadsheet:1}}));
+ // A deletion receipt names the items it removed; they leave the snapshot.
+ const deletion={workspaceId,baseRevisions:{spreadsheet:3},revisions:{spreadsheet:4},entities:[],changedIds:[],removedIds:[b.id],replayed:false};
+ const after=applyModuleDomainReceipt(next,deletion);assert.deepEqual(after.entities.map(e=>e.id),[a.id]);assert.deepEqual(after.revisions,{spreadsheet:4,calculator:7});
+ assert.throws(()=>applyModuleDomainReceipt(next,{...deletion,removedIds:[b.id,b.id]}));assert.throws(()=>applyModuleDomainReceipt(next,{...deletion,removedIds:b.id}));
+ assert.throws(()=>applyModuleDomainReceipt(next,{...deletion,entities:[{...a,revision:3}],changedIds:[a.id],removedIds:[a.id]}));
 });
 
 test('only opaque domain revisions and legacy nonnegative counters are admitted',()=>{

@@ -28,6 +28,8 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:inventoryCardFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
  // A purchase is named by its order number, or its invoice number, as its card is.
  draftTitle:d=>d.type==='purchase'?d.data.orderNumber||d.data.invoiceNumber||'':'',
+ // An item goes with its own stock history: its movements, transfers and finished reservations.
+ deleteQuestion:(d,{name})=>d.type==='resource'?m('deleteStockConfirm',{name}):m('deleteConfirm',{name}),
  locationBook:c=>c.places.book(),locationStatus:c=>c.places.status(),
  bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();purchases.bind();},deactivate:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},dispose:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();purchases.invalidate();},
  commandRequest:(run,command)=>context.bomOperations?context.bomOperations.commandRequest(run,command):run(),

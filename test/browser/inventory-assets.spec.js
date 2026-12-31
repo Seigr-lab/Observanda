@@ -64,3 +64,45 @@ test('individual equipment and software use dedicated inventory forms and placem
   expect((await workspace.read()).book.entries).toHaveLength(0);expect(errors).toEqual([]);
  }finally{await app.close();}
 });
+
+// An item entered by mistake is deleted from its form, after a confirmation that names it.
+test('an inventory item entered by mistake is deleted from its form and leaves the list',async({page})=>{
+ const directory=await mkdtemp(path.join(await workDirectory('test-work'),'inventory-delete-')),book=createNotebook('Creative collective');
+ const {workspace,deviceStore}=await encryptedFixture(directory,book);
+ const settings=defaultDashboard(),preferencesFile=path.join(directory,'preferences.json');settings.enabledModules.push('resources');
+ await writeWorkspaceDashboard(workspace,settings,(await readWorkspaceDashboard(workspace)).etag);
+ const app=await startServer({root:workspace.root,port:0,preferencesFile,deviceStore}),main=page.locator('#main'),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(app.url);await page.locator('#main-navigation [data-module-nav="resources"]').getByRole('button',{name:'Inventory',exact:true}).click();
+  for(const name of ['Wrong cable','Patch cable']){
+   await main.getByRole('button',{name:'New item',exact:true}).click();
+   await main.getByLabel('Item name',{exact:true}).fill(name);
+   await main.getByLabel('Item kind',{exact:true}).selectOption('software');
+   await main.getByLabel('Opening quantity',{exact:true}).fill('4');
+   await main.getByRole('button',{name:'Save item',exact:true}).click();
+   await expect(main.getByRole('table',{name:'Where this stock is held'})).toBeVisible();
+   if(name==='Patch cable')break;
+   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
+  }
+  await main.getByRole('button',{name:'Back to Items',exact:true}).click();
+  await main.locator('.module-item').filter({hasText:'Wrong cable'}).getByRole('button',{name:'Open item',exact:true}).click();
+  await expect(main.getByRole('heading',{name:'Wrong cable',exact:true})).toBeVisible();
+  await main.getByRole('button',{name:'Details',exact:true}).click();
+  // A new item has nothing to delete; a saved one offers Delete beside saving, named for the item.
+  const remove=main.getByRole('button',{name:'Delete Wrong cable',exact:true});
+  await remove.focus();await page.keyboard.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Delete Wrong cable? This can\'t be undone. Its own stock history is deleted with it.'});
+  await expect(dialog).toBeVisible();await expect(dialog.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(dialog).toHaveCount(0);await expect(remove).toBeFocused();
+  await remove.click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();
+  await expect(page.locator('#notice')).toContainText('Wrong cable deleted.');
+  await expect(main.locator('.module-item').filter({hasText:'Patch cable'})).toHaveCount(1);
+  await expect(main.locator('.module-item').filter({hasText:'Wrong cable'})).toHaveCount(0);
+  const reader=new ModuleReader(workspace),items=(await reader.list({workspaceId:book.id,type:'resource'})).items;
+  expect(items.map(item=>item.title)).toEqual(['Patch cable']);
+  expect((await reader.list({workspaceId:book.id,type:'movement'})).items.map(item=>item.title)).toEqual(['Opening stock']);
+  expect(errors).toEqual([]);
+ }finally{await app.close();}
+});

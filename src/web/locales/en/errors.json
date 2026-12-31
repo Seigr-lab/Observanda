@@ -185,6 +185,8 @@
   "MODULE_FORMAT": "Module data uses an unsupported or damaged format. The stored file has not been changed.",
   "MODULE_CHANGED": "This item changed in another window. Your draft is retained. Compare it with the latest saved version before saving again.",
   "MODULE_REFERENCE": "A linked item or category changed. Refresh the available choices before continuing.",
+  "MODULE_ITEM_IN_USE": "This item is still used by other items, such as a purchase, a bill of materials, a booking, a task or a link. Remove those uses first, then delete it.",
+  "MODULE_ITEM_HISTORY": "Stock history is deleted together with its item. Delete the item to remove its history.",
   "MODULE_REPLAY": "This save identifier was already used for different data. Refresh before attempting another operation.",
   "STOCK_UNAVAILABLE": "There is not enough available stock, or this material is held or retired. No stock movement was recorded.",
   "TASK_BLOCKED": "Complete this task's checklist and prerequisites first. A completed dependent task in the same location also prevents reopening its prerequisite.",

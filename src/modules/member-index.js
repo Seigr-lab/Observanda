@@ -59,6 +59,12 @@ export class ModuleMemberIndex{
   await this.store.db.run('INSERT INTO state VALUES ($1,$2) ON CONFLICT(slot) DO UPDATE SET payload=excluded.payload',slot,this.store.encode('state',slot,member));
   const next=await this.tree.change(root,member.id,hash(member));await this.tree.writePending({whenLarge:true});return next;
  }
+ // A deleted item leaves membership: its member slot and its tree node go.
+ async remove(root,id){
+  const slot='module-member:'+id;
+  await this.store.db.run('DELETE FROM state WHERE slot=$1',slot);
+  const next=await this.tree.change(root,id,null);await this.tree.writePending({whenLarge:true});return next;
+ }
  // The writer calls this once its changes are complete, before publishing the root.
  async flush(){await this.tree.writePending();}
  discardPending(){this.tree.discardPending();}

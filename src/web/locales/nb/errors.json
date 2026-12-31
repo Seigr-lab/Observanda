@@ -185,6 +185,8 @@
   "MODULE_FORMAT": "Moduldataene bruker et format som ikke støttes eller er skadet. Den lagrede filen er ikke endret.",
   "MODULE_CHANGED": "Dette elementet ble endret i et annet vindu. Utkastet ditt er bevart. Sammenlign det med den nyeste lagrede versjonen før du lagrer igjen.",
   "MODULE_REFERENCE": "Et lenket element eller en kategori er endret. Oppdater de tilgjengelige valgene før du fortsetter.",
+  "MODULE_ITEM_IN_USE": "Dette elementet brukes fortsatt av andre elementer, for eksempel et innkjøp, en stykkliste, en booking, en oppgave eller en lenke. Fjern disse bruksområdene først, og slett det deretter.",
+  "MODULE_ITEM_HISTORY": "Lagerhistorikk slettes sammen med elementet sitt. Slett elementet for å fjerne historikken.",
   "MODULE_REPLAY": "Denne lagringsidentifikatoren er allerede brukt til andre data. Oppdater før du prøver en ny operasjon.",
   "STOCK_UNAVAILABLE": "Det er ikke nok tilgjengelige lagerbeholdninger, eller dette materialet er sperret eller tatt ut av bruk. Ingen lagerbevegelse ble registrert.",
   "TASK_BLOCKED": "Fullfør først sjekklisten og forutsetningene for denne oppgaven. En fullført avhengig oppgave på samme sted hindrer også at forutsetningen gjenåpnes.",

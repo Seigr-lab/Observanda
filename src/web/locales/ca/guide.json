@@ -429,6 +429,14 @@
             "En una llista de materials, {ui:moduleReferences.prototype} obre la mateixa cerca de registres. Guardar fixa la revisió de l'execució seleccionada. Revisa una execució modificada abans de reservar existències. Connecta les llistes de materials dels prototips amb elements d'inventari. Registra les quantitats realment utilitzades i distingeix-les de la demanda planificada i de les reserves. Una llista de materials és un pla; no demostra que s'hagin consumit els components.",
             "Revisa les quantitats disponibles i utilitzades abans d'un altre muntatge. Mantén les substitucions i els resultats del muntatge al registre de l'experiment perquè es pugui entendre la tria de components juntament amb els resultats."
           ]
+        },
+        {
+          "id": "delete",
+          "title": "Esborrar un element introduït per error",
+          "paragraphs": [
+            "Obre un element guardat en qualsevol eina, com ara un article de l'inventari, un proveïdor, una compra, una tasca o un càlcul, i tria {ui:moduleEditors.deleteItem} al costat del botó de guardar. Observanda et demana que ho confirmis, perquè un esborrat no es pot desfer. Llavors l'element surt de la seva llista; les seves revisions guardades es mantenen al registre d'historial de l'eina però ja no es poden obrir.",
+            "Un article d'estoc s'esborra juntament amb el seu propi historial d'estoc: els moviments, els traspassos, els canvis d'ubicació i les reserves acabades. Un element que una altra cosa encara fa servir es manté fins que es treu aquest ús: estoc encara reservat, una línia de compra, una línia d'una llista de materials, una reserva d'equip, una tasca o un enllaç. Una categoria es manté mentre hi hagi articles que la facin servir, un proveïdor mentre una compra l'esmenti, un calendari mentre tingui esdeveniments i un espai de laboratori mentre tingui registres. Una compra que ha rebut estoc es manté, perquè l'estoc que va portar forma part de l'historial dels seus articles; esborra una compra que no ha rebut res i després els seus articles o el proveïdor si també es van introduir per error."
+          ]
         }
       ]
     },

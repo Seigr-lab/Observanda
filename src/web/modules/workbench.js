@@ -17,6 +17,7 @@ import {validModuleRevision} from './revision.js';
 import {applyModuleDomainReceipt} from './patch.js';
 import {moduleItemPages} from './item-pages.js';
 import {moduleItemChoices} from './item-choices.js';
+import {confirmAction} from '../confirm-action.js';
 // Common editing lifecycle; feature definitions own their fields and commands.
 const tr=(key,values)=>t('moduleReferences',key,values);
 const currentText=(key,values)=>t('moduleCurrent',key,values);
@@ -219,6 +220,22 @@ export async function moduleEditor(services,definition){
  }
 
  function history(){return historyPages.view();}
+ // The saved name of an item, for its delete question and notice.
+ function itemName(d){const saved={...d,data:d.base??d.data};return definition.draftTitle?.(saved)||saved.data?.name||saved.data?.title||definition.types.find(t=>t.id===d.type)?.singular||m('itemName');}
+ // Deletes the open, saved item after the person confirms it, then returns to its list.
+ async function deleteItem(){
+  const d=context.current;if(!d||d.expectedRevision===null)return;
+  const name=itemName(d),question=definition.deleteQuestion?.(d,{name,context})??m('deleteConfirm',{name});
+  if(!await confirmAction(question,{action:'delete'})||disposed||context.current!==d)return;
+  try{await command('item.delete',{id:d.id,type:d.type,expectedRevision:d.expectedRevision});}
+  catch(e){if(e.name==='AbortError')return;error=e;if(!disposed)render();return;}
+  if(disposed)return;
+  drafts.delete(d.id);currentId=null;operation=null;conflicts.clear();historyPages.clear();failedId=null;
+  for(const key of disclosures.keys())if(key.startsWith(d.id+':'))disclosures.delete(key);
+  checkpoint();state.modulePath=route(definition.listPath?.(listType,context)??listType);
+  if(itemPages)void loadItems();render();notify(m('deletedNotice',{name}));
+  requestAnimationFrame(()=>{if(!disposed)document.querySelector('.module-workbench [data-module-search]')?.focus({preventScroll:true});});
+ }
  function view(path){
   // Establish the final route before a selected-item read can trigger another render.
   if(definition.scoped){const parsed=parseScope(path);scopeId=parsed.projectId;path=parsed.path||definition.initialType||definition.types[0].id;state.modulePath=route(path);}
@@ -273,7 +290,7 @@ export async function moduleEditor(services,definition){
  }
  function editor(d,type){
   return `<nav class="module-subtabs" aria-label="${esc(m('itemTools'))}">${[['details',m('details')],...(definition.sections?.(d)??[]),['history',m('history')]].map(([id,label])=>button(label,'section',`data-section="${id}" aria-current="${section===id?'page':'false'}"`)).join('')}</nav>
-  ${section==='compare'?comparison(d):section==='history'?history(d.id):section!=='details'?definition.section?.(section,context)??'':`<form data-module-form class="module-editor"><div class="module-form-content">${definition.form(d,context)}</div><footer class="module-save"><span data-module-status>${esc(dirty(d)?m('unsaved'):d.expectedRevision===null?'':m('saved'))}</span><div>${button(m('discardEdits'),'discard')}<button class="button primary" type="submit" ${busy||definition.readOnly?.(d)?'disabled':''}>${esc(m('saveItem',{type:type.singular}))}</button></div></footer></form>`}`;
+  ${section==='compare'?comparison(d):section==='history'?history(d.id):section!=='details'?definition.section?.(section,context)??'':`<form data-module-form class="module-editor"><div class="module-form-content">${definition.form(d,context)}</div><footer class="module-save"><span data-module-status>${esc(dirty(d)?m('unsaved'):d.expectedRevision===null?'':m('saved'))}</span><div>${d.expectedRevision!==null&&definition.canDelete?.(d,context)!==false?button(m('deleteItem'),'delete-item',`aria-label="${esc(m('deleteItemNamed',{name:itemName(d)}))}"`,'danger'):''}${button(m('discardEdits'),'discard')}<button class="button primary" type="submit" ${busy||definition.readOnly?.(d)?'disabled':''}>${esc(m('saveItem',{type:type.singular}))}</button></div></footer></form>`}`;
  }
  async function action(name,buttonNode){
   const a=buttonNode.dataset;
@@ -329,6 +346,7 @@ export async function moduleEditor(services,definition){
    d.data=Object.fromEntries(fields.map(f=>[f.key,structuredClone(f.conflict?(conflicts.get(f.key)==='mine'?f.mine:f.saved):f.local?f.mine:f.saved)]).filter(([,value])=>value!==undefined));
    d.expectedRevision=latest?.revision??null;d.base=structuredClone(latest?.data??null);error=null;section='details';change();render();
   }
+  else if(name==='delete-item')await deleteItem();
   else if(name==='discard'){const latest=get(currentId);drafts.delete(currentId);checkpoint();if(latest){if(itemPages)await openExisting(latest.id,latest.type,{refresh:true});else edit(latest.id,latest.type);}else {currentId=null;state.modulePath=route(listType);render();}}
   else if(name==='add-link'){const value=document.querySelector('[data-link-choice]').value;if(value){const [type,id]=value.split(':');context.current.data.links.push({workspaceId:state.book.id,type,id});change();render();}}
   else if(name==='remove-link'){context.current.data.links.splice(Number(a.index),1);change();render();}

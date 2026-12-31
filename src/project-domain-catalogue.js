@@ -20,7 +20,7 @@ export class ProjectDomainCatalogue{
   this.key=Buffer.from(hkdfSync('sha256',workspace.vault.key,this.scope.salt,this.scope.label+'/'+workspace.vault.id+'/'+domain,32));
  }
  assertModuleType(type){if(moduleDomain(type)!==this.domain)throw new AppError('MODULE_FORMAT');}
- assertModuleWrite(entities,event){if(!this.writable)throw new AppError('INVALID');for(const e of [...entities,...event.changes])this.assertModuleType(e.type);}
+ assertModuleWrite(entities,event){if(!this.writable)throw new AppError('INVALID');for(const e of [...entities,...event.changes,...(event.removed??[])])this.assertModuleType(e.type);}
  close(){this.readCache?.clear();this.key.fill(0);this.closed=true;}
  aad(table,id){return JSON.stringify([this.scope.label,this.workspace.vault.id,this.scope.identity,this.namespaceId,this.domain,table,id]);}
  encode(table,id,value){if(this.closed)throw new AppError('ACCESS_LOCKED');return seal(Buffer.from(serialize(value)),this.key,this.aad(table,id));}

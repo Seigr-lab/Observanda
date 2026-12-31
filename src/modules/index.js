@@ -6,14 +6,17 @@ import {purchaseDefinitions} from './purchases.js';
 import {planningDefinitions} from './planning.js';
 import {laboratoryDefinitions} from './laboratory.js';
 import {calendarDefinitions} from './calendars.js';
+import {moduleItemDeletion} from './item-deletion.js';
 const modules=[toolDefinitions,resourceDefinitions,purchaseDefinitions,bomDefinitions,planningDefinitions,calendarDefinitions,laboratoryDefinitions];
-const definitions={types:{},commands:{},validate:[],sourceValidators:[]};
+const definitions={types:{},commands:{},validate:[],sourceValidators:[],deletion:{}};
 for(const module of modules){
- for(const kind of ['types','commands'])for(const [key,value] of Object.entries(module[kind])){
+ for(const kind of ['types','commands','deletion'])for(const [key,value] of Object.entries(module[kind]??{})){
   if(Object.hasOwn(definitions[kind],key))throw new Error('Duplicate module registration: '+key);
   definitions[kind][key]=value;
  }
  definitions.validate.push(...module.validate);
  if(module.validateSource)definitions.sourceValidators.push({accepts:module.constraintTypes,validate:module.validateSource});
 }
+// One delete command for every tool's items, following each module's deletion rules.
+definitions.commands['item.delete']=moduleItemDeletion(definitions.deletion);
 export const workspaceModules=workspace=>new ModuleStore(workspace,definitions);

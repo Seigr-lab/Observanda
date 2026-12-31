@@ -27,7 +27,7 @@ export async function verifyProjectDomains(research){
     const catalogue=new ModuleCatalogue(store),head=await catalogue.head(registry.namespaceId);sources.set(domain,moduleConstraintSource(catalogue,head));
     await catalogue.verify(registry.namespaceId,{
      entity:entity=>{store.assertModuleType(entity.type);owner.validateEntity(entity);},
-     event:event=>{for(const entity of event.changes)store.assertModuleType(entity.type);owner.validateEvent(event);},
+     event:event=>{for(const entity of [...event.changes,...(event.removed??[])])store.assertModuleType(entity.type);owner.validateEvent(event);},
      constraints:async()=>{}
     });
     for await(const member of catalogue.members(head))if(!await identities.add(member.id))throw new AppError('CATALOGUE_DAMAGED');

@@ -112,6 +112,9 @@ export const purchaseDefinitions={
  types:{supplier:validateSupplier,purchase:validatePurchase},
  validate:[validatePurchases],
  constraintTypes:purchaseConstraintTypes,validateSource:validatePurchaseSource,
+ // A purchase that received stock is part of its items' stock history and stays;
+ // one that received nothing can be deleted. A supplier stays while a purchase names it.
+ deletion:{purchase:{refuse(tx,e){requireValue(!e.data.lines.some(line=>compare(line.received,'0')>0),'Received purchase','MODULE_ITEM_IN_USE');}}},
  commands:{
   async 'supplier.save'(tx,p){
    const old=saved(tx,p,'supplier'),d=p.data;

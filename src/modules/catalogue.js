@@ -3,6 +3,9 @@ import {usesResourceQuality,assertResourceQualityFormat,requireResourceQualityFo
 import {catalogueFormat,catalogueRequiresCalculationPolicies,requireCalculationPolicies,catalogueRequiresStructuredCalculator,requireStructuredCalculator} from '../catalogue-format.js';
 import {hasCalculationPolicy} from '../web/tools/calculation-policy.js';
 import {usesInventoryPurchases,inventoryPurchasesPresent,requireInventoryPurchases} from '../inventory-purchases-format.js';
+import {usesModuleItemRemovals,moduleItemRemovalsPresent,requireModuleItemRemovals} from '../module-item-removals-format.js';
+import {catalogueIndexedCount} from '../postgres-indexes.js';
+import {exact,uuid} from './validation.js';
 // Current module entities and retained command receipts have separate read
 // paths. A normal view or command never materializes the full event history.
 import {AppError} from '../errors.js';
@@ -32,15 +35,19 @@ export const moduleEntityBytes=entity=>{
 // Calculators with a structured engine or a calculation policy need catalogue features that
 // lock the catalogue format table until their transaction commits. In a project domain
 // transaction they run after the final check, just before commit (see project-domains.js).
-export async function moduleCatalogueFeaturesPresent(db,entities){
+export async function moduleCatalogueFeaturesPresent(db,entities,event=null){
  const format=await catalogueFormat(db);
- return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format)||entities.some(usesInventoryPurchases)&&!await inventoryPurchasesPresent(db));
+ return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format)||entities.some(usesInventoryPurchases)&&!await inventoryPurchasesPresent(db)||usesModuleItemRemovals(event)&&!await moduleItemRemovalsPresent(db));
 }
-export async function requireModuleCatalogueFeatures(db,entities){
+export async function requireModuleCatalogueFeatures(db,entities,event=null){
  if(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data)))await requireStructuredCalculator(db);
  if(entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data)))await requireCalculationPolicies(db);
  if(entities.some(usesInventoryPurchases))await requireInventoryPurchases(db);
+ if(usesModuleItemRemovals(event))await requireModuleItemRemovals(db);
 }
+// A deleted item's marker: which item it was and the event that deleted it.
+const removalSlot=id=>'module-removed:'+id;
+const validRemovalMarker=(value,id)=>exact(value,['id','type','revision','ordinal'])&&value.id===id&&uuid(id)&&typeof value.type==='string'&&Number.isSafeInteger(value.revision)&&value.revision>0&&Number.isSafeInteger(value.ordinal)&&value.ordinal>0;
 export class ModuleCatalogue{
  constructor(store){this.store=store;this.currentSizes=new WeakMap();this.membersIndex=new ModuleMemberIndex(store);}
  async checkPolicy(entity){if(usesResourceQuality(entity))await assertResourceQualityFormat(this.store);if(hasStructuredCalculator(entity?.type,entity?.data)&&!catalogueRequiresStructuredCalculator(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(hasCalculationPolicy(entity?.type,entity?.data)&&!catalogueRequiresCalculationPolicies(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(usesInventoryPurchases(entity)&&!await inventoryPurchasesPresent(this.store.catalogueDb??this.store.db))damaged();}
@@ -129,7 +136,19 @@ export class ModuleCatalogue{
   if(!row)damaged();const value=this.store.decode('state',slot,row.payload);
   if(hash(value)!==member.constraintHash||value.id!==member.id)damaged();return value;
  }
- async event(row){const event=this.store.decode('module-event',row.command_id+'/'+row.ordinal,row.payload);if(event.commandId!==row.command_id)damaged();if(Array.isArray(event.changes))for(const entity of event.changes)await this.checkPolicy(entity);return event;}
+ async event(row){const event=this.store.decode('module-event',row.command_id+'/'+row.ordinal,row.payload);if(event.commandId!==row.command_id)damaged();if(Array.isArray(event.changes))for(const entity of event.changes)await this.checkPolicy(entity);if(usesModuleItemRemovals(event)&&!await moduleItemRemovalsPresent(this.store.catalogueDb??this.store.db))damaged();return event;}
+ // The marker of a deleted item, or null for an item that was never deleted.
+ async removal(id){
+  if(!uuid(id))return null;
+  const slot=removalSlot(id),row=await moduleStateRow(this.store,slot);if(!row)return null;
+  const value=this.store.decode('state',slot,row.payload);if(!validRemovalMarker(value,id)||!await moduleItemRemovalsPresent(this.store.catalogueDb??this.store.db))damaged();
+  return value;
+ }
+ async *removals({signal}={}){
+  for await(const row of this.store.db.rows('SELECT slot,payload FROM state WHERE slot COLLATE "C">=$1 AND slot COLLATE "C"<$2 ORDER BY slot COLLATE "C"',['module-removed:','module-removed;'],{batchSize:32,signal})){
+   const id=row.slot.slice('module-removed:'.length),value=this.store.decode('state',row.slot,row.payload);if(!validRemovalMarker(value,id))damaged();yield value;
+  }
+ }
  async receipt(commandId,revision){
   const row=await this.store.db.get('SELECT command_id,ordinal,payload FROM module_events WHERE command_id=$1',commandId);
   if(!row)return null;if(row.ordinal>revision)damaged();return this.event(row);
@@ -151,11 +170,18 @@ export class ModuleCatalogue{
    await this.view(head,member);await this.search(head,member);await this.references(head,member);await this.calendar(head,member);await this.inventory(head,member);
   }
    if(head.totalBytes!==undefined&&head.totalBytes!==bytes)damaged();
-   let ordinal=head.revision;
+   let ordinal=head.revision,removals=0;
    // One event at a time: an audit does not assemble all past module bodies.
    for await(const row of this.store.db.rows('SELECT command_id,ordinal,payload FROM module_events ORDER BY ordinal DESC',[],{batchSize:1})){
     if(row.ordinal!==ordinal--)damaged();const event=await this.event(row);validate.event(event);if(Buffer.byteLength(serialize(event))>MODULE_BYTES)damaged();
     if(!await work.add('event:'+event.id))damaged();const eventHash=hash(event);
+    // A deleted item was current up to its deleting event, which is its last;
+    // earlier events then count its revisions down as for a current item.
+    for(const removed of event.removed??[]){
+     const marker=await this.removal(removed.id);
+     if(await work.get('entity:'+removed.id)||!marker||marker.type!==removed.type||marker.revision!==removed.revision||marker.ordinal!==row.ordinal)damaged();
+     removals++;await work.put('entity:'+removed.id,{revision:removed.revision,hash:removed.hash,type:removed.type,createdAt:removed.createdAt,base:removed.historyFrom});
+    }
     for(const entity of event.changes){
      const expected=await work.get('entity:'+entity.id);
      if(!expected||entity.revision!==expected.revision||entity.type!==expected.type||entity.createdAt!==expected.createdAt||expected.hash&&hash(entity)!==expected.hash)damaged();
@@ -164,6 +190,7 @@ export class ModuleCatalogue{
     }
    }
    if(ordinal!==0)damaged();for await(const expected of work.items())if(expected&&expected.revision!==0)damaged();
+   if(await catalogueIndexedCount(this.store.db,'state','module-removed:')!==removals)damaged();
   });
  }
  async writeChanges(previous,entities,event){
@@ -171,8 +198,8 @@ export class ModuleCatalogue{
   if(entities.some(usesResourceQuality))await requireResourceQualityFormat(this.store);
   await this.store.assertModuleWrite?.(entities,event);
   const db=this.store.catalogueDb??this.store.db;
-  if(this.store.beforeCommit&&!await moduleCatalogueFeaturesPresent(db,entities))this.store.beforeCommit(()=>requireModuleCatalogueFeatures(db,entities));
-  else await requireModuleCatalogueFeatures(db,entities);
+  if(this.store.beforeCommit&&!await moduleCatalogueFeaturesPresent(db,entities,event))this.store.beforeCommit(()=>requireModuleCatalogueFeatures(db,entities,event));
+  else await requireModuleCatalogueFeatures(db,entities,event);
   const s=this.store,empty=(previous.memberVersion===1?previous.root?.count??0:previous.entities.length)===0;
   let root=previous.root??null,{bytes:totalBytes}=await this.currentSize(previous);
   const browse=new ModuleBrowseIndex(this);
@@ -221,6 +248,26 @@ export class ModuleCatalogue{
    stockRoot=await stock.replace(stockRoot,previousConstraint,constraint,previous.workspaceId);
    await s.db.run('INSERT INTO module_entities VALUES ($1,$2,$3) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,payload=excluded.payload',e.id,e.revision,s.encode('module-entity',e.id+'/'+e.revision,e));
   }
+  // A deleted item leaves the current state and every index of it; its
+  // history stays in the event log. Content-addressed facts stay, as they do
+  // for an item's earlier revisions.
+  const removed=event.removed??[];
+  for(const r of removed){
+   const priorMember=await this.member({...previous,memberVersion:1,root},r.id);
+   if(!priorMember||priorMember.revision!==r.revision||priorMember.hash!==r.hash||(previous.historyVersion===1?priorMember.historyFrom:priorMember.revision)!==r.historyFrom)throw new AppError('MODULE_CHANGED');
+   const previousView=await this.view(previous,priorMember),previousConstraint=await this.constraint(previous,priorMember);
+   if(previousView.type!==r.type||previousConstraint.type!==r.type)throw new AppError('MODULE_CHANGED');
+   totalBytes-=previous.currentVersion===1?priorMember.bytes:moduleEntityBytes(await this.selected(previous,r.id));
+   if(!Number.isSafeInteger(totalBytes)||totalBytes<0)damaged();
+   root=await this.membersIndex.remove(root,r.id);browseRoot=await browse.replace(browseRoot,previousView,null,priorMember);
+   facetIndex=await facets.replace(facetIndex,previousView,null,previousConstraint,null,priorMember);
+   stockRoot=await stock.replace(stockRoot,previousConstraint,null,previous.workspaceId);
+   await s.db.run('DELETE FROM module_entities WHERE id=$1',r.id);
+   const slot=removalSlot(r.id);
+   if(await s.db.get('SELECT 1 FROM state WHERE slot=$1',slot))damaged();
+   await s.db.run('INSERT INTO state VALUES ($1,$2)',slot,s.encode('state',slot,{id:r.id,type:r.type,revision:r.revision,ordinal:previous.revision+1}));
+  }
+  if(removed.length)facetIndex=await facets.retainTypes(facetIndex,removed.map(r=>r.type),type=>browse.typeCount(browseRoot,type));
   // Write every index's remaining nodes before the head that publishes their roots.
   await this.membersIndex.flush();await browse.flush();await facets.flush();await stock.flush();
   const data={workspaceId:previous.workspaceId,revision:previous.revision+1,historyVersion:1,memberVersion:1,root,totalBytes,browseIndex:{version:1,root:browseRoot},facetIndex,stockIndex:{version:1,root:stockRoot}};

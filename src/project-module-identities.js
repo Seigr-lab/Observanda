@@ -29,7 +29,8 @@ export class ProjectModuleIdentities{
  async locate(kind,id){
   const value=await this.read(kind,id);
   if(value){
-   if(kind==='entity'){const {catalogue,head}=await this.owner(value.domain);if(!await catalogue.member(head,id))damaged();}
+   // A deleted item keeps its route and its tool's removal marker: it is gone, not damaged.
+   if(kind==='entity'){const {catalogue,head}=await this.owner(value.domain);if(!await catalogue.member(head,id)){if(await catalogue.removal(id))return null;damaged();}}
    return value;
   }
   // A missing route must not conceal an existing entity or receipt. Probe
@@ -38,10 +39,16 @@ export class ProjectModuleIdentities{
   // owners validate their heads; the full audit validates every owner.
   const probes=this.registry.domains.flatMap(domain=>{
    const schema='"'+projectDomainSchema(this.research.db.id,domain)+'"';
-   return kind==='entity'?[`SELECT 1 FROM ${schema}.module_entities WHERE id=$1`,`SELECT 1 FROM ${schema}.state WHERE slot='module-member:'||$1::text`]:[`SELECT 1 FROM ${schema}.module_events WHERE command_id=$1`];
+   return kind==='entity'?[`SELECT 1 FROM ${schema}.module_entities WHERE id=$1`,`SELECT 1 FROM ${schema}.state WHERE slot='module-member:'||$1::text`,`SELECT 1 FROM ${schema}.state WHERE slot='module-removed:'||$1::text`]:[`SELECT 1 FROM ${schema}.module_events WHERE command_id=$1`];
   });
   if(await this.research.db.get('SELECT 1 FROM ('+probes.join(' UNION ALL ')+') AS identities LIMIT 1',id))damaged();
   return null;
+ }
+ // The removal marker of a deleted item, or null when the id names no deleted item.
+ async removed(id){
+  const route=await this.read('entity',id);if(!route)return null;
+  const {catalogue,head}=await this.owner(route.domain);if(await catalogue.member(head,id))return null;
+  const marker=await catalogue.removal(id);if(!marker)damaged();return marker;
  }
  value(kind,id,fields){return this.validate({version:1,kind,id,projectId:this.registry.projectId,namespaceId:this.registry.namespaceId,...fields},kind,id);}
  async claim(kind,id,fields){

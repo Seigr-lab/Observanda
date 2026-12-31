@@ -63,6 +63,22 @@ export const resourceDefinitions={
  types:{category:validateCategory,resource:validateResource,movement:validateMovement,reservation:validateReservation,'stock-transfer':validateTransfer,'asset-transfer':validateAssignment},
  validate:[validateResources],
  constraintTypes:resourceConstraintTypes,validateSource:validateResourceSource,
+ // An item's movements, transfers and finished reservations are its own stock
+ // history and mean nothing without it: they are deleted with it. Stock that is
+ // still reserved, or a reservation a bill of materials manages, keeps the item.
+ // History is never deleted on its own; it goes with its item.
+ deletion:{
+  resource:{async cascade(tx,e){
+   const history=[];
+   for await(const value of tx.all(['movement','reservation','stock-transfer','asset-transfer'])){
+    if(value.data.resourceId!==e.id)continue;
+    if(value.type==='reservation'&&(value.data.status==='active'||value.data.managed))throw new AppError('MODULE_ITEM_IN_USE');
+    history.push({id:value.id,type:value.type});
+   }
+   return history;
+  }},
+  ...Object.fromEntries(['movement','reservation','stock-transfer','asset-transfer'].map(type=>[type,{refuse(){throw new AppError('MODULE_ITEM_HISTORY');}}]))
+ },
  commands:{
   async 'resource.create'(tx,p){
    requireValue(exact(p,['id','data','openingStock'])&&exact(p.openingStock,['quantity','projectId'])&&decimal(p.openingStock.quantity)&&compare(p.openingStock.quantity,'0')>=0,'Opening inventory');

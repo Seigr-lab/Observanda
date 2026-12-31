@@ -185,6 +185,8 @@
   "MODULE_FORMAT": "Les dades del mòdul utilitzen un format no admès o malmès. El fitxer emmagatzemat no s'ha modificat.",
   "MODULE_CHANGED": "Aquest element ha canviat en una altra finestra. Es conserva el teu esborrany. Compara'l amb l'última versió guardada abans de tornar a guardar.",
   "MODULE_REFERENCE": "Un element o una categoria enllaçats han canviat. Actualitza les opcions disponibles abans de continuar.",
+  "MODULE_ITEM_IN_USE": "Altres elements encara fan servir aquest element, com ara una compra, una llista de materials, una reserva, una tasca o un enllaç. Treu primer aquests usos i després esborra'l.",
+  "MODULE_ITEM_HISTORY": "L'historial d'estoc s'esborra juntament amb el seu element. Esborra l'element per treure'n l'historial.",
   "MODULE_REPLAY": "Aquest identificador de l’operació de guardar ja s'ha utilitzat per a dades diferents. Actualitza abans d'intentar una altra operació.",
   "STOCK_UNAVAILABLE": "No hi ha prou existències disponibles o aquest material està retingut o retirat. No s'ha registrat cap moviment d'existències.",
   "TASK_BLOCKED": "Completa primer la llista de comprovació i els requisits previs d'aquesta tasca. Una tasca dependent completada a la mateixa ubicació també impedeix reobrir el seu requisit previ.",

@@ -20,6 +20,9 @@ export function applyModuleDomainReceipt(snapshot,receipt){
  if(!snapshot?.partial||receipt?.workspaceId!==snapshot.workspaceId||!vector(receipt.baseRevisions)||!vector(receipt.revisions)||Object.keys(receipt.baseRevisions).sort().join()!==Object.keys(receipt.revisions).sort().join()||typeof receipt.replayed!=='boolean'||!Array.isArray(receipt.changedIds)||!Array.isArray(receipt.entities))invalid();
  for(const [domain,n] of Object.entries(receipt.revisions))if(n<receipt.baseRevisions[domain]||n>receipt.baseRevisions[domain]+1||(snapshot.revisions?.[domain]??0)>n)invalid();
  if(new Set(receipt.changedIds).size!==receipt.changedIds.length||receipt.changedIds.length!==receipt.entities.length||receipt.entities.some(e=>!receipt.changedIds.includes(e?.id)))invalid();
+ // Items the command deleted leave the snapshot.
+ const removed=receipt.removedIds??[];
+ if(!Array.isArray(removed)||removed.some(id=>typeof id!=='string'||receipt.changedIds.includes(id))||new Set(removed).size!==removed.length)invalid();
  const {revision,...partial}=snapshot;
- return {...partial,entities:mergeEntities(snapshot,receipt.entities),revisions:{...snapshot.revisions,...receipt.revisions}};
+ return {...partial,entities:mergeEntities(snapshot,receipt.entities).filter(e=>!removed.includes(e.id)),revisions:{...snapshot.revisions,...receipt.revisions}};
 }

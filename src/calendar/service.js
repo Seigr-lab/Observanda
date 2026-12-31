@@ -25,9 +25,10 @@ export class CalendarSources{
    this.connections.set(entity.id,{vault,root,etag:access.etag,workspaceId:book.id});return book.title;
   }catch(e){await clearVault(vault);throw e;}
  }
- reconcile(entities,{partial=false}={}){
-  for(const [id,c] of this.connections){const e=entities.find(e=>e.id===id);if(partial&&!e)continue;if(!e?.data.enabled||path.resolve(e.data.path)!==c.root){clearVault(c.vault);this.connections.delete(id);}}
-  for(const [id,c] of this.cache){const e=entities.find(e=>e.id===id);if(partial&&!e)continue;if(!e?.data.enabled||e.data.url!==c.url)this.cache.delete(id);}
+ // A partial receipt names changed sources, and deleted ones in `removed`.
+ reconcile(entities,{partial=false,removed=[]}={}){
+  for(const [id,c] of this.connections){const e=entities.find(e=>e.id===id);if(partial&&!e&&!removed.includes(id))continue;if(!e?.data.enabled||path.resolve(e.data.path)!==c.root){clearVault(c.vault);this.connections.delete(id);}}
+  for(const [id,c] of this.cache){const e=entities.find(e=>e.id===id);if(partial&&!e&&!removed.includes(id))continue;if(!e?.data.enabled||e.data.url!==c.url)this.cache.delete(id);}
  }
  async detail(workspace,{sourceId,eventId,range},{signal}={}){
   if(!uuid(sourceId)||typeof eventId!=='string'||!eventId||eventId.length>8192||!range||!date(range.from)||!date(range.to)||range.from>=range.to||Date.parse(range.to)-Date.parse(range.from)>93*86400000)throw new AppError('INVALID');

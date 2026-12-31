@@ -354,6 +354,14 @@
             "In a BOM, {ui:moduleReferences.prototype} opens the same record search. Saving pins the selected run revision. Review a changed run before reserving stock. Connect prototype bills of materials to inventory items. Record quantities actually used and distinguish them from planned demand and reservations. A BOM is a plan; it is not proof that the components were consumed.",
             "Review available and used quantities before another build. Keep substitutions and assembly outcomes in the experiment record so the component choice can be understood alongside the results."
           ]
+        },
+        {
+          "id": "delete",
+          "title": "Delete an item entered by mistake",
+          "paragraphs": [
+            "Open a saved item in any tool, such as an inventory item, a supplier, a purchase, a task or a calculation, and choose {ui:moduleEditors.deleteItem} beside the save button. Observanda asks you to confirm, because a deletion can't be undone. The item then leaves its list; its saved revisions stay in the tool's history log but can no longer be opened.",
+            "A stock item is deleted together with its own stock history: its movements, transfers, placement changes and finished reservations. An item that something else still uses stays until that use is removed: stock that is still reserved, a purchase line, a bill of materials line, a booking, a task or a link. A category stays while items use it, a supplier while a purchase names it, a calendar while it has events and a lab space while it has records. A purchase that has received stock stays, because the stock it brought is part of its items' history; delete a purchase that received nothing, then its items or supplier if they were also entered by mistake."
+          ]
         }
       ]
     },

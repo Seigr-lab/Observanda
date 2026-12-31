@@ -21,6 +21,8 @@ export class ModuleBrowseIndex{
   for(const key of next)root=await this.tree.change(root,key,hash(member));
   await this.tree.writePending({whenLarge:true});return root;
  }
+ // How many current items of one type the browse root holds.
+ async typeCount(root,type){const start=prefix(type,'title'),index={root};return await this.tree.rank(index,start+'\uffff')-await this.tree.rank(index,start);}
  async prepare(head){
   this.check(head);if(head.browseIndex)return head.browseIndex.root;
   // Upgrade inside the existing command transaction. Reading an old layout

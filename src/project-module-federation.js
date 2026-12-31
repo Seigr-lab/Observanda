@@ -19,6 +19,13 @@ export async function projectModuleFederation(identities,domains){
   async selected(_head,id){const owner=await locate(id);return owner?owner.catalogue.selected(owner.head,id):null;},
   async member(_head,id){const owner=await locate(id);return owner?owner.catalogue.member(owner.head,id):null;},
   async *members(_head,{types=null,signal}={}){const domains=types===null?null:new Set((Array.isArray(types)?types:[types]).map(moduleDomain));if(domains&&[...domains].some(d=>!selected.has(d)))throw new AppError('INVALID');for(const [domain,owner] of owners){signal?.throwIfAborted();if(!domains||domains.has(domain))yield* owner.catalogue.members(owner.head,{signal});}},
-  async constraint(_head,member){const owner=await locate(member.id);if(!owner)throw new AppError('CATALOGUE_DAMAGED');return owner.catalogue.constraint(owner.head,member);}
+  async constraint(_head,member){const owner=await locate(member.id);if(!owner)throw new AppError('CATALOGUE_DAMAGED');return owner.catalogue.constraint(owner.head,member);},
+  async references(_head,member){const owner=await locate(member.id);if(!owner)throw new AppError('CATALOGUE_DAMAGED');return owner.catalogue.references(owner.head,member);},
+  // What a deleting event records of a current item: its type, last revision and history facts.
+  async removalFacts(_head,id){
+   const owner=await locate(id),member=owner&&await owner.catalogue.member(owner.head,id);if(!member)return null;
+   const type=member.type??(await owner.catalogue.selected(owner.head,id)).type;
+   return {id,type,revision:member.revision,historyFrom:owner.head.historyVersion===1?member.historyFrom:member.revision,hash:member.hash};
+  }
  };
 }

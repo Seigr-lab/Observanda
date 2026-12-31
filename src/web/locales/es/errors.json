@@ -185,6 +185,8 @@
   "MODULE_FORMAT": "Los datos del módulo utilizan un formato no compatible o dañado. El archivo almacenado no se ha modificado.",
   "MODULE_CHANGED": "Este elemento ha cambiado en otra ventana. Se conserva tu borrador. Compáralo con la última versión guardada antes de volver a guardar.",
   "MODULE_REFERENCE": "Un elemento o categoría enlazados han cambiado. Actualiza las opciones disponibles antes de continuar.",
+  "MODULE_ITEM_IN_USE": "Otros elementos todavía usan este elemento, como una compra, una lista de materiales, una reserva, una tarea o un enlace. Quita primero esos usos y después elimínalo.",
+  "MODULE_ITEM_HISTORY": "El historial de existencias se elimina junto con su elemento. Elimina el elemento para quitar su historial.",
   "MODULE_REPLAY": "Este identificador de guardado ya se utilizó para datos distintos. Actualiza antes de intentar otra operación.",
   "STOCK_UNAVAILABLE": "No hay suficientes existencias disponibles o este material está retenido o retirado. No se ha registrado ningún movimiento de existencias.",
   "TASK_BLOCKED": "Completa primero la lista de comprobación y los requisitos previos de esta tarea. Una tarea dependiente completada en la misma ubicación también impide reabrir su requisito previo.",
