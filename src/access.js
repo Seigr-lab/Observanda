@@ -7,9 +7,10 @@ import path from 'node:path';
 import {Workspace,assertRegular,atomicWrite,digest,serialize,readStorageFile as readFile} from './storage.js';
 import {AppError} from './errors.js';
 import {refuseNewerFormat} from './stored-format.js';
+import {ValidatedFileCache} from './validated-file-cache.js';
 
 const createdVaults=new WeakMap();
-const accessRoots=new WeakMap();
+const accessRoots=new WeakMap(),accessFiles=new ValidatedFileCache();
 export const takeCreatedVault=access=>{const value=createdVaults.get(access)??null;createdVaults.delete(access);return value;};
 
 // Every access file is an encrypted keyring (format 3). A null value means no
@@ -37,9 +38,14 @@ export async function readAccess(root,{deviceStore=accessDevice()}={}){
     await assertRegular(path.join(root,'.observanda'),{directory:true});
     const file=path.join(root,'.observanda','access.json'),stat=await assertRegular(file);
     if(stat.size>ACCESS_LIMIT)throw new AppError('ACCESS_FORMAT');
-    const raw=await readFile(file,'utf8',ACCESS_LIMIT);let value;try{value=JSON.parse(raw);}catch{throw new AppError('ACCESS_FORMAT');}
-    refuseNewerFormat(value?.formatVersion,3);if(value?.formatVersion!==3)throw new AppError('ACCESS_FORMAT');
-    validateKeyring(value);
+    // Admission reads this file many times per request: an unchanged file reuses its validated text.
+    let raw=accessFiles.get(file,stat),value;
+    if(raw!==null)value=JSON.parse(raw);
+    else{
+     raw=await readFile(file,'utf8',ACCESS_LIMIT);try{value=JSON.parse(raw);}catch{throw new AppError('ACCESS_FORMAT');}
+     refuseNewerFormat(value?.formatVersion,3);if(value?.formatVersion!==3)throw new AppError('ACCESS_FORMAT');
+     validateKeyring(value);accessFiles.set(file,stat,raw);
+    }
     const access={value,etag:digest(raw)};accessRoots.set(access,root);return resolveAccess(access,{deviceStore,root});
   }catch(e){if(e.code==='ENOENT')return {value:null,etag:'none'};throw e;}
 }

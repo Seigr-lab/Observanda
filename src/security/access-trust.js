@@ -9,7 +9,9 @@ import {validateKeyring,authenticateKeyring} from './keyring.js';
 import {AppError} from '../errors.js';
 import {refuseNewerFormat} from '../stored-format.js';
 import {preparePrivateDirectory} from './private-directory.js';
+import {ValidatedFileCache} from '../validated-file-cache.js';
 
+const trustFiles=new ValidatedFileCache();
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}':JSON.stringify(value);
 export const keyringFingerprint=value=>createHash('sha256').update(canonical(value)).digest('hex');
@@ -35,9 +37,11 @@ export class AccessTrustStore{
   await this.prepare();if(!await assertRegular(folder,{directory:true,missing:true}))return null;
   const file=path.join(folder,'current.json'),info=await assertRegular(file,{missing:true});if(!info)return null;
   if(info.size>524288)throw new AppError('ACCESS_FORMAT');
-  let value;try{value=JSON.parse(await readFile(file,'utf8'));}catch{throw new AppError('ACCESS_FORMAT');}
+  // Checked on every admission: an unchanged record reuses its validated text.
+  const known=trustFiles.get(file,info);if(known!==null)return JSON.parse(known);
+  let value,text;try{text=await readFile(file,'utf8');value=JSON.parse(text);}catch{throw new AppError('ACCESS_FORMAT');}
   if(value?.format!==1||Object.keys(value).sort().join()!=='format,keyring,sha256'||value.keyring?.vaultId!==id||value.sha256!==keyringFingerprint(value.keyring))throw new AppError('ACCESS_FORMAT');
-  validateKeyring(value.keyring);return value;
+  validateKeyring(value.keyring);trustFiles.set(file,info,text);return value;
  }
  async resolve(value){
   if(value===null)throw new AppError('ACCESS_FORMAT');

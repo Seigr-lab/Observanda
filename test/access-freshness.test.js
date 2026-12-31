@@ -98,3 +98,15 @@ test('a folder without an access file is never an open workspace',async t=>{
  await assert.rejects(changeAccess(root,{username:'',password:newPassword},'none',{deviceStore:null}),{code:'ACCESS_FORMAT'});
  await assert.rejects(workspaceAccess(root,null),{code:'ACCESS_FORMAT'});
 });
+
+test('an access file read again reflects every rewrite, and callers never share its keyring',async t=>{
+ const f=await fixture(t),named=username=>JSON.stringify(finishKeyring({...structuredClone(f.value),username},f.vault));
+ await writeFile(f.file,named('A'));const first=await readAccess(f.root);assert.equal(first.value.username,'A');
+ // A caller that changes its copy does not change what the next read returns.
+ first.value.username='Changed by a caller';assert.equal((await readAccess(f.root)).value.username,'A');
+ // A rewrite of the same length is read again: only the file's times tell it apart.
+ await writeFile(f.file,named('B'));const after=await readAccess(f.root);
+ assert.equal(after.value.username,'B');assert.notEqual(after.etag,first.etag);
+ // A damaged file is refused at once, never answered from an earlier read.
+ await writeFile(f.file,'{"formatVersion":3}');await assert.rejects(readAccess(f.root),{code:'ACCESS_FORMAT'});
+});
