@@ -101,7 +101,7 @@ Open **Tools** to enable, pin and open the tools you need. The ones you don't en
 | Stoichiometry | Molar masses, solutions, limiting reagents and reaction yields. |
 | Spreadsheet | Tables and formulas, and delimited-file imports that keep the original values. |
 | Chemical structures | SMILES structures and molecular fragments from CDXML drawings, with the original files kept. |
-| Inventory | Materials, equipment, software, stock movements, reservations and bills of materials. |
+| Inventory | One inventory for the whole workspace: materials, equipment and software, suppliers, purchases and costs, stock movements, reservations and bills of materials. Items entered in the wrong place move, one or many at once, to another project or workspace; items entered by mistake can be deleted. |
 | Planning | Calendars, events, tasks, prerequisites and equipment bookings. |
 | Timeline | A chronological view across chosen projects and lab books. |
 | Organizations & teams | Members, verified invitations, shared lab books and online collaboration. |
