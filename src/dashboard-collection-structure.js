@@ -52,7 +52,9 @@ export async function dashboardCollectionStructure(pages,client,command,{scope=n
    const project=metadata.projects.find(project=>project.id===book.projectId),itemOwner={...owner,projectTitle:owner.projectTitle??project?.title??'',notebookTitle:book.title};
    add({key:dashboardSourceKey(owner.workspaceId,book.id),title:book.title,subtitle:itemOwner.projectTitle,owner:itemOwner,data:{...book,projectIds:[book.projectId],location:itemOwner.projectTitle,...await configurationProfileSummary(store,metadata,book,{signal}),count:counts.notebookCounts[book.id]},action:action(owner,'notebook',book.id)});
   }
- }),{workspaceId,scope,selection,signal,includeBooks:provider!=='projects'});
+ }),{workspaceId,scope,selection,signal,includeBooks:provider!=='projects',
+  // Sorted cards may read lab books a few at once; discovery lists them in the order read.
+  concurrentBooks:discovery?1:4});
  if(session.snapshots&&Object.keys(session.snapshots).some(id=>!Object.hasOwn(snapshots,id)))throw new AppError('RECORD_QUERY_CURSOR');
  if(provider!=='projects'&&!key&&selection.notebookMode==='selected'&&selection.notebookIds.some(id=>!seenBooks.has(id)))throw new AppError('RECORD_VIEW_SCOPE');
  if(provider==='workspace'){

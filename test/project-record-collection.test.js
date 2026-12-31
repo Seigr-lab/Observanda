@@ -90,6 +90,25 @@ test('project collection reads nested owners, authenticates each book and keeps 
   const bookSources=await application.run(client,projectRequest('/api/projects/timeline-collection/choices','POST'),{workspaceId:root.id,kind:'books',selected:[],search:'Observations Book',limit:25,cursor:null});assert.equal(bookSources.items[0].value,metadata.id+'/'+storage.labBookId);
   const timelineProjects=await application.run(client,projectRequest('/api/projects/timeline-collection/choices','POST'),{workspaceId:root.id,kind:'projects',selected:[],search:'Research Project',limit:25,cursor:null});assert.ok(timelineProjects.items.some(item=>item.value===project.book.id+'/'+project.storage.projectId));
   const location=await application.run(client,projectRequest('/api/projects/reference-location','POST'),{workspaceId:metadata.id,kind:'record',id:record.id});assert.equal(location.labBookId,storage.labBookId);
+  // Lab books may be read a few at once: the same books are read, and one book's failure still refuses the walk.
+  {
+   const walk=projectRecordCollection(application,client,async()=>{}),wide={workspaceId:project.book.id,scope:project.storage.projectId,query:viewQuery({project:project.storage.projectId})};
+   // Each book waits a moment for another one to arrive, so books read together are seen together.
+   const visited=async concurrentBooks=>{
+    const seen=[],together=Promise.withResolvers();let open=0,most=0;
+    await walk(async(_storage,address)=>{
+     if(!address.labBookId)return;open++;most=Math.max(most,open);if(open>1)together.resolve();
+     await Promise.race([together.promise,new Promise(resolve=>setTimeout(resolve,concurrentBooks>1?3000:20))]);seen.push(address.labBookId);open--;
+    },{...wide,concurrentBooks});
+    return {seen:seen.sort(),most};
+   };
+   const one=await visited(1),several=await visited(4);
+   assert.ok(one.seen.length>=2&&one.seen.includes(storage.labBookId));assert.equal(one.most,1);
+   assert.deepEqual(several.seen,one.seen);assert.ok(several.most>1,'Lab books of one project are read together');
+   const failure=Error('One lab book failed');
+   await assert.rejects(walk(async(_storage,address)=>{if(address.labBookId===storage.labBookId)throw failure;},{...wide,concurrentBooks:4}),error=>error===failure);
+   await assert.rejects(walk(async()=>{},{...wide,concurrentBooks:0}),{code:'INVALID'});
+  }
   await application.run(client,projectRequest('/api/projects/'+project.storage.projectId+'/lab-books/'+storage.labBookId+'/access/lock','POST'),{});await assert.rejects(read({...command,cursor:first.nextCursor}),error=>error.code==='ACCESS_LOCKED'&&error.labBookId===storage.labBookId);
   await assert.rejects(timeline({cursor:firstTimeline.nextCursor}),error=>error.code==='ACCESS_LOCKED'&&error.labBookId===storage.labBookId);
   const unrelated=await timeline({query:{...timelineCommand.query,projects:[sibling.book.id+'/'+sibling.storage.projectId]}});assert.equal(unrelated.total,3);

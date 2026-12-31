@@ -22,7 +22,8 @@ function locatedOnce(registry){
  return view;
 }
 export function projectRecordCollection(application,client,check){
- return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null})=>{
+ return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1})=>{
+  if(!Number.isSafeInteger(concurrentBooks)||concurrentBooks<1||concurrentBooks>8)throw new AppError('INVALID');
   const registry=await application.registry();
   return withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,workspaceStock,signal},async directory=>{
   // The directory already owns its pinned read. Keep access rechecks on
@@ -52,8 +53,10 @@ export function projectRecordCollection(application,client,check){
       if(includeOwner({workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null})&&(!namespaces||namespaces.has(entry.namespaceId)))await consume(project,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title},selectedScope);
       if(includeBooks)await books.inspect(async bookView=>{
       const selectedBooks=async function*(){if(namespaces){for(const id of [...namespaces].sort()){const row=await bookView.get(id,{index:'namespace'});if(row?.state==='active')yield row.entry;}}else if(selectedScope?.notebookIds){const values=[];for(const id of selectedScope.notebookIds){const row=await bookView.get(id);if(row?.state==='active')values.push(row.entry);}yield* values.sort((a,b)=>a.namespaceId<b.namespaceId?-1:1);}else for await(const row of bookView.entries({index:'namespace',signal}))if(row.state==='active')yield row.entry;};
-      for await(const book of selectedBooks()){
-       if(!includeOwner({workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId})||selectedScope?.notebookIds&&!selectedScope.notebookIds.has(book.labBookId)||namespaces&&!namespaces.has(book.namespaceId))continue;
+      // Lab books are visited one at a time unless the caller's results do not depend on the
+      // order they arrive in; each is still admitted and checked again at the end on its own.
+      const visitBook=async book=>{
+       if(!includeOwner({workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId})||selectedScope?.notebookIds&&!selectedScope.notebookIds.has(book.labBookId)||namespaces&&!namespaces.has(book.namespaceId))return;
        signal?.throwIfAborted();await current();
        const access=new LabBookAccessSession(application,client,project,book.labBookId,current);let vault,accessEtag,bookRoot,bookAdmitted=false;
        try{
@@ -62,7 +65,11 @@ export function projectRecordCollection(application,client,check){
         const assertBook=async()=>{await access.check();if((await readAccess(bookRoot)).etag!==accessEtag)throw access.error(new AppError('ACCESS_LOCKED'));};
         await assertBook();checks.push(assertBook);
        }catch(error){const failure=access.error(error);if(bookAdmitted||!await unavailable(failure,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title}))throw failure;}finally{await clearVault(vault);}
-      }
+      };
+      const pending=selectedBooks();let failure=null;
+      const worker=async()=>{while(!failure){let next;try{next=await pending.next();}catch(error){failure??={error};return;}if(next.done)return;try{await visitBook(next.value);}catch(error){failure??={error};}}};
+      try{await Promise.all(Array.from({length:concurrentBooks},worker));}finally{await pending.return();}
+      if(failure)throw failure.error;
       });
       if(await books.version()!==stamp)throw new AppError('RECORD_QUERY_CURSOR');
       checks.push(async()=>{await current();const fresh=new ProjectSessionOwner(application,client,entry.projectId,{check:current,recoverRenames:false,registry:async()=>locatedOnce(registry)});try{await fresh.use(async parent=>{if(await new LabBookRegistry(parent).version()!==stamp)throw new AppError('RECORD_QUERY_CURSOR');},{locationOnly:true});}finally{await fresh.close();}});
