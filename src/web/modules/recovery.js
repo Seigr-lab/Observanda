@@ -5,12 +5,15 @@ import {researchId} from '../research-reference.js';
 import {revisionId} from '../revision-model.js';
 import {writeModuleCheckpoint} from './draft-transfer.js';
 const tr=(key,args)=>t('moduleRecovery',key,args);
+// Storage that is briefly unavailable (a writer in use, a refused write, a full workload) passes on its own.
+// The same write is replayed against the same revision, so retrying it can never overwrite newer work.
+const RETRIED=new Set(['LOCKED','IO','WORKLOAD_BUSY']),RETRY_MS=1200,RETRY_MAX_MS=20000;
 const checkpointDrafts=drafts=>drafts.length===1&&Object.hasOwn(drafts[0],'expectedRevision')?drafts.map(({base,...draft})=>({...draft,baseRevision:draft.expectedRevision})):drafts;
 export async function moduleRecovery({api,workspaceId,moduleId,onStatus,onChange=()=>{}}){
  const requestApi=api;api=(route,data,options={})=>requestApi(route,data,{...options,view:'#/modules/'+encodeURIComponent(moduleId)});
  // Each editor lifetime gets a new writer identity. Empty checkpoints are not
  // listed, so reusing a prior session ID with a null etag creates false conflicts.
- let id=crypto.randomUUID(),etag=null,timer=null,writing=null,stopped=false,error=null;
+ let id=crypto.randomUUID(),etag=null,timer=null,writing=null,stopped=false,error=null,retries=0;
  let page=null,listing=false,listError=null,controller=null,request=0,cursor=null,retryCursor=null;
  let latest=[],persisted='[]',pending=null,writes=Promise.resolve();
  // Autosaves and removal of a recovered checkpoint share one write lane.
@@ -38,7 +41,7 @@ export async function moduleRecovery({api,workspaceId,moduleId,onStatus,onChange
   // its returned etag. The same writer never sends a different payload against
   // an unknown checkpoint revision.
   pending??={captured,id,etag};const request=pending;
-  const written=result=>{etag=result.etag;persisted=captured;pending=null;error=null;};
+  const written=result=>{etag=result.etag;persisted=captured;pending=null;error=null;retries=0;};
   writing=write(()=>writeModuleCheckpoint(api,{workspaceId,moduleId,id:request.id,etag:request.etag,drafts:JSON.parse(captured)},request)).then(written,async e=>{
    // A write whose reply was lost may still have been kept. Reading the checkpoint back settles it: when it
    // holds exactly this write, newer input can follow at once instead of waiting behind endless replays.
@@ -47,7 +50,7 @@ export async function moduleRecovery({api,workspaceId,moduleId,onStatus,onChange
   }).finally(()=>{writing=null;onStatus?.(error);});
   await writing;
   if(!error&&captured!==JSON.stringify(checkpointDrafts(latest))&&!stopped)return flush();
-  else if(error?.code==='LOCKED'&&!stopped)timer=setTimeout(flush,1200);
+  else if(RETRIED.has(error?.code)&&!stopped)timer=setTimeout(flush,Math.min(RETRY_MS*2**retries++,RETRY_MAX_MS));
  }
  async function load(next=null){
   controller?.abort();const attempt=++request;controller=new AbortController();listing=true;listError=null;retryCursor=next;onChange();

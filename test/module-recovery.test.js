@@ -33,6 +33,7 @@ test('recovery retries bounded lock contention but never retries a conflicting c
  let tries=0,conflict=false;
  const api=async(route)=>{
   if(route.endsWith('/list'))return page();
+  if(route.endsWith('/read'))throw {code:'NOT_FOUND'}; // A refused write is read back once; nothing was kept.
   tries++;if(conflict)throw {code:'DRAFT_CHANGED'};
   if(tries<3)throw {code:'LOCKED'};return {etag:'saved'};
  };
@@ -42,6 +43,26 @@ test('recovery retries bounded lock contention but never retries a conflicting c
  assert.equal(tries,4);assert.equal(recovery.error.code,'DRAFT_CHANGED');
 });
 
+test('a checkpoint refused by briefly unavailable storage is kept on its own, without waiting for more typing',async t=>{
+ const previous=globalThis.sessionStorage;
+ globalThis.sessionStorage={getItem:()=>null,setItem:()=>{}};t.after(()=>{globalThis.sessionStorage=previous;});
+ t.mock.timers.enable({apis:['setTimeout']});
+ let writes=0;const statuses=[],sent=[];
+ const api=async(route,body)=>{
+  if(route.endsWith('/list'))return page();
+  if(route.endsWith('/read'))throw {code:'IO'};
+  writes++;sent.push(JSON.stringify(body.drafts));if(writes<3)throw {code:'IO'};return {etag:'saved'};
+ };
+ const recovery=await moduleRecovery({api,workspaceId,moduleId,onStatus:error=>statuses.push(error?.code??null)});t.after(()=>recovery.stop());
+ recovery.schedule([{data:{name:'New supplier'}}]);await recovery.flush();
+ assert.equal(writes,1);assert.equal(recovery.error.code,'IO');
+ t.mock.timers.tick(1199);await turn();assert.equal(writes,1,'the retry waits before trying again');
+ t.mock.timers.tick(1);for(let i=0;i<5;i++)await turn();assert.equal(writes,2);assert.equal(recovery.error.code,'IO');
+ t.mock.timers.tick(2400);for(let i=0;i<5;i++)await turn();
+ assert.equal(writes,3);assert.equal(recovery.error,null,'the message clears once the checkpoint is kept');
+ assert.deepEqual(statuses,['IO','IO',null]);assert.equal(new Set(sent).size,1,'every retry replays the same write');
+ t.mock.timers.tick(60000);await turn();assert.equal(writes,3,'nothing more is written once it is kept');
+});
 test('a new editor does not reuse an empty checkpoint after reload',async t=>{
  const seen=new Map();
  const api=async(route,body)=>{
@@ -85,6 +106,7 @@ test('parking rotates the active writer only after its checkpoint is durable',as
  const saved=new Map(),calls=[];let fail=false;
  const api=async(route,body)=>{
   if(route.endsWith('/list'))return page([...saved.entries()].filter(([id])=>id!==body.excludeId).slice(0,10).map(([id,value])=>({id,moduleId,revision:value.etag,updatedAt:new Date().toISOString(),count:value.drafts.length,titles:value.drafts.slice(0,3).map(d=>d.data.title)})));
+  if(route.endsWith('/read')){const value=saved.get(body.id);if(!value)throw Error('Not kept');return {etag:value.etag,draft:{id:body.id,workspaceId,moduleId,drafts:value.drafts}};}
   calls.push(structuredClone(body));if(fail)throw Error('Synthetic disk full');
   const value={drafts:structuredClone(body.drafts),etag:'a'.repeat(64)};saved.set(body.id,value);return value;
  };
@@ -101,7 +123,9 @@ test('parking rotates the active writer only after its checkpoint is durable',as
 test('edits arriving during a lost reply wait for exact replay before advancing the checkpoint',async t=>{
  let durable=null,release,started;const ready=new Promise(resolve=>started=resolve),gate=new Promise(resolve=>release=resolve),calls=[];
  const api=async(route,body)=>{
-  if(route.endsWith('/list'))return page();calls.push(structuredClone(body));
+  if(route.endsWith('/list'))return page();
+  if(route.endsWith('/read'))throw Error('Read-back unavailable'); // The lost write cannot be confirmed, so it is replayed.
+  calls.push(structuredClone(body));
   if(calls.length===1){durable={body:structuredClone(body),etag:'first'};started();await gate;throw Error('Reply lost');}
   if(calls.length===2){assert.deepEqual(body,durable.body);return {etag:durable.etag};}
   assert.equal(body.etag,'first');assert.equal(body.drafts[0].data.title,'Newer input');return {etag:'second'};
