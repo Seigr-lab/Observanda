@@ -58,6 +58,8 @@ test('a purchase from a supplier is received into a project and its costs show o
   await expect(main.getByLabel('Search suppliers',{exact:true})).toBeVisible();
   await main.getByRole('button',{name:'New supplier',exact:true}).click();
   await expect(main.getByLabel('Supplier name',{exact:true})).toBeFocused();
+  // A text field's outline uses the theme's control border, which keeps 3:1 contrast, not the faint divider colour.
+  expect(await main.getByLabel('Supplier name',{exact:true}).evaluate(input=>{const probe=document.createElement('div');probe.style.border='1px solid var(--ui-control-border)';document.body.append(probe);const expected=getComputedStyle(probe).borderTopColor;probe.remove();return getComputedStyle(input).borderTopColor===expected;})).toBe(true);
   await main.getByLabel('Supplier name',{exact:true}).fill('Parts shop');
   await main.getByLabel('Website',{exact:true}).fill('https://parts.example');
   await main.getByLabel('Country',{exact:true}).fill('Norway');
