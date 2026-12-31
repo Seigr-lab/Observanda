@@ -44,6 +44,7 @@
   "checkActionsOff": "GitHub Actions está desactivado en este repositorio, así que GitHub Pages no puede construir el sitio web. Permite Actions en la configuración del repositorio en GitHub y vuelve a publicar.",
   "checkDomain": "Dominio personalizado: {domain}.",
   "checkNoPush": "{login} puede ver {repository} pero no puede enviar cambios. Un administrador del repositorio puede dar permiso de escritura a esta cuenta.",
+  "checkAppCannotPublish": "Tu cuenta puede enviar cambios a {repository}, pero la aplicación de GitHub de Observanda todavía no puede publicar allí.",
   "checkRepositoryNotFound": "GitHub no muestra a {login} ningún repositorio llamado {repository}. Comprueba los nombres del propietario y del repositorio.",
   "checkOwnerNotFound": "GitHub no tiene ninguna cuenta ni organización llamada {owner}.",
   "checkArchived": "{repository} está archivado en GitHub, así que no se puede publicar nada en él.",

@@ -15,8 +15,14 @@ const REPORTED=new Set(['PUBLISH_AUTH','GITHUB_RECONNECT','GITHUB_ORGANIZATION_A
 const get=(publisher,route,missing=false)=>publisher.github(route,'GET',undefined,missing);
 // Observanda's GitHub App sees only the owners it is installed on, and there perhaps only the
 // repositories chosen for it: null when the account did not sign in with the app.
-async function appReach(publisher,owner){
- try{const installation=await publisher.githubInstallation?.(owner);return installation?{installed:true,selection:installation.selection}:null;}
+// With a repository id, also whether the installation reaches that repository (chosen).
+async function appReach(publisher,owner,repositoryId=null){
+ try{
+  const installation=await publisher.githubInstallation?.(owner);if(!installation)return null;
+  if(repositoryId===null)return {installed:true,selection:installation.selection};
+  const chosen=await publisher.githubInstallationReaches?.(installation,repositoryId);
+  return {installed:true,selection:installation.selection,...(typeof chosen==='boolean'?{chosen}:{})};
+ }
  catch(error){if(error instanceof AppError&&error.code==='GITHUB_APP_NOT_INSTALLED')return {installed:false,selection:null};if(error instanceof AppError&&REPORTED.has(error.code))return null;throw error;}
 }
 
@@ -102,9 +108,13 @@ export async function checkGithubDestination(publisher,{owner='',repository=''}=
   }
   if(!Number.isSafeInteger(repo.id)||typeof repo.full_name!=='string'||!name(repo.owner?.login??owner))throw new AppError('PUBLISH_REMOTE');
   const push=repo.permissions?.push===true,archived=repo.archived===true;
-  return {...result,owner:{login:repo.owner?.login??owner,kind:repo.owner?.type==='Organization'?'organization':'user'},
+  // The account's own rights say nothing about the app: a public repository reads well even where
+  // the app is not installed or the repository is not chosen for it, and then it cannot publish.
+  const app=push&&!archived?await appReach(publisher,owner,repo.id):null;
+  const reach=app&&!app.installed?'appNotInstalled':app?.chosen===false?'appNotChosen':null;
+  return {...result,...(app?{app}:{}),owner:{login:repo.owner?.login??owner,kind:repo.owner?.type==='Organization'?'organization':'user'},
    repository:{fullName:repo.full_name,name:repo.name??repository,private:repo.private===true,defaultBranch:typeof repo.default_branch==='string'?repo.default_branch:null,push,archived,pages:await pages(publisher,base,repo.has_pages===true),
     actions:push&&!archived?await githubActionsEnabled(route=>get(publisher,base+route,true)):null},
-   problem:archived?'repositoryArchived':push?null:'noPush'};
+   problem:archived?'repositoryArchived':!push?'noPush':reach};
  }catch(error){return refused(error);}
 }

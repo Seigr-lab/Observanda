@@ -44,6 +44,7 @@
   "checkActionsOff": "GitHub Actions is off for this repository, so GitHub Pages cannot build the website. Allow Actions in the repository's settings on GitHub, then publish again.",
   "checkDomain": "Custom domain: {domain}.",
   "checkNoPush": "{login} can see {repository} but cannot push to it. An administrator of the repository can give this account write access.",
+  "checkAppCannotPublish": "Your account can push to {repository}, but Observanda’s GitHub App cannot publish there yet.",
   "checkRepositoryNotFound": "GitHub shows {login} no repository named {repository}. Check the owner and repository names.",
   "checkOwnerNotFound": "GitHub has no account or organization named {owner}.",
   "checkArchived": "{repository} is archived on GitHub, so nothing can be published to it.",

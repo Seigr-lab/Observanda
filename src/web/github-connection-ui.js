@@ -49,6 +49,7 @@ export function githubConnectionUI({state,api,esc,field,notify,onConnectionChang
   else if(r.problem==='ownerNotFound')lines.push(text('checkOwnerNotFound',{owner:r.target.owner}));
   else if(r.problem==='repositoryArchived')lines.push(text('checkArchived',{repository}));
   else if(r.problem==='noPush')lines.push(text('checkNoPush',{repository,login}));
+  else if(['appNotInstalled','appNotChosen'].includes(r.problem))lines.push(text('checkAppCannotPublish',{repository}));
   else if(r.problem)lines.push(text('checkFailed',{reason:t('errors',r.problem)}));
   else lines.push(text('checkCanPublish',{repository,login}),...pagesLines(r.repository.pages),...(r.repository.actions===false?[text('checkActionsOff')]:[]));
   return lines;
@@ -63,7 +64,7 @@ export function githubConnectionUI({state,api,esc,field,notify,onConnectionChang
  function appLine(r){
   if(!r.app||!r.target)return '';
   if(!r.app.installed)return text('checkAppNotInstalled',{owner:r.target.owner});
-  return r.app.selection==='selected'&&r.problem==='repositoryNotFound'?text('checkAppSelected',{owner:r.target.owner,repository:r.target.owner+'/'+r.target.repository}):'';
+  return r.app.selection==='selected'&&['repositoryNotFound','appNotChosen'].includes(r.problem)?text('checkAppSelected',{owner:r.target.owner,repository:r.target.owner+'/'+r.target.repository}):'';
  }
  // Only a hint: GitHub's answer does not say whether an organization restricts the app.
  function organizationHint(r){

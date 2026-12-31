@@ -194,3 +194,27 @@ test('signed in with Observanda’s GitHub App, a hidden repository says whether
  // A temporary token or Git Credential Manager reaches every repository: nothing to say about the app.
  const {publisher}=github(answer);assert.equal((await checkGithubDestination(publisher,{owner:'lab',repository:'site'})).app,undefined);
 });
+test('signed in with Observanda’s GitHub App, a public repository the account can push to still needs the app to reach it',async()=>{
+ // A public repository reads well for the app wherever it is installed or not, and the account's own push right says nothing about the app.
+ const answer=pathname=>pathname==='/user'?{body:{login:'octo'}}:pathname==='/repos/lab/site'?{body:repo('lab','site',{ownerType:'Organization'})}:null;
+ const connected=(installation,chosen=[])=>{
+  const {publisher,calls}=github(answer);publisher.token=null;
+  publisher.connection={token:async()=>'synthetic_github_token_1234567890',reject:async()=>{},
+   installation:async()=>{if(!installation)throw new AppError('GITHUB_APP_NOT_INSTALLED');return installation;},
+   reaches:async(found,repositoryId)=>found.selection==='all'||chosen.includes(repositoryId)};
+  return {publisher,calls};
+ };
+ const check=async(installation,chosen)=>checkGithubDestination(connected(installation,chosen).publisher,{owner:'lab',repository:'site'});
+ const missing=await check(null);
+ assert.equal(missing.problem,'appNotInstalled');assert.deepEqual(missing.app,{installed:false,selection:null});assert.equal(missing.repository.push,true);
+ const notChosen=await check({id:3,owner:'lab',kind:'organization',selection:'selected'},[]);
+ assert.equal(notChosen.problem,'appNotChosen');assert.deepEqual(notChosen.app,{installed:true,selection:'selected',chosen:false});
+ assert.equal((await check({id:3,owner:'lab',kind:'organization',selection:'selected'},[5])).problem,null);
+ const all=await check({id:3,owner:'lab',kind:'organization',selection:'all'});assert.equal(all.problem,null);assert.deepEqual(all.app,{installed:true,selection:'all',chosen:true});
+ // Publishing stops before anything is sent, with the reason, instead of a refusal halfway.
+ const {publisher}=connected({id:3,owner:'lab',kind:'organization',selection:'selected'},[]);
+ publisher.read=async()=>({configured:true,config:githubConfig({owner:'lab',repository:'site',branch:'gh-pages'})});
+ await assert.rejects(publisher.check(),{code:'GITHUB_APP_REPOSITORY'});
+ const reached=connected(null);reached.publisher.read=publisher.read;
+ await assert.rejects(reached.publisher.check(),{code:'GITHUB_APP_NOT_INSTALLED'});
+});

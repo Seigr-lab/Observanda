@@ -515,5 +515,6 @@
   "GITHUB_APP_DEVICE_FLOW": "Ara mateix GitHub no accepta l'inici de sessió amb codi per a l'aplicació d'Observanda. Torna-ho a provar més tard o inicia la sessió d'una altra manera a Preferències → Integracions.",
   "GITHUB_APP_NOT_INSTALLED": "L'aplicació de GitHub d'Observanda no està instal·lada al propietari d'aquest repositori. A Preferències → Integracions, tria on pot publicar Observanda i torna a publicar.",
   "GITHUB_APP_REACH": "No s'ha pogut afegir el repositori nou a l'aplicació de GitHub d'Observanda. A Preferències → Integracions, tria on pot publicar Observanda, afegeix-hi el repositori i torna a publicar.",
+  "GITHUB_APP_REPOSITORY": "L'aplicació de GitHub d'Observanda no arriba a aquest repositori i no hi pot publicar. A Preferències → Integracions, tria on pot publicar Observanda, afegeix-hi el repositori i torna a publicar.",
   "GITHUB_ACCOUNTS_FULL": "Aquest ordinador ja té 16 comptes de GitHub amb la sessió iniciada. Oblida'n un a Preferències → Integracions i torna a iniciar la sessió."
 }

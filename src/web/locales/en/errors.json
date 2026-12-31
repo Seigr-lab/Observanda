@@ -515,5 +515,6 @@
   "GITHUB_APP_DEVICE_FLOW": "GitHub does not accept sign-in with a code for Observanda’s app right now. Try again later, or use another way to sign in in Preferences → Integrations.",
   "GITHUB_APP_NOT_INSTALLED": "Observanda’s GitHub App is not installed on this repository’s owner. In Preferences → Integrations, choose where Observanda may publish, then publish again.",
   "GITHUB_APP_REACH": "The new repository could not be added to Observanda’s GitHub App. In Preferences → Integrations, choose where Observanda may publish and add the repository, then publish again.",
+  "GITHUB_APP_REPOSITORY": "Observanda’s GitHub App does not reach this repository, so it cannot publish there. In Preferences → Integrations, choose where Observanda may publish and add the repository, then publish again.",
   "GITHUB_ACCOUNTS_FULL": "This computer already keeps 16 GitHub accounts signed in. Forget one in Preferences → Integrations, then sign in again."
 }

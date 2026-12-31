@@ -515,5 +515,6 @@
   "GITHUB_APP_DEVICE_FLOW": "GitHub godtar ikke innlogging med kode for Observandas app akkurat nå. Prøv igjen senere, eller logg inn på en annen måte under Innstillinger → Integrasjoner.",
   "GITHUB_APP_NOT_INSTALLED": "Observandas GitHub-app er ikke installert på eieren av dette repositoriet. Velg hvor Observanda kan publisere under Innstillinger → Integrasjoner, og publiser igjen.",
   "GITHUB_APP_REACH": "Det nye repositoriet kunne ikke legges til i Observandas GitHub-app. Velg hvor Observanda kan publisere under Innstillinger → Integrasjoner, legg til repositoriet, og publiser igjen.",
+  "GITHUB_APP_REPOSITORY": "Observandas GitHub-app når ikke dette repositoriet og kan ikke publisere der. Velg hvor Observanda kan publisere under Innstillinger → Integrasjoner, legg til repositoriet, og publiser igjen.",
   "GITHUB_ACCOUNTS_FULL": "Denne datamaskinen har allerede 16 innloggede GitHub-kontoer. Glem en under Innstillinger → Integrasjoner, og logg inn igjen."
 }

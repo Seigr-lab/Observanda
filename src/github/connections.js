@@ -64,6 +64,8 @@ export class GithubConnections{
  }
  // Every installation of the app this account reaches; null when it did not sign in with the app.
  async installations(root,{signal}={}){const account=(await this.read()).bindings[this.key(root)];if(!account||await this.source(account.login)!=='app')return null;return this.helper.app.installations(await this.token(root),{signal});}
+ // Whether the app's installation reaches the repository (see GithubAppCredentials.reaches).
+ async reaches(root,installation,repositoryId,{signal}={}){if(!installation)return null;return this.helper.app.reaches(await this.token(root),installation,repositoryId,{signal});}
  async grant(root,installation,repositoryId,{signal}={}){if(!installation)return;await this.helper.app.grant(await this.token(root),installation,repositoryId,{signal});}
  async reject(root){const account=(await this.read()).bindings[this.key(root)];if(account)this.cache.set(account.login,{rejected:true});}
  async disconnect(root,{forget=false}={}){if(this.changing)throw new AppError('GITHUB_SIGNIN_BUSY');this.changing=true;try{await this.clear();const account=(await this.read()).bindings[this.key(root)];await this.update(data=>{delete data.bindings[this.key(root)];if(forget&&account)for(const [key,a] of Object.entries(data.bindings))if(a.id===account.id)delete data.bindings[key];});if(account&&forget)await this.helper.forget(account.login);return await this.status(root);}finally{this.changing=false;}}
@@ -79,5 +81,5 @@ export class GithubConnections{
    delete data.bindings[from];
   });
  }
- forWorkspace(root){return {summary:()=>this.summary(root),status:()=>this.status(root),start:options=>this.start(root,options),installation:(owner,options)=>this.installation(root,owner,options),installations:options=>this.installations(root,options),grant:(installation,repositoryId,options)=>this.grant(root,installation,repositoryId,options),cancel:()=>this.cancel(root),choose:login=>this.choose(root,login),token:()=>this.token(root),reject:()=>this.reject(root),disconnect:options=>this.disconnect(root,options),clear:()=>this.clear()};}
+ forWorkspace(root){return {summary:()=>this.summary(root),status:()=>this.status(root),start:options=>this.start(root,options),installation:(owner,options)=>this.installation(root,owner,options),installations:options=>this.installations(root,options),reaches:(installation,repositoryId,options)=>this.reaches(root,installation,repositoryId,options),grant:(installation,repositoryId,options)=>this.grant(root,installation,repositoryId,options),cancel:()=>this.cancel(root),choose:login=>this.choose(root,login),token:()=>this.token(root),reject:()=>this.reject(root),disconnect:options=>this.disconnect(root,options),clear:()=>this.clear()};}
 }

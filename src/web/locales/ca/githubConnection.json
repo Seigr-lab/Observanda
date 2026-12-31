@@ -44,6 +44,7 @@
   "checkActionsOff": "GitHub Actions està desactivat en aquest repositori, de manera que GitHub Pages no pot construir el lloc web. Permet Actions a la configuració del repositori a GitHub i torna a publicar.",
   "checkDomain": "Domini personalitzat: {domain}.",
   "checkNoPush": "{login} pot veure {repository} però no hi pot enviar canvis. Un administrador del repositori pot donar permís d'escriptura a aquest compte.",
+  "checkAppCannotPublish": "El teu compte pot enviar canvis a {repository}, però l'aplicació de GitHub d'Observanda encara no hi pot publicar.",
   "checkRepositoryNotFound": "GitHub no mostra a {login} cap repositori anomenat {repository}. Comprova els noms del propietari i del repositori.",
   "checkOwnerNotFound": "GitHub no té cap compte ni organització anomenat {owner}.",
   "checkArchived": "{repository} està arxivat a GitHub, així que no s'hi pot publicar res.",

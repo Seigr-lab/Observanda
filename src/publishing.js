@@ -144,7 +144,14 @@ export class Publisher {
   // Observanda's GitHub App reaches only the owners it is installed on; null when the account
   // did not sign in with the app (a temporary token or Git Credential Manager reach everything).
   async githubInstallation(owner){return this.token?null:await this.connection?.installation?.(owner)??null;}
+  async githubInstallationReaches(installation,repositoryId){return this.token?null:await this.connection?.reaches?.(installation,repositoryId)??null;}
   async githubInstallations(){return this.token?null:await this.connection?.installations?.()??null;}
+  // Where the app is installed on owner, and whether that installation reaches the repository: null
+  // when the account did not sign in with the app; GITHUB_APP_NOT_INSTALLED when it is not on owner.
+  async githubAppReach(owner,repositoryId){
+    const installation=await this.githubInstallation(owner);if(!installation)return null;
+    return {installation,reaches:await this.connection.reaches(installation,repositoryId)};
+  }
   async grantRepository(installation,repositoryId){if(installation&&!this.token)await this.connection.grant(installation,repositoryId);}
   async connect(token) {
     if (typeof token !== 'string' || !/^[a-zA-Z0-9_]{20,255}$/.test(token)) throw new AppError('PUBLISH_AUTH');
@@ -216,6 +223,8 @@ export class Publisher {
     if (REMOTE_SITE_KINDS.includes(c.kind)) return this.checkRemoteSite(c);
     const base = `/repos/${c.github.owner}/${c.github.repository}`;
     const repo = await this.github(base);
+    // A public repository reads well for an app that may not change it: say so before anything is sent.
+    if(repo?.permissions?.push){const reach=await this.githubAppReach(c.github.owner,repo.id);if(reach?.reaches===false)throw new AppError('GITHUB_APP_REPOSITORY');}
     const ref = await this.github(`${base}/git/ref/heads/${c.github.branch}`, 'GET', undefined, true);
     const receipts = await this.readFile(this.receiptsFile, {}), previous = receipts[this.destinationKey(c)];
     if (plan && ((ref?.object?.sha??null)!==plan.head||repo.id!==plan.repositoryId)) throw new AppError('PUBLISH_STALE');

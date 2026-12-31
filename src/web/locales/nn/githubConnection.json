@@ -44,6 +44,7 @@
   "checkActionsOff": "GitHub Actions er av for dette depotet, så GitHub Pages kan ikkje byggje nettstaden. Tillat Actions i innstillingane til depotet på GitHub, og publiser på nytt.",
   "checkDomain": "Eige domene: {domain}.",
   "checkNoPush": "{login} kan sjå {repository}, men kan ikkje sende endringar dit. Ein administrator for depotet kan gje denne kontoen skrivetilgang.",
+  "checkAppCannotPublish": "Kontoen din kan sende endringar til {repository}, men GitHub-appen til Observanda kan ikkje publisere der enno.",
   "checkRepositoryNotFound": "GitHub viser ikkje {login} noko depot som heiter {repository}. Kontroller namna på eigaren og depotet.",
   "checkOwnerNotFound": "GitHub har ingen konto eller organisasjon som heiter {owner}.",
   "checkArchived": "{repository} er arkivert på GitHub, så ingenting kan publiserast dit.",

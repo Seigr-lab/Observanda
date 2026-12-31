@@ -145,6 +145,21 @@ export class GithubAppCredentials{
   }
   return found;
  }
+ // Whether an installation reaches the repository: always for one that reaches all of its owner's
+ // repositories, otherwise only when the repository is among those chosen for it. A public
+ // repository stays readable to the app without being chosen, so reading it proves nothing.
+ // null when the list is longer than can be read here.
+ async reaches(access,installation,repositoryId,{signal}={}){
+  if(installation?.selection==='all')return true;
+  if(!Number.isSafeInteger(installation?.id)||!Number.isSafeInteger(repositoryId))throw new AppError('INVALID');
+  for(let page=1;page<=10;page++){
+   const answer=await this.api('/user/installations/'+installation.id+'/repositories?per_page=100&page='+page,{access,signal});
+   if(!answer||!Array.isArray(answer.repositories))throw new AppError('PUBLISH_REMOTE');
+   if(answer.repositories.some(item=>item?.id===repositoryId))return true;
+   if(answer.repositories.length<100)return false;
+  }
+  return null;
+ }
  // Adds a repository to an installation that reaches only chosen repositories. GitHub allows this
  // to a person who administers the repository, as its creator does.
  async grant(access,installation,repositoryId,{signal}={}){
