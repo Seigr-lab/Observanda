@@ -3,11 +3,22 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir,stat,writeFile,symlink,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure} from '../src/operational-diagnostics.js';
+import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure,databaseState,diagnosticRoute} from '../src/operational-diagnostics.js';
 import {CatalogueReadCache} from '../src/catalogue-read-cache.js';
 import {EvaluationPageCache} from '../src/evaluation-page-cache.js';
 import {operationWork} from '../src/operation-progress.js';
 import {ObjectIndex} from '../src/object-index.js';
+
+test('an unexpected database refusal keeps its SQLSTATE and route, never its message or detail',()=>{
+ const refusal=Object.assign(new Error('could not serialize access for /private/path'),{name:'error',code:'40001',severity:'ERROR',detail:'Key (id)=(secret) already exists.'});
+ assert.equal(databaseState(refusal),'40001');
+ assert.equal(databaseState(Object.assign(new Error('x'),{code:'ENOENT'})),undefined,'a system error is not a database state');
+ assert.equal(databaseState({code:'40001'}),undefined,'only a value the database raised carries a state');
+ const row=diagnosticEvent('unexpected-error',{route:diagnosticRoute('/api/modules/drafts/write'),method:'POST',error:refusal,errorType:refusal.name,databaseState:databaseState(refusal)});
+ assert.equal(row.route,'modules');assert.equal(row.code,'IO');assert.equal(row.databaseState,'40001');assert.equal(row.errorType,undefined);
+ assert.doesNotMatch(JSON.stringify(row),/serialize|private|secret|Key/);
+ assert.equal(diagnosticEvent('unexpected-error',{error:refusal,databaseState:'40001; DROP'}).databaseState,undefined);
+});
 
 test('authenticated index visits count cached traversal as logical work',async()=>{
  const sink=new OperationalDiagnostics(),index=new ObjectIndex({}),root=index.make('synthetic-key','a'.repeat(64));

@@ -16,7 +16,7 @@ for(const stage of ['read-record-bases','prepare-record-edits','validate-records
 for(const stage of ['website-open','website-checkpoint','website-save','website-history','website-read','website-preview','website-preview-source','website-preview-render','website-validation','website-persist','website-library-discovery'])phases.add(stage);
 // The database guard's own operations (src/windows-postgres-runtime-guard.js), named when one refuses.
 const guardOperations=new Set(['admit','cancel','close','inspect','inspect-source','local-stop-witness','probe-create','run','source-fence',...['apply','describe','inspect','read','remove','remove-tree','rename','stat','unlink','write'].map(action=>'file-'+action)]);
-const routes=new Set(['session','access','health','intake','media','projects','publication-jobs','records','research','storage','notebook','websites','website-editor','website-files']);
+const routes=new Set(['session','access','health','intake','media','modules','projects','publication-jobs','records','research','storage','notebook','websites','website-editor','website-files']);
 const websiteRoutes=new Set(['website-version','website-open','website-canvas','website-asset','website-save']);
 export function diagnosticRoute(url){
  const path=url?.split('?')[0]??'';
@@ -64,9 +64,12 @@ export function serviceFailure(error,phase){
  let type,operation;try{type=error?.name;operation=error?.nativeOperation;}catch{}
  return {phase,error,errorType:type,nativeOperation:operation,origin:applicationFrames(error)};
 }
+// A database refusal carries a five-character SQLSTATE (for example 40001, a serialization failure), a fixed
+// class from the PostgreSQL standard that names the cause without any user data.
+export const databaseState=error=>{let code,severity;try{code=error?.code;severity=error?.severity;}catch{}return typeof severity==='string'&&typeof code==='string'&&/^[0-9A-Z]{5}$/.test(code)?code:undefined;};
 export function unexpectedError(error){
  let type;try{type=error?.name;}catch{}
- diagnostic('unexpected-error',{error,errorType:type,origin:applicationFrames(error)});
+ diagnostic('unexpected-error',{error,errorType:type,databaseState:databaseState(error),origin:applicationFrames(error)});
 }
 // A native storage refusal (a file in use, access denied) reaches its caller
 // with the IO text. Keep the native operation's fixed name and the application
@@ -97,6 +100,7 @@ export function diagnosticEvent(event,data={}){
  if(event==='service-failed'&&guardOperations.has(data.nativeOperation))value.nativeOperation=data.nativeOperation;
  if(errorEvents.has(event)){
   if(diagnosticErrorTypes.has(data.errorType))value.errorType=data.errorType;
+  if(typeof data.databaseState==='string'&&/^[0-9A-Z]{5}$/.test(data.databaseState))value.databaseState=data.databaseState;
   if(Array.isArray(data.origin)){const origin=data.origin.filter(frame=>typeof frame==='string'&&applicationFrame.test(frame)).slice(0,maxFrames);if(origin.length)value.origin=origin;}
  }
  for(const key of counters)if(Number.isFinite(data[key])&&data[key]>=0&&data[key]<=Number.MAX_SAFE_INTEGER)value[key]=Math.round(data[key]);
