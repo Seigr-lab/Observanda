@@ -4,13 +4,16 @@ import {renderSketch} from './web/sketch-renderer.js';
 import {PdfLayoutError} from './web/pdf-layout-model.js';
 const require=createRequire(import.meta.url);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The strictest of the outputs: a formula that typesets here typesets in the reading view
+// and on websites too. Agents' formulas are checked with it before they are stored.
+export function pdfEquationHTML(source){return require('katex').renderToString(source,{output:'htmlAndMathml',displayMode:true,trust:()=>{throw new Error('External equation content');},strict:'error',throwOnError:true,maxExpand:100,maxSize:20,macros:{}});}
 export function pdfBlockRenderer(settings,{textGlyphs,sectionId}){
  let equations=false;
  return {get equations(){return equations;},render(node){
   const a=node.attrs;
   if(node.type==='book_equation'){
    let html;
-   try{html=require('katex').renderToString(a.source,{output:'htmlAndMathml',displayMode:true,trust:()=>{throw new Error('External equation content');},strict:'error',throwOnError:true,maxExpand:100,maxSize:20,macros:{}});}catch{throw new PdfLayoutError('PDF_EQUATION',[sectionId,a.id]);}
+   try{html=pdfEquationHTML(a.source);}catch{throw new PdfLayoutError('PDF_EQUATION',[sectionId,a.id]);}
    equations=true;textGlyphs(settings.font,a.label);
    // In a PDF print tree the visually hidden MathML and aria-hidden visible
    // branch would leave the actual glyphs outside any semantic object.

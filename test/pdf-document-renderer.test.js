@@ -60,3 +60,13 @@ test('PDF equations and sketches embed offline assets and reject unsafe or unsup
  for(const source of [String.raw`\unknowncommand{1}`,String.raw`\href{https://example.org}{x}`])await assert.rejects(compilePdfDocument(header(),[section({type:'doc',content:[{...math,attrs:{...math.attrs,source}}]})]),{code:'PDF_EQUATION'});
  await assert.rejects(embedPdfFonts(compiled,{maxFontBytes:100}),{code:'PDF_CAPACITY'});
 });
+
+test('PDFs keep scientific notation written in Markdown: superscripts, subscripts, units and formulas',async()=>{
+ const {markdownRichText}=await import('../src/agent-markdown.js');
+ const doc=markdownRichText('The leak is 5×10^-3^ of V~0~ through 100 GΩ at 25 °C.\n\n$$ Voltage left alone\nV(t) = V_0 \\exp\\left(-\\frac{t}{R C}\\right)\n$$');
+ const compiled=await compilePdfDocument(header(),[section(doc)]);
+ assert.equal(compiled.equations,true);
+ assert.match(compiled.html,/5×10<sup>-3<\/sup> of V<sub>0<\/sub> through 100 GΩ at 25 °C\./);
+ assert.match(compiled.html,/<figure [^>]*class="book-equation"[^>]*><div role="img" aria-label="Voltage left alone\. V\(t\)/);
+ assert.match(compiled.html,/class="katex-html"/);assert.doesNotMatch(compiled.html,/katex-error/);
+});

@@ -43,13 +43,20 @@ test('agents learn the API from the app and work only through their key, scope a
  // which a large workspace could not answer.
  const wholeReads=[],wholeRead=ResearchCatalogue.prototype.read;ResearchCatalogue.prototype.read=function(...args){wholeReads.push(new Error().stack);return wholeRead.apply(this,args);};
  t.after(()=>{ResearchCatalogue.prototype.read=wholeRead;});
- const created=await result(await f.agent('/api/v1/agent/records/create',{key,data:{...place,record:{type:'note',title:'Release 1.2',status:'completed',tags:['release'],occurredOn:'2026-11-24',text:'# Changes\n\nFixed **two** bugs in `parser`.\n\n- faster start\n- smaller files',sections:[{title:'Known issues',text:'None yet.'}]}}}));
+ // Scientific notation is written and read back as the description says: superscripts,
+ // subscripts, units and a displayed formula.
+ const notation='Leak 5×10^-3^ of V~0~ per hour through 100 GΩ at 25 °C.\n\n$$ Voltage left alone\nV(t) = V_0 \\exp\\left(-\\frac{t}{R C}\\right)\n$$';
+ const textSchema=description.paths['/api/v1/agent/records/create'].post.requestBody.content['application/json'].schema.properties.record.properties.text;
+ assert.match(textSchema.description,/\^\.\.\.\^ is a superscript and ~\.\.\.~ a subscript/);assert.match(textSchema.description,/A displayed formula is a line "\$\$ <label>"/);
+ const created=await result(await f.agent('/api/v1/agent/records/create',{key,data:{...place,record:{type:'note',title:'Release 1.2',status:'completed',tags:['release'],occurredOn:'2026-11-24',text:'# Changes\n\nFixed **two** bugs in `parser`.\n\n- faster start\n- smaller files',sections:[{title:'Known issues',text:'None yet.'},{title:'Model',text:notation}]}}}));
  const read=await result(await f.agent('/api/v1/agent/records/get',{key,data:{...place,recordId:created.id}}));
  assert.equal(read.revision,created.revision);assert.equal(read.title,'Release 1.2');assert.equal(read.occurredOn,'2026-11-24');assert.deepEqual(read.tags,['release']);
  // Text reads back in the Markdown it was written in, so an agent can check and resend it.
- assert.equal(read.text,'# Changes\n\nFixed **two** bugs in `parser`.\n\n- faster start\n- smaller files');assert.deepEqual(read.sections.map(section=>[section.title,section.text]),[['Known issues','None yet.']]);
+ assert.equal(read.text,'# Changes\n\nFixed **two** bugs in `parser`.\n\n- faster start\n- smaller files');assert.deepEqual(read.sections.map(section=>[section.title,section.text]),[['Known issues','None yet.'],['Model',notation]]);
  const stored=(await result(await f.owner('/api/projects/'+project.projectId+'/lab-books/'+book.labBookId+'/workspace/read/selection',{workspaceId:(await result(await f.owner('/api/projects/'+project.projectId+'/lab-books/'+book.labBookId+'/workspace/read/start',{}))).metadata.id,ids:[created.id]}))).book.entries[0];
  assert.equal(validRichText(stored.body),true);assert.equal(stored.body.content[0].type,'heading');
+ const model=stored.sections[1].body;assert.deepEqual(model.content[0].content.slice(1,4),[{type:'text',text:'-3',marks:[{type:'superscript'}]},{type:'text',text:' of V'},{type:'text',text:'0',marks:[{type:'subscript'}]}]);assert.equal(model.content[1].type,'book_equation');
+ const refusedFormula=await result(await f.agent('/api/v1/agent/records/create',{key,data:{...place,record:{type:'note',title:'Bad formula',text:'$$ Energy\n\\frac{E\n$$'}}}),422);assert.equal(refusedFormula.code,'INVALID');assert.equal(refusedFormula.details[0].reason,'equation');
  const listed=await result(await f.agent('/api/v1/agent/records/list',{key,data:{...place,search:'Release'}}));assert.deepEqual(listed.records.map(item=>item.id),[created.id]);assert.deepEqual({title:listed.records[0].title,type:listed.records[0].type,status:listed.records[0].status},{title:'Release 1.2',type:'note',status:'completed'});assert.equal(listed.total,1);
  const updated=await result(await f.agent('/api/v1/agent/records/update',{key,data:{...place,recordId:created.id,expectedRevision:read.revision,changes:{status:'in progress',sections:[{id:read.sections[0].id,title:'Known issues',text:'One: slow export.'}]}}}));
  assert.notEqual(updated.revision,read.revision);
