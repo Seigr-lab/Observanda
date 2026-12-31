@@ -157,9 +157,19 @@ export function markdownRichText(source,{stored,figures}={}){
 }
 // Agents read record text back in the same Markdown they write, so what they wrote, and
 // the formatting written in the app, can be checked and sent back unchanged.
-function markedText(node){
+// A link, and bold that holds no italic, stay open across the pieces they cover, so bold
+// around a superscript reads back as **3 m/s^2^:** rather than one bold run per piece.
+// Bold cannot hold * in this Markdown, so bold italic text keeps its marks piece by piece;
+// code holds no other mark, so bold closes around it.
+const spanning=node=>{
+ const marks=node.type==='text'?node.marks??[]:[],em=marks.some(mark=>mark.type==='em');
+ return [marks.find(mark=>mark.type==='link'&&safeRichLink(mark.attrs?.href)),em?null:marks.find(mark=>mark.type==='strong')].filter(Boolean);
+};
+const sameMark=(a,b)=>a.type===b.type&&(a.type!=='link'||a.attrs.href===b.attrs.href);
+function markedText(node,open){
  let value=node.text??'';
  for(const mark of [...(node.marks??[])].sort((a,b)=>MARK_ORDER.indexOf(a.type)-MARK_ORDER.indexOf(b.type))){
+  if(open.some(item=>sameMark(item,mark)))continue;
   if(mark.type==='subscript'||mark.type==='superscript'){const sign=mark.type==='superscript'?'^':'~';value=sign+value.replace(/[\\^~\s]/g,character=>'\\'+character)+sign;}
   else if(mark.type==='code')value='`'+value+'`';
   else if(mark.type==='strong')value='**'+value+'**';
@@ -168,7 +178,20 @@ function markedText(node){
  }
  return value;
 }
-const inlineMarkdown=(nodes,breaks='\n')=>(nodes??[]).map(node=>node.type==='text'?markedText(node):node.type==='hard_break'?breaks:richTextPlain(node)).join('');
+function inlineMarkdown(nodes,breaks='\n'){
+ let out='',open=[];
+ const close=mark=>mark.type==='strong'?'**':']('+mark.attrs.href+')';
+ for(const node of nodes??[]){
+  // Marks already open stay outside, in the order they were opened.
+  const covered=spanning(node),wanted=[...open.filter(mark=>covered.some(item=>sameMark(item,mark))),...covered.filter(mark=>!open.some(item=>sameMark(item,mark)))];let kept=0;
+  while(kept<open.length&&kept<wanted.length&&sameMark(open[kept],wanted[kept]))kept++;
+  while(open.length>kept)out+=close(open.pop());
+  for(const mark of wanted.slice(kept)){out+=mark.type==='strong'?'**':'[';open.push(mark);}
+  out+=node.type==='text'?markedText(node,open):node.type==='hard_break'?breaks:richTextPlain(node);
+ }
+ while(open.length)out+=close(open.pop());
+ return out;
+}
 // Parts the Markdown cannot express (citations, sketches...) are named in place on a
 // line of their own; left as read, that line keeps the part when the rest of the text changes.
 function blockMarkdown(block){

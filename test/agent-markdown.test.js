@@ -106,3 +106,14 @@ test('a formula that cannot be typeset or has no label is refused with its reaso
  refused('$$ Energy\n\\frac{E\n$$','equation');
  for(const source of [String.raw`\unknowncommand{1}`,String.raw`\href{https://example.org}{E}`,'C = 5 µF'])refused('$$ Energy\n'+source+'\n$$','equation');
 });
+
+test('bold and links read back once around the superscripts, subscripts and links they hold',()=>{
+ const strip=doc=>JSON.stringify(doc,(key,value)=>key==='id'?undefined:value);
+ for(const source of ['**3 m/s^2^:** acceleration','**Bold [link ~0~](https://example.org) end**','[**a** b](https://example.org)','***both*** and **bold *x***']){
+  const doc=markdownRichText(source),back=richTextMarkdown(doc);
+  assert.equal(back,source);assert.equal(strip(markdownRichText(back)),strip(doc));
+ }
+ // Code holds no other mark in the app's rich text: bold stays on the text around it.
+ const label=markdownRichText('**`name`:** value').content[0].content;
+ assert.deepEqual(label.map(node=>[node.text,(node.marks??[]).map(mark=>mark.type)]),[['name',['code']],[':',['strong']],[' value',[]]]);
+});
