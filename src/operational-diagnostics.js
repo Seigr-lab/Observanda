@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import errors from './web/locales/en/errors.json' with {type:'json'};
 
 const current=new AsyncLocalStorage();
-const events=new Set(['service-start','service-ready','service-stop','service-failed','service-exit','service-output','request','worker-claim','worker-release','worker-idle','resource','phase','dropped','unexpected-error','native-storage-error','state-refusal','window-error']);
+const events=new Set(['service-start','service-ready','service-stop','service-failed','service-exit','service-output','request','worker-claim','worker-release','worker-idle','resource','phase','dropped','unexpected-error','native-storage-error','state-refusal','format-refusal','window-error']);
 const phases=new Set(['startup','shutdown','http-drain','database-stop','request','waiting-writer','database-inventory','activate','claim','release','idle','probe-media','convert-media','validate-pdf','prepare-job','complete-job','session-access','session-device','session-workers','workspace-identity','session-location']);
 for(const stage of ['startup-modules','runtime-permissions','runtime-version','runtime-status','runtime-start','runtime-connect','website-source-selections','website-source-owners','website-source-counts'])phases.add(stage);
 for(const stage of ['runtime-upgrade-copy','runtime-upgrade-verify'])phases.add(stage);
@@ -59,6 +59,10 @@ function applicationFrames(error){
 // longer matches (a *_STATE code) records where it refused: only the code and
 // the application's own source positions, never the message.
 export function stateRefusal(error){diagnostic('state-refusal',{error,origin:applicationFrames(error)});}
+// A request refused because stored data, or a value the app built itself, failed a format check (a *_FORMAT or
+// *_DAMAGED code) records which check refused it: the code and the application's own source positions, never the message.
+export const refusalOrigin=error=>({error,origin:applicationFrames(error)});
+export function formatRefusal(error){diagnostic('format-refusal',refusalOrigin(error));}
 // A failed service start or stop records the step, the error's type and where it was raised.
 export function serviceFailure(error,phase){
  let type,operation;try{type=error?.name;operation=error?.nativeOperation;}catch{}
@@ -83,7 +87,7 @@ export function nativeStorageError(error,operation){
 }
 // Error events, including an error in the app's window (only its built-in type
 // and the positions of the app's own scripts). Problem reports observe these.
-export const errorEvents=new Set(['unexpected-error','native-storage-error','state-refusal','service-failed','window-error']);
+export const errorEvents=new Set(['unexpected-error','native-storage-error','state-refusal','format-refusal','service-failed','window-error']);
 const correlation=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 
 // Deliberately no free-text field: error messages, paths, URLs, query strings,

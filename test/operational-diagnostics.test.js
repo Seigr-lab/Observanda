@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir,stat,writeFile,symlink,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure,databaseState,diagnosticRoute} from '../src/operational-diagnostics.js';
+import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure,databaseState,diagnosticRoute,refusalOrigin} from '../src/operational-diagnostics.js';
 import {CatalogueReadCache} from '../src/catalogue-read-cache.js';
 import {EvaluationPageCache} from '../src/evaluation-page-cache.js';
 import {operationWork} from '../src/operation-progress.js';
@@ -158,4 +158,12 @@ test('export sanitizes disk records again and refuses files outside the diagnost
  const sink=new OperationalDiagnostics({directory});const report=await sink.snapshot();assert.equal(report.entries[0].code,'ENOSPC');assert.doesNotMatch(JSON.stringify(report),/private-/);
  const outside=path.join(root,'outside');await mkdir(outside);const linked=path.join(root,'linked');await symlink(outside,linked,process.platform==='win32'?'junction':'dir');
  const invalid=new OperationalDiagnostics({directory:linked});invalid.record('request');await invalid.flush();assert.equal(invalid.status().available,false);assert.deepEqual(await readdir(outside),[]);
+});
+
+test('a format refusal records which check refused, never its message',()=>{
+ const secret='private-item-name',error=Object.assign(new Error(secret),{code:'MODULE_FORMAT'});
+ error.stack=['Error: '+secret,'    at validateModuleEvent (file:///'+process.cwd().split(path.sep).join('/')+'/src/modules/store.js:16:12)','    at '+secret+' (C:/'+secret+'/x.js:1:1)'].join(String.fromCharCode(10));
+ const row=diagnosticEvent('format-refusal',refusalOrigin(error));
+ assert.equal(row.event,'format-refusal');assert.equal(row.code,'MODULE_FORMAT');
+ assert.deepEqual(row.origin,['src/modules/store.js:16:12']);assert.doesNotMatch(JSON.stringify(row),new RegExp(secret));
 });
