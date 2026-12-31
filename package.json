@@ -33,7 +33,7 @@
     "@electron/fuses": "1.8.0",
     "@playwright/test": "1.63.0",
     "electron": "44.10.0",
-    "electron-builder": "27.0.0-alpha.14",
+    "electron-builder": "27.0.0-alpha.18",
     "esbuild": "0.28.2",
     "fflate": "0.8.3",
     "jsqr": "1.4.0",
@@ -68,14 +68,11 @@
     "stream-json": "3.7.0"
   },
   "overrides": {
-    "app-builder-lib@27.0.0-alpha.14": {
-      "@electron/asar@4.3.1": {
-        "glob": "14.0.7"
-      },
-      "ejs": "7.0.2",
-      "minimatch@^10.0.0": "11.0.10",
-      "semver": "7.8.6",
-      "tar": "8.0.5"
+    "@electron/asar@4.3.4": {
+      "glob": "15.0.20"
+    },
+    "node-gyp": {
+      "tar": "8.2.3"
     }
   }
 }
