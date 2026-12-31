@@ -13,10 +13,15 @@ import {workspaceSnapshotRequest} from './workspace-read-admission.js';
 const startGets=new Set(['/api/access/status','/api/storage','/api/language','/api/interface','/api/activity','/api/health','/api/dashboard/pending']);
 // Keeping the session alive does not extend a capture session (server.js).
 const startPosts=new Set(['/api/session/renew']);
+// Entering a lab book reads its fonts and media limits with its records; without them the
+// app stays on the dashboard, so a key that reaches the lab book reaches these reads too.
+const bookFrame=/^\/api\/projects\/([a-f0-9-]{36})\/lab-books\/([a-f0-9-]{36})\/(?:fonts|media-policy)$/;
 const mediaFacts=/^\/api\/media\/[a-f0-9-]{36}\/(?:details|thumbnail-(?:160|320|640)|captions\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?)$/;
 
 export function viewCaptureRequest(key,method,pathname){
  if(method==='GET'?startGets.has(pathname)||mediaFacts.test(pathname):method==='POST'&&startPosts.has(pathname))return true;
+ const frame=method==='GET'&&bookFrame.exec(pathname);
+ if(frame)return key.scope.kind==='workspace'||frame[1]===key.scope.projectId&&(key.scope.kind==='project'||frame[2]===key.scope.labBookId);
  if(pathname.startsWith('/api/')){
   const command=agentAppCommand(method,AGENT_APP_PREFIX+pathname.slice('/api/'.length));
   if(command){
