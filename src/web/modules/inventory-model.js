@@ -4,6 +4,8 @@ import {modelMessages} from '../model-messages.js';
 import messages from '../locales/en/moduleEditors.json' with {type:'json'};
 
 export const stockTracked=data=>['material','software'].includes(data.kind);
+// When a stock history entry happened: an entry moved from another inventory keeps its original time.
+export const inventoryEntryTime=entry=>typeof entry.data?.occurredAt==='string'?entry.data.occurredAt:entry.createdAt;
 export const assetPlacement=resource=>Object.hasOwn(resource.data,'placementId')?resource.data.placementId:(resource.data.projectId??null);
 // Stock still held at a project that is no longer in the book is named as a removed location.
 const text=modelMessages('moduleEditors',messages);

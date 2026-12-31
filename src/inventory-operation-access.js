@@ -29,6 +29,14 @@ export async function inventoryOperationAccess(application,client,workspaceId,{s
  return {
   workspaceId,
   async connections(action,data){active();await check();return application.inventoryConnections.request(client,action,data,{check});},
+  // The inventories a project of this workspace still keeps of its own, from
+  // before the workspace had one inventory: the project's and its lab books'.
+  async ownStores(projectId){
+   active();await check();if(!researchId(projectId))throw new AppError('INVALID');
+   const row=await registry.inspect(view=>view.get(projectId));if(row?.state!=='active')throw new AppError('NOT_FOUND');
+   const books=(await new LabBookDirectory(registry).entries()).filter(book=>book.projectId===projectId);
+   return [{namespaceId:row.entry.namespaceId,projectId,labBookId:null},...books.map(book=>({namespaceId:book.namespaceId,projectId,labBookId:book.labBookId}))];
+  },
   async useOwner(namespaceId,consume){
    active();const selected=await locate(namespaceId),owner=selected.owner,previous=owners.get(namespaceId);
    if(previous&&(!same(previous.owner,owner)||previous.sourceWorkspaceId!==selected.sourceWorkspaceId))throw new AppError('WORKSPACE_CHANGED');

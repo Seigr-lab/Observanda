@@ -4,6 +4,7 @@ import {catalogueFormat,catalogueRequiresCalculationPolicies,requireCalculationP
 import {hasCalculationPolicy} from '../web/tools/calculation-policy.js';
 import {usesInventoryPurchases,inventoryPurchasesPresent,requireInventoryPurchases} from '../inventory-purchases-format.js';
 import {usesModuleItemRemovals,moduleItemRemovalsPresent,requireModuleItemRemovals} from '../module-item-removals-format.js';
+import {usesInventoryMoves,inventoryMovesPresent,requireInventoryMoves} from '../inventory-moves-format.js';
 import {catalogueIndexedCount} from '../postgres-indexes.js';
 import {exact,uuid} from './validation.js';
 // Current module entities and retained command receipts have separate read
@@ -37,20 +38,21 @@ export const moduleEntityBytes=entity=>{
 // transaction they run after the final check, just before commit (see project-domains.js).
 export async function moduleCatalogueFeaturesPresent(db,entities,event=null){
  const format=await catalogueFormat(db);
- return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format)||entities.some(usesInventoryPurchases)&&!await inventoryPurchasesPresent(db)||usesModuleItemRemovals(event)&&!await moduleItemRemovalsPresent(db));
+ return !(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data))&&!catalogueRequiresStructuredCalculator(format)||entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data))&&!catalogueRequiresCalculationPolicies(format)||entities.some(usesInventoryPurchases)&&!await inventoryPurchasesPresent(db)||usesModuleItemRemovals(event)&&!await moduleItemRemovalsPresent(db)||entities.some(usesInventoryMoves)&&!await inventoryMovesPresent(db));
 }
 export async function requireModuleCatalogueFeatures(db,entities,event=null){
  if(entities.some(entity=>hasStructuredCalculator(entity?.type,entity?.data)))await requireStructuredCalculator(db);
  if(entities.some(entity=>hasCalculationPolicy(entity?.type,entity?.data)))await requireCalculationPolicies(db);
  if(entities.some(usesInventoryPurchases))await requireInventoryPurchases(db);
  if(usesModuleItemRemovals(event))await requireModuleItemRemovals(db);
+ if(entities.some(usesInventoryMoves))await requireInventoryMoves(db);
 }
 // A deleted item's marker: which item it was and the event that deleted it.
 const removalSlot=id=>'module-removed:'+id;
 const validRemovalMarker=(value,id)=>exact(value,['id','type','revision','ordinal'])&&value.id===id&&uuid(id)&&typeof value.type==='string'&&Number.isSafeInteger(value.revision)&&value.revision>0&&Number.isSafeInteger(value.ordinal)&&value.ordinal>0;
 export class ModuleCatalogue{
  constructor(store){this.store=store;this.currentSizes=new WeakMap();this.membersIndex=new ModuleMemberIndex(store);}
- async checkPolicy(entity){if(usesResourceQuality(entity))await assertResourceQualityFormat(this.store);if(hasStructuredCalculator(entity?.type,entity?.data)&&!catalogueRequiresStructuredCalculator(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(hasCalculationPolicy(entity?.type,entity?.data)&&!catalogueRequiresCalculationPolicies(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(usesInventoryPurchases(entity)&&!await inventoryPurchasesPresent(this.store.catalogueDb??this.store.db))damaged();}
+ async checkPolicy(entity){if(usesResourceQuality(entity))await assertResourceQualityFormat(this.store);if(hasStructuredCalculator(entity?.type,entity?.data)&&!catalogueRequiresStructuredCalculator(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(hasCalculationPolicy(entity?.type,entity?.data)&&!catalogueRequiresCalculationPolicies(await catalogueFormat(this.store.catalogueDb??this.store.db)))damaged();if(usesInventoryPurchases(entity)&&!await inventoryPurchasesPresent(this.store.catalogueDb??this.store.db))damaged();if(usesInventoryMoves(entity)&&!await inventoryMovesPresent(this.store.catalogueDb??this.store.db))damaged();}
  async head(workspaceId){
   const s=this.store,row=await moduleStateRow(s,'modules'),head=row?s.decode('state','modules',row.payload):{workspaceId,revision:0,entities:[]};
   const verify=async()=>{

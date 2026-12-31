@@ -3,6 +3,7 @@ import {workDirectory} from '../../scripts/work-directory.js';
 import {mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {labBookWorkspace} from '../lab-book-fixture.js';
 import {encryptedFixture} from './encrypted-fixture.js';
 import {createNotebook} from '../../src/model.js';
 import {ModuleReader} from '../../src/modules/reader.js';
@@ -105,4 +106,66 @@ test('an inventory item entered by mistake is deleted from its form and leaves t
   expect((await reader.list({workspaceId:book.id,type:'movement'})).items.map(item=>item.title)).toEqual(['Opening stock']);
   expect(errors).toEqual([]);
  }finally{await app.close();}
+});
+
+// Items entered in the wrong place are chosen in the list, or from one item's
+// form, and moved wholly to the right place with what they carry.
+test('inventory items are moved to the right place from the list and from an item\u2019s form',async({page})=>{
+ // A workspace with its own database and registered projects takes longer to set up than the plain fixture.
+ test.setTimeout(180000);
+ // Projects are created the way the app creates them, each listed in the workspace's project registry.
+ const directory=await mkdtemp(path.join(await workDirectory('test-work'),'inventory-move-')),f=await labBookWorkspace(directory,{workspaceTitle:'Creative collective',records:()=>[]}),{workspace,deviceStore}=f,book=f.metadata;
+ const studio=(await f.addProject('Studio',{tools:['resources']})).id;
+ const settings=defaultDashboard(),preferencesFile=path.join(directory,'preferences.json');settings.enabledModules.push('resources');
+ await writeWorkspaceDashboard(workspace,settings,(await readWorkspaceDashboard(workspace)).etag);
+ const app=await startServer({root:f.root,port:0,preferencesFile,deviceStore}),main=page.locator('#main'),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const reader=new ModuleReader(workspace),saved=async name=>{const [found]=(await reader.list({workspaceId:book.id,type:'resource'})).items.filter(item=>item.title===name);return (await reader.selected({workspaceId:book.id,id:found.id})).entity;};
+ const transfers=async()=>(await reader.list({workspaceId:book.id,type:'stock-transfer'})).items.length;
+ try{
+  await page.goto(app.url);await page.locator('#main-navigation [data-module-nav="resources"]').getByRole('button',{name:'Inventory',exact:true}).click();
+  for(const [name,quantity] of [['Patch cable','4'],['Wrong cable','2']]){
+   await main.getByRole('button',{name:'New item',exact:true}).click();
+   await main.getByLabel('Item name',{exact:true}).fill(name);
+   await main.getByLabel('Item kind',{exact:true}).selectOption('software');
+   await main.getByLabel('Opening quantity',{exact:true}).fill(quantity);
+   await main.getByRole('button',{name:'Save item',exact:true}).click();
+   await expect(main.getByRole('table',{name:'Where this stock is held'})).toBeVisible();
+   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
+  }
+  // Nothing chosen: nothing to move.
+  const moveSelected=main.locator('[data-inventory-move-bar]').getByRole('button',{name:'Move selected items',exact:true});
+  await expect(moveSelected).toBeDisabled();
+  await main.getByRole('checkbox',{name:'Select Patch cable',exact:true}).check();
+  await main.getByRole('checkbox',{name:'Select Wrong cable',exact:true}).check();
+  await expect(main.locator('[data-inventory-selection]')).toHaveText('2 items selected');
+  await main.getByRole('button',{name:'Move 2 selected items',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Move 2 items',exact:true});
+  await expect(dialog).toBeVisible();await expect(dialog.getByLabel('Move to inventory',{exact:true})).toBeFocused();
+  await expect(dialog).toContainText('The items stay in this inventory.');
+  const place=dialog.getByLabel('Place',{exact:true});await expect(place).toBeEnabled();
+  await place.selectOption(studio);
+  await dialog.getByRole('button',{name:'Move',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('#notice')).toContainText('2 items moved to Studio.');
+  for(const name of ['Patch cable','Wrong cable'])expect((await saved(name)).data.projectId).toBe(studio);
+  // Each item keeps its opening stock and gains one transfer: the history stays, the stock follows.
+  expect(await transfers()).toBe(2);
+  await expect(main.getByRole('checkbox',{name:'Select Patch cable',exact:true})).not.toBeChecked();
+  await expect(moveSelected).toBeDisabled();
+  // From the item's form, back to central stock.
+  await main.locator('.module-item').filter({hasText:'Wrong cable'}).getByRole('button',{name:'Open item',exact:true}).click();
+  // Moving sits with the item's stock, beside transfers and receipts.
+  await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
+  await main.getByRole('button',{name:'Move Wrong cable to another place or inventory',exact:true}).click();
+  const single=page.getByRole('dialog',{name:'Move 1 item',exact:true});
+  await expect(single).toContainText('Wrong cable');
+  await single.getByLabel('Place',{exact:true}).selectOption('central');
+  await single.getByLabel('Reason',{exact:true}).fill('Back to the shared shelf');
+  await single.getByRole('button',{name:'Move',exact:true}).click();
+  await expect(page.locator('#notice')).toContainText(/1 item moved to Central stock of [^.]+\./);
+  expect((await saved('Wrong cable')).data.projectId).toBe(null);expect((await saved('Patch cable')).data.projectId).toBe(studio);expect(await transfers()).toBe(3);
+  await expect(main.getByRole('table',{name:'Where this stock is held'})).not.toContainText('Studio');
+  expect(errors).toEqual([]);
+ }finally{await app.close();await f.close();}
 });

@@ -1,4 +1,5 @@
 import {inventoryOperationRequest} from './inventory-operation-requests.js';
+import {inventoryMoveRequest} from './inventory-move-requests.js';
 // Every module route runs on the domain stores named by the project domain
 // registry. A catalogue without it holds an unsupported earlier layout.
 import {moduleDomainRoute} from './module-domain-context.js';
@@ -16,7 +17,7 @@ async function requestState(storage,data){
  if(data?.workspaceId!==namespaceId)throw new AppError('WORKSPACE_CHANGED');return {namespaceId};
 }
 export function projectModuleRequest(route){
- const inventory=inventoryOperationRequest(route);if(inventory)return inventory;
+ const inventory=inventoryOperationRequest(route)??inventoryMoveRequest(route);if(inventory)return inventory;
  if(route==='/api/modules/planning/readiness')return {write:false,taskReadiness:true,limit:MODULE_BYTES,run:async(storage,data,options={})=>{
   const state=await requestState(storage,data);
   return planningTaskReadiness(storage,state.namespaceId,data,{sourceAccess:options.taskSourceAccess,check:options.check,signal:options.signal});

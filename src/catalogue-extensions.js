@@ -10,4 +10,6 @@ export const CATALOGUE_EXTENSION_FEATURES=[
  'inventoryPurchases',
  // Deleted module items: module events that name removed items, and the removal markers of their tools' stores.
  'moduleItemRemovals',
+ // Inventory items moved between inventories: stock history entries that keep the time they first happened.
+ 'inventoryMoves',
 ];

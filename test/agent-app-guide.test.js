@@ -135,6 +135,13 @@ test('every command in the published agent guide works as documented, in order, 
    assert.ok(reply.removedIds.includes(values.equipmentId));assert.equal(reply.removedIds.length,2,'the item and its one placement change');
    assert.equal((await app('modules/item',{key,data:{workspaceId,id:values.equipmentId}})).status,404);
   },
+  // The resistor moves wholly to the guide's project: its central stock follows as a transfer, its history stays.
+  'inventory-items-move':async reply=>{
+   assert.equal(reply.workspaceId,workspaceId);assert.equal(reply.complete,true);assert.deepEqual(reply.moved,[{sourceId:values.itemId,id:values.itemId}]);values.commandId=randomUUID();
+   const stock=AGENT_APP_GUIDE.find(step=>step.id==='inventory-stock'),held=(await result(await app(stock.command,{key,data:fill(stock.body,values)}))).items[0].locations.filter(row=>Number(row.physical)!==0);
+   assert.deepEqual(held.map(row=>[row.projectId,Number(row.physical)]),[[values.projectId,288]]);
+   const item=(await result(await app('modules/item',{key,data:{workspaceId,id:values.itemId}}))).entity;assert.equal(item.data.projectId,values.projectId);values.itemRevision=item.revision;
+  },
   'website-session':reply=>{assert.deepEqual(reply.sites,[]);},
   'website-create':reply=>{assert.equal(reply.site.name,'Lab results');values.siteId=reply.site.id;site(reply);},
   'website-list':reply=>{assert.deepEqual(reply.items.map(item=>[item.id,item.name]),[[values.siteId,'Lab results']]);assert.equal(reply.items[0].revision,values.siteRevision);},

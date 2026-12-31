@@ -6,7 +6,7 @@ import {purchaseDefinitions} from './purchases.js';
 import {planningDefinitions} from './planning.js';
 import {laboratoryDefinitions} from './laboratory.js';
 import {calendarDefinitions} from './calendars.js';
-import {moduleItemDeletion} from './item-deletion.js';
+import {moduleItemDeletion,moduleItemsMoveOut} from './item-deletion.js';
 const modules=[toolDefinitions,resourceDefinitions,purchaseDefinitions,bomDefinitions,planningDefinitions,calendarDefinitions,laboratoryDefinitions];
 const definitions={types:{},commands:{},validate:[],sourceValidators:[],deletion:{}};
 for(const module of modules){
@@ -19,4 +19,6 @@ for(const module of modules){
 }
 // One delete command for every tool's items, following each module's deletion rules.
 definitions.commands['item.delete']=moduleItemDeletion(definitions.deletion);
+// Moving inventory items out to another inventory removes them here with the same rules.
+definitions.commands['inventory.move-out']=moduleItemsMoveOut(definitions.deletion);
 export const workspaceModules=workspace=>new ModuleStore(workspace,definitions);

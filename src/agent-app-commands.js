@@ -10,8 +10,9 @@ export const AGENT_APP_PREFIX='/api/v1/agent/app/';
 
 const workspaceReads=new Set(['version','start'].map(name=>'/api/workspace/read/'+name));
 // The workspace's own tools, such as its inventory of every project's stock. Only
-// /api/modules/command changes anything; the rest read.
-const workspaceModules=new Set(['command','items','item','labels','version','inventory/stock','inventory/ledger','inventory/dashboard','inventory/discovery','inventory/places','inventory/costs','inventory/supplier','inventory/spending','inventory/place-costs'].map(name=>'/api/modules/'+name));
+// /api/modules/command and moving inventory items change anything; the rest read.
+const workspaceModules=new Set(['command','items','item','labels','version','inventory/stock','inventory/ledger','inventory/dashboard','inventory/discovery','inventory/places','inventory/costs','inventory/supplier','inventory/spending','inventory/place-costs','inventory/move','inventory/move/plan','inventory/move/places','inventory/move/sources','inventory/move/items'].map(name=>'/api/modules/'+name));
+const workspaceModuleWrites=new Set(['/api/modules/command','/api/modules/inventory/move']);
 // Website editor commands that only read; any other is treated as a change.
 const websiteReads=new Set(['session','list','open','version','starters/preview','page/review-lifecycle','page/review-inclusion','page/delivery','page/archive-list','site/review-lifecycle',
  'styles/read','themes/read','breakpoints/review','appearance/read','menu','regions','regions/adopt-review','source/check','source/locate','feed/read','downloads/list','pictures/list','media-files/list','outgoing','cookies/check','scripts/read','scripts/in-use','cloudflare/read','cloudflare/check','cloudflare/visitors','cloudflare/dns','cloudflare/rewrites','cloudflare/changed','cloudflare/overview','addresses/read','addresses/parts','listing-summary/read','record-counts/choices','record-counts/count','media/library','gallery/source-read',
@@ -41,7 +42,7 @@ export function agentAppCommand(method,pathname){
  }
  // The workspace keeps only its own metadata; records live in lab books (above).
  if(method==='POST'&&workspaceReads.has(route))return {route,family:'research',write:false,workspace:true};
- if(method==='POST'&&workspaceModules.has(route))return {route,family:'research',write:route==='/api/modules/command',workspace:true};
+ if(method==='POST'&&workspaceModules.has(route))return {route,family:'research',write:workspaceModuleWrites.has(route),workspace:true};
  if(route.startsWith('/api/website-files/')){
   const operation=route.slice('/api/website-files/'.length);
   if(method==='GET')return websiteGets.test(operation)||operation==='session'?{route,family:'website',write:false,workspace:true}:null;

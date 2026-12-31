@@ -10,6 +10,8 @@ import {moduleSchemaFields} from './schema-fields.js';
 import {inventoryClient} from './inventory-client.js';
 import {inventoryPlacesClient} from './inventory-places-client.js';
 import {inventoryPurchasesUI} from './inventory-purchases-ui.js';
+import {inventoryMoveUI} from './inventory-move-ui.js';
+import '../i18n/catalogues/inventoryMoves.js';
 import {t} from '../i18n/index.js';
 import {proseText} from '../prose-model.js';
 import {moduleEditor} from './workbench.js';
@@ -17,13 +19,15 @@ import {stockTracked,inventoryItems,inventoryOwner,assetPlacement} from './inven
 import {inventoryScopeControl,inventoryCardFacts,inventoryPlaces,inventoryStockSection,inventoryStockAction,inventoryStockSubmit} from './inventory-stock-ui.js';
 const statuses=()=>['available','hold','retired'].map(id=>[id,statusLabel(id)]);
 const tr=(key,args)=>t('inventoryData',key,args),pt=(key,args)=>t('inventoryPurchases',key,args);
-export function createResourcesUI(services){let context;const tags=resourceTagsUI(),quality=resourceQualityEditor(),purchases=inventoryPurchasesUI(services);
+export function createResourcesUI(services){let context;const tags=resourceTagsUI(),quality=resourceQualityEditor(),purchases=inventoryPurchasesUI(services),moves=inventoryMoveUI(services);
  const category=async id=>{const reply=await services.api('/api/modules/item',{workspaceId:services.state.book.id,id});if(reply.workspaceId!==services.state.book.id||reply.entity?.id!==id||reply.entity.type!=='category'||!Array.isArray(reply.entity.data.fields))throw Error(tr('invalid'));return reply.entity;};
  const applyCategory=(draft,value)=>{draft.data.categoryId=value?.id??null;draft.data.schemaRevision=value?.revision??null;draft.data.fieldSchema=structuredClone(value?.data.fields??[]);draft.data.values=Object.fromEntries(draft.data.fieldSchema.filter(f=>Object.hasOwn(draft.data.values,f.key)).map(f=>[f.key,draft.data.values[f.key]]));};
  return moduleEditor(services,{
  // Items filter by their tags and by the supplier they were bought from.
  listQuery:type=>({...tags.query(type),...purchases.listQuery(type)}),listTools:(type,c)=>tags.filters(type,c)+purchases.listTools(type,c),listInput:(el,c)=>tags.filterInput(el)||purchases.listInput(el,c),
  extraList:(type,c)=>purchases.extraList(type,c),
+ // Items can be chosen in the list and moved together to another place or inventory.
+ listActions:(type,c)=>moves.listActions(type,c),listItemControl:(e,c)=>moves.listItemControl(e,c),
  id:'resources',initialType:'resource',scoped:true,paged:true,get label(){return m('inventory')},readOnly:d=>bomReadonly(d)||d.type==='bom'&&!!context?.bomOperations?.summary()&&!context.bomOperations.summary().terminal,
  setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:inventoryCardFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
  // A purchase is named by its order number, or its invoice number, as its card is.
@@ -31,7 +35,7 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  // An item goes with its own stock history: its movements, transfers and finished reservations.
  deleteQuestion:(d,{name})=>d.type==='resource'?m('deleteStockConfirm',{name}):m('deleteConfirm',{name}),
  locationBook:c=>c.places.book(),locationStatus:c=>c.places.status(),
- bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();purchases.bind();},deactivate:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},dispose:c=>{quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();purchases.invalidate();},
+ bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();purchases.bind();},deactivate:c=>{moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},dispose:c=>{moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();purchases.invalidate();},
  commandRequest:(run,command)=>context.bomOperations?context.bomOperations.commandRequest(run,command):run(),
  pendingCommand:(result,command)=>context.bomOperations.pendingCommand(result,command),
  itemFields:d=>d?.type==='purchase'?purchases.itemFields(d):d?.type==='resource'?[{key:'categoryId',type:'category',title:tr('chooseCategory'),search:pt('searchCategories'),query:{archived:false},select:async item=>{const value=await category(item.id);return ()=>applyCategory(d,value);}}]:d?.type==='bom'?d.data.lines.filter(line=>!line.resourceId||localBOMResource(line,services.state.book.id)).map(line=>({key:'bom-'+line.id,type:'resource',title:pt('chooseItem'),search:pt('searchInventoryItems'),query:{kind:'material'},get:()=>localBOMResource(line,services.state.book.id),select:async item=>{const value=await context.inventory.selected(item.id);return ()=>{line.resourceId=item.id;line.unit=value.data.unit;if(!line.value)line.value=value.data.name;};}})):[],
@@ -48,7 +52,16 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
   return d.expectedRevision===null?{action:'resource.create',payload:{id:d.id,data,openingStock:{quantity:stockTracked(data)?openingQuantity:'0',projectId:openingProjectId||null}}}:{action:'resource.save',payload:{id:d.id,expectedRevision:d.expectedRevision,data}};
  },
  savedSection:(d,creating)=>creating&&d.type==='resource'?'stock':purchases.savedSection(d,creating),
- beforeSave:(d,c)=>{if(d.type==='category'||d.type==='resource')c.schema.validate({edit:d.type==='category'});purchases.beforeSave(d);},
+ beforeSave:async(d,c)=>{
+  if(d.type==='category'||d.type==='resource')c.schema.validate({edit:d.type==='category'});purchases.beforeSave(d);
+  // A saved item's owner location changes by moving the item there with all its stock, so its history stays whole.
+  if(d.type==='resource'&&d.expectedRevision!==null&&(d.data.projectId??null)!==(d.base.projectId??null)){
+   const result=await c.command('resource.relocate',{resourceId:d.id,expectedRevision:d.expectedRevision,toProjectId:d.data.projectId??null,reason:t('inventoryMoves','ownerChangedReason')});
+   const saved=result.data.entities.find(e=>e.id===d.id);d.expectedRevision=saved.revision;
+   for(const key of ['projectId','placementId'])if(Object.hasOwn(saved.data,key))d.data[key]=saved.data[key];
+   d.base=structuredClone(saved.data);
+  }
+ },
  recoverOperation(d){
   const op=d.operation;
   if(!Number.isSafeInteger(op?.values?.expectedRevision))return false;
@@ -71,10 +84,11 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  section(name,c){
   if(c.current.type==='bom')return bomStock(c);
   const purchaseSection=purchases.section(name,c);if(purchaseSection!==null)return purchaseSection;
-  if(name==='stock')return `<div data-inventory-stock>${c.inventory.loading||c.inventory.error?c.inventory.message():inventoryStockSection(c)}</div>`;
+  if(name==='stock')return `<div data-inventory-stock>${c.inventory.loading||c.inventory.error?c.inventory.message():inventoryStockSection(c)}</div>${moves.formButton(c)}`;
   return '<section class="module-block"><h2>'+c.esc(m('connectedWork'))+'</h2><div data-inventory-links>'+c.inventory.connectionView()+'</div></section>';
  },
  input(el,c){
+  if(moves.input(el))return true;
   if(c.current?.type==='bom')return bomInput(el,c);
   if(purchases.input(el,c))return true;
   const d=c.current?.data;if(!d)return false;
@@ -85,6 +99,7 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
   return false;
  },
  async action(name,node,c){
+  if(await moves.action(name,node,c))return;
   if(await c.bomSources?.action(name,node)||await c.bomOperations?.action(name,node))return;
   if(await quality.action(name,c)||await bomAction(name,node,c))return;
   if(await purchases.action(name,node,c))return;

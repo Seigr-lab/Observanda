@@ -5,7 +5,9 @@ import {AppError} from '../errors.js';
 const plans=new Map();
 const add=(action,primary,read=[],write=[primary])=>plans.set(action,{primary,read,write});
 for(const type of ['calculation','reaction','sheet','chemical','timeline-view','category','task','calendar','event','subscription','calendar-connection','lab-space','lab-entry'])add(type+'.save',moduleDomain(type));
-for(const action of ['resource.create','stock.move','stock.reserve','stock.transfer','resource.assign'])add(action,'inventory');
+for(const action of ['resource.create','stock.move','stock.reserve','stock.transfer','resource.assign','resource.relocate','inventory.move-in'])add(action,'inventory');
+// Moving items out of the inventory removes them as a deletion does: it reads every other tool that holds items.
+add('inventory.move-out','inventory',moduleItemDomains.filter(domain=>domain!=='inventory').sort());
 add('resource.save','inventory',['equipment']);
 for(const action of ['supplier.save','purchase.save','purchase.receive'])add(action,'inventory');
 add('stock.resolve','inventory',['bom']);

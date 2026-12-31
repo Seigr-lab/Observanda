@@ -437,6 +437,16 @@
             "Opne eit lagra element i eit kva som helst verktøy, til dømes ei lagervare, ein leverandør, eit innkjøp, ei oppgåve eller ei utrekning, og vel {ui:moduleEditors.deleteItem} ved sida av lagringsknappen. Observanda ber deg stadfeste, fordi ei sletting ikkje kan angrast. Elementet forsvinn då frå lista; dei lagra revisjonane blir verande i historikkloggen til verktøyet, men kan ikkje lenger opnast.",
             "Ei lagervare blir sletta saman med sin eigen lagerhistorikk: rørsler, overføringar, plasseringsendringar og avslutta reservasjonar. Eit element som noko anna framleis brukar, blir verande til denne bruken er fjerna: lager som framleis er reservert, ei innkjøpslinje, ei linje i ei stykkliste, ei bestilling, ei oppgåve eller ei lenkje. Ein kategori blir verande så lenge varer brukar han, ein leverandør så lenge eit innkjøp nemner han, ein kalender så lenge han har hendingar og eit laboratorierom så lenge det har postar. Eit innkjøp som har motteke lager, blir verande, fordi lageret det førte inn er ein del av historikken til varene; slett eit innkjøp som ikkje har motteke noko, og deretter varene eller leverandøren dersom også dei vart lagde inn ved ein feil."
           ]
+        },
+        {
+          "id": "move",
+          "title": "Flytt element dit dei høyrer heime",
+          "paragraphs": [
+            "Eit element som vart lagt inn på feil stad eller i feil lager, kan flyttast med alt det har med seg. I elementlista i lageret kryssar du av elementa, eller vel {ui:inventoryMoves.selectPage}, og vel så {ui:inventoryMoves.moveSelected}. Skjemaet til eit lagra element har også {ui:inventoryMoves.moveItem} under behaldninga. Vel lager og stad: sentrallageret i dette arbeidsområdet eller eitt av prosjekta, eller eit anna arbeidsområde på denne eininga, som du først koplar til.",
+            "Innanfor eitt lager går all behaldninga til elementet til den valde staden som lageroverføringar, og staden blir eigarstaden; historikken blir som han er. Endrar du eigarstaden til eit lagra element i skjemaet, blir det flytt på same måten når du lagrar. Til eit anna lager kjem elementet med opplysningane sine, kategorifelta (ein kategori med same namn blir brukt, og felt han manglar, blir lagde til), heile lagerhistorikken med den opphavlege datoen for kvar oppføring, innkjøpa med mottaka og leverandøren (ein med same namn blir brukt, eller ein ny blir oppretta). Etterpå blir ingenting av det att i lageret det forlét.",
+            "Før flyttinga viser Observanda kva som blir flytt med. Eit innkjøp blir flytt heilt, så dei andre elementa på same innkjøpet blir lagde til i flyttinga. Ei flytting blir avvist medan behaldning av eit element er reservert, eller medan ei stykkliste, ei bestilling eller ei lenkje frå eit anna element framleis brukar det, fordi desse høyrer til lageret det står i. Stoppar ei flytting halvvegs, vel du {ui:inventoryMoves.tryAgain}: ho held fram der ho stoppa, og ingenting blir dobla eller går tapt.",
+            "Før arbeidsområdet fekk eitt felles lager, hadde kvart prosjekt og kvar av labbøkene sine sitt eige. Når du opnar lageret ved eit slikt prosjekt, viser eit panel laga som framleis har element; vel {ui:inventoryMoves.chooseItems} for å plukke dei ut og flytte dei til lageret i arbeidsområdet."
+          ]
         }
       ]
     },

@@ -51,6 +51,7 @@ export const deferredCatalogues=Object.freeze({
  planningData:()=>import('./catalogues/planningData.js'),
  inventoryData:()=>import('./catalogues/inventoryData.js'),
  inventoryPurchases:()=>import('./catalogues/inventoryPurchases.js'),
+ inventoryMoves:()=>import('./catalogues/inventoryMoves.js'),
  resourceQuality:()=>import('./catalogues/resourceQuality.js'),
  workspaceReach:()=>import('./catalogues/workspaceReach.js'),
  moduleRecovery:()=>import('./catalogues/moduleRecovery.js'),

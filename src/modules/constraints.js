@@ -31,6 +31,8 @@ export async function moduleCommandOriginals(catalogue,head,command){
  const add=id=>{if(typeof id==='string'&&!entities.has(id))pending.add(id);};
  add(p.id);add(p.resourceId);
  for(const key of ['categoryId','calendarId','labId','resourceId','supplierId'])add(p.data?.[key]);
+ // Moving inventory items reads the categories and suppliers they join, and the items and purchases they leave.
+ for(const list of [p.categories,p.suppliers,p.resources,p.purchases])if(Array.isArray(list))for(const value of list)add(value?.id);
  if(Array.isArray(p.data?.lines))for(const line of p.data.lines)add(localBOMResource(line,command.workspaceId));
  if(Array.isArray(p.resources))for(const resource of p.resources)add(localBOMResource({resourceId:resource?.id},command.workspaceId));
  while(pending.size){

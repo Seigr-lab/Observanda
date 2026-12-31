@@ -7,11 +7,14 @@ import {stockTracked,assetPlacement,inventoryLocations} from '../web/modules/inv
 import {ownedShape,inventoryPlace} from './ownership.js';
 import {prose} from './validation.js';
 import {randomUUID} from 'node:crypto';
-import {exact,object,text,uuid,linksValid,linkCheck,requireValue,unique,saved} from './validation.js';
+import {exact,object,text,uuid,instant,linksValid,linkCheck,requireValue,unique,saved} from './validation.js';
 import {decimal,add,compare,negate,balance} from '../web/modules/quantities.js';
 import {schemaValid,validateValues} from './fields.js';
 import {resourceConstraintTypes,validateResourceSource} from './resource-constraints.js';
-import {validReceipt} from './purchases.js';
+import {validReceipt,validateSupplier,validatePurchase} from './purchases.js';
+// A stock history entry moved from another inventory keeps the time it first happened (inventory-moves-format.js).
+const dated=d=>Object.hasOwn(d,'occurredAt')?['occurredAt']:[];
+const validDate=d=>!Object.hasOwn(d,'occurredAt')||instant(d.occurredAt);
 export function validateCategory(d){requireValue(exact(d,['name','description','fields','archived'])&&text(d.name,160,true)&&prose(d.description,10000)&&schemaValid(d.fields)&&typeof d.archived==='boolean','Category and field definitions');}
 export function validateResource(d){
  if(d&&Object.hasOwn(d,'quality'))requireValue(validResourceQuality(d.quality,d.kind),'Resource qualification details');
@@ -20,13 +23,13 @@ export function validateResource(d){
  requireValue(d.categoryId===null?d.schemaRevision===null&&!d.fieldSchema.length:uuid(d.categoryId)&&Number.isSafeInteger(d.schemaRevision)&&d.schemaRevision>0,'Resource category');
  validateValues(d.fieldSchema,d.values);
 }
-function validateMovement(d){requireValue(ownedShape(d,['resourceId','delta','unit','reason','links','reservationId',...(Object.hasOwn(d,'qualityAtUse')?['qualityAtUse','useKind']:[]),...(Object.hasOwn(d,'receipt')?['receipt']:[])])&&(!Object.hasOwn(d,'receipt')||validReceipt(d.receipt)&&compare(d.delta,'0')>0&&d.reservationId===null)&&(!Object.hasOwn(d,'qualityAtUse')||['used','scrapped','adjusted'].includes(d.useKind)&&decimal(d.delta)&&compare(d.delta,'0')<0)&&(!Object.hasOwn(d,'qualityAtUse')||validObservedQuality(d.qualityAtUse,d.resourceId)&&d.qualityAtUse.workflow==='use')&&uuid(d.resourceId)&&decimal(d.delta)&&compare(d.delta,'0')!==0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&linksValid(d.links)&&(d.reservationId===null||uuid(d.reservationId)),'Stock movement');}
-function validateReservation(d){requireValue(ownedShape(d,['resourceId','quantity','unit','reason','status','links',...(Object.hasOwn(d,'qualityAtUse')?['qualityAtUse']:[]),...(Object.hasOwn(d,'managed')?['managed']:[])])&&uuid(d.resourceId)&&decimal(d.quantity)&&compare(d.quantity,'0')>0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&['active','released','consumed','settled'].includes(d.status)&&linksValid(d.links)&&(!Object.hasOwn(d,'qualityAtUse')||validObservedQuality(d.qualityAtUse,d.resourceId)&&d.qualityAtUse.workflow==='reserve'),'Stock reservation');validateManagedReservation(d);}
+function validateMovement(d){requireValue(validDate(d)&&ownedShape(d,['resourceId','delta','unit','reason','links','reservationId',...dated(d),...(Object.hasOwn(d,'qualityAtUse')?['qualityAtUse','useKind']:[]),...(Object.hasOwn(d,'receipt')?['receipt']:[])])&&(!Object.hasOwn(d,'receipt')||validReceipt(d.receipt)&&compare(d.delta,'0')>0&&d.reservationId===null)&&(!Object.hasOwn(d,'qualityAtUse')||['used','scrapped','adjusted'].includes(d.useKind)&&decimal(d.delta)&&compare(d.delta,'0')<0)&&(!Object.hasOwn(d,'qualityAtUse')||validObservedQuality(d.qualityAtUse,d.resourceId)&&d.qualityAtUse.workflow==='use')&&uuid(d.resourceId)&&decimal(d.delta)&&compare(d.delta,'0')!==0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&linksValid(d.links)&&(d.reservationId===null||uuid(d.reservationId)),'Stock movement');}
+function validateReservation(d){requireValue(validDate(d)&&ownedShape(d,['resourceId','quantity','unit','reason','status','links',...dated(d),...(Object.hasOwn(d,'qualityAtUse')?['qualityAtUse']:[]),...(Object.hasOwn(d,'managed')?['managed']:[])])&&uuid(d.resourceId)&&decimal(d.quantity)&&compare(d.quantity,'0')>0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&['active','released','consumed','settled'].includes(d.status)&&linksValid(d.links)&&(!Object.hasOwn(d,'qualityAtUse')||validObservedQuality(d.qualityAtUse,d.resourceId)&&d.qualityAtUse.workflow==='reserve'),'Stock reservation');validateManagedReservation(d);}
 function validateTransfer(d){
- requireValue(exact(d,['resourceId','fromProjectId','toProjectId','quantity','unit','reason','links'])&&uuid(d.resourceId)&&[d.fromProjectId,d.toProjectId].every(id=>id===null||uuid(id))&&d.fromProjectId!==d.toProjectId&&decimal(d.quantity)&&compare(d.quantity,'0')>0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&linksValid(d.links),'Stock transfer');
+ requireValue(validDate(d)&&exact(d,['resourceId','fromProjectId','toProjectId','quantity','unit','reason','links',...dated(d)])&&uuid(d.resourceId)&&[d.fromProjectId,d.toProjectId].every(id=>id===null||uuid(id))&&d.fromProjectId!==d.toProjectId&&decimal(d.quantity)&&compare(d.quantity,'0')>0&&text(d.unit,80,true)&&text(d.reason,2000,true)&&linksValid(d.links),'Stock transfer');
 }
 function validateAssignment(d){
- requireValue(exact(d,['resourceId','fromProjectId','toProjectId','reason','links'])&&uuid(d.resourceId)&&[d.fromProjectId,d.toProjectId].every(id=>id===null||uuid(id))&&d.fromProjectId!==d.toProjectId&&text(d.reason,2000,true)&&linksValid(d.links),'Item placement');
+ requireValue(validDate(d)&&exact(d,['resourceId','fromProjectId','toProjectId','reason','links',...dated(d)])&&uuid(d.resourceId)&&[d.fromProjectId,d.toProjectId].every(id=>id===null||uuid(id))&&d.fromProjectId!==d.toProjectId&&text(d.reason,2000,true)&&linksValid(d.links),'Item placement');
 }
 const hasPlace=p=>Object.hasOwn(p,'projectId');
 const place=(r,p)=>hasPlace(p)?p.projectId:(r.data.projectId??null);
@@ -59,6 +62,74 @@ function stockResource(tx,p){
  const r=tx.get(p.resourceId);requireValue(r?.type==='resource'&&stockTracked(r.data),'Stock item');
  tx.expect(r.id,p.expectedRevision);return r;
 }
+const HISTORY=['movement','reservation','stock-transfer','asset-transfer'];
+// Moves items wholly to one place of this inventory: all their stock goes there
+// as stock transfers, and their owner location (and an individual item's
+// placement) becomes that place, so nothing of them stays behind. Their history
+// keeps where each entry happened. Reserved stock keeps an item where it is.
+async function relocateItems(tx,resources,toProjectId,reason){
+ const items=new Map(resources.map(r=>[r.id,r])),held=new Map(resources.map(r=>[r.id,new Map()]));
+ for await(const value of tx.all(['movement','reservation','stock-transfer'])){
+  const d=value.data,places=held.get(d.resourceId);if(!places)continue;
+  if(value.type==='reservation'){if(d.status==='active')throw new AppError('INVENTORY_MOVE_RESERVED');continue;}
+  const adjust=(place,quantity)=>places.set(place,add(places.get(place)??'0',quantity));
+  if(value.type==='stock-transfer'){adjust(d.fromProjectId,negate(d.quantity));adjust(d.toProjectId,d.quantity);}
+  // An entry that names no place counts at the item's owner location, which becomes the destination.
+  else adjust(Object.hasOwn(d,'projectId')?d.projectId??null:toProjectId,d.delta);
+ }
+ for(const r of items.values()){
+  const data={...r.data,projectId:toProjectId};
+  if(stockTracked(r.data)){
+   for(const [place,quantity] of held.get(r.id)){
+    const sign=compare(quantity,'0');if(place===toProjectId||sign===0)continue;
+    requireValue(sign>0,'A location cannot use or transfer more than its available stock','STOCK_UNAVAILABLE');
+    tx.put('stock-transfer',randomUUID(),{resourceId:r.id,fromProjectId:place,toProjectId,quantity:add(quantity,'0'),unit:r.data.unit,reason,links:[]});
+   }
+  }else{
+   const from=assetPlacement(r);if(from!==toProjectId)tx.put('asset-transfer',randomUUID(),{resourceId:r.id,fromProjectId:from,toProjectId,reason,links:[]});
+   data.placementId=toProjectId;
+  }
+  tx.put('resource',r.id,data);
+ }
+}
+// Writes items moved here from another inventory, with their stock history
+// (each entry keeping when it happened), the purchases that name them and the
+// categories and suppliers they need, then gathers them at the chosen place.
+// The mover prepared every identity and reference for this inventory.
+async function moveIn(tx,p){
+ requireValue(exact(p,['categories','suppliers','entities','toProjectId','reason'])&&[p.categories,p.suppliers,p.entities].every(Array.isArray)&&p.entities.length>0&&text(p.reason,2000,true),'Move command');
+ checkPlace(tx,p.toProjectId);
+ const ids=[...p.categories,...p.suppliers,...p.entities].map(v=>v?.id);requireValue(ids.every(uuid)&&unique(ids),'Moved items');
+ const known=new Map();
+ for(const [type,list,validate] of [['category',p.categories,validateCategory],['supplier',p.suppliers,validateSupplier]])for(const v of list){
+  requireValue(exact(v,['id','expectedRevision','data'])&&(v.expectedRevision===null?object(v.data):Number.isSafeInteger(v.expectedRevision)&&(v.data===null||object(v.data))),'Moved '+type);
+  const old=tx.get(v.id);
+  if(v.expectedRevision===null)requireValue(old===undefined,'Moved '+type,'MODULE_CHANGED');
+  else{requireValue(old?.type===type,'Choose an existing '+type,'MODULE_REFERENCE');tx.expect(v.id,v.expectedRevision);}
+  if(v.data)validate(v.data);
+  known.set(v.id,v.data?tx.put(type,v.id,v.data):old);
+ }
+ const of=type=>p.entities.filter(e=>e.type===type);
+ requireValue(p.entities.every(e=>exact(e,['id','type','data'])&&object(e.data)&&['resource','purchase',...HISTORY].includes(e.type)),'Moved items');
+ const resources=new Map();
+ for(const e of of('resource')){
+  const d=e.data,category=d.categoryId===null?null:known.get(d.categoryId);
+  requireValue(d.categoryId===null||category?.type==='category'&&category.revision===d.schemaRevision,'Resource category','MODULE_REFERENCE');
+  resources.set(e.id,tx.put('resource',e.id,d));
+ }
+ const purchases=new Set();
+ for(const e of of('purchase')){
+  validatePurchase(e.data);requireValue(known.get(e.data.supplierId)?.type==='supplier'&&e.data.lines.every(line=>resources.has(line.resourceId)),'A purchase moves with its supplier and all its items','MODULE_REFERENCE');
+  purchases.add(e.id);tx.put('purchase',e.id,e.data);
+ }
+ const reservations=new Set(of('reservation').map(e=>e.id));
+ for(const e of p.entities.filter(e=>HISTORY.includes(e.type))){
+  const d=e.data;
+  requireValue(resources.has(d.resourceId)&&Object.hasOwn(d,'occurredAt')&&(e.type!=='reservation'||d.status!=='active'&&!d.managed)&&(e.type!=='movement'||(d.reservationId===null||reservations.has(d.reservationId))&&(!d.receipt||purchases.has(d.receipt.purchaseId))),'Moved stock history');
+  tx.put(e.type,e.id,d);
+ }
+ await relocateItems(tx,[...resources.values()].map(r=>tx.get(r.id)),p.toProjectId,p.reason);
+}
 export const resourceDefinitions={
  types:{category:validateCategory,resource:validateResource,movement:validateMovement,reservation:validateReservation,'stock-transfer':validateTransfer,'asset-transfer':validateAssignment},
  validate:[validateResources],
@@ -68,10 +139,12 @@ export const resourceDefinitions={
  // still reserved, or a reservation a bill of materials manages, keeps the item.
  // History is never deleted on its own; it goes with its item.
  deletion:{
-  resource:{async cascade(tx,e){
-   const history=[];
+  resource:{async cascade(tx,e){return this.cascadeAll(tx,[e]);},
+  // The history of several items in one pass, for a move out of this inventory.
+  async cascadeAll(tx,entities){
+   const ids=new Set(entities.map(e=>e.id)),history=[];
    for await(const value of tx.all(['movement','reservation','stock-transfer','asset-transfer'])){
-    if(value.data.resourceId!==e.id)continue;
+    if(!ids.has(value.data.resourceId))continue;
     if(value.type==='reservation'&&(value.data.status==='active'||value.data.managed))throw new AppError('MODULE_ITEM_IN_USE');
     history.push({id:value.id,type:value.type});
    }
@@ -138,6 +211,13 @@ export const resourceDefinitions={
    const data={resourceId:r.id,fromProjectId:assetPlacement(r),toProjectId:p.toProjectId,reason:p.reason,links:p.links};
    validateAssignment(data);tx.put('asset-transfer',randomUUID(),data);tx.put('resource',r.id,{...r.data,placementId:p.toProjectId});
   },
+  // Moves an item wholly to another place of this inventory, with all its stock.
+  async 'resource.relocate'(tx,p){
+   requireValue(exact(p,['resourceId','expectedRevision','toProjectId','reason'])&&text(p.reason,2000,true),'Move command');
+   const r=tx.get(p.resourceId);requireValue(r?.type==='resource','Inventory item');tx.expect(r.id,p.expectedRevision);
+   checkPlace(tx,p.toProjectId);await relocateItems(tx,[r],p.toProjectId,p.reason);
+  },
+  'inventory.move-in':moveIn,
   async 'stock.resolve'(tx,p){
    requireValue(exact(p,['id','expectedRevision','decision'])&&['release','consume'].includes(p.decision),'Reservation command');const e=tx.get(p.id);
    requireValue(e?.type==='reservation'&&e.data.status==='active','Active reservation');tx.expect(e.id,p.expectedRevision);

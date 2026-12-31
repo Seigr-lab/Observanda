@@ -23,6 +23,21 @@ import {workspaceInventoryPlaces,commandPlaceIds} from './inventory-places.js';
 export class ProjectModuleCommands{
  constructor(storage,namespaceId){this.storage=storage;this.namespaceId=namespaceId;this.domains=new ProjectDomains(storage,namespaceId);}
  initialize(){return this.domains.initialize(moduleDomains,{commands:true});}
+ // Which of these commands this store already holds a receipt for, and which of
+ // these item ids it ever used (current or deleted): a multi-step operation, such
+ // as moving items between inventories, resumes from them without repeating a step.
+ async receipts(commandIds){return this.#identities('command',commandIds);}
+ async usedIds(ids){return this.#identities('entity',ids);}
+ async #identities(kind,ids){
+  requireValue(Array.isArray(ids)&&ids.length<=4096&&ids.every(uuid),'command');
+  const connections=createCatalogueConnections(this.storage);
+  try{return await connections.run(()=>withoutCatalogueContext(()=>withoutCatalogueReadContext(()=>this.storage.catalogue(async research=>{
+   const reader=await projectModuleDomainReader(research);
+   if(reader.registry.namespaceId!==this.namespaceId)throw new AppError('WORKSPACE_CHANGED');
+   return reader.run(async({identities})=>{const found=new Set();for(const id of ids)if(await identities.read(kind,id))found.add(id);return found;});
+  }))));}
+  finally{await connections.close();}
+ }
  async execute(command,options={}){
   const connections=createCatalogueConnections(this.storage);
   // Preflight and writer phases own fresh transactions. A surrounding caller's

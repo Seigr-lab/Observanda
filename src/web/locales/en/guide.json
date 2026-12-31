@@ -362,6 +362,16 @@
             "Open a saved item in any tool, such as an inventory item, a supplier, a purchase, a task or a calculation, and choose {ui:moduleEditors.deleteItem} beside the save button. Observanda asks you to confirm, because a deletion can't be undone. The item then leaves its list; its saved revisions stay in the tool's history log but can no longer be opened.",
             "A stock item is deleted together with its own stock history: its movements, transfers, placement changes and finished reservations. An item that something else still uses stays until that use is removed: stock that is still reserved, a purchase line, a bill of materials line, a booking, a task or a link. A category stays while items use it, a supplier while a purchase names it, a calendar while it has events and a lab space while it has records. A purchase that has received stock stays, because the stock it brought is part of its items' history; delete a purchase that received nothing, then its items or supplier if they were also entered by mistake."
           ]
+        },
+        {
+          "id": "move",
+          "title": "Move items to where they belong",
+          "paragraphs": [
+            "An item entered in the wrong place, or in the wrong inventory, can be moved with everything it carries. In the inventory's item list, tick the items, or choose {ui:inventoryMoves.selectPage}, then choose {ui:inventoryMoves.moveSelected}. A saved item's form also has {ui:inventoryMoves.moveItem} under its stock. Choose the inventory and the place: this workspace's central stock or one of its projects, or another workspace on this device, which you connect to first.",
+            "Within one inventory, all the item's stock goes to the chosen place as stock transfers, and the place becomes its owner location; its history stays as it is. Changing a saved item's owner location in its form moves it the same way when you save. Into another inventory, the item arrives with its details, its category fields (a category of the same name is used, and any field it lacks is added), its whole stock history with each entry's original date, its purchases with their receipts and its supplier (one of the same name is used, or a new one is made). Then nothing of it stays in the inventory it left.",
+            "Before moving, Observanda shows what moves along. A purchase moves whole, so the other items on the same purchase are added to the move. A move is refused while stock of an item is reserved, or while a bill of materials, a booking or a link from another item still uses it, since those belong to the inventory it is in. If a move stops halfway, choose {ui:inventoryMoves.tryAgain}: it continues where it stopped, and nothing is duplicated or lost.",
+            "Before the workspace had one inventory, a project and each of its lab books kept their own. When you open the inventory at such a project, a panel names the inventories that still hold items; choose {ui:inventoryMoves.chooseItems} to pick them and move them into the workspace inventory."
+          ]
         }
       ]
     },
