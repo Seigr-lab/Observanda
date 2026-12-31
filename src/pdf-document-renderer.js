@@ -18,6 +18,9 @@ import {pdfBlockRenderer} from './pdf-content-blocks.js';
 import {semanticHeadingLevels} from './web/semantic-text-styles.js';
 import {renderRichText,richTextStyles,safeRichLink} from './web/rich-text-model.js';
 import {fontStack,BUNDLED_FONTS} from './web/font-catalogue.js';
+// Code prints in a bundled monospace face, so it looks the same on every computer.
+export const PDF_CODE_FONT='source-code-pro';
+const codeFontCSS=`code,pre{font-family:${fontStack(PDF_CODE_FONT)}}[class*="rt-font-"] code{font-family:inherit}`;
 import {PdfLayoutError,validPdfDocumentHeader,validPdfSection,pdfSectionContent} from './web/pdf-layout-model.js';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cssText=value=>JSON.stringify(value).replace(/</g,'\\3c ').replace(/>/g,'\\3e ');
@@ -53,16 +56,16 @@ export async function compilePdfDocument(header,sections,{signal,maxBytes=PDF_IN
   if(section.placementReview)throw new PdfLayoutError('PDF_PLACEMENT_REVIEW',[section.id]);
   const heading=outline.section(section),content=pdfSectionContent(section),settings=section.layout??header.layout,name=section.layout||pdfPageMasterHasSection(settings)?layout(settings,heading.title):defaultLayout,contentBox=pdfPageContentBox(settings),linksEnabled=header.layout.links!=='disabled'&&settings.links!=='disabled';
   const linkCodes=pdfLinkCodes({enabled:header.structure?.printQrCodes===true,sectionId:section.id,columnWidthMm:contentBox.columnWidthMm,heightMm:contentBox.heightMm,maxBytes:maxBytes-size,signal,textGlyphs,font:settings.font});
-  function project(node){
+  function project(node,inCode=false){
    linkCodes.observe(node);
    const result={...node};
 
    if(node.type==='book_citation'&&(!linksEnabled||!outline.settings.externalLinks))result.attrs={...node.attrs,url:''};
-   if(node.type==='text'&&!node.marks?.some(mark=>mark.type==='link'&&mark.attrs.href.startsWith(PDF_CROSS_REFERENCE_PREFIX)))textGlyphs(node.marks?.find(mark=>mark.type==='font_family')?.attrs.font??settings.font,node.text);
+   if(node.type==='text'&&!node.marks?.some(mark=>mark.type==='link'&&mark.attrs.href.startsWith(PDF_CROSS_REFERENCE_PREFIX))){const code=inCode||node.marks?.some(mark=>mark.type==='code');if(code){fonts.add(PDF_CODE_FONT);if(!styles.has(codeFontCSS))styles.add(retain(codeFontCSS));}textGlyphs(node.marks?.find(mark=>mark.type==='font_family')?.attrs.font??(code?PDF_CODE_FONT:settings.font),node.text);}
    if(node.type==='book_table')textGlyphs(settings.font,[node.attrs.title,...node.attrs.headers,...node.attrs.rows.flat()].join(' '));
    if(node.type==='book_citation')textGlyphs(settings.font,[node.attrs.title,node.attrs.authors,node.attrs.issued,node.attrs.locator].join(' '));
    if(node.type==='book_preserved')textGlyphs(settings.font,[node.attrs.source,node.attrs.reason,node.attrs.format].join(' '));
-   if(node.content)result.content=node.content.flatMap(child=>{const projected=project(child),citation=child.type==='book_citation',href=citation?child.attrs.url:child.marks?.find(mark=>mark.type==='link')?.attrs.href;if(outline.settings.printUrls&&href&&/^(?:https?:|mailto:|tel:)/i.test(href)){textGlyphs(settings.font,href);const printed={type:'text',text:' ('+href+')'};return [projected,citation?{type:'paragraph',content:[printed]}:printed];}return [projected];});
+   if(node.content)result.content=node.content.flatMap(child=>{const projected=project(child,inCode||node.type==='code_block'),citation=child.type==='book_citation',href=citation?child.attrs.url:child.marks?.find(mark=>mark.type==='link')?.attrs.href;if(outline.settings.printUrls&&href&&/^(?:https?:|mailto:|tel:)/i.test(href)){textGlyphs(settings.font,href);const printed={type:'text',text:' ('+href+')'};return [projected,citation?{type:'paragraph',content:[printed]}:printed];}return [projected];});
 
    return result;
   }

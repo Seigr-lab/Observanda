@@ -1,7 +1,7 @@
 import {BUNDLED_FONTS} from './bundled-fonts.js';
 export {BUNDLED_FONTS};
 export const customFontId=value=>typeof value==='string'&&/^custom-[a-f0-9]{64}$/.test(value);
-export const FONT_STACKS=Object.fromEntries(BUNDLED_FONTS.map(f=>[f.id,JSON.stringify(f.family)+(['atkinson','space-grotesk','dm-sans','poiret-one','amatic-sc','rubik-dirt','sue-ellen-francisco','reenie-beanie'].includes(f.id)?',sans-serif':',serif')]));
+export const FONT_STACKS=Object.fromEntries(BUNDLED_FONTS.map(f=>[f.id,JSON.stringify(f.family)+(['atkinson','space-grotesk','dm-sans','poiret-one','amatic-sc','rubik-dirt','sue-ellen-francisco','reenie-beanie'].includes(f.id)?',sans-serif':f.id==='source-code-pro'?',monospace':',serif')]));
 Object.assign(FONT_STACKS,{modern:'system-ui,sans-serif',editorial:'Georgia,serif'});
 export const FONT_OPTIONS=[...BUNDLED_FONTS.map(f=>[f.id,f.family]),['modern','System sans serif'],['editorial','System serif']];
 export const validFont=id=>typeof id==='string'&&(Object.hasOwn(FONT_STACKS,id)||customFontId(id));

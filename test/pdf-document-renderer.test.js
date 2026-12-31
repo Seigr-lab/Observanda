@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {pdfLayoutPreset,validPdfLayout} from '../src/web/pdf-layout-model.js';
 import {compilePdfDocument} from '../src/pdf-document-renderer.js';
 import {embedPdfFonts} from '../src/pdf-font-assets.js';
+import {markdownRichText} from '../src/agent-markdown.js';
 import {pdfCompositionDefaults} from '../src/web/pdf-composition-model.js';
 import {validPdfPreflight} from '../src/pdf-preflight.js';
 const header=()=>({version:1,id:randomUUID(),name:'Research report',language:'en',direction:'ltr',layout:pdfLayoutPreset()});
@@ -80,4 +81,19 @@ test('PDFs print Greek letters, µ and arrows the chosen font lacks from the bun
  assert.ok(!range.split(',').some(item=>['U+41','U+61','U+20'].includes(item)));
  // A character no bundled font holds is still refused.
  await assert.rejects(embedPdfFonts(await compilePdfDocument(header(),[section('α \u6587')])),{code:'PDF_GLYPH'});
+});
+
+test('PDFs print code, bold code and code blocks in the bundled monospace font on every computer',async()=>{
+ const compiled=await compilePdfDocument(header(),[section(markdownRichText('**`start_voltage`:** 0.33 V and *`gain`*\n\n```\nrun --fast\n```'))]);
+ assert.ok(compiled.fonts.includes('source-code-pro'));
+ const code=new Set(compiled.glyphs['source-code-pro']);for(const char of 'start_voltagegainrun-f')assert.ok(code.has(char.codePointAt(0)),char);
+ assert.ok(!new Set(compiled.glyphs[header().layout.font]).has('_'.codePointAt(0)));
+ const embedded=await embedPdfFonts(compiled);
+ assert.match(embedded.html,/code,pre\{font-family:"Source Code Pro",monospace\}/);
+ // Regular and italic faces, each with the whole weight range, so bold code is real bold.
+ const faces=[...embedded.html.matchAll(/@font-face\{font-family:"Source Code Pro";[^}]*\}/g)].map(match=>match[0]);
+ assert.equal(faces.length,2);for(const face of faces)assert.match(face,/font-weight:200 900/);
+ assert.ok(faces.some(face=>/font-style:italic/.test(face)));
+ // Text without code embeds no monospace font.
+ assert.ok(!(await compilePdfDocument(header(),[section('Plain words')])).fonts.includes('source-code-pro'));
 });

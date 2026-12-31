@@ -418,5 +418,44 @@ export const BUNDLED_FONTS = [
       }
     ],
     "license": "scheherazade-new-OFL.txt"
+  },
+  {
+    "id": "source-code-pro",
+    "family": "Source Code Pro",
+    "faces": [
+      {
+        "file": "source-code-pro.ttf",
+        "style": "normal",
+        "weight": [
+          200,
+          900
+        ],
+        "axes": {
+          "wght": {
+            "name": "Weight",
+            "min": 200,
+            "default": 200,
+            "max": 900
+          }
+        }
+      },
+      {
+        "file": "source-code-pro-1.ttf",
+        "style": "italic",
+        "weight": [
+          200,
+          900
+        ],
+        "axes": {
+          "wght": {
+            "name": "Weight",
+            "min": 200,
+            "default": 200,
+            "max": 900
+          }
+        }
+      }
+    ],
+    "license": "source-code-pro-OFL.txt"
   }
 ];
