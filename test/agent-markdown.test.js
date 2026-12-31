@@ -107,13 +107,15 @@ test('a formula that cannot be typeset or has no label is refused with its reaso
  for(const source of [String.raw`\unknowncommand{1}`,String.raw`\href{https://example.org}{E}`,'C = 5 µF'])refused('$$ Energy\n'+source+'\n$$','equation');
 });
 
-test('bold and links read back once around the superscripts, subscripts and links they hold',()=>{
+test('bold and links read back once around the superscripts, subscripts, code and links they hold',()=>{
  const strip=doc=>JSON.stringify(doc,(key,value)=>key==='id'?undefined:value);
  for(const source of ['**3 m/s^2^:** acceleration','**Bold [link ~0~](https://example.org) end**','[**a** b](https://example.org)','***both*** and **bold *x***']){
   const doc=markdownRichText(source),back=richTextMarkdown(doc);
   assert.equal(back,source);assert.equal(strip(markdownRichText(back)),strip(doc));
  }
- // Code holds no other mark in the app's rich text: bold stays on the text around it.
- const label=markdownRichText('**`name`:** value').content[0].content;
- assert.deepEqual(label.map(node=>[node.text,(node.marks??[]).map(mark=>mark.type)]),[['name',['code']],[':',['strong']],[' value',[]]]);
+ // Code keeps the bold, italic or link around it, and reads back inside it.
+ const marked=source=>markdownRichText(source).content[0].content.map(node=>[node.text,(node.marks??[]).map(mark=>mark.type)]);
+ assert.deepEqual(marked('**`name`:** value'),[['name',['strong','code']],[':',['strong']],[' value',[]]]);
+ assert.deepEqual(marked('*`x`* and [`y` z](https://example.org)'),[['x',['em','code']],[' and ',[]],['y',['code','link']],[' z',['link']]]);
+ for(const source of ['**`name`:** value','*`x`* and [`y` z](https://example.org)'])assert.equal(richTextMarkdown(markdownRichText(source)),source);
 });

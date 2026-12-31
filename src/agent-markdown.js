@@ -29,8 +29,8 @@ function inline(source,marks=[]){
  const add=(type,inner,attrs)=>{const mark=attrs?{type,attrs}:{type};return marks.some(item=>item.type===type)?inline(inner,marks):inline(inner,[...marks,mark]);};
  for(const match of source.matchAll(INLINE)){
   nodes.push(...text(source.slice(last,match.index),marks));const token=match[0];
-  // Code holds no other mark in the app's rich text.
-  if(token.startsWith('`'))nodes.push(...text(token.slice(1,-1),[{type:'code'}]));
+  // Code keeps the bold, italic or link around it, as in **`R1`:**.
+  if(token.startsWith('`'))nodes.push(...text(token.slice(1,-1),[...marks.filter(item=>item.type!=='subscript'&&item.type!=='superscript'),{type:'code'}]));
   else if(token.startsWith('**'))nodes.push(...add('strong',token.slice(2,-2)));
   else if(token.startsWith('*'))nodes.push(...add('em',token.slice(1,-1)));
   else if(token.startsWith('^')||token.startsWith('~')){
@@ -159,8 +159,7 @@ export function markdownRichText(source,{stored,figures}={}){
 // the formatting written in the app, can be checked and sent back unchanged.
 // A link, and bold that holds no italic, stay open across the pieces they cover, so bold
 // around a superscript reads back as **3 m/s^2^:** rather than one bold run per piece.
-// Bold cannot hold * in this Markdown, so bold italic text keeps its marks piece by piece;
-// code holds no other mark, so bold closes around it.
+// Bold cannot hold * in this Markdown, so bold italic text keeps its marks piece by piece.
 const spanning=node=>{
  const marks=node.type==='text'?node.marks??[]:[],em=marks.some(mark=>mark.type==='em');
  return [marks.find(mark=>mark.type==='link'&&safeRichLink(mark.attrs?.href)),em?null:marks.find(mark=>mark.type==='strong')].filter(Boolean);
@@ -168,7 +167,9 @@ const spanning=node=>{
 const sameMark=(a,b)=>a.type===b.type&&(a.type!=='link'||a.attrs.href===b.attrs.href);
 function markedText(node,open){
  let value=node.text??'';
- for(const mark of [...(node.marks??[])].sort((a,b)=>MARK_ORDER.indexOf(a.type)-MARK_ORDER.indexOf(b.type))){
+ // Code is written innermost, so `x` inside bold or italic reads back as written.
+ const order=['subscript','superscript','code','strong','em','link'];
+ for(const mark of [...(node.marks??[])].sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type))){
   if(open.some(item=>sameMark(item,mark)))continue;
   if(mark.type==='subscript'||mark.type==='superscript'){const sign=mark.type==='superscript'?'^':'~';value=sign+value.replace(/[\\^~\s]/g,character=>'\\'+character)+sign;}
   else if(mark.type==='code')value='`'+value+'`';
