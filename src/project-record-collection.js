@@ -22,8 +22,8 @@ function locatedOnce(registry){
  return view;
 }
 export function projectRecordCollection(application,client,check){
- return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1})=>{
-  if(!Number.isSafeInteger(concurrentBooks)||concurrentBooks<1||concurrentBooks>8)throw new AppError('INVALID');
+ return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1,concurrentProjects=1})=>{
+  if(![concurrentBooks,concurrentProjects].every(value=>Number.isSafeInteger(value)&&value>=1&&value<=8)||concurrentBooks*concurrentProjects>8)throw new AppError('INVALID');
   const registry=await application.registry();
   return withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,workspaceStock,signal},async directory=>{
   // The directory already owns its pinned read. Keep access rechecks on
@@ -40,7 +40,8 @@ export function projectRecordCollection(application,client,check){
   const walkRegistry=locatedOnce(registry);
   await check();signal?.throwIfAborted();
   if(directory.includeRoot&&includeOwner({workspaceId:registry.workspaceId,projectId:null,labBookId:null})&&(!namespaces||namespaces.has(registry.workspaceId)))await withQueryCacheScope(application,client,[],async()=>consume(application.workspace,{workspaceId:registry.workspaceId,projectId:null,labBookId:null},await directory.ownerScope(null)??directory.chosen));
-  for await(const entry of directory.projects()){
+  // Projects are read one at a time unless the caller allows several, as for lab books.
+  const visitProject=async entry=>{
    const selectedScope=await directory.ownerScope(entry);
    signal?.throwIfAborted();await check();
    await application.tracked(async()=>{
@@ -76,7 +77,11 @@ export function projectRecordCollection(application,client,check){
      },{locationOnly:true});
     }catch(error){if(accessCodes.has(error.code))error.projectId??=entry.projectId;if(admitted||!await unavailable(error,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title}))throw error;}finally{await owner.close();}
    },entry.projectId);
-  }
+  };
+  const projects=directory.projects();let failure=null;
+  const worker=async()=>{while(!failure){let next;try{next=await projects.next();}catch(error){failure??={error};return;}if(next.done)return;try{await visitProject(next.value);}catch(error){failure??={error};}}};
+  try{await Promise.all(Array.from({length:concurrentProjects},worker));}finally{await projects.return();}
+  if(failure)throw failure.error;
   if(await registry.version()!==directory.revision)throw new AppError('RECORD_QUERY_CURSOR');
   for(const verify of checks){signal?.throwIfAborted();await verify();}await check();
   });}finally{await connections.close();}

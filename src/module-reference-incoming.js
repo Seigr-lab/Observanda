@@ -10,8 +10,8 @@ const referenceValid=value=>value&&Object.keys(value).sort().join()==='id,type,w
 const key=reference=>[reference.workspaceId,reference.type,reference.id].join('/');
 const order=(a,b)=>{const x=a.title.toLowerCase(),y=b.title.toLowerCase();return x<y?-1:x>y?1:a.key<b.key?-1:a.key>b.key?1:0;};
 const point=row=>({key:row.key,title:row.title});
-// Lab books are read a few at once: the page is ordered by title and key, not by arrival.
-const INCOMING_BOOKS_AT_ONCE=4;
+// Lab books (and projects) are read a few at once: the page is ordered by title and key, not by arrival.
+const INCOMING_BOOKS_AT_ONCE=4,INCOMING_PROJECTS_AT_ONCE=2;
 // Incoming links contain source summaries only. Qualified identities never
 // make the target a participant in a source writer or copy its content.
 export async function moduleReferenceIncoming(pages,client,command,{visit,collectionWorkspaceId,resolveTarget,check=async()=>{},signal}){
@@ -40,7 +40,7 @@ export async function moduleReferenceIncoming(pages,client,command,{visit,collec
      if(cached)page.addIndexed({...cached,records:cached.records.map(row=>({...row,owner}))});else for await(const row of rows())page.add({...row,owner});
     }});
    });
-  },{workspaceId:collectionWorkspaceId,scope:null,signal,concurrentBooks:INCOMING_BOOKS_AT_ONCE,onUnavailable:async(error,address)=>{
+  },{workspaceId:collectionWorkspaceId,scope:null,signal,concurrentBooks:INCOMING_BOOKS_AT_ONCE,concurrentProjects:INCOMING_PROJECTS_AT_ONCE,onUnavailable:async(error,address)=>{
    // Only the visitor decides that an owner was unavailable before admission.
    // A prior admitted owner's revocation remains a failed request.
    retain(address.workspaceId,'unavailable:'+error.code);

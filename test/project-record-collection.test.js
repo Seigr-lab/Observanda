@@ -108,6 +108,21 @@ test('project collection reads nested owners, authenticates each book and keeps 
    const failure=Error('One lab book failed');
    await assert.rejects(walk(async(_storage,address)=>{if(address.labBookId===storage.labBookId)throw failure;},{...wide,concurrentBooks:4}),error=>error===failure);
    await assert.rejects(walk(async()=>{},{...wide,concurrentBooks:0}),{code:'INVALID'});
+   // Several projects at once: the whole workspace is read the same, with books of different projects read together.
+   const everywhere={workspaceId:root.id,scope:null,query:viewQuery({})};
+   const across=async options=>{
+    const seen=[],together=Promise.withResolvers(),open=new Map();let most=0;
+    await walk(async(_storage,address)=>{
+     seen.push(address.workspaceId);if(!address.labBookId)return;
+     open.set(address.projectId,(open.get(address.projectId)??0)+1);most=Math.max(most,open.size);if(open.size>1)together.resolve();
+     await Promise.race([together.promise,new Promise(resolve=>setTimeout(resolve,options.concurrentProjects>1?3000:20))]);
+     const left=open.get(address.projectId)-1;if(left)open.set(address.projectId,left);else open.delete(address.projectId);
+    },{...everywhere,...options});
+    return {seen:seen.sort(),most};
+   };
+   const sequential=await across({}),parallel=await across({concurrentBooks:4,concurrentProjects:2});
+   assert.equal(sequential.most,1);assert.deepEqual(parallel.seen,sequential.seen);assert.ok(parallel.most>1,'Lab books of different projects are read together');
+   await assert.rejects(walk(async()=>{},{...everywhere,concurrentBooks:4,concurrentProjects:4}),{code:'INVALID'});
   }
   await application.run(client,projectRequest('/api/projects/'+project.storage.projectId+'/lab-books/'+storage.labBookId+'/access/lock','POST'),{});await assert.rejects(read({...command,cursor:first.nextCursor}),error=>error.code==='ACCESS_LOCKED'&&error.labBookId===storage.labBookId);
   await assert.rejects(timeline({cursor:firstTimeline.nextCursor}),error=>error.code==='ACCESS_LOCKED'&&error.labBookId===storage.labBookId);

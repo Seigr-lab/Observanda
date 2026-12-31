@@ -32,7 +32,7 @@ export async function dashboardCollectionRecords(pages,client,command,{scope=nul
    for await(const row of window.rows){items.push(describe(row));if(items.length===limit)break;}
    page.window({items,total:window.total,before:window.before});
   }else for await(const row of dashboardRecordMembers(store,snapshot,{provider,ids,filters,key:source.key,signal}))page.add(describe(row),row.quantity);
- }),{workspaceId,scope,selection,namespaces,signal,concurrentBooks:4});
+ }),{workspaceId,scope,selection,namespaces,signal,concurrentBooks:4,concurrentProjects:2});
  if(session.snapshots&&Object.keys(session.snapshots).some(id=>!Object.hasOwn(snapshots,id)))throw new AppError('RECORD_QUERY_CURSOR');
  if(!key&&selection.notebookMode==='selected'&&selection.notebookIds.some(id=>!seenBooks.has(id)))throw new AppError('RECORD_VIEW_SCOPE');
  const selected=page.finish(),records=[],items=[],accepted=[];let bytes=0;
