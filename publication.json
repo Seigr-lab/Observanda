@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "generator": "Observanda",
-  "releaseId": "e351e151621155f5826ce2cb1759da6e3b42ff88e4ef92c166c837248059f741",
+  "releaseId": "a0915023a0b59be3adf02747873d2c0f1026b6249ef04e8fb6c4d11567e52bb4",
   "projects": [],
   "entries": [],
   "files": [
@@ -57,8 +57,8 @@
     },
     {
       "path": "records/writing.html",
-      "bytes": 32140,
-      "sha256": "2ac44a5b0f1ae50f83658a6abb6bdfdc18be26e4b091a761af109534b3c65d4c"
+      "bytes": 34466,
+      "sha256": "bf988c36e549ee52d0869ea524b49cdaab3767c6b2fa56ee6beff17216ac0785"
     },
     {
       "path": "records/types-status-dates-tags.html",
@@ -152,8 +152,8 @@
     },
     {
       "path": "lab-books/preferences.html",
-      "bytes": 25387,
-      "sha256": "a77a35b944b6d4e25f0f38b9a2ecc385e071662f897eefb0dfc5f2ea0d5dce12"
+      "bytes": 25424,
+      "sha256": "c7a20e931996a97424c53be8e47283be7121139ca5bbde596ecb97eeabfb6ded"
     },
     {
       "path": "publishing/privacy.html",
@@ -162,18 +162,18 @@
     },
     {
       "path": "publishing/website-editor.html",
-      "bytes": 59595,
-      "sha256": "9b193c7d249733c75591d368fa3fb53ea252d20e7dbc6a51325d84a5ed19ea1f"
+      "bytes": 62783,
+      "sha256": "df6afb9bd4dc9dab515f3b0dd45160de1f4a7cd747ca3b4b037eaa9fefd3f614"
     },
     {
       "path": "publishing/publishing-a-website.html",
-      "bytes": 31979,
-      "sha256": "e47be8518c2378a784dc2b0bf05fbf3f815bfb0981e73b979d23fe1f86a167a0"
+      "bytes": 36104,
+      "sha256": "9c87c5087f43fcbf2d65478d00c748efb395076c107fc28ad5dbb3d0c6c54539"
     },
     {
       "path": "publishing/pdf.html",
-      "bytes": 27348,
-      "sha256": "ff8d7f2d0db380515aca2847f8d901ff63365d834ae6f267855186ea3bc5dc7e"
+      "bytes": 27720,
+      "sha256": "6f87d5b51acb7482f7e24405c00231f09b698db42c0ff35037b678013935cc74"
     },
     {
       "path": "reference/security.html",
@@ -182,8 +182,8 @@
     },
     {
       "path": "reference/agents.html",
-      "bytes": 34234,
-      "sha256": "aba23429df6f9ff75fd0f84835af974d90a632549e01410ee9207a3194b806e8"
+      "bytes": 35079,
+      "sha256": "e7cb21627b30660c93af86e32bc087132931b93b6505e44c8d3b2d73e7cfd564"
     },
     {
       "path": "reference/keyboard-shortcuts.html",
@@ -1116,6 +1116,16 @@
       "sha256": "a2236df9d3e74e8f6196665e9a3a225426e5bcb98ab46facf5a3f980120c4ecf"
     },
     {
+      "path": "assets/48344f594440ebfb8be8fc9e77dfd56f4436acbbe7b98fcf81bb0aa7c159336a.png",
+      "bytes": 176288,
+      "sha256": "48344f594440ebfb8be8fc9e77dfd56f4436acbbe7b98fcf81bb0aa7c159336a"
+    },
+    {
+      "path": "assets/43bb3f4a1020aa3cf1aa2316d70b84680c1b5534efe49a16343d5d57bce565dd.png",
+      "bytes": 125426,
+      "sha256": "43bb3f4a1020aa3cf1aa2316d70b84680c1b5534efe49a16343d5d57bce565dd"
+    },
+    {
       "path": "assets/dc77592f97cf88828b6212ffa25d77e4497ec761b2128a50cb10c944da6e2543.png",
       "bytes": 18165,
       "sha256": "dc77592f97cf88828b6212ffa25d77e4497ec761b2128a50cb10c944da6e2543"
@@ -1129,16 +1139,6 @@
       "path": "assets/c0c37d5de51aaf71b1ed61885c865c4bc264d148ef8dc1edfa264096f9f23b70.png",
       "bytes": 128945,
       "sha256": "c0c37d5de51aaf71b1ed61885c865c4bc264d148ef8dc1edfa264096f9f23b70"
-    },
-    {
-      "path": "assets/48344f594440ebfb8be8fc9e77dfd56f4436acbbe7b98fcf81bb0aa7c159336a.png",
-      "bytes": 176288,
-      "sha256": "48344f594440ebfb8be8fc9e77dfd56f4436acbbe7b98fcf81bb0aa7c159336a"
-    },
-    {
-      "path": "assets/43bb3f4a1020aa3cf1aa2316d70b84680c1b5534efe49a16343d5d57bce565dd.png",
-      "bytes": 125426,
-      "sha256": "43bb3f4a1020aa3cf1aa2316d70b84680c1b5534efe49a16343d5d57bce565dd"
     },
     {
       "path": "assets/d3e52e4eb82814eda8c8e689875bce2b0da3476d389cb05df862065864b7cc54.png",
@@ -1169,11 +1169,6 @@
       "path": "assets/272d389cfd2ee0b23c52fbf2189c838f250d03547f4aa6794e7fe5a3abd9683a.png",
       "bytes": 169046,
       "sha256": "272d389cfd2ee0b23c52fbf2189c838f250d03547f4aa6794e7fe5a3abd9683a"
-    },
-    {
-      "path": "assets/5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745.ttf",
-      "bytes": 114552,
-      "sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745"
     },
     {
       "path": "assets/377c50dfd804ec3ad98dfac2889d364f44f2a5975492ebc2e40e5045217b873e.png",
@@ -1214,6 +1209,11 @@
       "path": "assets/0222bdec9ac66197a97ff7416867cfdc65f79e53fa0ccf98bb5b6edbace21346.png",
       "bytes": 152668,
       "sha256": "0222bdec9ac66197a97ff7416867cfdc65f79e53fa0ccf98bb5b6edbace21346"
+    },
+    {
+      "path": "assets/5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745.ttf",
+      "bytes": 114552,
+      "sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745"
     },
     {
       "path": "assets/66561059dc9e6140b13d84dafbf4d774cdb1c63ddbe2a59c1083e2e1e1e517f4.png",
