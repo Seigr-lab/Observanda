@@ -53,7 +53,7 @@ async function capture(input,{origin,external,timeoutMs}){
   isolated.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
   isolated.setPermissionCheckHandler(()=>false);
   // The page's own requests are followed, so the picture waits for parts that load after the page.
-  isolated.webRequest.onBeforeRequest((details,callback)=>{const cancel=!allowed(details.url);if(!cancel&&!pdf&&details.url.startsWith(origin+'/'))requests.begin(details.id);callback({cancel});});
+  isolated.webRequest.onBeforeRequest((details,callback)=>{const cancel=!allowed(details.url);if(!cancel&&!pdf&&details.url.startsWith(origin+'/'))requests.begin(details.id,details.method+' '+details.url);callback({cancel});});
   isolated.webRequest.onCompleted(ended);isolated.webRequest.onErrorOccurred(ended);
   isolated.on('will-download',denyDownload);
   if(pdf){await isolated.protocol.handle('https',await pdfDocument(input));registered=true;}
