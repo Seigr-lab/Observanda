@@ -130,7 +130,8 @@ export class Publisher {
     try { response = await this.request('https://api.github.com' + route, { method, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Observanda', ...(data ? { 'Content-Type': 'application/json' } : {}),...(streaming?{'Content-Length':String(data.length)}:{}) }, ...(data ? { body } : {}),...(streaming?{duplex:'half'}:{}), redirect: 'error', signal:requestSignal }); } catch { signal?.throwIfAborted(); if(sourceError)throw sourceError;throw new AppError('PUBLISH_REMOTE'); }
     finally{if(streaming){controller.abort();await body.return().catch(()=>{});}}
     if(response.status===401&&!this.token){await this.connection?.reject();throw new AppError('GITHUB_RECONNECT');}
-    if(response.status===403)throw new AppError(response.headers.get('X-GitHub-SSO')?.includes('required')?'GITHUB_ORGANIZATION_AUTH':response.headers.get('X-RateLimit-Remaining')==='0'?'GITHUB_RATE_LIMIT':'GITHUB_PERMISSION');
+    // A refusal keeps the step it stopped and GitHub's own message, so the transfer says which request was denied and why.
+    if(response.status===403){const answer=await response.json().catch(()=>null);throw new AppError(response.headers.get('X-GitHub-SSO')?.includes('required')?'GITHUB_ORGANIZATION_AUTH':response.headers.get('X-RateLimit-Remaining')==='0'?'GITHUB_RATE_LIMIT':'GITHUB_PERMISSION',githubRefusal(githubRequestStep(method,route),403,answer?.message).details);}
     if (response.status === 404 && allowMissing) return null;
     if (response.status === 409 && method === 'GET' && route.includes('/git/ref/heads/')) {
       const detail=await response.json().catch(()=>null);

@@ -7,6 +7,7 @@ import {agentAppCommand} from '../src/agent-app-commands.js';
 import {projectPublicationRequest} from '../src/project-publication-requests.js';
 import {tidyDestination,filledFromRepository} from '../src/web/website-destination.js';
 import {AppError} from '../src/errors.js';
+import {githubAnswerOf} from '../src/github-answer.js';
 
 // A synthetic GitHub: answer(pathname, searchParams) gives {status, body, headers}
 // or nothing for 404. No request leaves this process.
@@ -217,4 +218,10 @@ test('signed in with Observanda’s GitHub App, a public repository the account 
  await assert.rejects(publisher.check(),{code:'GITHUB_APP_REPOSITORY'});
  const reached=connected(null);reached.publisher.read=publisher.read;
  await assert.rejects(reached.publisher.check(),{code:'GITHUB_APP_NOT_INSTALLED'});
+});
+test('a request GitHub refuses keeps the step it belonged to and what GitHub answered',async()=>{
+ const {publisher}=github(pathname=>pathname==='/repos/lab/site/git/blobs'?{status:403,body:{message:'Resource not accessible by integration'}}:null);
+ const error=await publisher.github('/repos/lab/site/git/blobs','POST',{content:'x',encoding:'utf-8'}).catch(value=>value);
+ assert.equal(error.code,'GITHUB_PERMISSION');
+ assert.deepEqual(githubAnswerOf(error),{step:'upload',status:403,message:'Resource not accessible by integration'});
 });
