@@ -36,6 +36,8 @@
   "strike": "Strikethrough",
   "subscript": "Subscript",
   "superscript": "Superscript",
+  "symbols": "Symbols and notation",
+  "notationHint": "Type ^2^ for a superscript and ~0~ for a subscript, as in 5×10^-3^ or V~0~. For a whole formula, choose Book content, then Equation.",
   "bullet": "Bulleted list",
   "numbered": "Numbered list",
   "outdent": "Outdent",

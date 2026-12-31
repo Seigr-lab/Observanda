@@ -36,6 +36,8 @@
   "strike": "Tachado",
   "subscript": "Subíndice",
   "superscript": "Superíndice",
+  "symbols": "Símbolos y notación",
+  "notationHint": "Escribe ^2^ para un superíndice y ~0~ para un subíndice, como en 5×10^-3^ o V~0~. Para una fórmula completa, elige Contenido del cuaderno y después Ecuación.",
   "bullet": "Lista con viñetas",
   "numbered": "Lista numerada",
   "outdent": "Reducir sangría",

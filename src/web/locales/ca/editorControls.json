@@ -36,6 +36,8 @@
   "strike": "Ratllat",
   "subscript": "Subíndex",
   "superscript": "Superíndex",
+  "symbols": "Símbols i notació",
+  "notationHint": "Escriu ^2^ per a un superíndex i ~0~ per a un subíndex, com a 5×10^-3^ o V~0~. Per a una fórmula sencera, tria Contingut del llibre i després Equació.",
   "bullet": "Llista amb vinyetes",
   "numbered": "Llista numerada",
   "outdent": "Redueix el sagnat",

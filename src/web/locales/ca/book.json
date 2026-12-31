@@ -146,7 +146,7 @@
   "privateFigure": "Referència a una figura privada",
   "privateReference": "Referència de recerca privada",
   "tableHint": "Els valors de les cel·les es mantenen com a text; utilitza l'eina de full de càlcul per fer càlculs.",
-  "equationHint": "Es conserva la font TeX. La renderització és sense connexió, amb els recursos externs i les ordres HTML de confiança desactivats.",
+  "equationHint": "Escriu la fórmula en TeX: ^ apuja, _ abaixa, {fraction} és una fracció, {root} una arrel, \\times és ×, i \\alpha, \\mu o \\Omega són lletres gregues; les paraules i les unitats van dins \\text{...}. La previsualització la mostra tal com la veuran els lectors.", "equationPreview": "Previsualització", "equationSymbols": "Insereix un símbol", "equationInvalid": "Aquesta fórmula encara no es pot mostrar. Revisa'n el TeX.",
   "preservedHint": "Conserva literalment un bloc importat no admès. Descriu-ne el format i per què es preserva en lloc de renderitzar-lo.",
   "citationAuthorsHint": "Un autor per línia, tal com apareix a la font (cognoms, noms).",
   "citationDate": "Data de la font",

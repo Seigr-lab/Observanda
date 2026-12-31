@@ -146,7 +146,7 @@
   "privateFigure": "Referencia a figura privada",
   "privateReference": "Referencia de investigación privada",
   "tableHint": "Los valores de las celdas permanecen como texto; utiliza la herramienta de hojas de cálculo para realizar cálculos.",
-  "equationHint": "Se conserva el código fuente TeX. La representación funciona sin conexión, con los recursos externos y las órdenes HTML de confianza desactivados.",
+  "equationHint": "Escribe la fórmula en TeX: ^ sube, _ baja, {fraction} es una fracción, {root} una raíz, \\times es ×, y \\alpha, \\mu o \\Omega son letras griegas; las palabras y las unidades van dentro de \\text{...}. La vista previa la muestra tal como la verán los lectores.", "equationPreview": "Vista previa", "equationSymbols": "Insertar un símbolo", "equationInvalid": "Esta fórmula aún no se puede mostrar. Revisa su TeX.",
   "preservedHint": "Conserva literalmente un bloque importado no compatible. Describe su formato y por qué se conserva en lugar de representarse.",
   "citationAuthorsHint": "Un autor por línea, tal como aparece en la fuente (apellidos, nombres).",
   "citationDate": "Fecha de la fuente",

@@ -25,6 +25,9 @@ test('formatting controls translate while retaining commands, document destinati
    assert.ok(attributes(html,'aria-label').includes(t('editorControls','formatting')));
    assert.ok(attributes(html,'aria-label').includes(t('editorControls','linkAddress')));
    assert.ok(attributes(html,'title').includes(t('editorControls','bold')));
+   // Signs, units and Greek letters, with how to type exponents and subscripts, in every language.
+   assert.ok(attributes(html,'aria-label').includes(t('editorControls','symbols')));assert.ok(html.includes(esc(t('editorControls','notationHint'))));
+   assert.deepEqual(attributes(html,'data-rich-symbol').slice(0,3),['×','·','±']);assert.ok(attributes(html,'data-rich-symbol').includes('µ'));
    assert.deepEqual(attributes(html,'data-rich-destination'),[destinations[0].href]);
    assert.deepEqual(attributes(html,'data-rich-label'),[destinations[0].label]);
    assert.deepEqual(attributes(html,'name'),['label','href','target','title','nofollow']);

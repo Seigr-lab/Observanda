@@ -36,6 +36,8 @@
   "strike": "Gjennomstrek",
   "subscript": "Senket skrift",
   "superscript": "Hevet skrift",
+  "symbols": "Symboler og notasjon",
+  "notationHint": "Skriv ^2^ for hevet skrift og ~0~ for senket skrift, som i 5×10^-3^ eller V~0~. For en hel formel velger du Bokinnhold og deretter Likning.",
   "bullet": "Punktliste",
   "numbered": "Nummerert liste",
   "outdent": "Reduser innrykk",

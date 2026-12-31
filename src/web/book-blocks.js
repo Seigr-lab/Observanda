@@ -1,6 +1,8 @@
 import {researchId} from './research-reference.js';
 import {bookText} from './book-messages.js';
 import {renderEquation} from './equation-runtime.js';
+// The equation editor previews a formula with the same engine the reading view uses.
+export {renderEquation as previewEquation};
 import {validSketch,sketchTextContent} from './sketch-model.js';
 import {renderSketch} from './sketch-renderer.js';
 import {figureReadingView} from './figure-reading-view.js';

@@ -22,6 +22,7 @@
 .text-more .button{min-width:32px;min-height:32px;padding:4px}
 .text-more .rich-color{display:flex;align-items:center;gap:4px}
 .text-more input[type=color]{width:30px;height:30px;padding:2px}
+.text-symbols>div>p{flex:1 0 100%;margin:0;font-size:.8rem}
 dialog.rich-link-panel{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:1.25rem;display:block;border:1px solid color-mix(in srgb,var(--ui-accent) 25%,var(--ui-border));border-radius:12px;background:color-mix(in srgb,var(--ui-accent) 7%,var(--ui-surface));color:var(--ui-text);box-shadow:0 16px 60px color-mix(in srgb,var(--ui-accent) 20%,transparent);z-index:100}
 dialog.rich-link-panel[hidden]{display:none}
 dialog.rich-link-panel::backdrop{background:color-mix(in srgb,var(--ui-accent) 19%,transparent)}

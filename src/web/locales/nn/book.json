@@ -146,7 +146,7 @@
   "privateFigure": "Privat figurreferanse",
   "privateReference": "Privat forskingsreferanse",
   "tableHint": "Celleverdiar held fram som tekst; bruk reknearkverktøyet til utrekningar.",
-  "equationHint": "TeX-kjelda blir bevart. Visinga skjer fråkopla, med eksterne ressursar og klarerte HTML-kommandoar slått av.",
+  "equationHint": "Skriv formelen i TeX: ^ hevar, _ senkar, {fraction} er ein brøk, {root} ei rot, \\times er ×, og \\alpha, \\mu eller \\Omega er greske bokstavar; ord og einingar skriv du i \\text{...}. Førehandsvisinga viser han slik lesarane ser han.", "equationPreview": "Førehandsvising", "equationSymbols": "Set inn eit symbol", "equationInvalid": "Denne formelen kan ikkje visast enno. Kontroller TeX-koden.",
   "preservedHint": "Bevar ei importert blokk som ikkje er støtta, ordrett. Skildre formatet og kvifor ho blir bevart i staden for vist.",
   "citationAuthorsHint": "Éin forfattar per linje, slik det står i kjelda (etternamn, førenamn).",
   "citationDate": "Datoen til kjelda",

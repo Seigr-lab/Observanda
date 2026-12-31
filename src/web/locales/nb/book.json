@@ -146,7 +146,7 @@
   "privateFigure": "Privat figurreferanse",
   "privateReference": "Privat forskningsreferanse",
   "tableHint": "Celleverdier forblir tekst; bruk regnearkverktøyet til beregninger.",
-  "equationHint": "TeX-kilden blir bevart. Visningen skjer frakoblet, med eksterne ressurser og klarerte HTML-kommandoer slått av.",
+  "equationHint": "Skriv formelen i TeX: ^ hever, _ senker, {fraction} er en brøk, {root} en rot, \\times er ×, og \\alpha, \\mu eller \\Omega er greske bokstaver; ord og enheter skrives i \\text{...}. Forhåndsvisningen viser den slik leserne ser den.", "equationPreview": "Forhåndsvisning", "equationSymbols": "Sett inn et symbol", "equationInvalid": "Denne formelen kan ikke vises ennå. Kontroller TeX-koden.",
   "preservedHint": "Bevar ei importert blokk som ikke er støtta, ordrett. Beskriv formatet og hvorfor den blir bevart i stedet for vist.",
   "citationAuthorsHint": "Én forfatter per linje, slik det står i kilden (etternavn, fornavn).",
   "citationDate": "Kildens dato",

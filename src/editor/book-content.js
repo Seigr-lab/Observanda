@@ -1,5 +1,6 @@
 import {t} from '../web/i18n/index.js';
-import {BOOK_BLOCKS,BOOK_TABLE_LIMITS,validBookBlock,renderBookBlock,citationDefaults} from '../web/book-blocks.js';
+import {BOOK_BLOCKS,BOOK_TABLE_LIMITS,validBookBlock,renderBookBlock,citationDefaults,previewEquation} from '../web/book-blocks.js';
+import {EQUATION_SYMBOLS} from '../web/notation-symbols.js';
 import {parseCitationIdentifiers,citationIdentifierText} from '../web/citation-identifiers.js';
 import {dateParts,validRecordDate} from '../web/record-date.js';
 import {bookText} from '../web/book-messages.js';
@@ -21,11 +22,12 @@ export function bookContentEditor({view,schema,toolbar,figures=()=>[],validation
   sketch?.destroy();sketch=null;
   const fields=type==='book_table'?input('title',300)+'<p>'+esc(message('tableHint'))+'</p><div class="book-table-scroll"><table><thead><tr>'+attrs.headers.map((v,c)=>`<th><input data-cell="-1:${c}" aria-label="${esc(message('headers'))} ${c+1}" value="${esc(v)}"></th>`).join('')+'</tr></thead><tbody>'+attrs.rows.map((r,i)=>'<tr>'+r.map((v,c)=>`<td><textarea data-cell="${i}:${c}" aria-label="${esc(message('row'))} ${i+1}, ${c+1}">${esc(v)}</textarea></td>`).join('')+'</tr>').join('')+'</tbody></table></div><p role="status" data-cell-capacity></p><div class="inline-actions">'+['addRow','removeRow','addColumn','removeColumn'].map(button).join('')+'</div>':
    type==='book_sketch'?input('title',300)+area('description',20000)+'<div data-sketch-editor></div>':
-   type==='book_equation'?'<p>'+esc(message('equationHint'))+'</p>'+area('source',4000)+input('label'):
+   type==='book_equation'?'<p>'+esc(message('equationHint',{fraction:'\\frac{a}{b}',root:'\\sqrt{x}'}))+'</p>'+area('source',4000)+'<fieldset class="book-equation-symbols"><legend>'+esc(message('equationSymbols'))+'</legend>'+EQUATION_SYMBOLS.map(([glyph,tex])=>'<button type="button" class="button" data-equation-symbol="'+esc(tex)+'" title="'+esc(tex.trim())+'">'+esc(glyph)+'</button>').join('')+'</fieldset><div class="book-equation-preview" role="group" aria-label="'+esc(message('equationPreview'))+'" data-equation-preview></div><p role="status" data-equation-status></p>'+input('label'):
    type==='book_citation'?citationFields():
    type==='book_figure'?label('figureId','<select name="figureId">'+figures().map(f=>`<option value="${esc(f.id)}"${attrs.figureId===f.id?' selected':''}>${esc(f.title||f.caption||f.alt||f.id)}</option>`).join('')+'</select>')+area('alternative',20000):'<p>'+esc(message('preservedHint'))+'</p>'+input('format',200)+area('source')+area('reason',2000);
   panel.innerHTML='<h3>'+esc(message(position===null?'insert':'edit'))+'</h3>'+label('kind','<select data-book-kind>'+BOOK_BLOCKS.map(v=>'<option value="'+v+'"'+(type===v?' selected':'')+'>'+esc(message(v.slice(5)==='preserved'?'preserved':v.slice(5)))+'</option>').join('')+'</select>')+fields+'<p role="alert" data-book-error></p><footer class="inline-actions">'+button('cancel')+button('apply')+'</footer>';
   if(type==='book_sketch')sketch=sketchEditor(panel.querySelector('[data-sketch-editor]'),attrs);
+  if(type==='book_equation')preview();
   if(type==='book_table'){
    const feedback=[];
    for(const [size,limit,button,key] of [[attrs.rows.length,BOOK_TABLE_LIMITS.rows,'addRow','capacityRows'],[attrs.headers.length,BOOK_TABLE_LIMITS.columns,'addColumn','capacityColumns']]){
@@ -51,6 +53,16 @@ export function bookContentEditor({view,schema,toolbar,figures=()=>[],validation
    label('identifiers','<textarea name="identifiers" maxlength="6000" rows="3" spellcheck="false">'+esc(citationIdentifierText(attrs.identifiers))+'</textarea>')+'<p class="muted">'+esc(message('citationIdentifiersHint'))+'</p>'+
    input('locator')+input('url',2000);
  }
+ // The formula as readers will see it, typeset while it is written. A formula the engine
+ // cannot typeset is named here and is not applied.
+ let equationIssue=false;
+ function preview(){
+  const source=panel.querySelector('[name=source]')?.value??'',shown=panel.querySelector('[data-equation-preview]'),status=panel.querySelector('[data-equation-status]');
+  equationIssue=false;
+  if(!source.trim()){shown.replaceChildren();status.textContent='';return;}
+  try{shown.innerHTML=previewEquation(source);status.textContent='';}
+  catch{equationIssue=true;shown.replaceChildren();status.textContent=message('equationInvalid');}
+ }
  let citationIssue='';
  function collectCitation(){
   const field=name=>panel.querySelector('[name="'+name+'"]'),kind=field('citationDatePrecision')?.value??'none',estimated=!!field('citationDateEstimated')?.checked;
@@ -66,6 +78,7 @@ export function bookContentEditor({view,schema,toolbar,figures=()=>[],validation
   panel.addEventListener('cancel',e=>{e.preventDefault();close();});panel.addEventListener('change',e=>{if(e.target.matches('[data-book-kind]')){type=e.target.value;attrs=fresh(type);paint();}});
   panel.addEventListener('input',event=>{
    if(type==='book_sketch')collect();
+   if(type==='book_equation'&&event.target.name==='source')preview();
    const cell=event.target;
    if(type==='book_table'&&cell.hasAttribute('data-cell')){
     const limit=cell.dataset.cell.startsWith('-1:')?BOOK_TABLE_LIMITS.headerCharacters:BOOK_TABLE_LIMITS.cellCharacters;
@@ -73,7 +86,10 @@ export function bookContentEditor({view,schema,toolbar,figures=()=>[],validation
     const feedback=panel.querySelector('[data-cell-capacity]');if(feedback.textContent!==note)feedback.textContent=note;
    }
   });
-  panel.addEventListener('click',e=>{const action=e.target.closest('[data-book-action]')?.dataset.bookAction;if(!action)return;if(action==='cancel'){close();return;}collect();
+  panel.addEventListener('click',e=>{
+   const symbol=e.target.closest('[data-equation-symbol]');
+   if(symbol){const source=panel.querySelector('[name=source]');source.setRangeText(symbol.dataset.equationSymbol,source.selectionStart,source.selectionEnd,'end');source.focus();preview();return;}
+   const action=e.target.closest('[data-book-action]')?.dataset.bookAction;if(!action)return;if(action==='cancel'){close();return;}collect();
    if(action==='addRow'&&attrs.rows.length<BOOK_TABLE_LIMITS.rows)attrs.rows.push(attrs.headers.map(()=>''));if(action==='removeRow'&&attrs.rows.length>1)attrs.rows.pop();
    if(action==='addColumn'&&attrs.headers.length<BOOK_TABLE_LIMITS.columns){attrs.headers.push('');attrs.rows.forEach(r=>r.push(''));}if(action==='removeColumn'&&attrs.headers.length>1){attrs.headers.pop();attrs.rows.forEach(r=>r.pop());}
    if(action==='apply'){
@@ -84,6 +100,7 @@ export function bookContentEditor({view,schema,toolbar,figures=()=>[],validation
     if(type==='book_table'&&attrs.rows.some(row=>row.some(cell=>cell.length>BOOK_TABLE_LIMITS.cellCharacters))){
      panel.querySelector('[data-book-error]').textContent=message('capacityCell',{limit:BOOK_TABLE_LIMITS.cellCharacters});return;
     }
+    if(type==='book_equation'&&equationIssue){panel.querySelector('[data-book-error]').textContent=message('equationInvalid');return;}
     if(type==='book_citation'&&citationIssue){panel.querySelector('[data-book-error]').textContent=citationIssue;return;}
     if(!validBookBlock({type,attrs})){panel.querySelector('[data-book-error]').textContent=message('invalid');return;}
     const node=schema.nodes[type].create(attrs),tr=closeHistory(view.state.tr);

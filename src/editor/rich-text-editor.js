@@ -2,6 +2,7 @@ import {DOMParser,Fragment,Slice} from 'prosemirror-model';
 import {EditorState,TextSelection,NodeSelection} from 'prosemirror-state';
 import {BOOK_BLOCKS,validBookBlock} from '../web/book-blocks.js';
 import {bookContentEditor,bookNodeView} from './book-content.js';
+import {notationInput} from './notation-input.js';
 import {bookText} from '../web/book-messages.js';
 import {EditorView} from 'prosemirror-view';
 import {baseKeymap,toggleMark,setBlockType,wrapIn,lift,chainCommands,exitCode} from 'prosemirror-commands';
@@ -47,7 +48,7 @@ export function mountRichText({mount,toolbar,section,onChange,onError,initialSta
  let accepted=measure(portableEditorDocument(doc)),clipboard=null;
  capacity.update(accepted);
  const identity=tr=>{const ids=new Set();tr.doc.descendants((n,pos)=>{if(n.type===schema.nodes.heading||BOOK_BLOCKS.includes(n.type.name)){if(!n.attrs.id||ids.has(n.attrs.id))tr.setNodeMarkup(pos,null,{...n.attrs,id:crypto.randomUUID()});ids.add(tr.doc.nodeAt(pos).attrs.id);}});return tr;};
- const plugins=[history(),keymap(keys),keymap(baseKeymap),...(collaboration?[collab({version:collaboration.version,clientID:collaboration.clientId})]:[])];
+ const plugins=[history(),notationInput(schema),keymap(keys),keymap(baseKeymap),...(collaboration?[collab({version:collaboration.version,clientID:collaboration.clientId})]:[])];
  const state=initialState?.doc.eq(doc)?initialState.reconfigure({plugins}):EditorState.create({schema,doc,plugins});
  view=new EditorView({mount},{state,attributes:state=>({role:'textbox','aria-label':label,'aria-multiline':'true','data-empty':String(!state.doc.textContent.length)}),handleScrollToSelection:revealSelection,handleClick:()=>false,handleDOMEvents:{keydown:syncCaret,keyup:syncCaret,pointerup:syncCaret,blur:syncCaret,click:(v,event)=>{const a=event.target.closest('a');if(a){event.preventDefault();if((event.ctrlKey||event.metaKey)&&onOpenLink)onOpenLink(a.getAttribute('href'));}return false;}},dispatchTransaction(tr){
    if(!tr.docChanged){view.updateState(view.state.apply(tr));update();return;}
@@ -145,12 +146,15 @@ export function mountRichText({mount,toolbar,section,onChange,onError,initialSta
   }finally{controller.signal.removeEventListener('abort',abort);if(request===destinationRequest)host.removeAttribute('aria-busy');}
  }
  let linkSelection=null;
- toolbar.addEventListener('mousedown',event=>{if(event.target.closest('button[data-rich-command]'))event.preventDefault();},opts);
+ toolbar.addEventListener('mousedown',event=>{if(event.target.closest('button[data-rich-command],button[data-rich-symbol]'))event.preventDefault();},opts);
  toolbar.addEventListener('click',event=>{
   const pager=event.target.closest('[data-rich-page]');if(pager){void fillDestinations(pager.dataset.richPage==='next'?destinationPage?.nextCursor:pager.dataset.richPage==='previous'?destinationPage?.previousCursor:destinationCursor,{focus:true});return;}
   if(event.target.closest('[data-rich-more]')){shownDestinations+=60;fillDestinations();return;}
   const destination=event.target.closest('[data-rich-destination]');
   if(destination){const panel=toolbar.querySelector('.rich-link-panel');panel.querySelector('[name=href]').value=destination.dataset.richDestination;if(!panel.querySelector('[name=label]').value)panel.querySelector('[name=label]').value=destination.dataset.richLabel;panel.querySelector('[data-rich-command=link-apply]').focus();return;}
+  // A symbol goes in at the caret, replacing any selection, with the marks typed text would take.
+  const symbol=event.target.closest('[data-rich-symbol]');
+  if(symbol){view.dispatch(view.state.tr.insertText(symbol.dataset.richSymbol).scrollIntoView());view.focus();return;}
   const button=event.target.closest('[data-rich-command]');if(!button)return;const command=button.dataset.richCommand;
   if(commands[command])return run(commands[command]);
   if(command==='link-open'){
