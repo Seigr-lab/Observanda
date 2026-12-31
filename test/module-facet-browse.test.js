@@ -53,9 +53,10 @@ test('filtered candidates retain cancellation, stale cursors and authenticated t
  const f=await fixture(90),query={workspaceId:f.workspaceId,type:'resource',status:'available'},page=await f.reader.list(query);
  f.head.revision++;await assert.rejects(f.reader.list({...query,cursor:page.nextCursor}),{code:'MODULE_QUERY_CURSOR'});f.head.revision--;
  const member=[...f.members.values()][0],before=f.views.get(member.id),after={...before,title:'Changed',status:'available',tags:['new'],revision:2},next={...member,revision:2},constraint=f.constraints.get(member.id);
- f.head.facetIndex=await f.index.replace(f.head.facetIndex,before,after,constraint,constraint,next);f.members.set(member.id,next);f.views.set(member.id,after);await new ModuleFacetBrowseIndex(f.catalogue).verify(f.head);
+ f.head.facetIndex=await f.index.replace(f.head.facetIndex,before,after,constraint,constraint,next);await f.index.flush();f.members.set(member.id,next);f.views.set(member.id,after);await new ModuleFacetBrowseIndex(f.catalogue).verify(f.head);
  f.members.set(member.id,{...next,revision:3});await assert.rejects(new ModuleFacetBrowseIndex(f.catalogue).verify(f.head),{code:'CATALOGUE_DAMAGED'});f.members.set(member.id,next);
- const slot='module-facet-index:'+f.head.facetIndex.root.key,bytes=f.state.get(slot);f.state.delete(slot);await assert.rejects(f.reader.list(query),{code:'CATALOGUE_DAMAGED'});f.state.set(slot,bytes);
+ // Checked nodes are cached per database connection: a tampered store is read through a fresh one.
+ f.catalogue.store.db={...f.catalogue.store.db};const slot='module-facet-index:'+f.head.facetIndex.root.key,bytes=f.state.get(slot);f.state.delete(slot);await assert.rejects(f.reader.list(query),{code:'CATALOGUE_DAMAGED'});f.state.set(slot,bytes);
  const controller=new AbortController(),reason=Error('cancel filtered query');controller.abort(reason);await assert.rejects(f.reader.list(query,{signal:controller.signal}),error=>error===reason);
  const legacy={...f.head};delete legacy.facetIndex;assert.equal(await new ModuleFacetBrowseIndex(f.catalogue).plan(legacy,{status:'available'}),null);
  assert.throws(()=>new ModuleFacetBrowseIndex(f.catalogue).check({...f.head,facetIndex:null}),{code:'CATALOGUE_DAMAGED'});

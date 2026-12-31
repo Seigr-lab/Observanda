@@ -39,9 +39,10 @@ test('a 25-row module page reads page facts rather than ten thousand unrelated v
 });
 test('module ordered projections follow edits and refuse stale members or altered index nodes',async()=>{
  const f=await fixture(20),member=[...f.members.values()][0],before=f.views.get(member.id),after={...before,title:'Renamed',revision:2},next={...member,revision:2};
- f.head.browseIndex.root=await f.index.replace(f.head.browseIndex.root,before,after,next);f.members.set(member.id,next);f.views.set(member.id,after);await new ModuleBrowseIndex(f.catalogue).verify(f.head);
+ f.head.browseIndex.root=await f.index.replace(f.head.browseIndex.root,before,after,next);await f.index.flush();f.members.set(member.id,next);f.views.set(member.id,after);await new ModuleBrowseIndex(f.catalogue).verify(f.head);
  f.members.set(member.id,{...next,revision:3});await assert.rejects(new ModuleBrowseIndex(f.catalogue).verify(f.head),{code:'CATALOGUE_DAMAGED'});f.members.set(member.id,next);
- const root=f.head.browseIndex.root,slot='module-browse-index:'+root.key,stored=f.state.get(slot),value=JSON.parse(stored);value.revision='0'.repeat(64);f.state.set(slot,Buffer.from(JSON.stringify(value)));
+ // Checked nodes are cached per database connection: a tampered store is read through a fresh one.
+ f.catalogue.store.db={...f.catalogue.store.db};const root=f.head.browseIndex.root,slot='module-browse-index:'+root.key,stored=f.state.get(slot),value=JSON.parse(stored);value.revision='0'.repeat(64);f.state.set(slot,Buffer.from(JSON.stringify(value)));
  await assert.rejects(new ModuleBrowseIndex(f.catalogue).plan(f.head),{code:'CATALOGUE_DAMAGED'});f.state.set(slot,stored);
  assert.equal(await new ModuleBrowseIndex(f.catalogue).plan({entities:[member]}),null);assert.equal((await new ModuleBrowseIndex(f.catalogue).plan({entities:[]})).total,0);
 });
