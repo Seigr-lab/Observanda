@@ -35,7 +35,7 @@ const recordFields={
  sections:{type:'array',maxItems:200,items:sectionInput,description:'The full list of sections, in order. Sections left out are removed.'}
 };
 const book={projectId:id,labBookId:id};
-const OVERVIEW_LAB_BOOKS=50;
+const OVERVIEW_LAB_BOOKS=50,OVERVIEW_COUNT_READS=4;
 // records/pictures waits this long for a picture to be prepared, within the connection's idle limit.
 const PICTURE_WAIT_SECONDS=30,PICTURE_POLL_MS=250;
 // A picture's size, in pixels of the page as the app lays it out (the view operation).
@@ -219,7 +219,11 @@ async function overview(input,{key,run}){
  for(const project of projects){
   const value=await books(project.projectId).catch(unreadable),labBooks=[];
   if(!value){Object.assign(project,{labBooks:null,labBooksCursor:null});continue;}
-  for(const item of value.items.filter(item=>inScope(key,{projectId:project.projectId,labBookId:item.labBookId})))labBooks.push({labBookId:item.labBookId,title:item.directory,recordCount:await recordCount(project.projectId,item)});
+  // Each count opens its own lab book: a few are read at once, so a large workspace answers in time.
+  const items=value.items.filter(item=>inScope(key,{projectId:project.projectId,labBookId:item.labBookId})),counts=new Array(items.length);
+  let next=0;const worker=async()=>{while(next<items.length){const index=next++;counts[index]=await recordCount(project.projectId,items[index]);}};
+  await Promise.all(Array.from({length:Math.min(OVERVIEW_COUNT_READS,items.length)},worker));
+  items.forEach((item,index)=>labBooks.push({labBookId:item.labBookId,title:item.directory,recordCount:counts[index]}));
   Object.assign(project,{labBooks,labBooksCursor:value.next??null});
  }
  return {projects,nextCursor};
