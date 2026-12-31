@@ -89,8 +89,11 @@ async function draw(win,input,{origin,signal,quiet}){
   win.setContentSize(input.width,Math.min(FULL_HEIGHT,drawn.height));
   return picture(win,{x:0,y:0,width:input.width,height:Math.min(FULL_HEIGHT,drawn.height)},signal);
  }
- // The app starts as the owner's window does, with its launch; then shows the page.
- await contents.loadURL(origin+'/#'+input.launch);
+ // The app starts as the owner's window does, with its launch. A record or a project or lab book
+ // screen is named in that launch, so the app opens it directly, as a link to it does, and never
+ // starts the workspace dashboard's reads first. Workspace screens open from the workspace.
+ const opened=['record','screen'].includes(input.kind)&&input.route.startsWith('#/owners/')?'?open='+encodeURIComponent(input.route):'';
+ await contents.loadURL(origin+'/'+opened+'#'+input.launch);
  await until(page,appState,signal);
  let status=200,ready;
  if(input.kind==='record'){

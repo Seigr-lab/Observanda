@@ -2,6 +2,13 @@ import {t} from './i18n/index.js';
 import {authorizeBrowser} from './browser-session.js';
 import {keepSessionAlive,reconnect,reconnectUrl} from './session-keepalive.js';
 
+// A launch may name the page it opens (?open=#/...), as a link to that page does, so
+// an agent's picture of a record never draws the workspace dashboard first.
+export function launchAddress(location){
+ const search=new URLSearchParams(location.search),open=search.get('open');search.delete('open');
+ const rest=search.toString();
+ return location.pathname+(rest?'?'+rest:'')+(typeof open==='string'&&/^#\/[^\s#]{1,2048}$/.test(open)?open:'');
+}
 // A tab-bound nonce permits retry of a lost bootstrap response without minting
 // another session. The launch token alone is one-use; both expire on the server.
 export async function startApplication({api,load,show,esc,location=window.location,history=window.history}){
@@ -11,7 +18,7 @@ export async function startApplication({api,load,show,esc,location=window.locati
    const slot='observanda.launch.'+token;let binding=sessionStorage.getItem(slot);
    if(!/^[a-f0-9]{64}$/.test(binding)){binding=Array.from(crypto.getRandomValues(new Uint8Array(32)),value=>value.toString(16).padStart(2,'0')).join('');sessionStorage.setItem(slot,binding);}
    const result=await api('/api/session',{token,binding});await authorizeBrowser(result.session);sessionStorage.removeItem(slot);
-   if(location.hash==='#'+token)history.replaceState(history.state,'',location.pathname+location.search);
+   if(location.hash==='#'+token)history.replaceState(history.state,'',launchAddress(location));
   }else await authorizeBrowser();
   await load();keepSessionAlive({location});
  }catch(error){
