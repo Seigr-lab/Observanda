@@ -71,9 +71,9 @@ test('scientific notation is typed easily and reads the same in the app, on webs
    await expect(published.locator('body')).toContainText('100 GΩ at 25 °C');await expect(published.locator('.book-equation math')).toHaveCount(2);
   }finally{await context.close();}
 
-  // The PDF typesets the same text and formulas with its own offline fonts. A PDF prints only
-  // glyphs its font holds; Source Serif holds the Greek letters and units offered.
-  const pdf=await embedPdfFonts(await compilePdfDocument({version:1,id:randomUUID(),name:'Notation',language:'en',direction:'ltr',layout:{...pdfLayoutPreset(),font:'source-serif'}},[{id:randomUUID(),title:'Model',content:saved.sections[0].body,layout:null,start:null}]));
+  // The PDF typesets the same text and formulas with its own offline fonts, in the default PDF
+  // font; µ, which that font lacks, prints from the bundled fallback font.
+  const pdf=await embedPdfFonts(await compilePdfDocument({version:1,id:randomUUID(),name:'Notation',language:'en',direction:'ltr',layout:pdfLayoutPreset()},[{id:randomUUID(),title:'Model',content:saved.sections[0].body,layout:null,start:null}]));
   const printed=await browser.newPage();
   try{
    await printed.setContent(pdf.html);await printed.emulateMedia({media:'print'});
@@ -82,6 +82,12 @@ test('scientific notation is typed easily and reads the same in the app, on webs
    for(const box of await printed.locator('.book-equation .katex-html').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))expect(box).toBeGreaterThan(10);
    await printed.evaluate(()=>document.fonts.ready);
    expect(await printed.evaluate(()=>[...document.fonts].some(font=>font.family.includes('KaTeX')&&font.status==='loaded'))).toBe(true);
+   // Every character of the text, µ included, is drawn with an embedded font, never a system font.
+   const cdp=await printed.context().newCDPSession(printed);await cdp.send('DOM.enable');await cdp.send('CSS.enable');
+   const {root}=await cdp.send('DOM.getDocument',{depth:-1}),{nodeIds}=await cdp.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'p'});
+   const used=[];for(const nodeId of nodeIds)used.push(...(await cdp.send('CSS.getPlatformFontsForNode',{nodeId})).fonts);
+   expect(used.length).toBeGreaterThan(0);expect(used.filter(font=>!font.isCustomFont)).toEqual([]);
+   expect(await printed.locator('p').filter({hasText:'µ'}).count()).toBeGreaterThan(0);
   }finally{await printed.close();}
   expect(errors).toEqual([]);
  }finally{

@@ -70,3 +70,14 @@ test('PDFs keep scientific notation written in Markdown: superscripts, subscript
  assert.match(compiled.html,/<figure [^>]*class="book-equation"[^>]*><div role="img" aria-label="Voltage left alone\. V\(t\)/);
  assert.match(compiled.html,/class="katex-html"/);assert.doesNotMatch(compiled.html,/katex-error/);
 });
+
+test('PDFs print Greek letters, µ and arrows the chosen font lacks from the bundled fallback font, for those characters only',async()=>{
+ const compiled=await compilePdfDocument(header(),[section('Capacitance 5 µF, ε and α → τ = R·C')]),embedded=await embedPdfFonts(compiled);
+ const faces=[...embedded.html.matchAll(/@font-face\{font-family:"Atkinson Hyperlegible Next";[^}]*\}/g)].map(match=>match[0]);
+ assert.equal(faces.length,2);assert.doesNotMatch(faces[0],/unicode-range/);
+ const range=/unicode-range:([^;]+);/.exec(faces[1])[1];
+ for(const point of ['U+B5','U+3B1','U+3B5','U+3C4','U+2192'])assert.ok(range.split(',').includes(point),point);
+ assert.ok(!range.split(',').some(item=>['U+41','U+61','U+20'].includes(item)));
+ // A character no bundled font holds is still refused.
+ await assert.rejects(embedPdfFonts(await compilePdfDocument(header(),[section('α \u6587')])),{code:'PDF_GLYPH'});
+});
