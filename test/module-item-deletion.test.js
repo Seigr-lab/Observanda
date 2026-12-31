@@ -52,7 +52,7 @@ test.before(async()=>{
  const stock=async id=>Object.fromEntries((await queries().run('inventory','stock',{workspaceId:book.id,ids:[id],scopeIds:null})).items[0].locations.map(row=>[row.projectId??'central',[Number(row.physical),Number(row.reserved)]]));
  const extended=()=>ws.catalogue(async catalogue=>catalogueRequiresExtension(await catalogueFormat(catalogue.db),'moduleItemRemovals'));
  const audit=()=>ws.catalogue(catalogue=>store.verifyCatalogue(catalogue,book.id));
- s={directory,provider,detach,vault,app,ws,book,store,cmd,entities,get,create,save,remove,queries,reader,stock,extended,audit,a:studio.projectId,b:field.projectId};
+ s={owner,studio,directory,provider,detach,vault,app,ws,book,store,cmd,entities,get,create,save,remove,queries,reader,stock,extended,audit,a:studio.projectId,b:field.projectId};
 });
 test.after(async()=>{if(!s)return;await s.app.close();await s.provider.close();s.detach();await clearVault(s.vault);await rm(s.directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
 
@@ -153,4 +153,20 @@ test('a deletion of an outdated revision is refused and changes nothing',async()
  await assert.rejects(s.cmd('item.delete',{id,type:'category',expectedRevision:(await s.get(id)).revision}),{code:'MODULE_INVALID'},'the type must be the item\'s own');
  assert.deepEqual(await s.stock(id),{central:[4,0]});
  await s.remove(id);await s.audit();
+});
+
+// A project keeps its own inventory, stored per tool; deleting there goes through the same route the app uses.
+test('an item in a project\u2019s own inventory is deleted with its stock history',async()=>{
+ const base='/api/projects/'+s.studio.projectId+'/modules/',workspaceId=s.studio.namespaceId,id=randomUUID();
+ const run=async(action,payload)=>result(await s.owner(base+'command',{workspaceId,commandId:randomUUID(),action,payload}));
+ const read=async()=>(await result(await s.owner(base+'item',{workspaceId,id}))).entity;
+ const category=randomUUID(),fields=[{key:'maker',label:'Maker',type:'text',unit:'',required:false,choices:[]}];
+ await run('category.save',{id:category,expectedRevision:null,data:{name:'Parts',description:'',fields,archived:false}});
+ await run('resource.create',{id,data:item({name:'Project resistor',categoryId:category,schemaRevision:1,fieldSchema:fields,values:{maker:'Acme'}}),openingStock:{quantity:'5',projectId:null}});
+ await run('resource.save',{id,expectedRevision:(await read()).revision,data:{...(await read()).data,description:'Bought as part 1'}});
+ await run('stock.move',{resourceId:id,expectedRevision:(await read()).revision,projectId:null,delta:'10',reason:'Received',links:[]});
+ const deleted=await run('item.delete',{id,type:'resource',expectedRevision:(await read()).revision});
+ assert.ok(deleted.removedIds.includes(id));
+ const left=await result(await s.owner(base+'items',{workspaceId,moduleId:'resources',type:'movement',query:'',limit:25}));
+ assert.equal(left.items.length,0,'its movements go with it');
 });
