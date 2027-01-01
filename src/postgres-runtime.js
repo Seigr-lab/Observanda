@@ -63,6 +63,7 @@ export async function findPostgres(env=process.env,checkVersion=version){
  for(const bin of candidates.filter(Boolean))try{return {bin,major:await checkVersion(bin)};}catch{}
  return null;
 }
+const STARTUP_WAIT_SECONDS=String(7*24*60*60);
 export async function verifyRuntime(file,manifest=windowsRuntime){
  let bytes=0;const hash=createHash('sha256');for await(const chunk of createReadStream(file)){bytes+=chunk.length;hash.update(chunk);}
  if(bytes!==manifest.bytes||hash.digest('hex')!==manifest.sha256)throw new AppError('DATABASE_INSTALL');
@@ -297,9 +298,10 @@ async function manageGuardedPostgres({directory,env,signal,onProgress,workspace,
   }
   onProgress({stage:'start'});
   // Foreground app owns lifecycle; recovery after app termination stops only this cluster.
-  // WAL recovery on network storage can exceed a minute. Wait for readiness
-  // before treating a healthy recovering server as a failed startup.
-  const startupDeadline=performance.now()+900000;
+  // After an unclean stop PostgreSQL flushes every data file before it replays
+  // its log, which can take an hour on network storage. pg_ctl returns as soon
+  // as the server is ready or has exited, so its limit never ends a start that
+  // is still working. Closing the application cancels the wait.
   // A start that pg_ctl reports but never launched (status finds the cluster
   // stopped, the log unchanged) is retried on a fresh port; any other state is
   // an error. The guard's start output pipe removes the known cause, cmd.exe
@@ -309,9 +311,10 @@ async function manageGuardedPostgres({directory,env,signal,onProgress,workspace,
   for(let attempt=1;;attempt++){
    config.port=await freePort();if(workspace){config.ownerId=workspace.ownerId;config.running=true;config.activeDirectory=directory;delete config.localStopTicket;}await save();
    mayBeRunning=true;
-   try{await ctl(['-l',path.join(directory,'postgresql.log'),'-o','-h 127.0.0.1 -p '+config.port+' -c max_connections='+MANAGED_MAX_CONNECTIONS+' -c shared_buffers='+sharedBuffers+'MB -c work_mem=4MB -c temp_buffers=8MB -c max_parallel_workers=2 -c max_parallel_workers_per_gather=1 -c unix_socket_directories= -c password_encryption=scram-sha-256 -c log_statement=none'+clusterStartOptions(config.major),'-w','-t','900','start'],{signal,waitForPipes:false,diagnose:true});break;}
+   try{await ctl(['-l',path.join(directory,'postgresql.log'),'-o','-h 127.0.0.1 -p '+config.port+' -c max_connections='+MANAGED_MAX_CONNECTIONS+' -c shared_buffers='+sharedBuffers+'MB -c work_mem=4MB -c temp_buffers=8MB -c max_parallel_workers=2 -c max_parallel_workers_per_gather=1 -c unix_socket_directories= -c password_encryption=scram-sha-256 -c log_statement=none'+clusterStartOptions(config.major),'-w','-t',STARTUP_WAIT_SECONDS,'start'],{signal,waitForPipes:false,diagnose:true});break;}
    catch(error){if(error.code!=='DATABASE_INSTALL'||attempt>=3||signal?.aborted||!await serverStopped().catch(()=>false))throw error;mayBeRunning=false;await new Promise(resolve=>setTimeout(resolve,500*attempt));}
   }
+  const startupDeadline=performance.now()+900000;
   // The template password stays recorded until ready: a copy interrupted
   // before then is discarded and copied again (see templateCopy above).
   if(config.bootstrapPassword)await diagnosticPhase('runtime-connect',()=>adoptClusterCredentials(config,{signal,deadline:startupDeadline}));

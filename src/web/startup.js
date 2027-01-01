@@ -18,3 +18,12 @@ window.addEventListener('error',event=>{
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
 },true);
+// A database being repaired after an unexpected stop can hold the first screen
+// for a long time. Say so while that screen is still the one shown.
+document.addEventListener('DOMContentLoaded',()=>{
+ const first=document.querySelector('#app>.loading');if(!first)return;
+ setTimeout(()=>{
+  if(!first.isConnected)return;
+  const explanation=document.createElement('p');explanation.setAttribute('role','status');first.append(explanation);explanation.textContent=messages.openingSlow;
+ },20000);
+},{once:true});

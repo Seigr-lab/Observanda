@@ -1,6 +1,7 @@
 {
   "downloadFailed": "Download could not start. Try again.",
   "opening": "Opening Observanda…",
+  "openingSlow": "This is taking longer than usual. If Observanda or the computer stopped unexpectedly, the database is checked and repaired before the workspace opens. On a network drive this can take an hour or more. Keep Observanda open until it finishes.",
   "skip": "Skip to main content",
   "moduleFailed": "Observanda could not load",
   "moduleMessage": "A required application file did not load. Reload to try again.",

@@ -22,6 +22,15 @@ test('managed administrator refuses authentication failures without retrying the
  await assert.rejects(connectManagedAdmin({port:server.address().port,adminPassword:'synthetic-password'}),{code:'28P01'});assert.equal(accepted,1);
 });
 
+test('managed administrator keeps waiting for a server that answers it is still recovering',{timeout:8000},async t=>{
+ let recovering=true,refused=0;const peers=new Set(),server=createServer(socket=>{peers.add(socket);socket.on('error',()=>{});socket.on('close',()=>peers.delete(socket));socket.once('data',()=>{if(recovering){refused++;socket.end(message('E',Buffer.from('SFATAL\0C57P03\0MThe database system is starting up\0\0')));}else socket.write(Buffer.concat([message('R',Buffer.alloc(4)),message('Z',Buffer.from('I'))]));});socket.resume();});
+ t.after(async()=>{for(const socket of peers)socket.destroy();await new Promise(resolve=>server.close(resolve));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let settled=false;const pending=connectManagedAdmin({port:server.address().port,adminPassword:'synthetic-password'},{deadline:performance.now()+500}).finally(()=>{settled=true;});pending.catch(()=>{});
+ await delay(1500);assert.equal(settled,false,'an answering server is not out of time');assert.ok(refused>=1&&refused<=3,'a recovering server is asked about once a second');
+ recovering=false;const client=await pending;await client.end();
+});
+
 test('managed administrator bounds unavailable startup and cancels a stalled authentication handshake',{timeout:5000},async t=>{
  const peers=new Set();let entered;const accepted=new Promise(resolve=>entered=resolve),server=createServer(socket=>{peers.add(socket);socket.on('error',()=>{});socket.on('close',()=>peers.delete(socket));socket.resume();entered();});
  t.after(async()=>{for(const socket of peers)socket.destroy();if(server.listening)await new Promise(resolve=>server.close(resolve));});

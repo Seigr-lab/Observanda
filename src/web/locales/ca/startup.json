@@ -1,6 +1,7 @@
 {
   "downloadFailed": "No s’ha pogut iniciar la baixada. Torna-ho a provar.",
   "opening": "S'està obrint Observanda…",
+  "openingSlow": "Està trigant més de l'habitual. Si Observanda o l'ordinador es van aturar de manera inesperada, la base de dades es comprova i es repara abans d'obrir l'espai de treball. En una unitat de xarxa pot trigar una hora o més. Mantén Observanda obert fins que acabi.",
   "skip": "Ves al contingut principal",
   "moduleFailed": "No s'ha pogut carregar Observanda",
   "moduleMessage": "No s'ha carregat un fitxer necessari de l'aplicació. Torna a carregar per repetir-ho.",

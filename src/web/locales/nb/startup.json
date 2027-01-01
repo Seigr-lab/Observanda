@@ -1,6 +1,7 @@
 {
   "downloadFailed": "Nedlastingen kunne ikke starte. Prøv igjen.",
   "opening": "Åpner Observanda…",
+  "openingSlow": "Dette tar lengre tid enn vanlig. Hvis Observanda eller datamaskinen stoppet uventet, blir databasen kontrollert og reparert før arbeidsområdet åpnes. På en nettverksdisk kan dette ta en time eller mer. La Observanda være åpent til det er ferdig.",
   "skip": "Hopp til hovedinnhold",
   "moduleFailed": "Observanda kunne ikke lastes inn",
   "moduleMessage": "En nødvendig programfil ble ikke lastet inn. Last inn på nytt for å prøve igjen.",
