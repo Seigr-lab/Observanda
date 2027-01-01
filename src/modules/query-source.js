@@ -1,4 +1,5 @@
 import {AppError} from '../errors.js';
+import {searchMatches} from '../web/modules/search-match.js';
 import {matchesResourceTags} from '../web/modules/resource-tags.js';
 import {projectUsesTool} from '../web/project-tools.js';
 import {inScope} from '../web/modules/scope.js';
@@ -90,7 +91,7 @@ export async function* moduleQuerySource(c,{workspaceId,type,types,reference,que
     }
     const view=selectedView??await c.view(member);if(type&&view.type!==type||types&&!types.includes(view.type)||status&&view.status!==status)continue;
     if(tags.length&&!matchesResourceTags(view.tags,tags,tagMode))continue;
-    if(needle&&!(await c.search(member)).includes(needle))continue;
+    if(needle&&!searchMatches(await c.search(member),needle))continue;
     if(!keys&&inStockScope&&view.type==='resource'&&!await inStockScope(await fact('constraint')))continue;
     yield view;
    }
