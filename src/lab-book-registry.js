@@ -8,12 +8,20 @@ import {requireAccess} from './access.js';
 import {researchId} from './web/research-reference.js';
 import {storageCreationPath,requireStorageName,validateStorageName} from './storage-names.js';
 import {AppError} from './errors.js';
+import {projectSummaryForBook} from './configuration-metadata.js';
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join()===keys.slice().sort().join();
 const nameKey=name=>process.platform==='win32'||process.platform==='darwin'?name.normalize('NFC').toLowerCase():name;
 export class LabBookRegistry{
  constructor(project){
   if(!researchId(project?.projectId)||project.labBookId!==undefined)throw new AppError('INVALID');
   this.project=project;this.file=path.join(project.root,'.observanda','lab-books.observanda');this.directoryOwner=new OwnerDirectoryRegistry({storage:project,kind:'books',ownerId:project.projectId,file:this.file,empty:()=>({version:1,projectId:project.projectId,books:[],deleted:[]}),validate:value=>this.validate(value)});
+ }
+ // The project's current entry, as its lab books report it. A lab book stores
+ // a copy made when it was created or moved, so project settings saved later
+ // (its modules, title, description) are read from the project itself.
+ projectEntry(){
+  this.currentProject??=this.project.outline().then(({metadata})=>{const entry=metadata.projects.find(value=>value.id===this.project.projectId);if(!entry)throw new AppError('FORMAT');return Object.freeze(projectSummaryForBook(entry));});
+  this.currentProject.catch(()=>{this.currentProject=null;});return this.currentProject;
  }
  validate(value){
   if(!exact(value,['version','projectId','books','deleted',...(value?.version===2?['relocated']:[])])||![1,2].includes(value.version)||value.projectId!==this.project.projectId||!Array.isArray(value.books)||!Array.isArray(value.deleted))throw new AppError('FORMAT');

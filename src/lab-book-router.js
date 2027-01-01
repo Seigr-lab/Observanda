@@ -18,7 +18,7 @@ export class LabBookRouter{
   if(binding&&(binding.placement!=='lab-book'||binding.labBookId!==labBookId)||access.value.formatVersion!==3||access.value.vaultId!==entry.vaultId)throw new AppError('DATABASE_LOCATION');
   const vault=await this.unlock(entry,access);if(!vault?.key)throw new AppError('ACCESS_LOCKED');authenticateKeyring(access.value,vault);
   if(!binding){const identity=await readLabBookArchiveIdentity(entry.root,vault);if(identity.labBookId!==labBookId||identity.namespaceId!==entry.namespaceId)throw new AppError('DATABASE_LOCATION');}
-  const storage=new LabBookStorage(entry.root,labBookId,vault);
+  const storage=new LabBookStorage(entry.root,labBookId,vault,{project:await this.registry.projectEntry()});
   const admit=async()=>{
    const outline=await storage.outline();
    if(outline.metadata.id!==entry.namespaceId||outline.metadata.notebooks[0].projectId!==this.registry.project.projectId||outline.metadata.notebooks[0].title!==entry.directory)throw new AppError('DATABASE_LOCATION');
