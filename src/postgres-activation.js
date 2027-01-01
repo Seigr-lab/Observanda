@@ -6,6 +6,9 @@ import {refuseNewerFormat} from './stored-format.js';
 import {projectCatalogueBinding,validProjectCatalogueBinding} from './project-catalogue-owner.js';
 import {labBookCatalogueBinding,validLabBookCatalogueBinding} from './lab-book-catalogue-owner.js';
 import {nativeDestination} from './native-destination.js';
+import {ValidatedFileCache} from './validated-file-cache.js';
+
+const identityFiles=new ValidatedFileCache();
 
 export const CATALOGUE_FILE='.observanda/research.observanda';
 export const CATALOGUE_ARCHIVE='.observanda/research-archive.observanda';
@@ -37,11 +40,14 @@ async function readIdentity(root,relative,format){
  const file=path.join(root,relative),stat=await assertRegular(file,{missing:true});
  if(!stat)return null;
  if(stat.size>1024)throw new AppError('CATALOGUE_DAMAGED');
- let value;try{value=JSON.parse(await readStorageFile(file,'utf8',1024));}catch(error){if(error.code==='ENOENT')return null;throw new AppError('CATALOGUE_DAMAGED');}
- if(format==='observanda-postgresql')return catalogueBindingValue(value);
+ // Every database admission reads this file again: an unchanged one reuses its validated text.
+ const held=nativeDestination(file)?.directory,known=held?null:identityFiles.get(file,stat);if(known!==null)return JSON.parse(known);
+ let value,text;try{text=await readStorageFile(file,'utf8',1024);value=JSON.parse(text);}catch(error){if(error.code==='ENOENT')return null;throw new AppError('CATALOGUE_DAMAGED');}
+ const valid=()=>{if(!held)identityFiles.set(file,stat,text);return value;};
+ if(format==='observanda-postgresql'){catalogueBindingValue(value);return valid();}
  if(value?.format===format)refuseNewerFormat(value.version,1);
  if(!value||Object.keys(value).sort().join()!=='format,id,version'||value.format!==format||value.version!==1||!uuid(value.id))throw new AppError('CATALOGUE_DAMAGED');
- return value;
+ return valid();
 }
 
 export const catalogueBinding=root=>readIdentity(root,CATALOGUE_FILE,'observanda-postgresql');

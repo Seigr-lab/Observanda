@@ -5,13 +5,18 @@
 import path from 'node:path';
 import {AppError} from './errors.js';
 import {catalogueConnection} from './catalogue-connections.js';
-import {assertRegular,privateDirectory} from './storage.js';
+import {assertRegular,privateDirectory,readStorageFile} from './storage.js';
+import {nativeDestination} from './native-destination.js';
+import {ValidatedFileCache} from './validated-file-cache.js';
 import {digest,serialize} from './storage-format.js';
 import {withWriterLease,writerLeaseHeld} from './writer-lease.js';
 import {projectDomainHandoff,projectDomainLock} from './project-domain-lock.js';
 import {projectHierarchyLock} from './project-hierarchy-authority.js';
 import {NativeOwnerDirectory} from './owner-directory.js';
 import {ownerDirectoryMarker,ownerDirectoryMarkerVersion,validOwnerDirectoryMarker} from './owner-directory-model.js';
+// The sealed bytes of markers that passed validation: an unchanged file is opened
+// with the caller's key again, but not read again.
+const markerFiles=new ValidatedFileCache();
 const damaged=()=>{throw new AppError('CATALOGUE_DAMAGED');};
 const receipt=head=>digest(serialize(head.receipt));
 export class OwnerDirectoryAccess{
@@ -19,9 +24,12 @@ export class OwnerDirectoryAccess{
  async envelope(){
   await this.storage.requireStorageKey();await assertRegular(path.dirname(this.file),{directory:true});const stat=await assertRegular(this.file,{missing:true});
   if(!stat)return {raw:null,value:this.empty(),revision:'new',marker:null};
-  if(stat.size>16*1024*1024)throw new AppError('LIMIT');const raw=await this.storage.readFile(this.file,'utf8');let value;try{value=JSON.parse(raw);}catch{throw new AppError('FORMAT');}
+  if(stat.size>16*1024*1024)throw new AppError('LIMIT');
+  const held=nativeDestination(this.file)?.directory,known=held?null:markerFiles.get(this.file,stat);
+  const sealed=known??await readStorageFile(this.file,undefined,16*1024*1024),raw=await this.storage.openFile(this.file,sealed,'utf8');let value;try{value=JSON.parse(raw);}catch{throw new AppError('FORMAT');}
   if(value?.version===ownerDirectoryMarkerVersion(this.kind)){
-   if(!validOwnerDirectoryMarker(value,this.kind,this.ownerId)||Buffer.byteLength(raw)>4096)throw new AppError('FORMAT');return {marker:value,raw};
+   if(!validOwnerDirectoryMarker(value,this.kind,this.ownerId)||Buffer.byteLength(raw)>4096)throw new AppError('FORMAT');
+   if(!held)markerFiles.set(this.file,stat,sealed);return {marker:value,raw};
   }
   throw new AppError('ACCESS_UPGRADE');
  }

@@ -119,6 +119,8 @@ export class Workspace {
     }
     await this.requireStorageKey();
   }
+  // Opens bytes this workspace's file is known to hold, with the same key checks as reading it.
+  async openFile(file,bytes,encoding){await this.requireStorageKey();if(!this.vault?.key)throw new AppError('ACCESS_LOCKED');const plain=unseal(bytes,this.vault.key,this.fileAAD(file));return encoding?plain.toString(encoding):plain;}
   async readFile(file,encoding,limit=bufferConstants.MAX_LENGTH){await this.requireStorageKey();if(!this.vault?.key)throw new AppError('ACCESS_LOCKED');const bytes=unseal(await readStorageFile(file,undefined,limit),this.vault.key,this.fileAAD(file));return encoding?bytes.toString(encoding):bytes;}
   async writeFile(file,content){await this.requireStorageKey();if(!this.vault?.key)throw new AppError('ACCESS_LOCKED');await atomicWrite(file,seal(Buffer.from(content),this.vault.key,this.fileAAD(file)));}
   metadataPath(relative){
