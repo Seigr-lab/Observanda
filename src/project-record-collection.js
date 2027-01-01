@@ -12,21 +12,13 @@ import {createCatalogueConnections} from './catalogue-connections.js';
 import {withQueryCacheScope} from './query-cache-scope.js';
 import {validProjectTools} from './web/project-tools.js';
 import {openLabBooks} from './lab-book-visits.js';
+import {locatedOnce,withWalkLocations} from './walk-locations.js';
 // The modules a project uses, from the project's current entry (the same one its lab books report).
 async function currentProjectTools(books){
  const tools=(await books.projectEntry()).tools??[];if(!validProjectTools(tools))throw new AppError('FORMAT');return tools;
 }
 const accessCodes=new Set(['ACCESS_LOCKED','ACCESS_DENIED','ACCESS_WAIT','AUTH','DEVICE_UNKNOWN']);
 const unavailableCodes=new Set([...accessCodes,'STORAGE_PROJECT_BUSY','LAB_BOOK_IMPORT_PENDING','LAB_BOOK_MOVE_PENDING','STORAGE_INCOMPLETE']);
-// A registry that locates each project once for one stage of a walk.
-function locatedOnce(registry){
- const view=Object.create(registry),located=new Map();
- view.locate=projectId=>{
-  if(!located.has(projectId)){const pending=registry.locate(projectId);located.set(projectId,pending);pending.catch(()=>located.delete(projectId));}
-  return located.get(projectId).then(value=>structuredClone(value));
- };
- return view;
-}
 export function projectRecordCollection(application,client,check){
  return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1,concurrentProjects=1,projectModules=false})=>{
   if(typeof projectModules!=='boolean')throw new AppError('INVALID');
@@ -39,11 +31,8 @@ export function projectRecordCollection(application,client,check){
   const connections=createCatalogueConnections(application.workspace);
   try{return await connections.run(async()=>{
   const checks=[];
-  // During the walk each project's location is read once and reused by its own
-  // and its lab books' access checks; access files are still read every time.
-  // The walk ends by locating every project again through the registry itself
-  // and comparing the registry revision, so a move or rename during the walk
-  // still refuses the result.
+  // During the walk each project's location is read once, also by the checks of
+  // the project that asked (walk-locations.js); the final checks read them anew.
   const walkRegistry=locatedOnce(registry);
   await check();signal?.throwIfAborted();
   if(directory.includeRoot&&includeOwner({workspaceId:registry.workspaceId,projectId:null,labBookId:null})&&(!namespaces||namespaces.has(registry.workspaceId)))await withQueryCacheScope(application,client,[],async()=>consume(application.workspace,{workspaceId:registry.workspaceId,projectId:null,labBookId:null},await directory.ownerScope(null)??directory.chosen));
@@ -90,10 +79,11 @@ export function projectRecordCollection(application,client,check){
   };
   const projects=directory.projects();let failure=null;
   const worker=async()=>{while(!failure){let next;try{next=await projects.next();}catch(error){failure??={error};return;}if(next.done)return;try{await visitProject(next.value);}catch(error){failure??={error};}}};
-  try{await Promise.all(Array.from({length:concurrentProjects},worker));}finally{await projects.return();}
+  try{await withWalkLocations(walkRegistry,()=>Promise.all(Array.from({length:concurrentProjects},worker)));}finally{await projects.return();}
   if(failure)throw failure.error;
-  if(await registry.version()!==directory.revision)throw new AppError('RECORD_QUERY_CURSOR');
-  for(const verify of checks){signal?.throwIfAborted();await verify();}await check();
+  // The final checks locate every project anew, once for this stage; the revision is compared after them.
+  await withWalkLocations(locatedOnce(registry),async()=>{for(const verify of checks){signal?.throwIfAborted();await verify();}});
+  if(await registry.version()!==directory.revision)throw new AppError('RECORD_QUERY_CURSOR');await check();
   });}finally{await connections.close();}
   });
  };

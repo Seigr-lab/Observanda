@@ -7,6 +7,7 @@ import {authenticateKeyring} from './security/keyring.js';
 import {cloneVault,clearVault} from './encryption.js';
 import {AppError} from './errors.js';
 import {withQueryCacheScope} from './query-cache-scope.js';
+import {checkedRegistry} from './walk-locations.js';
 export class ProjectSessionOwner{
  constructor(application,client,projectId,{check=async()=>{},recoverRenames=true,deferPreparedRename=false,skipRenameId=null,registry=()=>application.registry()}={}){
   this.application=application;this.registrySource=registry;this.client=client;this.recoverRenames=recoverRenames;this.deferPreparedRename=deferPreparedRename;this.skipRenameId=skipRenameId;this.projectId=projectId;this.session=application.session(client);this.sessionEntry=this.session.get(projectId);this.checkRequest=check;
@@ -15,7 +16,7 @@ export class ProjectSessionOwner{
   const app=this.application;await this.checkRequest();
   if(app.closed||this.session.get(this.projectId)!==this.sessionEntry||this.sessionEntry?.locked||this.sessionEntry?.vault&&this.sessionEntry.expires<=Date.now())throw new AppError('ACCESS_LOCKED');
   if(this.entry){
-   const entry=this.entry,[location,access]=await Promise.allSettled([this.registry.locate(this.projectId),readAccess(entry.root)]);
+   const entry=this.entry,[location,access]=await Promise.allSettled([checkedRegistry(this.registry).locate(this.projectId),readAccess(entry.root)]);
    if(location.status==='rejected')throw location.reason;
    const latest=location.value;
    if(latest.root!==entry.root||latest.vaultId!==entry.vaultId||latest.namespaceId!==entry.namespaceId)throw new AppError('ACCESS_LOCKED');
