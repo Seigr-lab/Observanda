@@ -20,14 +20,15 @@ export function inventoryMoveUI(services){
  const connections=bomConnectionsClient({state,api,identity:()=>'inventory-move',active:()=>state.page==='module'&&state.moduleId==='resources'&&Boolean(session)});
  const button=(label,command,attrs='',style='')=>`<button type="button" class="button ${style}" data-move-command="${command}" ${attrs}>${esc(label)}</button>`;
 
- // The selection bar above the items list and the checkbox of each item.
+ // The selection bar just above the item table, while the page lists items or some are chosen, and the checkbox in each item's row.
  function listActions(type,c){
   if(type.id!=='resource')return '';
-  return `<div class="module-actions inventory-move-bar" data-inventory-move-bar>${c.button(tr('selectPage'),'inventory-select-page')}${c.button(tr('clearSelection'),'inventory-select-clear','data-inventory-clear '+(selected.size?'':'disabled'))}${c.button(selected.size?plural(selected.size,'moveSelectedOne','moveSelectedMany'):tr('moveSelected'),'inventory-move-selected','data-inventory-move '+(selected.size?'':'disabled'),'primary')}<span role="status" data-inventory-selection>${esc(selected.size?plural(selected.size,'selectedOne','selectedMany'):'')}</span></div>${ownStoresPanel(c)}`;
+  if(!c.itemsPage?.items?.length&&!selected.size)return ownStoresPanel(c);
+  return `${ownStoresPanel(c)}<div class="module-actions inventory-move-bar" data-inventory-move-bar>${c.button(tr('selectPage'),'inventory-select-page')}${c.button(tr('clearSelection'),'inventory-select-clear','data-inventory-clear '+(selected.size?'':'disabled'))}${c.button(selected.size?plural(selected.size,'moveSelectedOne','moveSelectedMany'):tr('moveSelected'),'inventory-move-selected','data-inventory-move '+(selected.size?'':'disabled'),'primary')}<span role="status" data-inventory-selection>${esc(selected.size?plural(selected.size,'selectedOne','selectedMany'):'')}</span></div>`;
  }
  function listItemControl(e){
   if(e.type!=='resource')return '';
-  return `<label class="checkbox inventory-move-select"><input type="checkbox" data-inventory-select="${esc(e.id)}" data-inventory-name="${esc(e.title)}" aria-label="${esc(tr('selectItem',{name:e.title}))}" ${selected.has(e.id)?'checked':''}><span>${esc(tr('select'))}</span></label>`;
+  return `<label class="checkbox inventory-move-select"><input type="checkbox" data-inventory-select="${esc(e.id)}" data-inventory-name="${esc(e.title)}" aria-label="${esc(tr('selectItem',{name:e.title}))}" ${selected.has(e.id)?'checked':''}><span class="module-visually-hidden">${esc(tr('select'))}</span></label>`;
  }
  function paintBar(){
   const bar=document.querySelector('[data-inventory-move-bar]');if(!bar)return;

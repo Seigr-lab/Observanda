@@ -9,7 +9,7 @@ import {t} from '../i18n/index.js';
 const tr=key=>t('inventoryData',key),token=v=>v===null||typeof v==='string'&&v.length>0&&v.length<=8192;
 // Selected stock facts and two independent ledger pages belong to the editor
 // lifetime. Responses paint their own read-only regions, never an input form.
-export function inventoryClient(c,{card,stock,bom}){
+export function inventoryClient(c,{cell,stock,bom}){
  const {api,state}=c.services;let signature=null,generation=0,controller=null,values=new Map(),loading=false,error=null;
  const pages=new Map(),active=()=>state.page==='module'&&state.moduleId==='resources';
  let connectedId=null;
@@ -36,7 +36,9 @@ export function inventoryClient(c,{card,stock,bom}){
  const message=()=>error?`<p role="alert">${c.esc(error.message)}</p>${c.button(tr('retry'),'inventory-retry')}`:loading?`<p role="status">${c.esc(tr('loadingStock'))}</p>`:'';
  function paint(){
   if(!active())return;
-  for(const node of document.querySelectorAll('[data-inventory-card]')){const item=values.get(node.dataset.inventoryCard);node.innerHTML=item?card(item,c):message();}
+  // The item list's stock cells, with one status line for the whole table while the stock loads or fails.
+  for(const node of document.querySelectorAll('[data-inventory-cell]')){const item=values.get(node.dataset.inventoryCell);node.innerHTML=item?cell(item,node.dataset.inventoryColumn,c):'';}
+  const status=document.querySelector('[data-inventory-stock-status]');if(status)status.innerHTML=message();
   const region=document.querySelector('[data-inventory-stock]');if(region&&!c.operation)region.innerHTML=loading||error?message():stock(c);
   const preview=c.current?.type==='bom'?document.querySelector('.module-workbench [data-bom-preview]'):null;if(preview){if(c.bomSources?.handles(c.current.data))c.bomSources.paint();else preview.innerHTML=loading||error?message():bom(c.current.data,c);}
   const reserve=document.querySelector('[data-command="bom-reserve"]');if(reserve)reserve.disabled=loading||Boolean(error);

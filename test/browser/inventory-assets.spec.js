@@ -48,8 +48,12 @@ test('individual equipment and software use dedicated inventory forms and placem
   await expect(main.getByRole('table',{name:'Where this stock is held'}).getByRole('row').filter({hasText:'Studio'})).toContainText('3');
   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
   await main.getByLabel('Inventory location').selectOption(studio);
-  await expect(main.getByRole('heading',{name:'Guitar',exact:true})).toBeVisible();
-  await expect(main.getByRole('heading',{name:'Audio software',exact:true})).toBeVisible();
+  // The list is one table; each item's name opens it.
+  const itemTable=main.getByRole('table',{name:'Inventory items',exact:true});
+  await expect(itemTable.getByRole('button',{name:'Guitar',exact:true})).toBeVisible();
+  await expect(itemTable.getByRole('button',{name:'Audio software',exact:true})).toBeVisible();
+  await expect(itemTable.getByRole('row').filter({has:page.getByRole('button',{name:'Guitar',exact:true})}).locator('[data-column="held"]')).toHaveText('Studio');
+  await expect(itemTable.getByRole('row').filter({has:page.getByRole('button',{name:'Audio software',exact:true})}).locator('[data-column="onHand"]')).toHaveText('3 licences');
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   await page.screenshot({path:path.join(directory,'studio-items.png'),fullPage:true});
@@ -58,6 +62,10 @@ test('individual equipment and software use dedicated inventory forms and placem
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   await page.screenshot({path:path.join(directory,'studio-items-mobile.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  // In a narrow window the table keeps to the window: less important columns give way, the name and stock stay.
+  expect(await main.locator('.module-table-region').evaluate(node=>node.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
+  await expect(itemTable.getByRole('columnheader',{name:'Item',exact:true})).toBeVisible();await expect(itemTable.getByRole('columnheader',{name:'At this location',exact:true})).toBeVisible();
+  await expect(itemTable.getByRole('columnheader',{name:'Kind',exact:true})).toBeHidden();
   // Current workspaces are read one item at a time, never as one module document.
   const reader=new ModuleReader(workspace),items=(await reader.list({workspaceId:book.id,type:'resource'})).items.filter(item=>item.title==='Guitar');
   expect(items).toHaveLength(1);const guitar=(await reader.selected({workspaceId:book.id,id:items[0].id})).entity;
@@ -87,7 +95,7 @@ test('an inventory item entered by mistake is deleted from its form and leaves t
    await main.getByRole('button',{name:'Back to Items',exact:true}).click();
   }
   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
-  await main.locator('.module-item').filter({hasText:'Wrong cable'}).getByRole('button',{name:'Open item',exact:true}).click();
+  await main.getByRole('table',{name:'Inventory items',exact:true}).getByRole('button',{name:'Wrong cable',exact:true}).click();
   await expect(main.getByRole('heading',{name:'Wrong cable',exact:true})).toBeVisible();
   await main.getByRole('button',{name:'Details',exact:true}).click();
   // A new item has nothing to delete; a saved one offers Delete beside saving, named for the item.
@@ -99,8 +107,8 @@ test('an inventory item entered by mistake is deleted from its form and leaves t
   await expect(dialog).toHaveCount(0);await expect(remove).toBeFocused();
   await remove.click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();
   await expect(page.locator('#notice')).toContainText('Wrong cable deleted.');
-  await expect(main.locator('.module-item').filter({hasText:'Patch cable'})).toHaveCount(1);
-  await expect(main.locator('.module-item').filter({hasText:'Wrong cable'})).toHaveCount(0);
+  const rows=main.getByRole('table',{name:'Inventory items',exact:true}).locator('tbody tr');
+  await expect(rows).toHaveCount(1);await expect(rows).toContainText('Patch cable');
   const reader=new ModuleReader(workspace),items=(await reader.list({workspaceId:book.id,type:'resource'})).items;
   expect(items.map(item=>item.title)).toEqual(['Patch cable']);
   expect((await reader.list({workspaceId:book.id,type:'movement'})).items.map(item=>item.title)).toEqual(['Opening stock']);
@@ -154,7 +162,7 @@ test('inventory items are moved to the right place from the list and from an ite
   await expect(main.getByRole('checkbox',{name:'Select Patch cable',exact:true})).not.toBeChecked();
   await expect(moveSelected).toBeDisabled();
   // From the item's form, back to central stock.
-  await main.locator('.module-item').filter({hasText:'Wrong cable'}).getByRole('button',{name:'Open item',exact:true}).click();
+  await main.getByRole('table',{name:'Inventory items',exact:true}).getByRole('button',{name:'Wrong cable',exact:true}).click();
   // Moving sits with the item's stock, beside transfers and receipts.
   await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
   await main.getByRole('button',{name:'Move Wrong cable to another place or inventory',exact:true}).click();

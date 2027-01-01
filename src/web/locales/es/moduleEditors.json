@@ -2,6 +2,7 @@
   "ownerLocation": "Ubicación propietaria",
   "workspaceName": "{name} / Espacio de trabajo",
   "centralStock": "{name} / Existencias centrales",
+  "centralStockShort": "Existencias centrales",
   "removedLocation": "Ubicación eliminada",
   "itemName": "elemento",
   "statusAvailable": "Disponible",
@@ -114,6 +115,12 @@
   "onHand": "En existencias",
   "heldAt": "Guardado en",
   "noStock": "Todavía no se han recibido existencias.",
+  "noStockShort": "Sin existencias",
+  "locationCount": {
+    "one": "{count} ubicación",
+    "other": "{count} ubicaciones"
+  },
+  "notCounted": "No se cuenta como existencias",
   "saveTransfer": "Guarda el elemento antes de transferirlo.",
   "ownedBy": "Propietario: {owner}",
   "currentlyAt": "Actualmente en {location}",

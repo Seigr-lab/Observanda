@@ -9,7 +9,10 @@ export function moduleItemPages({api,workspaceId,esc,draw,prefix='items',action=
  function cancel(){generation++;controller?.abort();controller=null;busy=false;}
  function clear(){cancel();page=null;error=null;attempt=null;}
  async function load(value=query,cursor=null){
-  controller?.abort();const ticket=++generation;controller=new AbortController();busy=true;error=null;query={...value};attempt=()=>load(value,cursor);draw();
+  controller?.abort();const ticket=++generation;controller=new AbortController();busy=true;error=null;
+  // Another type's list never shows the previous type's items while it loads; the same list keeps its rows.
+  if(value.type!==query.type)page=null;
+  query={...value};attempt=()=>load(value,cursor);draw();
   try{
    const result=await api('/api/modules/items',{workspaceId,...value,cursor,limit:25},{signal:controller.signal});
    if(ticket!==generation)return;
@@ -20,7 +23,8 @@ export function moduleItemPages({api,workspaceId,esc,draw,prefix='items',action=
  }
  const button=(key,command,disabled=false)=>`<button type="button" class="button" data-action="${action}" data-command="${prefix}-${command}" ${disabled?'disabled':''}>${esc(tr(key))}</button>`;
  // filtered is given by a list whose own filters narrow it; noMatches and emptyView explain an empty page.
- function view(renderItem,{empty='',filtered:narrowed=null,noMatches='',emptyView=''}={}){const filtered=narrowed??Boolean(query.query?.trim()||query.status&&query.status!=='all');return `<section data-module-item-pages aria-busy="${busy}">${error?`<div role="alert">${esc(error.message)}${button('retry','retry',busy)}${button('refresh','refresh',busy)}</div>`:''}<p role="status" tabindex="-1" data-module-items-status>${esc(busy?tr('loading'):error?ux('readFailed'):page?.total?tr('range',{first:page.offset+1,last:page.offset+page.items.length,total:page.total}):page?(filtered?noMatches||ux('noMatches'):empty||ux('noItems')):tr('loading'))}</p>${page&&!busy&&!error&&!page.total?emptyView:''}<div class="module-collection">${(page?.items??[]).map(renderItem).join('')}</div>${page?.nextCursor||page?.previousCursor?`<nav class="module-actions" aria-label="${esc(tr('pages'))}">${button('previous','previous',busy||!page?.previousCursor)}${button('next','next',busy||!page?.nextCursor)}</nav>`:''}</section>`;}
+ // table lists the page as rows of one data table ({id,caption,head,after}); renderItem then gives each row.
+ function view(renderItem,{empty='',filtered:narrowed=null,noMatches='',emptyView='',table=null}={}){const filtered=narrowed??Boolean(query.query?.trim()||query.status&&query.status!=='all');return `<section data-module-item-pages aria-busy="${busy}">${error?`<div role="alert">${esc(error.message)}${button('retry','retry',busy)}${button('refresh','refresh',busy)}</div>`:''}<p role="status" tabindex="-1" data-module-items-status>${esc(busy?tr('loading'):error?ux('readFailed'):page?.total?tr('range',{first:page.offset+1,last:page.offset+page.items.length,total:page.total}):page?(filtered?noMatches||ux('noMatches'):empty||ux('noItems')):tr('loading'))}</p>${page&&!busy&&!error&&!page.total?emptyView:''}${table?(page?.items?.length?`<div class="table-scroll module-table-region" role="region" tabindex="0" aria-labelledby="${esc(table.id)}"><table class="records-table module-table"><caption id="${esc(table.id)}" class="module-visually-hidden">${esc(table.caption)}</caption><thead><tr>${table.head}</tr></thead><tbody>${page.items.map(renderItem).join('')}</tbody></table></div>${table.after??''}`:''):`<div class="module-collection">${(page?.items??[]).map(renderItem).join('')}</div>`}${page?.nextCursor||page?.previousCursor?`<nav class="module-actions" aria-label="${esc(tr('pages'))}">${button('previous','previous',busy||!page?.previousCursor)}${button('next','next',busy||!page?.nextCursor)}</nav>`:''}</section>`;}
  async function handle(name){
   if(!name.startsWith(prefix+'-'))return false;if(busy)return true;
   if(name===prefix+'-next'&&page?.nextCursor)await load(query,page.nextCursor);

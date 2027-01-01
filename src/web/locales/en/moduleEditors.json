@@ -2,6 +2,7 @@
   "ownerLocation": "Owner location",
   "workspaceName": "{name} / Workspace",
   "centralStock": "{name} / Central stock",
+  "centralStockShort": "Central stock",
   "removedLocation": "Removed location",
   "itemName": "item",
   "statusAvailable": "Available",
@@ -114,6 +115,12 @@
   "onHand": "On hand",
   "heldAt": "Held at",
   "noStock": "No stock received yet.",
+  "noStockShort": "No stock",
+  "locationCount": {
+    "one": "{count} location",
+    "other": "{count} locations"
+  },
+  "notCounted": "Not counted as stock",
   "saveTransfer": "Save the item before transferring it.",
   "ownedBy": "Owned by {owner}",
   "currentlyAt": "Currently at {location}",

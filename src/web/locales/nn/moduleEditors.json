@@ -2,6 +2,7 @@
   "ownerLocation": "Eigarstad",
   "workspaceName": "{name} / Arbeidsområde",
   "centralStock": "{name} / Sentrallager",
+  "centralStockShort": "Sentrallager",
   "removedLocation": "Fjerna stad",
   "itemName": "element",
   "statusAvailable": "Tilgjengeleg",
@@ -114,6 +115,12 @@
   "onHand": "Behaldning",
   "heldAt": "Oppbevart på",
   "noStock": "Ingen lagerbehaldning motteken enno.",
+  "noStockShort": "Ingen behaldning",
+  "locationCount": {
+    "one": "{count} stad",
+    "other": "{count} stader"
+  },
+  "notCounted": "Blir ikkje talt som behaldning",
   "saveTransfer": "Lagre elementet før du overfører det.",
   "ownedBy": "Eigd av {owner}",
   "currentlyAt": "No på {location}",

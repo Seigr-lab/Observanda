@@ -44,12 +44,7 @@
   "kindMaterials": "Materials",
   "kindEquipment": "Equipment",
   "kindSoftware": "Software",
-  "cardCategory": "Category: {name}",
   "categoryUnavailable": "Category unavailable",
-  "categoryItemCount": {
-    "one": "{count} item in this category",
-    "other": "{count} items in this category"
-  },
   "showCategoryItems": "Show these items",
   "showCategoryItemsNamed": "Show the items in {name}",
   "nothingHeldAt": "Nothing is held at {location} yet.",
@@ -63,5 +58,10 @@
   "showAllInventoryPlain": "Show all inventory",
   "nothingMatchesAnywhere": "Nothing in the whole inventory matches either.",
   "namesFailed": "The category names could not be loaded.",
-  "retryNames": "Load categories again"
+  "retryNames": "Load categories again",
+  "itemsTable": "Inventory items",
+  "columnItem": "Item",
+  "columnName": "Name",
+  "columnItems": "Items",
+  "columnPurchase": "Purchase"
 }

@@ -32,7 +32,8 @@ test('a purchase from a supplier is received into a project and its costs show o
  const inventory=()=>nav.locator('[data-module-nav="resources"]').getByRole('button',{name:'Inventory',exact:true});
  const tab=name=>main.locator('.module-tabs').getByRole('button',{name,exact:true});
  const subtab=name=>main.locator('.module-subtabs').getByRole('button',{name,exact:true});
- const card=name=>main.locator('.module-item').filter({has:page.getByRole('heading',{name,exact:true})});
+ // Every inventory tab is one table; a row is found by the name that opens it.
+ const card=name=>main.locator('.module-table tbody tr').filter({has:page.getByRole('button',{name,exact:true})});
  const choose=async(button,title,search,choice)=>{
   await main.getByRole('button',{name:button,exact:true}).click();
   const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:title,exact:true})).toBeVisible();
@@ -115,9 +116,10 @@ test('a purchase from a supplier is received into a project and its costs show o
 
   // The item list shows what items cost and where they were bought, and filters by supplier.
   await tab('Items').click();
-  await expect(card('Solder wire').locator('[data-inventory-costs]')).toContainText('Last price');
-  await expect(card('Solder wire').locator('[data-inventory-costs]')).toContainText('Parts shop');
-  await expect(card('Wood glue').locator('[data-inventory-costs]')).toContainText('Not bought through a recorded purchase yet.');
+  await expect(main.getByRole('columnheader',{name:'Last price',exact:true})).toBeVisible();
+  await expect(card('Solder wire').locator('[data-column="lastPrice"]')).toContainText('NOK');
+  await expect(card('Solder wire').locator('[data-column="supplier"]')).toHaveText('Parts shop');
+  await expect(card('Wood glue').locator('[data-column="lastPrice"]')).toContainText('Not bought through a recorded purchase yet.');
   await main.getByLabel('Supplier',{exact:true}).selectOption({label:'Parts shop'});
   await expect(card('Wood glue')).toHaveCount(0);
   await expect(card('Solder wire')).toBeVisible();
@@ -125,7 +127,7 @@ test('a purchase from a supplier is received into a project and its costs show o
   await expect(card('Wood glue')).toBeVisible();
 
   // The item's own costs: received quantity, total and average, with the purchase it came from.
-  await card('Solder wire').getByRole('button',{name:'Open item',exact:true}).click();
+  await card('Solder wire').getByRole('button',{name:'Solder wire',exact:true}).click();
   await subtab('Costs').click();
   const costs=main.getByRole('table',{name:'Costs',exact:true});
   await expect(costs.getByRole('row').filter({hasText:'NOK'})).toContainText('300');
@@ -135,7 +137,7 @@ test('a purchase from a supplier is received into a project and its costs show o
   // The supplier's page totals what was spent there, charges included, and lists what was bought.
   await main.getByRole('button',{name:'Back to Items',exact:true}).click();
   await tab('Suppliers').click();
-  await card('Parts shop').getByRole('button',{name:'Open supplier',exact:true}).click();
+  await card('Parts shop').getByRole('button',{name:'Parts shop',exact:true}).click();
   await subtab('Purchases and items').click();
   const spent=main.getByRole('table',{name:'Spent',exact:true});
   await expect(spent.getByRole('row').filter({hasText:'NOK'})).toContainText('109');

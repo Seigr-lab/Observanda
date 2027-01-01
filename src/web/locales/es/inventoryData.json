@@ -44,12 +44,7 @@
   "kindMaterials": "Materiales",
   "kindEquipment": "Equipos",
   "kindSoftware": "Software",
-  "cardCategory": "Categoría: {name}",
   "categoryUnavailable": "Categoría no disponible",
-  "categoryItemCount": {
-    "one": "{count} elemento en esta categoría",
-    "other": "{count} elementos en esta categoría"
-  },
   "showCategoryItems": "Mostrar estos elementos",
   "showCategoryItemsNamed": "Mostrar los elementos de {name}",
   "nothingHeldAt": "Todavía no hay nada en {location}.",
@@ -63,5 +58,10 @@
   "showAllInventoryPlain": "Mostrar todo el inventario",
   "nothingMatchesAnywhere": "Tampoco hay coincidencias en todo el inventario.",
   "namesFailed": "No se han podido cargar los nombres de las categorías.",
-  "retryNames": "Volver a cargar las categorías"
+  "retryNames": "Volver a cargar las categorías",
+  "itemsTable": "Elementos del inventario",
+  "columnItem": "Elemento",
+  "columnName": "Nombre",
+  "columnItems": "Elementos",
+  "columnPurchase": "Compra"
 }

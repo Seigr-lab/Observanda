@@ -27,6 +27,9 @@ test('workspace inventory owns stock, allocates it to the workspace\'s projects 
  page.on('pageerror',e=>errors.push(e.message));
  const rootInventory=()=>nav.locator('[data-module-nav="resources"]').getByRole('button',{name:'Inventory',exact:true});
  const table=()=>main.getByRole('table',{name:'Where this stock is held'});
+ // The item list is one table; each item's row shows its stock, and its name opens it.
+ const itemRow=name=>main.getByRole('table',{name:'Inventory items',exact:true}).getByRole('row').filter({has:page.getByRole('button',{name,exact:true})});
+ const cell=(name,column)=>itemRow(name).locator('[data-column="'+column+'"]');
  const transfer=async(to,quantity)=>{
   await main.getByRole('button',{name:'Transfer stock',exact:true}).click();
   await main.getByLabel('From',{exact:true}).selectOption('workspace');
@@ -51,15 +54,15 @@ test('workspace inventory owns stock, allocates it to the workspace\'s projects 
   await expect(main.locator('.inventory-metrics')).toContainText('100 apples');
   expect((await store.current()).entities.filter(e=>e.type==='resource')).toHaveLength(1);
   await rootInventory().click();
-  await expect(table().getByRole('row')).toHaveCount(2);
-  await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('100');
+  await expect(cell('Apples','onHand')).toHaveText('100 apples');await expect(cell('Apples','held')).toContainText('Central stock');
+  await expect(table()).toHaveCount(0);
   await main.getByLabel('Inventory location').selectOption(a.id);
   await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
-  await expect(main.getByRole('heading',{name:'Apples',exact:true})).toHaveCount(0);
+  await expect(main.locator('[data-module-items-status]')).toContainText('Nothing is held at');await expect(itemRow('Apples')).toHaveCount(0);
   await main.getByLabel('Inventory location').selectOption(b.id);
-  await expect(main.getByRole('heading',{name:'Apples',exact:true})).toHaveCount(0);
+  await expect(main.locator('[data-module-items-status]')).toContainText('Nothing is held at');await expect(itemRow('Apples')).toHaveCount(0);
   await rootInventory().click();
-  await main.locator('.module-item').filter({hasText:'Apples'}).getByRole('button',{name:'Open item',exact:true}).click();
+  await itemRow('Apples').getByRole('button',{name:'Apples',exact:true}).click();
   await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
   await transfer(a.id,'40');await transfer(b.id,'35');
   await expect(table().getByRole('row').filter({hasText:'Central stock'})).toContainText('25');
@@ -92,10 +95,10 @@ test('workspace inventory owns stock, allocates it to the workspace\'s projects 
   // The inventory stays the workspace's; the chosen location shows its own stock.
   await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();
   await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
-  await expect(main.locator('.inventory-metrics')).toContainText('40 apples');
-  await expect(main.locator('.inventory-metrics')).toContainText('100 apples');
+  // At a chosen location the row shows the stock there and across all locations.
+  await expect(main.getByRole('columnheader',{name:'At this location',exact:true})).toBeVisible();await expect(cell('Apples','onHand')).toHaveText('40 apples');await expect(cell('Apples','reserved')).toHaveText('100 apples');
   expect(await nav.locator('[aria-current="page"]').count()).toBeLessThanOrEqual(1);
-  await main.locator('.module-item').filter({hasText:'Apples'}).getByRole('button',{name:'Open item',exact:true}).click();
+  await itemRow('Apples').getByRole('button',{name:'Apples',exact:true}).click();
   await main.getByRole('button',{name:'Stock & allocations',exact:true}).click();
   await main.getByRole('button',{name:'Consume',exact:true}).click();
   await expect(main.getByLabel('Stock location',{exact:true})).toHaveValue(a.id);
@@ -105,7 +108,7 @@ test('workspace inventory owns stock, allocates it to the workspace\'s projects 
   await page.evaluate(()=>window.scrollTo(0,0));
   if(await page.locator('#notice').isVisible())await page.locator('#notice').getByRole('button',{name:'Dismiss'}).click();
   await rootInventory().click();await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();await page.reload();
-  await expect(main.locator('.inventory-metrics')).toContainText('95 apples');
+  await expect(cell('Apples','onHand')).toHaveText('95 apples');
   const entities=(await store.current()).entities,item=entities.find(e=>e.type==='resource'),saved=(await workspace.read()).book;
   expect(item.data.projectId).toBe(null);expect(balance(entities,item.id).physical).toBe('95');
   expect(inventoryQuantity(saved,entities,item.id,a.id).physical).toBe('35');
@@ -123,8 +126,8 @@ test('workspace inventory owns stock, allocates it to the workspace\'s projects 
   const atLabBookProject=async()=>{
    await expect(main.getByRole('heading',{name:path.basename(root)+' inventory',exact:true})).toBeVisible();
    await expect(main.getByLabel('Inventory location')).toHaveValue(a.id);
-   await expect(main.locator('.module-item').filter({hasText:'Apples'})).toBeVisible();
-   await expect(main.locator('.inventory-metrics')).toContainText('35 apples');
+   await expect(itemRow('Apples')).toBeVisible();
+   await expect(cell('Apples','onHand')).toHaveText('35 apples');
    expect(page.url()).not.toContain('/owners/');
   };
   await openLabBook();await pinned.click();await atLabBookProject();

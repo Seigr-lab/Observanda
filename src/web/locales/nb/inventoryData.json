@@ -44,12 +44,7 @@
   "kindMaterials": "Materialer",
   "kindEquipment": "Utstyr",
   "kindSoftware": "Programvare",
-  "cardCategory": "Kategori: {name}",
   "categoryUnavailable": "Kategorien er ikke tilgjengelig",
-  "categoryItemCount": {
-    "one": "{count} element i denne kategorien",
-    "other": "{count} elementer i denne kategorien"
-  },
   "showCategoryItems": "Vis disse elementene",
   "showCategoryItemsNamed": "Vis elementene i {name}",
   "nothingHeldAt": "Ingenting er lagret på {location} ennå.",
@@ -63,5 +58,10 @@
   "showAllInventoryPlain": "Vis hele lageret",
   "nothingMatchesAnywhere": "Ingenting i hele lageret passer heller.",
   "namesFailed": "Navnene på kategoriene kunne ikke lastes inn.",
-  "retryNames": "Last inn kategoriene på nytt"
+  "retryNames": "Last inn kategoriene på nytt",
+  "itemsTable": "Elementer i lageret",
+  "columnItem": "Element",
+  "columnName": "Navn",
+  "columnItems": "Elementer",
+  "columnPurchase": "Innkjøp"
 }

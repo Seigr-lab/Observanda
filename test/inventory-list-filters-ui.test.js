@@ -7,7 +7,7 @@ import {inventoryListFilters,INVENTORY_KINDS} from '../src/web/modules/inventory
 import {moduleItemPages} from '../src/web/modules/item-pages.js';
 
 // The inventory's Items tab is browsed, not only searched: every category and kind
-// can be chosen, each card names both, and a location that holds nothing says so
+// can be chosen, each row names both, and a location that holds nothing says so
 // and offers the whole inventory with its item count.
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const text=(key,values)=>t('inventoryData',key,values);
@@ -83,10 +83,10 @@ test('a category from the Categories tab opens the Items tab filtered to it',asy
  assert.equal(h.lists('resource').at(-1).categoryId,h.categoryA);
 });
 
-test('the filters keep their state, refuse unknown values and describe cards and categories',async context=>{
+test('the filters keep their state, refuse unknown values and describe rows and categories',async context=>{
  withDocument(context);activateLanguage('en');
  const h=harness(),filters=inventoryListFilters(h.services),drawn=[];
- const c={current:null,esc,scopeId:null,recursive:true,locationBook:h.state.book,field:h.services.field,option:h.services.option,button:(label,command,attrs='')=>`<button data-command="${command}" ${attrs}>${esc(label)}</button>`,drawList:()=>drawn.push(1),draw:()=>drawn.push(1),listOptions:()=>({type:'resource'}),itemsPage:null};
+ const c={current:null,esc,scopeId:null,recursive:true,locationBook:h.state.book,field:h.services.field,option:h.services.option,button:(label,command,attrs='')=>`<button data-command="${command}" ${attrs}>${esc(label)}</button>`,openLink:e=>`<button data-command="edit" data-id="${esc(e.id)}">${esc(e.title)}</button>`,drawList:()=>drawn.push(1),draw:()=>drawn.push(1),listOptions:()=>({type:'resource'}),itemsPage:null};
  assert.deepEqual(filters.listQuery('resource'),{});assert.deepEqual(filters.listQuery('category'),{itemCounts:true});assert.deepEqual(filters.listQuery('supplier'),{});
  filters.listTools({id:'resource'},c);await settle();
  assert.equal(filters.listInput(element('data-inventory-category-filter',h.categoryB)),true);assert.deepEqual(filters.listQuery('resource'),{categoryId:h.categoryB});
@@ -95,11 +95,16 @@ test('the filters keep their state, refuse unknown values and describe cards and
  for(const kind of INVENTORY_KINDS){filters.listInput(element('data-inventory-kind-filter',kind));assert.deepEqual(filters.listQuery('resource'),{kind});}
  filters.listInput(element('data-inventory-kind-filter','plant'));assert.deepEqual(filters.listQuery('resource'),{});assert.equal(filters.active(),false);
  assert.equal(filters.listInput(element('data-resource-tag-query','x')),false);
- assert.ok(filters.card({categoryId:h.categoryA,kind:'material'},c).includes(esc(text('cardCategory',{name:'Electronic <components>'}))));
- assert.ok(filters.card({categoryId:null,kind:'equipment'},c).includes(esc(text('noCategory'))));
- const card=filters.categoryCard({id:h.categoryA,title:'Electronic parts',itemCount:2},c);
- assert.ok(card.includes(esc(text('categoryItemCount',{count:2}))));assert.ok(card.includes('data-command="inventory-category-items"'));assert.ok(card.includes(h.categoryA));
- assert.equal(filters.categoryCard({id:h.categoryA,title:'Electronic parts'},c),'');
+ // An item's row names its category (escaped) and its kind.
+ assert.equal(filters.cell({categoryId:h.categoryA,kind:'material'},'category',c),esc('Electronic <components>'));
+ assert.equal(filters.cell({categoryId:null,kind:'equipment'},'category',c),esc(text('noCategory')));
+ assert.equal(filters.cell({categoryId:randomUUID(),kind:'equipment'},'category',c),esc(text('categoryUnavailable')));
+ assert.equal(filters.cell({categoryId:null,kind:'material'},'kind',c),esc(t('moduleEditors','materialConsumable')));
+ // The Categories tab is a table: each row opens its category, counts its items and lists them.
+ const table=filters.categoryTable(c),counted=table.row({id:h.categoryA,type:'category',title:'Electronic parts',description:'Parts',itemCount:2});
+ assert.ok(table.head.includes(esc(text('columnItems'))));assert.ok(counted.startsWith('<tr data-module-row="'+h.categoryA+'"><th scope="row"><button data-command="edit"'));
+ assert.ok(counted.includes('<span class="module-number">2</span>'));assert.ok(counted.includes('data-command="inventory-category-items"'));assert.ok(counted.includes(esc(text('showCategoryItemsNamed',{name:'Electronic parts'}))));
+ const uncounted=table.row({id:h.categoryA,type:'category',title:'Electronic parts',description:''});assert.ok(!uncounted.includes('inventory-category-items'));assert.ok(!uncounted.includes('class="module-number"'));
  assert.deepEqual(filters.empty(c,{filtered:true}),{filtered:true},'All inventory keeps the inventory\'s own empty text');
  // A whole inventory without items keeps the first-item guidance, even at a project.
  const empty=inventoryListFilters({...h.services,api:async()=>page([])});c.scopeId=h.studio;c.itemsPage=page([]);
@@ -118,4 +123,15 @@ test('an empty item page explains itself with its list\'s own filters, texts and
  assert.ok(pages.view(()=>'',{empty:'Nothing here yet'}).includes(esc(t('experience','noMatches'))));
  const full=moduleItemPages({api:async()=>page([summary(randomUUID(),'Breadboard')]),workspaceId:W,esc,draw:()=>{}});await full.load({type:'resource',query:'',status:''});
  assert.ok(!full.view(()=>'',{emptyView:'<div data-empty-action></div>'}).includes('data-empty-action'),'a page with items shows no empty action');
+});
+
+test('a list of another type never shows the previous list\'s items while it loads',async()=>{
+ const waiting=[],pages=moduleItemPages({api:()=>new Promise(resolve=>waiting.push(resolve)),workspaceId:W,esc,draw:()=>{}}),names=()=>pages.view(e=>e.title);
+ const items=pages.load({type:'resource',query:'',status:''});waiting.shift()(page([summary(randomUUID(),'Breadboard')]));await items;
+ assert.ok(names().includes('Breadboard'));
+ // Searching the same list keeps its rows until the answer arrives.
+ const search=pages.load({type:'resource',query:'board',status:''});assert.ok(names().includes('Breadboard'));waiting.shift()(page([summary(randomUUID(),'Breadboard')]));await search;
+ const categories=pages.load({type:'category',query:'',status:''});
+ assert.ok(!names().includes('Breadboard'),'an item is never listed as a category');
+ waiting.shift()(page([summary(randomUUID(),'Tools',{type:'category'})]));await categories;assert.ok(names().includes('Tools'));
 });

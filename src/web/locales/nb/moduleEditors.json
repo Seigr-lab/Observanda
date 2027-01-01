@@ -2,6 +2,7 @@
   "ownerLocation": "Eiersted",
   "workspaceName": "{name} / Arbeidsområde",
   "centralStock": "{name} / Sentrallager",
+  "centralStockShort": "Sentrallager",
   "removedLocation": "Fjernet sted",
   "itemName": "element",
   "statusAvailable": "Tilgjengelig",
@@ -114,6 +115,12 @@
   "onHand": "Beholdning",
   "heldAt": "Oppbevares på",
   "noStock": "Ingen lagerbeholdning mottatt ennå.",
+  "noStockShort": "Ingen beholdning",
+  "locationCount": {
+    "one": "{count} sted",
+    "other": "{count} steder"
+  },
+  "notCounted": "Telles ikke som beholdning",
   "saveTransfer": "Lagre elementet før du overfører det.",
   "ownedBy": "Eies av {owner}",
   "currentlyAt": "Nå på {location}",

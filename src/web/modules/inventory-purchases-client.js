@@ -57,7 +57,9 @@ export function inventoryPurchasesClient(c,{views}){
  function paint(){
   if(!active())return;
   const cards=value('cards');
-  for(const node of document.querySelectorAll('[data-inventory-costs]')){const item=cards?.get(node.dataset.inventoryCosts);node.innerHTML=item?views.card(item,c):message('cards');}
+  // The item list's cost cells, with one status line for the whole table while the costs load or fail.
+  for(const node of document.querySelectorAll('[data-inventory-cost-cell]')){const item=cards?.get(node.dataset.inventoryCostCell);node.innerHTML=item?views.cell(item,node.dataset.inventoryColumn,c):'';}
+  const status=document.querySelector('[data-inventory-costs-status]');if(status)status.innerHTML=message('cards');
   const paintRegion=(selector,name,view)=>{const node=document.querySelector(selector);if(node){const result=value(name);node.innerHTML=result?view(result,c):message(name);}};
   paintRegion('[data-item-costs]','item',result=>views.item(result.get(current()?.id),c));
   paintRegion('[data-supplier-report]','supplier',views.supplier);
@@ -79,7 +81,7 @@ export function inventoryPurchasesClient(c,{views}){
  function invalidate(){for(const region of regions.values())region.controller?.abort();regions.clear();supplierPages?.clear();supplierPagesKey=null;}
  return {
   bind,paint,invalidate,stop:invalidate,filters,
-  card:id=>{const item=value('cards')?.get(id);return item?views.card(item,c):message('cards');},
+  cell:(id,column)=>{const item=value('cards')?.get(id);return item?views.cell(item,column,c):'';},
   get:name=>value(name),
   message,
   async action(name,node){

@@ -1,13 +1,16 @@
 // Suppliers, purchases and costs in the Inventory module. Forms edit drafts the
 // module editor owns; receiving a purchase line is a command of its own.
 import '../i18n/catalogues/inventoryPurchases.js';
+import '../i18n/catalogues/inventoryData.js';
 import {t,language} from '../i18n/index.js';
-import {inventoryLocation} from './editor-presentation.js';
+import {m,inventoryLocation} from './editor-presentation.js';
 import {inventoryPlaces} from './inventory-stock-ui.js';
 import {inventoryPurchasesClient} from './inventory-purchases-client.js';
 import {compare} from './quantities.js';
 import {CHARGE_KINDS,PURCHASE_STATUSES,purchaseQuantity,purchaseAmount,vatRate,currencyCode,supplierWebsite,purchaseStatus,purchaseTotals,remainingQuantity} from './purchase-model.js';
-const tr=(key,values)=>t('inventoryPurchases',key,values);
+const tr=(key,values)=>t('inventoryPurchases',key,values),dt=(key,values)=>t('inventoryData',key,values);
+const none=(c,label='')=>`<span aria-hidden="true">—</span>${label?`<span class="module-visually-hidden">${c.esc(label)}</span>`:''}`;
+const orderDay=date=>new Date(date+'T00:00:00').toLocaleDateString(language());
 const statusKeys={ordered:'statusOrdered','partly-received':'statusPartlyReceived',received:'statusReceived',cancelled:'statusCancelled'};
 export const purchaseStatusLabel=status=>statusKeys[status]?tr(statusKeys[status]):status;
 const chargeKeys={shipping:'chargeShipping',service:'chargeService',customs:'chargeCustoms',other:'chargeOther'};
@@ -41,6 +44,13 @@ export function inventoryPurchasesUI(services){
    if(!item.costs.length&&!item.suppliers.length)return `<p class="muted">${c.esc(tr('noPurchases'))}</p>`;
    const last=item.last;
    return `<dl class="module-metrics inventory-cost-metrics">${last?`<div><dt>${c.esc(tr('lastPrice'))}</dt><dd>${c.esc(formatMoney(last.unitPrice,last.currency,{unit:true}))}</dd></div>`:''}${item.costs.map(row=>`<div><dt>${c.esc(tr('averageCost'))}</dt><dd>${c.esc(formatMoney(row.average,row.currency,{unit:true}))}</dd></div>`).join('')}</dl>${item.suppliers.length?`<p class="inventory-suppliers"><strong>${c.esc(tr('boughtFrom'))}</strong> ${c.esc(item.suppliers.map(s=>s.title??'').join(', '))}${item.supplierCount>item.suppliers.length?' '+c.esc(tr('moreSuppliers',{count:item.supplierCount-item.suppliers.length})):''}</p>`:''}`;
+  },
+  // One cost cell of an item's row in the item list: its last price, its average cost in each currency, or whom it was bought from.
+  cell(item,column,c){
+   if(column==='lastPrice')return item.last?`<span class="module-number">${c.esc(formatMoney(item.last.unitPrice,item.last.currency,{unit:true}))}</span>`:none(c,tr('noPurchases'));
+   if(column==='averageCost')return item.costs.length?item.costs.map(row=>`<span class="module-number">${c.esc(formatMoney(row.average,row.currency,{unit:true}))}</span>`).join('<br>'):none(c);
+   if(column==='supplier')return item.suppliers.length?c.esc(item.suppliers.map(s=>s.title??'').join(', ')+(item.supplierCount>item.suppliers.length?' '+tr('moreSuppliers',{count:item.supplierCount-item.suppliers.length}):'')):none(c);
+   return '';
   },
   item(item,c){
    if(!item)return client.message('item');
@@ -132,7 +142,8 @@ export function inventoryPurchasesUI(services){
    if(type.id!=='resource')return '';
    if(!supplierChoices)void loadSupplierChoices(c,supplierSearch);
    const choices=[...(supplierFilter&&!(supplierChoices??[]).some(s=>s.id===supplierFilter.id)?[supplierFilter]:[]),...(supplierChoices??[])];
-   return `<div class="form-grid">${c.field(c.esc(tr('supplierFilter')),`<select data-module-list-input="supplier-filter" data-supplier-filter>${c.option('',tr('anySupplier'),supplierFilter?.id??'')}${choices.map(s=>c.option(s.id,s.title,supplierFilter?.id??'')).join('')}</select>`)}${c.field(c.esc(tr('searchSuppliers')),`<input type="search" data-supplier-filter-search maxlength="256" value="${c.esc(supplierSearch)}">`)}</div>`;
+   // Bare fields: the list's filter bar lays them out beside the search.
+   return `${c.field(c.esc(tr('supplierFilter')),`<select data-module-list-input="supplier-filter" data-supplier-filter>${c.option('',tr('anySupplier'),supplierFilter?.id??'')}${choices.map(s=>c.option(s.id,s.title,supplierFilter?.id??'')).join('')}</select>`)}${c.field(c.esc(tr('searchSuppliers')),`<input type="search" data-supplier-filter-search maxlength="256" value="${c.esc(supplierSearch)}">`)}`;
   },
   listInput(el,c){
    if(el.hasAttribute('data-supplier-filter')){const choice=(supplierChoices??[]).find(s=>s.id===el.value)??(supplierFilter?.id===el.value?supplierFilter:null);supplierFilter=el.value&&choice?{id:choice.id,title:choice.title}:null;return true;}
@@ -143,11 +154,23 @@ export function inventoryPurchasesUI(services){
    if(type.id==='resource'&&(c.scopeId||!c.recursive)){const place=c.scopeId??null;return `<section class="module-block"><h2>${c.esc(tr('placeCostsAt',{location:inventoryLocation(c.locationBook,place)}))}</h2><div data-place-costs>${client.get('place')?views.place(client.get('place'),c):client.message('place')}</div></section>`;}
    return '';
   },
+  // A supplier's or a purchase's card, where a list shows cards.
   summaryCard(e,c){
    if(e.type==='supplier')return `<h2>${c.esc(e.title)}</h2>${e.description?`<p>${c.esc(e.description)}</p>`:''}`;
-   if(e.type==='purchase')return `<div class="module-item-heading"><h2>${c.esc(e.title)}</h2><span class="status-badge">${c.esc(purchaseStatusLabel(e.status))}</span></div><p>${supplierLink(c,e.supplierId)}</p>${e.orderDate?`<p class="muted">${c.esc(new Date(e.orderDate+'T00:00:00').toLocaleDateString(language()))} · ${c.esc(e.currency??'')}</p>`:''}`;
-   if(e.type==='resource')return `<div data-inventory-costs="${c.esc(e.id)}">${client.card(e.id)}</div>`;
+   if(e.type==='purchase')return `<div class="module-item-heading"><h2>${c.esc(e.title)}</h2><span class="status-badge">${c.esc(purchaseStatusLabel(e.status))}</span></div><p>${supplierLink(c,e.supplierId)}</p>${e.orderDate?`<p class="muted">${c.esc(orderDay(e.orderDate))} · ${c.esc(e.currency??'')}</p>`:''}`;
    return '';
+  },
+  // The cost cells of an item's row, painted when the item list's costs arrive.
+  costCell:(e,column,c)=>`<td ${column==='supplier'?'':'class="module-number-cell" '}data-column="${column}" data-inventory-cost-cell="${c.esc(e.id)}" data-inventory-column="${column}">${client.cell(e.id,column)}</td>`,
+  costColumns:()=>[['lastPrice',tr('lastPrice')],['averageCost',tr('averageCost')],['supplier',tr('supplier')]],
+  // The Suppliers and Purchases tabs as tables: one row per supplier or purchase, its name opening it.
+  listTable(type,c){
+   const {esc}=c,head=columns=>columns.map(([label,attrs=''])=>`<th scope="col" ${attrs}>${esc(label)}</th>`).join('');
+   if(type.id==='supplier')return {id:'inventory-suppliers-table',caption:tr('suppliers'),head:head([[dt('columnName')],[tr('notes'),'data-column="description"']]),
+    row:e=>`<tr data-module-row="${esc(e.id)}"><th scope="row">${c.openLink(e)}</th><td data-column="description">${esc(e.description)}</td></tr>`};
+   if(type.id==='purchase')return {id:'inventory-purchases-table',caption:tr('purchases'),head:head([[dt('columnPurchase')],[tr('supplier'),'data-column="purchaseSupplier"'],[tr('orderDate'),'class="module-number-cell"'],[tr('currency'),'data-column="currency"'],[m('status')]]),
+    row:e=>`<tr data-module-row="${esc(e.id)}"><th scope="row">${c.openLink(e)}</th><td data-column="purchaseSupplier">${supplierLink(c,e.supplierId)}</td><td class="module-number-cell">${e.orderDate?`<span class="module-number">${esc(orderDay(e.orderDate))}</span>`:''}</td><td data-column="currency">${esc(e.currency??'')}</td><td><span class="status-badge">${esc(purchaseStatusLabel(e.status))}</span></td></tr>`};
+   return null;
   },
   itemFields(d){
    if(d?.type!=='purchase')return [];

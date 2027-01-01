@@ -2,6 +2,7 @@
   "ownerLocation": "Ubicació propietària",
   "workspaceName": "{name} / Espai de treball",
   "centralStock": "{name} / Estoc central",
+  "centralStockShort": "Estoc central",
   "removedLocation": "Ubicació eliminada",
   "itemName": "element",
   "statusAvailable": "Disponible",
@@ -114,6 +115,12 @@
   "onHand": "En estoc",
   "heldAt": "Guardat a",
   "noStock": "Encara no s'ha rebut estoc.",
+  "noStockShort": "Sense estoc",
+  "locationCount": {
+    "one": "{count} ubicació",
+    "other": "{count} ubicacions"
+  },
+  "notCounted": "No es compta com a estoc",
   "saveTransfer": "Guarda l'element abans de transferir-lo.",
   "ownedBy": "Propietari: {owner}",
   "currentlyAt": "Actualment a {location}",

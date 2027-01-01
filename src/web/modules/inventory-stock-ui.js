@@ -25,11 +25,32 @@ export function inventoryBreakdown(resource,c){
  const book=c.locationBook,{esc}=c,rows=(c.inventory?c.inventory.get(resource.id)?.locations??[]:inventoryLocations(c.all(),resource.id)).filter(row=>compare(row.physical,'0')!==0||compare(row.reserved,'0')!==0);
  return `<div class="inventory-allocation-table"><table><caption>${esc(m('stockHeld'))}</caption><thead><tr><th scope="col">${esc(m('location'))}</th><th scope="col">${esc(m('onHand'))}</th><th scope="col">${esc(m('reserved'))}</th><th scope="col">${esc(m('available'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(inventoryLocation(book,row.projectId))}</th><td data-inventory-label="${esc(m('onHand'))}">${esc(row.physical)}</td><td data-inventory-label="${esc(m('reserved'))}">${esc(row.reserved)}</td><td data-inventory-label="${esc(m('available'))}">${esc(row.available)}</td></tr>`).join('')||'<tr><td colspan="4">'+esc(m('noStock'))+'</td></tr>'}</tbody></table></div>`;
 }
+// The stock totals of one item: what is shown at the chosen location, the whole total, and whether a location is chosen.
+function stockFacts(resource,c){
+ const book=c.locationBook,scope=inventoryScope(book,c.scopeId,c.recursive),rows=c.inventory?.get(resource.id)?.locations,total=c.inventory?stockTotals(rows):balance(c.all(),resource.id),shown=c.inventory?stockTotals(rows.filter(r=>!scope||scope.has(r.projectId))):inventoryQuantity(book,c.all(),resource.id,c.scopeId,c.recursive),specific=Boolean(c.scopeId||!c.recursive);
+ return {scope,total,shown,specific};
+}
+// The stock columns of the item list: at a chosen location they name that location and all locations, as the item's page does.
+export const inventoryStockColumns=c=>{const specific=Boolean(c.scopeId||!c.recursive);return [['onHand',specific?m('atLocation'):m('totalOnHand')],['available',m('available')],['reserved',specific?m('acrossLocations'):m('reserved')],['held',m('heldAt')]];};
+// One stock cell of an item's row: a quantity with its unit, or where the item is held, in short.
+export function inventoryStockCell(resource,column,c){
+ const book=c.locationBook,{esc}=c,v=resource.data;
+ if(column==='held'){
+  // The list belongs to one workspace, so its own stock needs no workspace name here.
+  const place=id=>id?inventoryLocation(book,id):m('centralStockShort');
+  if(!stockTracked(v))return esc(place(assetPlacement(resource)));
+  const held=(resource.locations??[]).filter(row=>compare(row.physical,'0')!==0||compare(row.reserved,'0')!==0);
+  return esc(held.length>1?m('locationCount',{count:held.length}):held.length?place(held[0].projectId):m('noStockShort'));
+ }
+ if(!stockTracked(v))return `<span aria-hidden="true">—</span><span class="module-visually-hidden">${esc(m('notCounted'))}</span>`;
+ const {total,shown,specific}=stockFacts(resource,c),value={onHand:shown.physical,available:shown.available,reserved:specific?total.physical:total.reserved}[column];
+ return value===undefined?'':`<span class="module-number">${esc(value+' '+v.unit)}</span>`;
+}
 export function inventoryCardFacts(resource,c){
  const book=c.locationBook,{esc}=c,v=resource.data;
  if(!stockTracked(v))return `<p><strong>${esc(m('heldAt'))}</strong> ${esc(inventoryLocation(book,assetPlacement(resource)))}</p>`;
  if(c.inventory&&!c.inventory.get(resource.id))return c.inventory.message();
- const scope=inventoryScope(book,c.scopeId,c.recursive),rows=c.inventory?.get(resource.id)?.locations,total=c.inventory?stockTotals(rows):balance(c.all(),resource.id),shown=c.inventory?stockTotals(rows.filter(r=>!scope||scope.has(r.projectId))):inventoryQuantity(book,c.all(),resource.id,c.scopeId,c.recursive),specific=c.scopeId||!c.recursive;
+ const {scope,total,shown,specific}=stockFacts(resource,c);
  const use=c.inventory?c.inventory.get(resource.id).usage:inventoryBOMUsage(c.all(),resource.id,scope);
  return `<dl class="module-metrics inventory-metrics"><div><dt>${esc(specific?m('atLocation'):m('totalOnHand'))}</dt><dd>${esc(shown.physical+' '+v.unit)}</dd></div><div><dt>${esc(m('available'))}</dt><dd>${esc(shown.available+' '+v.unit)}</dd></div><div><dt>${esc(specific?m('acrossLocations'):m('reserved'))}</dt><dd>${esc((specific?total.physical:total.reserved)+' '+v.unit)}</dd></div></dl>${use.builds?'<p class="inventory-bom-use">'+esc(m('bomStockUse',{used:use.used+' '+v.unit,scrapped:use.scrapped+' '+v.unit,count:use.builds}))+'</p>':''}${!specific?inventoryBreakdown(resource,c):''}`;
 }

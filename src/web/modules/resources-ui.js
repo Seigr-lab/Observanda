@@ -17,23 +17,41 @@ import {t} from '../i18n/index.js';
 import {proseText} from '../prose-model.js';
 import {moduleEditor} from './workbench.js';
 import {stockTracked,inventoryItems,inventoryOwner,assetPlacement} from './inventory-model.js';
-import {inventoryScopeControl,inventoryCardFacts,inventoryPlaces,inventoryStockSection,inventoryStockAction,inventoryStockSubmit} from './inventory-stock-ui.js';
+import {inventoryScopeControl,inventoryCardFacts,inventoryStockColumns,inventoryStockCell,inventoryPlaces,inventoryStockSection,inventoryStockAction,inventoryStockSubmit} from './inventory-stock-ui.js';
 const statuses=()=>['available','hold','retired'].map(id=>[id,statusLabel(id)]);
 const tr=(key,args)=>t('inventoryData',key,args),pt=(key,args)=>t('inventoryPurchases',key,args);
 export function createResourcesUI(services){let context;const tags=resourceTagsUI(),quality=resourceQualityEditor(),purchases=inventoryPurchasesUI(services),moves=inventoryMoveUI(services),filters=inventoryListFilters(services);
- // An item card names its category and kind above its stock facts.
- const itemFacts=(item,c)=>filters.card(item.data,c)+inventoryCardFacts(item,c);
+ // One cell of an item's row in the item list, from its stock facts: its category, its kind, or one of its stock facts.
+ const itemCell=(item,column,c)=>['category','kind'].includes(column)?filters.cell(item.data,column,c):inventoryStockCell(item,column,c);
+ // The Items tab as one data table: a row per item with the facts items are compared by, and the name opening the item.
+ // Stock and cost cells are painted when their facts arrive; the full breakdown stays on the item's own page.
+ function itemsTable(c){
+  const {esc}=c,stock=inventoryStockColumns(c),numbers=['onHand','available','reserved'];
+  const head=`<th scope="col" class="module-select-cell"><span class="module-visually-hidden">${esc(t('inventoryMoves','select'))}</span></th><th scope="col">${esc(tr('columnItem'))}</th><th scope="col" data-column="category">${esc(tr('categoryFilter'))}</th><th scope="col" data-column="kind">${esc(tr('kindFilter'))}</th>${stock.map(([id,label])=>`<th scope="col" data-column="${id}"${numbers.includes(id)?' class="module-number-cell"':''}>${esc(label)}</th>`).join('')}${purchases.costColumns().map(([id,label])=>`<th scope="col" data-column="${id}"${id==='supplier'?'':' class="module-number-cell"'}>${esc(label)}</th>`).join('')}`;
+  const cell=(e,id,number)=>{const item=c.inventory.get(e.id);return `<td data-column="${id}"${number?' class="module-number-cell"':''} data-inventory-cell="${esc(e.id)}" data-inventory-column="${id}">${item?itemCell(item,id,c):''}</td>`;};
+  return {id:'inventory-items-table',caption:tr('itemsTable'),head,
+   after:`<div data-inventory-stock-status>${c.inventory.message()}</div><div data-inventory-costs-status>${purchases.client.message('cards')}</div>`,
+   row:e=>`<tr data-module-row="${esc(e.id)}"><td class="module-select-cell">${moves.listItemControl(e,c)}</td><th scope="row">${c.openLink(e)}${tags.summary(e.tags,c)}${e.description?`<small class="module-table-note">${esc(e.description)}</small>`:''}</th>${cell(e,'category')}${cell(e,'kind')}${stock.map(([id])=>cell(e,id,numbers.includes(id))).join('')}${purchases.costColumns().map(([id])=>purchases.costCell(e,id,c)).join('')}</tr>`};
+ }
+ // Bills of materials as one table: title (which opens it), status and description.
+ function bomTable(type,c){
+  const {esc}=c;
+  return {id:'inventory-boms-table',caption:m('boms'),head:`<th scope="col">${esc(tr('columnName'))}</th><th scope="col">${esc(m('status'))}</th><th scope="col" data-column="description">${esc(m('description'))}</th>`,
+   row:e=>`<tr data-module-row="${esc(e.id)}"><th scope="row">${c.openLink(e,e.title||type.singular)}</th><td>${e.status?`<span class="status-badge">${esc(type.statuses.find(([id])=>id===e.status)?.[1]??e.status)}</span>`:''}</td><td data-column="description">${esc(e.description)}</td></tr>`};
+ }
  const category=async id=>{const reply=await services.api('/api/modules/item',{workspaceId:services.state.book.id,id});if(reply.workspaceId!==services.state.book.id||reply.entity?.id!==id||reply.entity.type!=='category'||!Array.isArray(reply.entity.data.fields))throw Error(tr('invalid'));return reply.entity;};
  const applyCategory=(draft,value)=>{draft.data.categoryId=value?.id??null;draft.data.schemaRevision=value?.revision??null;draft.data.fieldSchema=structuredClone(value?.data.fields??[]);draft.data.values=Object.fromEntries(draft.data.fieldSchema.filter(f=>Object.hasOwn(draft.data.values,f.key)).map(f=>[f.key,draft.data.values[f.key]]));};
  return moduleEditor(services,{
  // Items filter by category, kind, tags and the supplier they were bought from; categories count their items.
- listQuery:type=>({...filters.listQuery(type),...tags.query(type),...purchases.listQuery(type)}),listTools:(type,c)=>filters.listTools(type,c)+tags.filters(type,c)+purchases.listTools(type,c),listInput:(el,c)=>filters.listInput(el)||tags.filterInput(el)||purchases.listInput(el,c),
+ listQuery:type=>({...filters.listQuery(type),...tags.query(type),...purchases.listQuery(type)}),listTools:(type,c)=>filters.listTools(type,c)+tags.filters(type,c)+purchases.listTools(type,c),
+ // Every tab lists its items as rows of one table.
+ listTable:(type,c)=>type.id==='resource'?itemsTable(c):type.id==='category'?filters.categoryTable(c):type.id==='bom'?bomTable(type,c):purchases.listTable(type,c),listInput:(el,c)=>filters.listInput(el)||tags.filterInput(el)||purchases.listInput(el,c),
  listEmpty:(type,c)=>type.id==='resource'?filters.empty(c,{filtered:Boolean(c.listSearch.trim()||c.listFilter||filters.active()||tags.query('resource').tags.length||purchases.listQuery('resource').supplierId)}):null,
  extraList:(type,c)=>purchases.extraList(type,c),
  // Items can be chosen in the list and moved together to another place or inventory.
- listActions:(type,c)=>moves.listActions(type,c),listItemControl:(e,c)=>moves.listItemControl(e,c),
+ listActions:(type,c)=>moves.listActions(type,c),
  id:'resources',initialType:'resource',scoped:true,paged:true,get label(){return m('inventory')},readOnly:d=>bomReadonly(d)||d.type==='bom'&&!!context?.bomOperations?.summary()&&!context.bomOperations.summary().terminal,
- setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:itemFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
+ setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{cell:itemCell,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
  // A purchase is named by its order number, or its invoice number, as its card is.
  draftTitle:d=>d.type==='purchase'?d.data.orderNumber||d.data.invoiceNumber||'':'',
  // An item goes with its own stock history: its movements, transfers and finished reservations.
@@ -43,7 +61,6 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  commandRequest:(run,command)=>context.bomOperations?context.bomOperations.commandRequest(run,command):run(),
  pendingCommand:(result,command)=>context.bomOperations.pendingCommand(result,command),
  itemFields:d=>d?.type==='purchase'?purchases.itemFields(d):d?.type==='resource'?[{key:'categoryId',type:'category',title:tr('chooseCategory'),search:pt('searchCategories'),query:{archived:false},select:async item=>{const value=await category(item.id);return ()=>applyCategory(d,value);}}]:d?.type==='bom'?d.data.lines.filter(line=>!line.resourceId||localBOMResource(line,services.state.book.id)).map(line=>({key:'bom-'+line.id,type:'resource',title:pt('chooseItem'),search:pt('searchInventoryItems'),query:{kind:'material'},get:()=>localBOMResource(line,services.state.book.id),select:async item=>{const value=await context.inventory.selected(item.id);return ()=>{line.resourceId=item.id;line.unit=value.data.unit;if(!line.value)line.value=value.data.name;};}})):[],
- summaryCard:(e,c)=>['supplier','purchase'].includes(e.type)?purchases.summaryCard(e,c):`<h2>${c.esc(e.title)}</h2>${tags.summary(e.tags,c)}${e.description?`<p>${c.esc(e.description)}</p>`:''}${e.type==='resource'?`<div data-inventory-card="${e.id}">${c.inventory.get(e.id)?itemFacts(c.inventory.get(e.id),c):c.inventory.message()}</div>${purchases.summaryCard(e,c)}`:e.type==='category'?filters.categoryCard(e,c):''}`,
  get operationConflictMessage(){return m('transactionChanged')},
  availableItems:entities=>entities,entityAvailable:()=>true,scopeItems:inventoryItems,scopeControl:c=>c.current?.type==='bom'?'':inventoryScopeControl(c),
  showTabs:c=>c.current?.type!=='bom',backLabel:d=>d.type==='bom'?m('allBoms'):null,
