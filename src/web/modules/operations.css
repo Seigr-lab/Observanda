@@ -73,9 +73,9 @@
 /* Items compared by the same facts are rows of one table. It scrolls in its own region, never the page, and in a narrower region the less important columns give way. */
 .module-table-region{container-type:inline-size;max-width:100%;overscroll-behavior-inline:contain;margin-bottom:.8rem}
 .module-table-region:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
-.module-table tbody th{padding:12px;border-top:1px solid var(--ui-border);vertical-align:top;text-align:left;background:transparent;color:var(--ui-text);font-size:inherit;font-weight:500;white-space:normal;min-width:11rem;max-width:26rem;overflow-wrap:break-word}
+.module-table tbody th{padding:12px;border-top:1px solid var(--ui-border);vertical-align:top;text-align:left;background:transparent;color:var(--ui-text);font-size:inherit;font-weight:500;white-space:normal;min-width:8.5rem;max-width:26rem;overflow-wrap:break-word}
 /* Whole words set a column's least width: a word breaks only when it alone is wider than the column. */
-.records-table.module-table{font-size:.9rem}.module-table td,.module-table tbody th{padding:.5rem}.module-table thead th,.module-table thead .module-number-cell{padding:.5rem;white-space:normal;vertical-align:bottom}
+.records-table.module-table{font-size:.9rem}.module-table td,.module-table tbody th{padding:.5rem .4rem}.module-table thead th,.module-table thead .module-number-cell{padding:.5rem .4rem;white-space:normal;vertical-align:bottom}
 .module-table td{overflow-wrap:break-word}.module-table td:first-child{min-width:0}
 .module-table .module-number-cell{text-align:right;white-space:nowrap;overflow-wrap:normal}
 .module-number{white-space:nowrap;font-variant-numeric:tabular-nums}
