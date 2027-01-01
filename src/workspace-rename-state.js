@@ -5,7 +5,8 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {assertRegular} from './storage.js';
 import {AppError} from './errors.js';
 import {refuseNewerFormat} from './stored-format.js';
-export const RENAME_MARKER='.observanda/rename.observanda';
+import {RENAME_MARKER} from './storage-lifecycle-markers.js';
+export {RENAME_MARKER};
 const scope=new AsyncLocalStorage();
 export const renameScope=(id,operation)=>scope.run(id,operation);
 export async function workspaceRename(root){

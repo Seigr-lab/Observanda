@@ -1,3 +1,4 @@
+import {walkFileState} from './walk-locations.js';
 import {assertWorkspaceAvailable} from './workspace-lifecycle-admission.js';
 import {withQueryCacheHandoff} from './query-cache-lifecycle.js';
 import {assertStagingHandoff,withStagingHandoff} from './staging-reservations.js';
@@ -58,7 +59,7 @@ export {digest,serialize} from './storage-format.js';
 export async function assertRegular(file, { missing = false, directory = false } = {}) {
   const admitted=nativeDestination(file);if(admitted?.directory)return admitted.stat(file,{missing,directory});
   try {
-    const stat = await lstat(file);
+    const stat = await walkFileState(file,lstat);
     if (stat.isSymbolicLink() || (directory ? !stat.isDirectory() : !stat.isFile()) || (!directory && stat.nlink > 1)) throw new AppError('UNSAFE');
     return stat;
   } catch (error) { if (missing && error.code === 'ENOENT') return null; throw error; }

@@ -17,6 +17,8 @@ import {locatedOnce,withWalkLocations} from './walk-locations.js';
 async function currentProjectTools(books){
  const tools=(await books.projectEntry()).tools??[];if(!validProjectTools(tools))throw new AppError('FORMAT');return tools;
 }
+// Final checks wait mostly for files and the database, so a few run together.
+const CLOSING_CHECKS_AT_ONCE=4;
 const accessCodes=new Set(['ACCESS_LOCKED','ACCESS_DENIED','ACCESS_WAIT','AUTH','DEVICE_UNKNOWN']);
 const unavailableCodes=new Set([...accessCodes,'STORAGE_PROJECT_BUSY','LAB_BOOK_IMPORT_PENDING','LAB_BOOK_MOVE_PENDING','STORAGE_INCOMPLETE']);
 export function projectRecordCollection(application,client,check){
@@ -82,7 +84,11 @@ export function projectRecordCollection(application,client,check){
   try{await withWalkLocations(walkRegistry,()=>Promise.all(Array.from({length:concurrentProjects},worker)));}finally{await projects.return();}
   if(failure)throw failure.error;
   // The final checks locate every project anew, once for this stage; the revision is compared after them.
-  await withWalkLocations(locatedOnce(registry),async()=>{for(const verify of checks){signal?.throwIfAborted();await verify();}});
+  await withWalkLocations(locatedOnce(registry),async()=>{
+   let next=0,failure=null;
+   const verify=async()=>{while(!failure&&next<checks.length){const check=checks[next++];try{signal?.throwIfAborted();await check();}catch(error){failure??={error};}}};
+   await Promise.all(Array.from({length:CLOSING_CHECKS_AT_ONCE},verify));if(failure)throw failure.error;
+  });
   if(await registry.version()!==directory.revision)throw new AppError('RECORD_QUERY_CURSOR');await check();
   });}finally{await connections.close();}
   });
