@@ -43,7 +43,9 @@ export async function moduleReferenceIncoming(pages,client,command,{visit,collec
      if(cached)page.addIndexed({...cached,records:cached.records.map(row=>({...row,owner}))});else for await(const row of rows())page.add({...row,owner});
     }});
    });
-  },{workspaceId:collectionWorkspaceId,scope:null,signal,concurrentBooks:INCOMING_BOOKS_AT_ONCE,concurrentProjects:INCOMING_PROJECTS_AT_ONCE,projectModules:true,onUnavailable:async(error,address)=>{
+  },{workspaceId:collectionWorkspaceId,scope:null,signal,concurrentBooks:INCOMING_BOOKS_AT_ONCE,concurrentProjects:INCOMING_PROJECTS_AT_ONCE,projectModules:true,
+   // A project that uses none of these modules is passed over without opening it or its lab books.
+   includeOwner:address=>projectModuleTypes(types,address.projectTools)?.length!==0,onUnavailable:async(error,address)=>{
    // Only the visitor decides that an owner was unavailable before admission.
    // A prior admitted owner's revocation remains a failed request.
    retain(address.workspaceId,'unavailable:'+error.code);

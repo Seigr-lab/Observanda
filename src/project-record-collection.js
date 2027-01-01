@@ -59,13 +59,13 @@ export function projectRecordCollection(application,client,check){
       const books=new LabBookRegistry(project),stamp=await books.version(),current=()=>owner.check();
       // With projectModules, every address in this project names the modules the project uses.
       const modules=projectModules?{projectTools:await currentProjectTools(books)}:{};
-      if(includeOwner({workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null})&&(!namespaces||namespaces.has(entry.namespaceId)))await consume(project,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title,...modules},selectedScope);
+      if(includeOwner({workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,...modules})&&(!namespaces||namespaces.has(entry.namespaceId)))await consume(project,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title,...modules},selectedScope);
       if(includeBooks)await books.inspect(async bookView=>{
       const selectedBooks=async function*(){if(namespaces){for(const id of [...namespaces].sort()){const row=await bookView.get(id,{index:'namespace'});if(row?.state==='active')yield row.entry;}}else if(selectedScope?.notebookIds){const values=[];for(const id of selectedScope.notebookIds){const row=await bookView.get(id);if(row?.state==='active')values.push(row.entry);}yield* values.sort((a,b)=>a.namespaceId<b.namespaceId?-1:1);}else for await(const row of bookView.entries({index:'namespace',signal}))if(row.state==='active')yield row.entry;};
       // Lab books are visited one at a time unless the caller's results do not depend on the
       // order they arrive in; each is still admitted and checked again at the end on its own.
       const visitBook=async book=>{
-       if(!includeOwner({workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId})||selectedScope?.notebookIds&&!selectedScope.notebookIds.has(book.labBookId)||namespaces&&!namespaces.has(book.namespaceId))return;
+       if(!includeOwner({workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,...modules})||selectedScope?.notebookIds&&!selectedScope.notebookIds.has(book.labBookId)||namespaces&&!namespaces.has(book.namespaceId))return;
        signal?.throwIfAborted();await current();
        const access=new LabBookAccessSession(application,client,project,book.labBookId,current);let vault,accessEtag,bookRoot,bookAdmitted=false;
        try{

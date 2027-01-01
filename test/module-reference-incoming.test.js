@@ -63,6 +63,9 @@ test('incoming links compose qualified summaries, preserve source independence a
  try{assert.equal((await read({cursor:first.nextCursor})).total,5);}finally{release();await held;}
  await source.command('calculation.save',{id:randomUUID(),expectedRevision:null,data:calculation(randomUUID(),[]).data});assert.equal((await read({cursor:first.nextCursor})).total,5);
  await bookAction(f.books[1],'lock');const partial=await read();assert.equal(partial.total,4);assert.equal(partial.partial,true);assert.equal(partial.unavailableTotal,1);assert.deepEqual(partial.unavailable,[{workspaceId:f.books[1].namespaceId,projectId:f.books[1].projectId,labBookId:f.books[1].labBookId,code:'ACCESS_LOCKED'}]);
+ // A project that no longer uses Planning is passed over: its locked lab book is not opened, so it is not reported.
+ const lockedProject=f.owners.find(owner=>owner.projectId===f.books[1].projectId&&!owner.labBookId),useTools=async tools=>{const current=await lockedProject.storage.outline();await app.renames.save(client,lockedProject.projectId,{id:randomUUID(),etag:current.etag,project:{...current.metadata.projects[0],tools}});};
+ await useTools([]);const passed=await read();assert.equal(passed.partial,false);assert.equal(passed.unavailableTotal,0);assert.ok(passed.total<partial.total);await useTools(['planning']);
  await assert.rejects(visit(async()=>{},{workspaceId:f.workspaceId,scope:null}),error=>error.code==='ACCESS_LOCKED'&&error.labBookId===f.books[1].labBookId);
  await assert.rejects(read({cursor:first.nextCursor}),{code:'RECORD_QUERY_CURSOR'});
  await bookAction(f.books[1],'unlock');await assert.rejects(read({cursor:partial.nextCursor}),{code:'RECORD_QUERY_CURSOR'});
