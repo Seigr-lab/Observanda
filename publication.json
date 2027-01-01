@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "generator": "Observanda",
-  "releaseId": "a0915023a0b59be3adf02747873d2c0f1026b6249ef04e8fb6c4d11567e52bb4",
+  "releaseId": "6d316bb5d41100e1f098c881e045a35e263c5c81ee1063edb43320818fb37ea5",
   "projects": [],
   "entries": [],
   "files": [
@@ -77,8 +77,8 @@
     },
     {
       "path": "records/samples.html",
-      "bytes": 25053,
-      "sha256": "40d6ff7a76d976f88d7cf7ad8689dc9487091c292e1165f73e281d51c5b86d1d"
+      "bytes": 29293,
+      "sha256": "986505b997d41a10d868e210dfa3f39cae26f74cfcb901063af6d77c642f08fd"
     },
     {
       "path": "records/calculations.html",
@@ -576,14 +576,19 @@
       "sha256": "4247def0172803c452abfd76e5ab83bfac07fd7c1c94103e54e705dbcdf90b74"
     },
     {
-      "path": "assets/54c9dbda6dc01b0717c6ebe9f49b92fd8da260667719b67b98ef797d4c47ee04.png",
-      "bytes": 91582,
-      "sha256": "54c9dbda6dc01b0717c6ebe9f49b92fd8da260667719b67b98ef797d4c47ee04"
+      "path": "assets/5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745.ttf",
+      "bytes": 114552,
+      "sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745"
     },
     {
       "path": "assets/251f397c5bfa76d55d44c61e81e4af28a466894c508d165b121f78577e5775d9.png",
       "bytes": 112528,
       "sha256": "251f397c5bfa76d55d44c61e81e4af28a466894c508d165b121f78577e5775d9"
+    },
+    {
+      "path": "assets/822766a379c936a18930b5500bb9b1350fa49cbf32776b0810f9cc025e2332d0.png",
+      "bytes": 158679,
+      "sha256": "822766a379c936a18930b5500bb9b1350fa49cbf32776b0810f9cc025e2332d0"
     },
     {
       "path": "assets/e135a196bc0dc5b242efda6da38b8a622381a546c38c6e6b9e5311e7a83cc569.png",
@@ -601,19 +606,19 @@
       "sha256": "38a956056612ad21025938f826dbdc790c5809b16f8a43000e2fbd480be2eb4b"
     },
     {
-      "path": "assets/67319fea623966416a29cdbb30749186e07eeb16d127d13e108068cb95d45970.png",
-      "bytes": 14035,
-      "sha256": "67319fea623966416a29cdbb30749186e07eeb16d127d13e108068cb95d45970"
+      "path": "assets/99d321379dd87ec37bb8fd760cc0eecdf7a8228ef3703e5e01628748745f8f83.png",
+      "bytes": 33593,
+      "sha256": "99d321379dd87ec37bb8fd760cc0eecdf7a8228ef3703e5e01628748745f8f83"
     },
     {
-      "path": "assets/2f88f079e63ea68ec0a5d643dc635ec0af615cbf65647559dd2e3fa7381fd1d0.png",
-      "bytes": 46898,
-      "sha256": "2f88f079e63ea68ec0a5d643dc635ec0af615cbf65647559dd2e3fa7381fd1d0"
+      "path": "assets/495ff4afafb1691434034cb3b1b63dc3c3f7b81b71ca417d2596615001ea695e.png",
+      "bytes": 118374,
+      "sha256": "495ff4afafb1691434034cb3b1b63dc3c3f7b81b71ca417d2596615001ea695e"
     },
     {
-      "path": "assets/d47fe0cb1e868667b793fb32e4ed6993e26d7e44df86948efb31248b32828de0.png",
-      "bytes": 95603,
-      "sha256": "d47fe0cb1e868667b793fb32e4ed6993e26d7e44df86948efb31248b32828de0"
+      "path": "assets/f6ba8fb7138761e5a1a7975f6dbb5e14e55939e545ffd0ad57d00ebff16a7706.png",
+      "bytes": 246891,
+      "sha256": "f6ba8fb7138761e5a1a7975f6dbb5e14e55939e545ffd0ad57d00ebff16a7706"
     },
     {
       "path": "assets/184fc981deef6b30759fe7afd3842823d5b1901012b0a28b0a6c2302a6a9d208.png",
@@ -1211,11 +1216,6 @@
       "sha256": "0222bdec9ac66197a97ff7416867cfdc65f79e53fa0ccf98bb5b6edbace21346"
     },
     {
-      "path": "assets/5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745.ttf",
-      "bytes": 114552,
-      "sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745"
-    },
-    {
       "path": "assets/66561059dc9e6140b13d84dafbf4d774cdb1c63ddbe2a59c1083e2e1e1e517f4.png",
       "bytes": 73958,
       "sha256": "66561059dc9e6140b13d84dafbf4d774cdb1c63ddbe2a59c1083e2e1e1e517f4"
@@ -1417,8 +1417,8 @@
     },
     {
       "path": "styles/source-a9c4f42811f69678897fb420c3d94e1be3565315da8cdc5e8c9bc3f26faa52b4.css",
-      "bytes": 58191,
-      "sha256": "96a59bba81f03f56909ad2b5cdba0753ad4dd15332197fb8acfaf3ac05f63bca"
+      "bytes": 58610,
+      "sha256": "04cf6c3a80c14c58105085229925be9ee30af1120620f25a8e85d0b8423d767a"
     },
     {
       "path": "styles/source-c2f6036593def7e72fe190c0da9359e143a644cfe912a36dafc11454c4dfd754.css",
