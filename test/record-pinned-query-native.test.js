@@ -17,9 +17,12 @@ import {queryRecords} from './record-query-helpers.js';
 import {timelineDefaults,timelineQuery} from '../src/web/tools/timeline-model.js';
 import {workspaceFiles} from '../src/workspace-inventory.js';
 import {pinnedQueryResults} from '../src/pinned-query-result.js';
+import {openQueryCacheFiles} from '../src/query-cache-files.js';
 import {copyPlan} from '../src/locations.js';
 
 test('filtered numeric-title and timeline pages reuse pinned encrypted results and drain before handoff',async t=>{
+ // This test follows a result kept in the encrypted cache files; small results otherwise stay in memory.
+ t.mock.method(pinnedQueryResults,'open',openQueryCacheFiles);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-pinned-query-')),book=sampleNotebook(),seed=book.entries[0];
  book.entries=Array.from({length:500},(_,i)=>({...structuredClone(seed),id:randomUUID(),title:'Sample '+(500-i),body:'',sections:[],figures:[],attachments:[],relations:[],contributors:[],tags:['batch'],status:i%3?'completed':'incomplete',occurredOn:'2026-06-'+String(1+i%28).padStart(2,'0')}));
  const f=await encryptedFixture(directory,book);t.after(async()=>{await clearVault(f.vault);await drainRetiredVault(f.vault);await pinnedQueryResults.clear();await rm(directory,{recursive:true,force:true});});

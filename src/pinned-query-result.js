@@ -1,6 +1,6 @@
 import {randomBytes,createHash} from 'node:crypto';
 import {QueryResultSort,QueryCachePressure} from './query-result-sort.js';
-import {openQueryCacheFiles} from './query-cache-files.js';
+import {openQueryCacheSpool} from './query-cache-spool.js';
 import {onVaultRetire} from './vault-lifecycle.js';
 import {queryCacheSuspended,registerQueryCacheRoot} from './query-cache-lifecycle.js';
 import {currentQueryCacheScope,assertQueryCacheScope,onQueryCacheScopeRetire} from './query-cache-scope.js';
@@ -21,7 +21,7 @@ async function waiting(promise,signal){
 }
 
 export class PinnedQueryResults{
- constructor({open=openQueryCacheFiles,max=8,builders=2,ttl=10*60*1000,now=Date.now,budget=nativeResources}={}){Object.assign(this,{open,max,builders,ttl,now,budget});this.entries=new Map();this.disposals=new Set();this.building=0;this.reading=0;}
+ constructor({open=openQueryCacheSpool,max=8,builders=2,ttl=10*60*1000,now=Date.now,budget=nativeResources}={}){Object.assign(this,{open,max,builders,ttl,now,budget});this.entries=new Map();this.disposals=new Set();this.building=0;this.reading=0;}
  async dispose(entry){
   if(entry.closing)return entry.closing;entry.retired=true;entry.controller.abort(new QueryCachePressure());entry.key.fill(0);clearTimeout(entry.timer);if(this.entries.get(entry.signature)===entry)this.entries.delete(entry.signature);
   entry.closing=(async()=>{try{await Promise.allSettled([...entry.pending]);await entry.files?.close();}finally{entry.unregister?.();entry.unsubscribe?.();entry.unscope?.();}})();this.disposals.add(entry.closing);entry.closing.then(()=>this.disposals.delete(entry.closing),()=>this.disposals.delete(entry.closing));return entry.closing;
