@@ -75,6 +75,8 @@ export function unexpectedError(error){
  let type;try{type=error?.name;}catch{}
  diagnostic('unexpected-error',{error,errorType:type,databaseState:databaseState(error),origin:applicationFrames(error)});
 }
+// Work stopped only because its requester closed the connection. An abort while the connection is open stays unexpected.
+export const requestAbandoned=(response,error)=>response.destroyed===true&&!response.writableFinished&&error?.name==='AbortError';
 // A native storage refusal (a file in use, access denied) reaches its caller
 // with the IO text. Keep the native operation's fixed name and the application
 // positions that requested it, so the holder can be traced; never the path.

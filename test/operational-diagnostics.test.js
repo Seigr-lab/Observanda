@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir,stat,writeFile,symlink,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure,databaseState,diagnosticRoute,refusalOrigin} from '../src/operational-diagnostics.js';
+import {OperationalDiagnostics,diagnosticEvent,withDiagnostics,diagnostic,diagnosticPhase,diagnosticMeasurement,diagnosticDatabaseResult,diagnosticCount,independentDiagnostics,measuredJobPhase,serviceFailure,databaseState,diagnosticRoute,refusalOrigin,requestAbandoned} from '../src/operational-diagnostics.js';
 import {CatalogueReadCache} from '../src/catalogue-read-cache.js';
 import {EvaluationPageCache} from '../src/evaluation-page-cache.js';
 import {operationWork} from '../src/operation-progress.js';
@@ -18,6 +18,13 @@ test('an unexpected database refusal keeps its SQLSTATE and route, never its mes
  assert.equal(row.route,'modules');assert.equal(row.code,'IO');assert.equal(row.databaseState,'40001');assert.equal(row.errorType,undefined);
  assert.doesNotMatch(JSON.stringify(row),/serialize|private|secret|Key/);
  assert.equal(diagnosticEvent('unexpected-error',{error:refusal,databaseState:'40001; DROP'}).databaseState,undefined);
+});
+
+test('work stopped by a closed connection is not an unexpected error',()=>{
+ const abort=new DOMException('This operation was aborted','AbortError'),closed={destroyed:true,writableFinished:false},open={destroyed:false,writableFinished:false};
+ assert.equal(requestAbandoned(closed,abort),true);assert.equal(requestAbandoned(open,abort),false,'an abort with the requester present is still reported');
+ assert.equal(requestAbandoned(closed,new Error('disk')),false,'a real failure is reported even when nobody waits for it');assert.equal(requestAbandoned({destroyed:true,writableFinished:true},abort),false);
+ assert.equal(diagnosticEvent('request',{method:'POST',error:{code:'ABORT_ERR'}}).code,'ABORT_ERR');
 });
 
 test('authenticated index visits count cached traversal as logical work',async()=>{

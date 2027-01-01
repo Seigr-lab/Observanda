@@ -43,7 +43,7 @@ import {SavedWorkspaceDeletion} from './saved-workspace-deletion.js';
 import {workspaceDeletion} from './workspace-delete-state.js';
 import {forgetWorkspace} from './preferences.js';
 import {operationStage} from './operation-progress.js';
-import {OperationalDiagnostics,withDiagnostics,diagnostic,diagnosticPhase,diagnosticRoute} from './operational-diagnostics.js';
+import {OperationalDiagnostics,withDiagnostics,diagnostic,diagnosticPhase,diagnosticRoute,requestAbandoned} from './operational-diagnostics.js';
 import {diskCapacity} from './disk-capacity.js';
 import {serviceHealth} from './service-health.js';
 import {UserProfile} from './user-profile.js';
@@ -1612,6 +1612,8 @@ export async function startServer({ root=null, port = 4173, publishingOptions, g
       throw new AppError('NOT_FOUND');
       }
     } catch (error) {
+      // The page or program that asked has gone, which stopped the work: nothing failed and nobody is left to answer.
+      if(requestAbandoned(res,error)){diagnosticError={code:'ABORT_ERR'};req.activity?.finish(error);return;}
       diagnosticError=error;
       req.activity?.finish(error);
       const safe = safeError(error);
