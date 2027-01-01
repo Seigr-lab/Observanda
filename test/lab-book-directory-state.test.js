@@ -86,7 +86,7 @@ test('visible directory failures remain actionable and retry preserves existing 
  f.setHandler(()=>result([row('Available again')]));await f.directory.refresh(f.projectId);assert.equal(f.directory.page(f.projectId).error,'');assert.equal(f.directory.page(f.projectId).items[0].directory,'Available again');
 });
 
-test('record counts are read after the list, one lab book at a time, kept, and read again only when that lab book changes',async()=>{
+test('record counts are read after the list, a few lab books at a time, kept, and read again only when that lab book changes',async()=>{
  const projectId=randomUUID(),open=row('Open book'),locked=row('Locked book'),state={book:{},page:'project',projectOwner:{projectId},storage:{contextId:'workspace',available:true}};
  const versions=[],counts=new Map([[open.labBookId,3]]);let active=0,most=0,painted=0;
  const directory=labBookDirectoryState({state,changed:()=>{},counted:()=>painted++,api:async(route,input,options)=>{
@@ -102,7 +102,7 @@ test('record counts are read after the list, one lab book at a time, kept, and r
  const settle=async()=>{for(let i=0;i<20;i++)await new Promise(done=>setImmediate(done));};
  directory.loadCounts(projectId);await settle();assert.deepEqual(versions,[]);
  await directory.bind();directory.loadCounts(projectId);directory.loadCounts(projectId);await settle();
- assert.deepEqual(versions.sort(),[open.labBookId,locked.labBookId].sort());assert.equal(most,1);
+ assert.deepEqual(versions.sort(),[open.labBookId,locked.labBookId].sort());assert.equal(most,2,'Both counts are read at once');
  assert.equal(directory.recordCount(open),3);assert.equal(directory.recordCount(locked),null);assert.equal(painted,1);
  // Painting again reads nothing.
  directory.loadCounts(projectId);await settle();assert.equal(versions.length,2);
@@ -115,4 +115,18 @@ test('record counts are read after the list, one lab book at a time, kept, and r
  assert.deepEqual(versions.sort(),[open.labBookId,locked.labBookId].sort());assert.equal(directory.recordCount(open),5);
  // Another workspace starts with no counts.
  state.storage.contextId='second';assert.equal(directory.recordCount(open),null);
+});
+test('a project with many lab books reads at most four record counts at once and reads them all',async()=>{
+ const projectId=randomUUID(),books=Array.from({length:9},(_,i)=>row('Book '+i)),state={book:{},page:'project',projectOwner:{projectId},storage:{contextId:'workspace',available:true}};
+ const read=[];let active=0,most=0;
+ const directory=labBookDirectoryState({state,changed:()=>{},counted:()=>{},api:async route=>{
+  if(route.endsWith('/lab-books/list'))return result(books);
+  const book=route.split('/')[5];read.push(book);active++;most=Math.max(most,active);
+  for(let i=0;i<3;i++)await new Promise(done=>setImmediate(done));active--;
+  return {workspaceId:books.find(item=>item.labBookId===book).namespaceId,etag:'a'.repeat(64),recordCount:1};
+ }});
+ await directory.bind();directory.loadCounts(projectId);
+ for(let i=0;i<60;i++)await new Promise(done=>setImmediate(done));
+ assert.equal(most,4);assert.deepEqual(read.sort(),books.map(item=>item.labBookId).sort());
+ for(const book of books)assert.equal(directory.recordCount(book),1);
 });

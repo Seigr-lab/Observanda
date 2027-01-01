@@ -2,12 +2,14 @@ import {researchId} from './research-reference.js';
 import {t} from './i18n/index.js';
 import {workspaceAvailable} from './workspace-availability.js';
 
+// Each record count read opens its lab book; the workspace walk on the server reads as many at once.
+const COUNTS_AT_ONCE=4;
 // Only the selected owners' directory pages are retained. Completed commands
 // invalidate names and membership; record writes and progress never do.
 export function labBookDirectoryState({state,api,changed,counted=changed}){
- let context=null,generation=0,pages=new Map(),entered=null,completed=new Set(),counts=new Map(),recounted=new Set(),countQueue=Promise.resolve(),countTurn=0;
+ let context=null,generation=0,pages=new Map(),entered=null,completed=new Set(),counts=new Map(),recounted=new Set(),countWaiting=[],countRunning=0,countTurn=0;
  const key=()=>JSON.stringify([state.storage?.contextId,workspaceAvailable(state),!!state.access?.locked,!!state.storageUnavailable,!!state.newWorkspace]);
- function sync(){const next=key();if(context!==next){context=next;generation++;pages=new Map();entered=null;completed=new Set();counts=new Map();recounted=new Set();countQueue=Promise.resolve();countTurn=0;}}
+ function sync(){const next=key();if(context!==next){context=next;generation++;pages=new Map();entered=null;completed=new Set();counts=new Map();recounted=new Set();countWaiting=[];countTurn=0;}}
  const available=()=>workspaceAvailable(state)&&!state.access?.locked&&!state.storageUnavailable&&!state.newWorkspace;
  function page(projectId){sync();if(!pages.has(projectId))pages.set(projectId,{projectId,items:[],next:null,total:null,revision:null,loaded:false,loading:false,error:'',depth:0,wantedDepth:1,stale:false,task:null,refresh:false,more:false,version:0});return pages.get(projectId);}
  const current=(token,value)=>token===generation&&context===key()&&pages.get(value.projectId)===value&&available();
@@ -43,8 +45,8 @@ export function labBookDirectoryState({state,api,changed,counted=changed}){
   changed(projectId);return value.task;
  }
  // A lab book's record count lives in its own catalogue. Counts are read after the
- // cards render, one lab book at a time, with its revision; each is kept until that
- // lab book is seen to change. A book that cannot be read now (locked with its own
+ // cards render, a few lab books at a time (each read opens that lab book), with its
+ // revision; each is kept until that lab book is seen to change. A book that cannot be read now (locked with its own
  // password, moved, unavailable) shows no count and asks for nothing.
  const countKey=entry=>entry.labBookId+':'+entry.namespaceId;
  function recordCount(entry){sync();const value=counts.get(countKey(entry));return Number.isSafeInteger(value?.count)?value.count:null;}
@@ -59,6 +61,10 @@ export function labBookDirectoryState({state,api,changed,counted=changed}){
   const shown=slot.count!==next.count;Object.assign(slot,next,{loading:false,stale:slot.version!==version});
   if(shown)counted(projectId);if(slot.stale)loadCounts(projectId);
  }
+ function queueCount(task){countWaiting.push(task);pumpCounts();}
+ function pumpCounts(){
+  while(countRunning<COUNTS_AT_ONCE&&countWaiting.length){const task=countWaiting.shift();countRunning++;task().finally(()=>{countRunning--;pumpCounts();});}
+ }
  function loadCounts(projectId){
   sync();if(!available()||!researchId(projectId))return;const value=pages.get(projectId);if(!value?.loaded)return;const token=generation;
   for(const entry of value.items){
@@ -66,7 +72,7 @@ export function labBookDirectoryState({state,api,changed,counted=changed}){
    const key=countKey(entry);let slot=counts.get(key);
    if(slot&&(slot.loading||!slot.stale))continue;
    if(!slot)counts.set(key,slot={count:null,etag:null,stale:true,loading:false,version:0});
-   slot.loading=true;countQueue=countQueue.then(()=>readCount(projectId,entry,slot,token));
+   slot.loading=true;queueCount(()=>readCount(projectId,entry,slot,token));
   }
  }
  // Only counts already read are read again; a book never shown has none to refresh.
