@@ -17,6 +17,8 @@ const fetcher=async url=>({ok:true,json:async()=>JSON.parse(await readFile(url,'
 const catalogue=locale=>readFile(new URL('../src/web/locales/'+locale+'/moduleEditors.json',import.meta.url),'utf8').then(JSON.parse);
 function context(current){
  const c={current,esc,scopeId:null,recursive:true,services:{state:{book:{id:'workspace',title:'<img src=x>',projects:[]},storage:{contextId:'session'}}},all:()=>[],get:()=>({data:current.data}),links:()=>'',disclosure:()=>'',recordField:()=>'',itemField:()=>'',ownerField:()=>''};
+ // The inventory is the workspace's: its locations are the workspace and its projects.
+ c.locationBook=c.services.state.book;
  c.field=(label,control)=>'<label>'+label+'</label>'+control;
  c.input=(key,label)=>c.field(esc(label),'<input value="'+esc(current.data[key]??'')+'">');
  c.option=(id,label)=>'<option value="'+esc(id)+'">'+esc(label)+'</option>';
@@ -68,10 +70,12 @@ test('existing inventory and tool editors refresh their metadata after a languag
  globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],activeElement:null};
  t.after(()=>{globalThis.document=previous;activateLanguage('en');});
  const state={page:'module',moduleId:'resources',modulePath:'scope/workspace/resource',book:{id:'workspace',title:'User workspace',projects:[],entries:[]},storage:{contextId:'session'}};
- const api=async path=>path.endsWith('/drafts/list')?{workspaceId:'workspace',drafts:[],nextCursor:null,previousCursor:null}:{workspaceId:'workspace',revision:0,items:[],offset:0,total:0,cursor:null,nextCursor:null,previousCursor:null};
+ // The workspace inventory first reads its locations: the workspace's projects.
+ const api=async path=>path.endsWith('/drafts/list')?{workspaceId:'workspace',drafts:[],nextCursor:null,previousCursor:null}:path.endsWith('/inventory/places')?{workspaceId:'workspace',workspace:true,places:[]}:{workspaceId:'workspace',revision:0,items:[],offset:0,total:0,cursor:null,nextCursor:null,previousCursor:null};
  const c=context({data:{}}),services={...c,state,api,render:()=>{},notify:()=>{}};
  const resources=await createResourcesUI(services),tools=await createToolUI(services,'stoichiometry');
  t.after(()=>{resources.dispose();tools.dispose();});
+ resources.view(state.modulePath);resources.bind();for(let i=0;i<6;i++)await new Promise(resolve=>setTimeout(resolve,0));
  await prepareLanguage('es',{fetcher});activateLanguage('es');
  const messages=await catalogue('es');
  assert.ok(resources.view(state.modulePath).includes(esc(messages.inventory)));
