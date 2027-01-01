@@ -34,5 +34,34 @@
   "purposeTransfer": "Existències traslladades entre ubicacions",
   "loadingPlaces": "S'estan carregant els projectes de l'espai de treball…",
   "placesFailed": "No s'han pogut carregar els projectes de l'espai de treball i no es poden mostrar les ubicacions de les existències.",
-  "retryPlaces": "Torna a carregar els projectes"
+  "retryPlaces": "Torna a carregar els projectes",
+  "categoryFilter": "Categoria",
+  "anyCategory": "Qualsevol categoria",
+  "noCategory": "Sense categoria",
+  "kindFilter": "Tipus",
+  "anyKind": "Qualsevol tipus",
+  "kindObjects": "Objectes",
+  "kindMaterials": "Materials",
+  "kindEquipment": "Equipament",
+  "kindSoftware": "Programari",
+  "cardCategory": "Categoria: {name}",
+  "categoryUnavailable": "Categoria no disponible",
+  "categoryItemCount": {
+    "one": "{count} element en aquesta categoria",
+    "other": "{count} elements en aquesta categoria"
+  },
+  "showCategoryItems": "Mostra aquests elements",
+  "showCategoryItemsNamed": "Mostra els elements de {name}",
+  "nothingHeldAt": "Encara no hi ha res a {location}.",
+  "nothingMatchesAt": "Res del que hi ha a {location} no coincideix.",
+  "countingAll": "S'està comptant tot l'inventari…",
+  "showAllInventory": {
+    "one": "Mostra tot l'inventari ({count} element)",
+    "other": "Mostra tot l'inventari ({count} elements)"
+  },
+  "showMatchesEverywhere": "Mostra les coincidències de tot l'inventari ({count})",
+  "showAllInventoryPlain": "Mostra tot l'inventari",
+  "nothingMatchesAnywhere": "Tampoc no hi ha cap coincidència en tot l'inventari.",
+  "namesFailed": "No s'han pogut carregar els noms de les categories.",
+  "retryNames": "Torna a carregar les categories"
 }

@@ -398,6 +398,15 @@
       "title": "Lager og prototypekomponentar",
       "sections": [
         {
+          "id": "find-items",
+          "title": "Finn element i lageret",
+          "paragraphs": [
+            "Fana for element viser alle elementa i lageret, 25 om gongen i namnerekkjefølgje, slik at du kan bla gjennom utan å vite kva du skal søkje etter. Avgrens lista med {ui:inventoryData.categoryFilter} (éin kategori, eller {ui:inventoryData.noCategory} for element som ikkje er sorterte enno), {ui:inventoryData.kindFilter} (gjenstandar, material, utstyr eller programvare), statusen, {ui:inventoryData.tagFilter} og {ui:inventoryPurchases.supplierFilter}, eller skriv ein del av eit namn, ein kode, ein lagringsstad eller ei skildring i søket. Filtra kan kombinerast, og kvart kort viser kategorien og typen til elementet.",
+            "Fana for kategoriar viser kor mange element kvar kategori har. Vel {ui:inventoryData.showCategoryItems} for å opne fana for element med den kategorien vald.",
+            "{ui:moduleEditors.inventoryLocation} vel kva lager du ser: heile lageret eller eitt prosjekt. Opnar du lageret frå eit prosjekt, startar det ved det prosjektet. Når eit prosjekt ikkje har noko enno, eller ingenting der passar søket og filtra, seier lista frå og tilbyr ein knapp som viser heile lageret med talet på element det har."
+          ]
+        },
+        {
           "id": "drafts",
           "title": "Gjenopprett uferdig verktøyarbeid",
           "paragraphs": [

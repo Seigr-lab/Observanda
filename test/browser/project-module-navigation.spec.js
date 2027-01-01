@@ -38,6 +38,8 @@ test('project sidebar inventory opens the workspace inventory at the project whi
   await expect(projectTool('resources')).toBeVisible();await projectTool('resources').click();
   await expect(page).toHaveURL(new RegExp('#/modules/resources/scope/'+projectId+'/resource'));expect(page.url()).not.toContain('/owners/');
   await expect(main.getByLabel('Inventory location')).toHaveValue(projectId);
+  // A project of a workspace whose inventory is still empty keeps the inventory's first-item guidance.
+  await expect(main.locator('[data-module-items-status]')).toHaveText('Add owned equipment, materials, instruments or software. Receive stock centrally and allocate it to projects.');
   await main.getByRole('button',{name:'New item',exact:true}).click();await main.getByLabel('Item name',{exact:true}).fill('Bench instrument');await main.getByRole('button',{name:'Save item',exact:true}).click();await expect(main.getByRole('heading',{name:'Placement',exact:true})).toBeVisible();await main.getByRole('button',{name:'Details',exact:true}).click();await expect(main.locator('[data-module-status]')).toHaveText('Saved');
   // The item is the workspace's, placed at the project; the project's own inventory stays empty.
   const reader=new ProjectModuleReader(storage,book.id),rootReader=new ProjectModuleReader(f.workspace,f.metadata.id),list=await rootReader.list({workspaceId:f.metadata.id,type:'resource'}),item=list.items[0];

@@ -11,6 +11,7 @@ import {inventoryClient} from './inventory-client.js';
 import {inventoryPlacesClient} from './inventory-places-client.js';
 import {inventoryPurchasesUI} from './inventory-purchases-ui.js';
 import {inventoryMoveUI} from './inventory-move-ui.js';
+import {inventoryListFilters} from './inventory-list-filters-ui.js';
 import '../i18n/catalogues/inventoryMoves.js';
 import {t} from '../i18n/index.js';
 import {proseText} from '../prose-model.js';
@@ -19,27 +20,30 @@ import {stockTracked,inventoryItems,inventoryOwner,assetPlacement} from './inven
 import {inventoryScopeControl,inventoryCardFacts,inventoryPlaces,inventoryStockSection,inventoryStockAction,inventoryStockSubmit} from './inventory-stock-ui.js';
 const statuses=()=>['available','hold','retired'].map(id=>[id,statusLabel(id)]);
 const tr=(key,args)=>t('inventoryData',key,args),pt=(key,args)=>t('inventoryPurchases',key,args);
-export function createResourcesUI(services){let context;const tags=resourceTagsUI(),quality=resourceQualityEditor(),purchases=inventoryPurchasesUI(services),moves=inventoryMoveUI(services);
+export function createResourcesUI(services){let context;const tags=resourceTagsUI(),quality=resourceQualityEditor(),purchases=inventoryPurchasesUI(services),moves=inventoryMoveUI(services),filters=inventoryListFilters(services);
+ // An item card names its category and kind above its stock facts.
+ const itemFacts=(item,c)=>filters.card(item.data,c)+inventoryCardFacts(item,c);
  const category=async id=>{const reply=await services.api('/api/modules/item',{workspaceId:services.state.book.id,id});if(reply.workspaceId!==services.state.book.id||reply.entity?.id!==id||reply.entity.type!=='category'||!Array.isArray(reply.entity.data.fields))throw Error(tr('invalid'));return reply.entity;};
  const applyCategory=(draft,value)=>{draft.data.categoryId=value?.id??null;draft.data.schemaRevision=value?.revision??null;draft.data.fieldSchema=structuredClone(value?.data.fields??[]);draft.data.values=Object.fromEntries(draft.data.fieldSchema.filter(f=>Object.hasOwn(draft.data.values,f.key)).map(f=>[f.key,draft.data.values[f.key]]));};
  return moduleEditor(services,{
- // Items filter by their tags and by the supplier they were bought from.
- listQuery:type=>({...tags.query(type),...purchases.listQuery(type)}),listTools:(type,c)=>tags.filters(type,c)+purchases.listTools(type,c),listInput:(el,c)=>tags.filterInput(el)||purchases.listInput(el,c),
+ // Items filter by category, kind, tags and the supplier they were bought from; categories count their items.
+ listQuery:type=>({...filters.listQuery(type),...tags.query(type),...purchases.listQuery(type)}),listTools:(type,c)=>filters.listTools(type,c)+tags.filters(type,c)+purchases.listTools(type,c),listInput:(el,c)=>filters.listInput(el)||tags.filterInput(el)||purchases.listInput(el,c),
+ listEmpty:(type,c)=>type.id==='resource'?filters.empty(c,{filtered:Boolean(c.listSearch.trim()||c.listFilter||filters.active()||tags.query('resource').tags.length||purchases.listQuery('resource').supplierId)}):null,
  extraList:(type,c)=>purchases.extraList(type,c),
  // Items can be chosen in the list and moved together to another place or inventory.
  listActions:(type,c)=>moves.listActions(type,c),listItemControl:(e,c)=>moves.listItemControl(e,c),
  id:'resources',initialType:'resource',scoped:true,paged:true,get label(){return m('inventory')},readOnly:d=>bomReadonly(d)||d.type==='bom'&&!!context?.bomOperations?.summary()&&!context.bomOperations.summary().terminal,
- setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:inventoryCardFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
+ setup(c){context=c;c.places=inventoryPlacesClient(c);c.schema=moduleSchemaFields(c);c.inventory=inventoryClient(c,{card:itemFacts,stock:inventoryStockSection,bom:stockPreview});c.bomSources=bomSourcesUI(services,c);c.bomOperations=bomOperationUI(services,c);purchases.setup(c);},
  // A purchase is named by its order number, or its invoice number, as its card is.
  draftTitle:d=>d.type==='purchase'?d.data.orderNumber||d.data.invoiceNumber||'':'',
  // An item goes with its own stock history: its movements, transfers and finished reservations.
  deleteQuestion:(d,{name})=>d.type==='resource'?m('deleteStockConfirm',{name}):m('deleteConfirm',{name}),
  locationBook:c=>c.places.book(),locationStatus:c=>c.places.status(),
- bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();purchases.bind();},deactivate:c=>{moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},dispose:c=>{moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},afterCommand:c=>{c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();purchases.invalidate();},
+ bind:c=>{c.places.bind();c.inventory.bind();c.bomSources?.bind();c.bomOperations?.bind();purchases.bind();},deactivate:c=>{filters.invalidate();moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},dispose:c=>{moves.stop();quality.close();c.places.stop();c.inventory.stop();c.bomSources?.stop();c.bomOperations?.stop();purchases.stop();},afterCommand:c=>{filters.invalidate();c.inventory.invalidate();c.bomSources?.invalidate();c.bomOperations?.settled();purchases.invalidate();},
  commandRequest:(run,command)=>context.bomOperations?context.bomOperations.commandRequest(run,command):run(),
  pendingCommand:(result,command)=>context.bomOperations.pendingCommand(result,command),
  itemFields:d=>d?.type==='purchase'?purchases.itemFields(d):d?.type==='resource'?[{key:'categoryId',type:'category',title:tr('chooseCategory'),search:pt('searchCategories'),query:{archived:false},select:async item=>{const value=await category(item.id);return ()=>applyCategory(d,value);}}]:d?.type==='bom'?d.data.lines.filter(line=>!line.resourceId||localBOMResource(line,services.state.book.id)).map(line=>({key:'bom-'+line.id,type:'resource',title:pt('chooseItem'),search:pt('searchInventoryItems'),query:{kind:'material'},get:()=>localBOMResource(line,services.state.book.id),select:async item=>{const value=await context.inventory.selected(item.id);return ()=>{line.resourceId=item.id;line.unit=value.data.unit;if(!line.value)line.value=value.data.name;};}})):[],
- summaryCard:(e,c)=>['supplier','purchase'].includes(e.type)?purchases.summaryCard(e,c):`<h2>${c.esc(e.title)}</h2>${tags.summary(e.tags,c)}${e.description?`<p>${c.esc(e.description)}</p>`:''}${e.type==='resource'?`<div data-inventory-card="${e.id}">${c.inventory.get(e.id)?inventoryCardFacts(c.inventory.get(e.id),c):c.inventory.message()}</div>${purchases.summaryCard(e,c)}`:''}`,
+ summaryCard:(e,c)=>['supplier','purchase'].includes(e.type)?purchases.summaryCard(e,c):`<h2>${c.esc(e.title)}</h2>${tags.summary(e.tags,c)}${e.description?`<p>${c.esc(e.description)}</p>`:''}${e.type==='resource'?`<div data-inventory-card="${e.id}">${c.inventory.get(e.id)?itemFacts(c.inventory.get(e.id),c):c.inventory.message()}</div>${purchases.summaryCard(e,c)}`:e.type==='category'?filters.categoryCard(e,c):''}`,
  get operationConflictMessage(){return m('transactionChanged')},
  availableItems:entities=>entities,entityAvailable:()=>true,scopeItems:inventoryItems,scopeControl:c=>c.current?.type==='bom'?'':inventoryScopeControl(c),
  showTabs:c=>c.current?.type!=='bom',backLabel:d=>d.type==='bom'?m('allBoms'):null,
@@ -100,6 +104,7 @@ export function createResourcesUI(services){let context;const tags=resourceTagsU
  },
  async action(name,node,c){
   if(await moves.action(name,node,c))return;
+  if(await filters.action(name,node,c))return;
   if(await c.bomSources?.action(name,node)||await c.bomOperations?.action(name,node))return;
   if(await quality.action(name,c)||await bomAction(name,node,c))return;
   if(await purchases.action(name,node,c))return;

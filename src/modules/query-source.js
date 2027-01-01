@@ -30,7 +30,7 @@ async function* supplierCandidates(c,type,supplierId,{signal,check}){
 }
 // A single bounded iterator owns module predicates and per-candidate fact reuse.
 // Consumers must exhaust or return it inside the admitted catalogue context.
-export async function* moduleQuerySource(c,{workspaceId,type,types,reference,query,status,tags,tagMode,kind,archived,moduleId,projectId,scopeIds,key,keys,resourceId,supplierId=null,recursive,plans,referenceNamespaces},{signal,check=()=>{}}={}){
+export async function* moduleQuerySource(c,{workspaceId,type,types,reference,query,status,tags,tagMode,kind,archived,moduleId,projectId,scopeIds,key,keys,resourceId,supplierId=null,categoryId=null,recursive,plans,referenceNamespaces},{signal,check=()=>{}}={}){
  const needle=query.toLowerCase(),scope=scopeIds&&new Set(scopeIds),namespaces=new Set(referenceNamespaces??(reference?[reference.workspaceId]:[]));
    const stockScope=moduleId==='resources'?(scope??inventoryScope(c.book,projectId,recursive)):null;
    // Explicit selections are already bounded by the public query limit. Read
@@ -61,6 +61,8 @@ export async function* moduleQuerySource(c,{workspaceId,type,types,reference,que
     // values, so compound filters never re-decode the same supporting object.
     const facts=new Map(selectedConstraint?[['constraint',selectedConstraint]]:[]),fact=name=>{if(!facts.has(name))facts.set(name,c[name](member));return facts.get(name);};
     if(resourceId&&(await fact('constraint')).data.resourceId!==resourceId)continue;
+    // 'none' keeps the items without a category; an item saved without the field has none.
+    if(categoryId!==null&&((await fact('constraint')).data.categoryId??null)!==(categoryId==='none'?null:categoryId))continue;
     if(kind!==null&&(await fact('constraint')).data.kind!==kind||archived!==null&&(await fact(type==='category'?'inventory':'calendar'))?.data.archived!==archived)continue;
     if(moduleId==='resources'){
      if(stockScope){

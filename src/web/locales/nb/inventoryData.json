@@ -34,5 +34,34 @@
   "purposeTransfer": "Beholdning flyttet mellom steder",
   "loadingPlaces": "Laster inn prosjektene i arbeidsområdet…",
   "placesFailed": "Prosjektene i arbeidsområdet kunne ikke lastes inn, så lagerstedene kan ikke vises.",
-  "retryPlaces": "Last inn prosjektene på nytt"
+  "retryPlaces": "Last inn prosjektene på nytt",
+  "categoryFilter": "Kategori",
+  "anyCategory": "Alle kategorier",
+  "noCategory": "Ingen kategori",
+  "kindFilter": "Type",
+  "anyKind": "Alle typer",
+  "kindObjects": "Gjenstander",
+  "kindMaterials": "Materialer",
+  "kindEquipment": "Utstyr",
+  "kindSoftware": "Programvare",
+  "cardCategory": "Kategori: {name}",
+  "categoryUnavailable": "Kategorien er ikke tilgjengelig",
+  "categoryItemCount": {
+    "one": "{count} element i denne kategorien",
+    "other": "{count} elementer i denne kategorien"
+  },
+  "showCategoryItems": "Vis disse elementene",
+  "showCategoryItemsNamed": "Vis elementene i {name}",
+  "nothingHeldAt": "Ingenting er lagret på {location} ennå.",
+  "nothingMatchesAt": "Ingenting som er lagret på {location}, passer.",
+  "countingAll": "Teller hele lageret…",
+  "showAllInventory": {
+    "one": "Vis hele lageret ({count} element)",
+    "other": "Vis hele lageret ({count} elementer)"
+  },
+  "showMatchesEverywhere": "Vis treff i hele lageret ({count})",
+  "showAllInventoryPlain": "Vis hele lageret",
+  "nothingMatchesAnywhere": "Ingenting i hele lageret passer heller.",
+  "namesFailed": "Navnene på kategoriene kunne ikke lastes inn.",
+  "retryNames": "Last inn kategoriene på nytt"
 }

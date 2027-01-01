@@ -398,6 +398,15 @@
       "title": "Inventario y componentes de prototipos",
       "sections": [
         {
+          "id": "find-items",
+          "title": "Encontrar elementos en el inventario",
+          "paragraphs": [
+            "La pestaña de elementos muestra todos los elementos del inventario, de 25 en 25 y por orden de nombre, para que pueda recorrerlo sin saber qué buscar. Reduzca la lista con {ui:inventoryData.categoryFilter} (una categoría, o {ui:inventoryData.noCategory} para los elementos que aún no tienen ninguna), {ui:inventoryData.kindFilter} (objetos, materiales, equipos o software), el estado, {ui:inventoryData.tagFilter} y {ui:inventoryPurchases.supplierFilter}, o escriba parte de un nombre, código, lugar de almacenamiento o descripción en la búsqueda. Los filtros se combinan, y cada ficha muestra la categoría y el tipo del elemento.",
+            "La pestaña de categorías muestra cuántos elementos tiene cada categoría. Elija {ui:inventoryData.showCategoryItems} para abrir la pestaña de elementos con esa categoría elegida.",
+            "{ui:moduleEditors.inventoryLocation} elige qué existencias ve: todo el inventario o un proyecto. Si abre el inventario desde un proyecto, empieza en ese proyecto. Cuando un proyecto todavía no tiene nada, o nada de lo que tiene coincide con la búsqueda y los filtros, la lista lo indica y ofrece un botón que muestra todo el inventario con el número de elementos que contiene."
+          ]
+        },
+        {
           "id": "drafts",
           "title": "Recuperar trabajo inacabado de herramientas",
           "paragraphs": [

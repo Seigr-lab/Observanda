@@ -34,5 +34,34 @@
   "purposeTransfer": "Existencias trasladadas entre ubicaciones",
   "loadingPlaces": "Cargando los proyectos del espacio de trabajo…",
   "placesFailed": "No se han podido cargar los proyectos del espacio de trabajo, así que no se pueden mostrar las ubicaciones de las existencias.",
-  "retryPlaces": "Volver a cargar los proyectos"
+  "retryPlaces": "Volver a cargar los proyectos",
+  "categoryFilter": "Categoría",
+  "anyCategory": "Cualquier categoría",
+  "noCategory": "Sin categoría",
+  "kindFilter": "Tipo",
+  "anyKind": "Cualquier tipo",
+  "kindObjects": "Objetos",
+  "kindMaterials": "Materiales",
+  "kindEquipment": "Equipos",
+  "kindSoftware": "Software",
+  "cardCategory": "Categoría: {name}",
+  "categoryUnavailable": "Categoría no disponible",
+  "categoryItemCount": {
+    "one": "{count} elemento en esta categoría",
+    "other": "{count} elementos en esta categoría"
+  },
+  "showCategoryItems": "Mostrar estos elementos",
+  "showCategoryItemsNamed": "Mostrar los elementos de {name}",
+  "nothingHeldAt": "Todavía no hay nada en {location}.",
+  "nothingMatchesAt": "Nada de lo que hay en {location} coincide.",
+  "countingAll": "Contando todo el inventario…",
+  "showAllInventory": {
+    "one": "Mostrar todo el inventario ({count} elemento)",
+    "other": "Mostrar todo el inventario ({count} elementos)"
+  },
+  "showMatchesEverywhere": "Mostrar las coincidencias de todo el inventario ({count})",
+  "showAllInventoryPlain": "Mostrar todo el inventario",
+  "nothingMatchesAnywhere": "Tampoco hay coincidencias en todo el inventario.",
+  "namesFailed": "No se han podido cargar los nombres de las categorías.",
+  "retryNames": "Volver a cargar las categorías"
 }

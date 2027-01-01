@@ -398,6 +398,15 @@
       "title": "Inventari i components de prototips",
       "sections": [
         {
+          "id": "find-items",
+          "title": "Trobar elements a l'inventari",
+          "paragraphs": [
+            "La pestanya d'elements mostra tots els elements de l'inventari, de 25 en 25 i per ordre de nom, perquè el pugueu recórrer sense saber què cal cercar. Reduïu la llista amb {ui:inventoryData.categoryFilter} (una categoria, o {ui:inventoryData.noCategory} per als elements que encara no en tenen cap), {ui:inventoryData.kindFilter} (objectes, materials, equipament o programari), l'estat, {ui:inventoryData.tagFilter} i {ui:inventoryPurchases.supplierFilter}, o escriviu part d'un nom, codi, lloc d'emmagatzematge o descripció a la cerca. Els filtres es combinen, i cada fitxa mostra la categoria i el tipus de l'element.",
+            "La pestanya de categories mostra quants elements té cada categoria. Trieu {ui:inventoryData.showCategoryItems} per obrir la pestanya d'elements amb aquella categoria triada.",
+            "{ui:moduleEditors.inventoryLocation} tria quines existències veieu: tot l'inventari o un projecte. Si obriu l'inventari des d'un projecte, comença en aquell projecte. Quan un projecte encara no té res, o res del que hi ha no coincideix amb la cerca i els filtres, la llista ho diu i ofereix un botó que mostra tot l'inventari amb el nombre d'elements que té."
+          ]
+        },
+        {
           "id": "drafts",
           "title": "Recupera treball inacabat de les eines",
           "paragraphs": [

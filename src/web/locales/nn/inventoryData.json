@@ -34,5 +34,34 @@
   "purposeTransfer": "Behaldning flytta mellom stader",
   "loadingPlaces": "Lastar inn prosjekta i arbeidsområdet…",
   "placesFailed": "Prosjekta i arbeidsområdet kunne ikkje lastast inn, så lagerstadene kan ikkje visast.",
-  "retryPlaces": "Last inn prosjekta på nytt"
+  "retryPlaces": "Last inn prosjekta på nytt",
+  "categoryFilter": "Kategori",
+  "anyCategory": "Alle kategoriar",
+  "noCategory": "Ingen kategori",
+  "kindFilter": "Type",
+  "anyKind": "Alle typar",
+  "kindObjects": "Gjenstandar",
+  "kindMaterials": "Material",
+  "kindEquipment": "Utstyr",
+  "kindSoftware": "Programvare",
+  "cardCategory": "Kategori: {name}",
+  "categoryUnavailable": "Kategorien er ikkje tilgjengeleg",
+  "categoryItemCount": {
+    "one": "{count} element i denne kategorien",
+    "other": "{count} element i denne kategorien"
+  },
+  "showCategoryItems": "Vis desse elementa",
+  "showCategoryItemsNamed": "Vis elementa i {name}",
+  "nothingHeldAt": "Ingenting er lagra på {location} enno.",
+  "nothingMatchesAt": "Ingenting som er lagra på {location}, passar.",
+  "countingAll": "Tel heile lageret…",
+  "showAllInventory": {
+    "one": "Vis heile lageret ({count} element)",
+    "other": "Vis heile lageret ({count} element)"
+  },
+  "showMatchesEverywhere": "Vis treff i heile lageret ({count})",
+  "showAllInventoryPlain": "Vis heile lageret",
+  "nothingMatchesAnywhere": "Ingenting i heile lageret passar heller.",
+  "namesFailed": "Namna på kategoriane kunne ikkje lastast inn.",
+  "retryNames": "Last inn kategoriane på nytt"
 }
