@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "generator": "Observanda",
-  "releaseId": "6d316bb5d41100e1f098c881e045a35e263c5c81ee1063edb43320818fb37ea5",
+  "releaseId": "81c6ba47bcba5f92742de88db8adb0a1f06372501fa30b89726d37881fa7eb23",
   "projects": [],
   "entries": [],
   "files": [
@@ -78,7 +78,7 @@
     {
       "path": "records/samples.html",
       "bytes": 29293,
-      "sha256": "986505b997d41a10d868e210dfa3f39cae26f74cfcb901063af6d77c642f08fd"
+      "sha256": "85b8f84b299c1e730fb8a46ddebfb6d2d0650547ceee7b51cfc9f89e76e22f0f"
     },
     {
       "path": "records/calculations.html",
@@ -586,9 +586,9 @@
       "sha256": "251f397c5bfa76d55d44c61e81e4af28a466894c508d165b121f78577e5775d9"
     },
     {
-      "path": "assets/822766a379c936a18930b5500bb9b1350fa49cbf32776b0810f9cc025e2332d0.png",
-      "bytes": 158679,
-      "sha256": "822766a379c936a18930b5500bb9b1350fa49cbf32776b0810f9cc025e2332d0"
+      "path": "assets/fcb7d81c63ec1a316208f6ff600506f27ff95a32fe0cf036df53009034b92cca.png",
+      "bytes": 155723,
+      "sha256": "fcb7d81c63ec1a316208f6ff600506f27ff95a32fe0cf036df53009034b92cca"
     },
     {
       "path": "assets/e135a196bc0dc5b242efda6da38b8a622381a546c38c6e6b9e5311e7a83cc569.png",
@@ -606,19 +606,19 @@
       "sha256": "38a956056612ad21025938f826dbdc790c5809b16f8a43000e2fbd480be2eb4b"
     },
     {
-      "path": "assets/99d321379dd87ec37bb8fd760cc0eecdf7a8228ef3703e5e01628748745f8f83.png",
-      "bytes": 33593,
-      "sha256": "99d321379dd87ec37bb8fd760cc0eecdf7a8228ef3703e5e01628748745f8f83"
+      "path": "assets/ee04599214dc5d7059a09be1dc1ad68308a6ba682f27c0c67297338ddd5a42ea.png",
+      "bytes": 31345,
+      "sha256": "ee04599214dc5d7059a09be1dc1ad68308a6ba682f27c0c67297338ddd5a42ea"
     },
     {
-      "path": "assets/495ff4afafb1691434034cb3b1b63dc3c3f7b81b71ca417d2596615001ea695e.png",
-      "bytes": 118374,
-      "sha256": "495ff4afafb1691434034cb3b1b63dc3c3f7b81b71ca417d2596615001ea695e"
+      "path": "assets/821bf077da2545b1457e400d5687cf1daec40cf78e3c24229bb7ba6cedc9152f.png",
+      "bytes": 109949,
+      "sha256": "821bf077da2545b1457e400d5687cf1daec40cf78e3c24229bb7ba6cedc9152f"
     },
     {
-      "path": "assets/f6ba8fb7138761e5a1a7975f6dbb5e14e55939e545ffd0ad57d00ebff16a7706.png",
-      "bytes": 246891,
-      "sha256": "f6ba8fb7138761e5a1a7975f6dbb5e14e55939e545ffd0ad57d00ebff16a7706"
+      "path": "assets/68903b8b12b56d6dd6c347af41ea76c83deaa8d57a1dc2b46392643c159882e5.png",
+      "bytes": 226373,
+      "sha256": "68903b8b12b56d6dd6c347af41ea76c83deaa8d57a1dc2b46392643c159882e5"
     },
     {
       "path": "assets/184fc981deef6b30759fe7afd3842823d5b1901012b0a28b0a6c2302a6a9d208.png",
@@ -1418,7 +1418,7 @@
     {
       "path": "styles/source-a9c4f42811f69678897fb420c3d94e1be3565315da8cdc5e8c9bc3f26faa52b4.css",
       "bytes": 58610,
-      "sha256": "04cf6c3a80c14c58105085229925be9ee30af1120620f25a8e85d0b8423d767a"
+      "sha256": "228968002a81e7a0b54ecb0ee603e54d0baefe960cf038616eca388af4f4bb24"
     },
     {
       "path": "styles/source-c2f6036593def7e72fe190c0da9359e143a644cfe912a36dafc11454c4dfd754.css",
