@@ -26,8 +26,9 @@ export async function checkProjectDomainSchemas(store,registry){
  if(actual.join()!==(registry?.domains??[]).join())throw new AppError('CATALOGUE_DAMAGED');
 }
 
+export const domainFormatSQL='SELECT version FROM domain_format';
 export async function checkProjectDomainOwner(store){
- const versions=await store.db.all('SELECT version FROM domain_format');if(versions.length!==1||versions[0].version!==1)throw new AppError('CATALOGUE_DAMAGED');
+ const versions=await store.db.all(domainFormatSQL);if(versions.length!==1||versions[0].version!==1)throw new AppError('CATALOGUE_DAMAGED');
  const owner=await store.object('owner'),expected=moduleDomainOwner(store.workspace,store.namespaceId);
  if(!owner||Object.keys(owner).sort().join()!==['domain','namespaceId','projectId','vaultId','version',...['pdfFormat','resourceQualityFormat'].filter(key=>Object.hasOwn(owner,key))].sort().join()||owner.version!==expected.version||owner.projectId!==expected.projectId||owner.namespaceId!==store.namespaceId||owner.domain!==store.domain||owner.vaultId!==store.workspace.vault.id)throw new AppError('CATALOGUE_DAMAGED');
  resourceQualityFormat(owner,store.domain);

@@ -28,6 +28,8 @@ import {diagnosticCount} from '../operational-diagnostics.js';
 import {MODULE_BYTES} from './capacity.js';
 const hash=value=>digest(serialize(value));
 const damaged=()=>{throw new AppError('CATALOGUE_DAMAGED');};
+// A store's item and change counts, checked against its head. Batched readers send the same text.
+export const moduleHeadCountsSQL='SELECT (SELECT count(*) FROM module_entities)::text AS entities,count(*)::text AS events,COALESCE(max(ordinal),0)::text AS last FROM module_events';
 export const moduleEntityBytes=entity=>{
  const text=JSON.stringify(entity,null,2);let lines=1,offset=-1;
  while((offset=text.indexOf('\n',offset+1))!==-1)lines++;
@@ -57,7 +59,7 @@ export class ModuleCatalogue{
   const s=this.store,row=await moduleStateRow(s,'modules'),head=row?s.decode('state','modules',row.payload):{workspaceId,revision:0,entities:[]};
   const verify=async()=>{
   diagnosticCount('moduleHeadChecks');
-  const counts=await s.db.get('SELECT (SELECT count(*) FROM module_entities)::text AS entities,count(*)::text AS events,COALESCE(max(ordinal),0)::text AS last FROM module_events');
+  const counts=await s.db.get(moduleHeadCountsSQL);
   if(!row){
    if(counts.entities!=='0'||counts.events!=='0')damaged();
    await this.membersIndex.check({memberVersion:1,root:null},'0');

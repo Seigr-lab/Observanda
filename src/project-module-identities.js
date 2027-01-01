@@ -12,6 +12,8 @@ const damaged=()=>{throw new AppError('CATALOGUE_DAMAGED');};
 const sorted=values=>Array.isArray(values)&&values.every(validModuleDomain)&&new Set(values).size===values.length&&[...values].sort().join()===values.join();
 export class ProjectModuleIdentities{
  constructor(research,registry,inspect){this.research=research;this.registry=registry;this.inspect=inspect;this.owners=new Map();if(registry?.commandVersion!==1)throw new AppError('ACCESS_UPGRADE');}
+ // Let the reader prepare the stores a read is about to open, all at once.
+ async prepare(domains){await this.inspect.prepare?.(domains.filter(domain=>!this.owners.has(domain)));}
  async owner(domain){
   if(!this.registry.domains.includes(domain))damaged();
   if(!this.owners.has(domain)){const store=await this.inspect(domain),catalogue=new ModuleCatalogue(store);this.owners.set(domain,{store,catalogue,head:await catalogue.head(this.registry.namespaceId)});}

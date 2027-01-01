@@ -34,12 +34,18 @@ function keyRange(table,prefix){
  if(upper!==null){values.push(upper);where.push(column+' COLLATE "C"<$'+values.length);}
  return {column,values,where};
 }
+// One page of a key range count. A batched reader names its schema-qualified
+// table in `source` and numbers the parameters from `first`.
+export function catalogueCountPage(table,prefix='',{after=null,source=table,first=1}={}){
+ const range=keyRange(table,prefix),values=[...range.values],where=[...range.where];
+ if(after!==null){values.push(after);where.push(range.column+' COLLATE "C">$'+values.length);}
+ const numbered=where.map(clause=>clause.replace(/\$(\d+)$/,(_,n)=>'$'+(Number(n)+first-1)));
+ return {query:'SELECT count(*)::text AS count,max(key COLLATE "C") AS last FROM (SELECT '+range.column+' AS key FROM '+source+(numbered.length?' WHERE '+numbered.join(' AND '):'')+' ORDER BY '+range.column+' COLLATE "C" LIMIT 1024) AS page',values};
+}
 export async function catalogueIndexedCount(db,table,prefix=''){
- const range=keyRange(table,prefix);let after=null,total=0;
+ let after=null,total=0;
  while(true){
-  const values=[...range.values],where=[...range.where];
-  if(after!==null){values.push(after);where.push(range.column+' COLLATE "C">$'+values.length);}
-  const query='SELECT count(*)::text AS count,max(key COLLATE "C") AS last FROM (SELECT '+range.column+' AS key FROM '+table+(where.length?' WHERE '+where.join(' AND '):'')+' ORDER BY '+range.column+' COLLATE "C" LIMIT 1024) AS page';
+  const {query,values}=catalogueCountPage(table,prefix,{after});
   const row=await db.get(query,...values),count=Number(row.count);total+=count;
   if(!Number.isSafeInteger(count)||count<0||count>1024||!Number.isSafeInteger(total)||count>0&&typeof row.last!=='string')throw new Error('Invalid catalogue count');
   if(count<1024)return total;
