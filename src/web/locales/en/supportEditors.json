@@ -103,7 +103,8 @@
   "moduleUnavailable": "Module unavailable",
   "moduleEnable": "Enable this module in Preferences. Its data and settings are retained.",
   "moduleManage": "Manage modules",
-  "moduleProjectUnavailable": "This tool is not enabled for this project. Choose its projects in Preferences.",
+  "moduleProjectUnavailable": "This project does not use this module. Tick it under “Modules this project uses” in the project's settings.",
+  "moduleProjectSettings": "Open project settings",
   "moduleNoScreen": "This module has no available workspace screen.",
   "moduleEnableFirst": "Enable this module in Preferences to use it.",
   "moduleOpening": "Opening module…"

@@ -103,7 +103,8 @@
   "moduleUnavailable": "Módulo no disponible",
   "moduleEnable": "Activa este módulo en Preferencias. Sus datos y ajustes se conservan.",
   "moduleManage": "Gestionar módulos",
-  "moduleProjectUnavailable": "Esta herramienta no está activada para este proyecto. Elige sus proyectos en Preferencias.",
+  "moduleProjectUnavailable": "Este proyecto no usa este módulo. Márcalo en «Módulos que usa el proyecto», en la configuración del proyecto.",
+  "moduleProjectSettings": "Abrir la configuración del proyecto",
   "moduleNoScreen": "Este módulo no tiene ninguna pantalla disponible en el espacio de trabajo.",
   "moduleEnableFirst": "Activa este módulo en Preferencias para utilizarlo.",
   "moduleOpening": "Abriendo el módulo…"

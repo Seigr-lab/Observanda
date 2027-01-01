@@ -41,6 +41,15 @@ test('workspace loading translates known failure codes and preserves unknown det
   fail=false;await node('#workspace-load-retry').onclick();await pending;
  }
 });
+test('a module with items opens in an open project only when the project uses it',async context=>{
+ context.after(()=>activateLanguage('en'));
+ const state={book:{id:'project-book',projects:[{id:'project',title:'Field project',tools:[]}]},projectOwner:{projectId:'project'},storage:{contextId:'context'},moduleId:'scientific-calculator',modulePath:'',dashboardSettings:{enabledModules:['scientific-calculator']}};
+ const ui=moduleWorkbench({state,esc,render(){},api:async()=>{assert.fail('No request for a module the project does not use');}});
+ let html=ui.view();assert.ok(html.includes(esc(t('supportEditors','moduleProjectUnavailable'))));assert.ok(html.includes('data-action="edit-project" data-id="project"'));
+ assert.equal(await ui.ready('scientific-calculator'),null);
+ state.book.projects[0].tools=['scientific-calculator'];html=ui.view();assert.equal(html.includes(esc(t('supportEditors','moduleProjectUnavailable'))),false);
+ state.projectOwner=null;state.book.projects[0].tools=[];html=ui.view();assert.equal(html.includes(esc(t('supportEditors','moduleProjectUnavailable'))),false,'The workspace uses every module switched on');
+});
 test('disabled and unavailable module shells use current labels without changing feature configuration',async context=>{
  context.after(()=>activateLanguage('en'));
  const state={book:{id:'workspace',projects:[{id:'project',title:'Authored <project>',tools:[]}]},storage:{contextId:'context'},moduleId:'planning',modulePath:'scope/project/agenda',dashboardSettings:{enabledModules:[]}},before=structuredClone(state);
@@ -48,6 +57,7 @@ test('disabled and unavailable module shells use current labels without changing
  for(const locale of locales){
   await load(locale);activateLanguage(locale);let html=ui.view();assert.ok(html.includes(esc(moduleLabel(module))));assert.ok(html.includes(esc(t('supportEditors','moduleEnable'))));
   state.dashboardSettings.enabledModules=['planning'];html=ui.view();assert.ok(html.includes(esc(moduleLocationLabel(module))));assert.ok(html.includes(esc(t('supportEditors','moduleProjectUnavailable'))));
+  assert.ok(html.includes('data-action="edit-project" data-id="project"'),'The project whose settings choose the module is one click away');
   state.modulePath='';html=ui.view();assert.ok(html.includes(esc(t('supportEditors','moduleNoScreen'))));
   state.moduleId='unknown';html=ui.view();assert.ok(html.includes(esc(t('supportEditors','moduleUnavailable'))));
   state.moduleId=before.moduleId;state.modulePath=before.modulePath;state.dashboardSettings.enabledModules=[];assert.deepEqual(state,before);

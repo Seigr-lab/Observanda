@@ -10,6 +10,11 @@ import {clearVault} from './encryption.js';
 import {AppError} from './errors.js';
 import {createCatalogueConnections} from './catalogue-connections.js';
 import {withQueryCacheScope} from './query-cache-scope.js';
+import {validProjectTools} from './web/project-tools.js';
+// The modules a project uses, from the project's current entry (the same one its lab books report).
+async function currentProjectTools(books){
+ const tools=(await books.projectEntry()).tools??[];if(!validProjectTools(tools))throw new AppError('FORMAT');return tools;
+}
 const accessCodes=new Set(['ACCESS_LOCKED','ACCESS_DENIED','ACCESS_WAIT','AUTH','DEVICE_UNKNOWN']);
 const unavailableCodes=new Set([...accessCodes,'STORAGE_PROJECT_BUSY','LAB_BOOK_IMPORT_PENDING','LAB_BOOK_MOVE_PENDING','STORAGE_INCOMPLETE']);
 // A registry that locates each project once for one stage of a walk.
@@ -22,7 +27,8 @@ function locatedOnce(registry){
  return view;
 }
 export function projectRecordCollection(application,client,check){
- return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1,concurrentProjects=1})=>{
+ return async(consume,{workspaceId,query,scope,signal,selection=null,namespaces=null,workspaceStock=false,includeBooks=true,includeOwner=()=>true,onUnavailable=null,concurrentBooks=1,concurrentProjects=1,projectModules=false})=>{
+  if(typeof projectModules!=='boolean')throw new AppError('INVALID');
   if(![concurrentBooks,concurrentProjects].every(value=>Number.isSafeInteger(value)&&value>=1&&value<=8)||concurrentBooks*concurrentProjects>8)throw new AppError('INVALID');
   const registry=await application.registry();
   return withProjectCollectionDirectory(registry,{workspaceId,query,scope,selection,namespaces,workspaceStock,signal},async directory=>{
@@ -51,7 +57,9 @@ export function projectRecordCollection(application,client,check){
      await owner.use(async project=>{
       admitted=true;
       const books=new LabBookRegistry(project),stamp=await books.version(),current=()=>owner.check();
-      if(includeOwner({workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null})&&(!namespaces||namespaces.has(entry.namespaceId)))await consume(project,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title},selectedScope);
+      // With projectModules, every address in this project names the modules the project uses.
+      const modules=projectModules?{projectTools:await currentProjectTools(books)}:{};
+      if(includeOwner({workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null})&&(!namespaces||namespaces.has(entry.namespaceId)))await consume(project,{workspaceId:entry.namespaceId,projectId:entry.projectId,labBookId:null,projectTitle:entry.summary.title,...modules},selectedScope);
       if(includeBooks)await books.inspect(async bookView=>{
       const selectedBooks=async function*(){if(namespaces){for(const id of [...namespaces].sort()){const row=await bookView.get(id,{index:'namespace'});if(row?.state==='active')yield row.entry;}}else if(selectedScope?.notebookIds){const values=[];for(const id of selectedScope.notebookIds){const row=await bookView.get(id);if(row?.state==='active')values.push(row.entry);}yield* values.sort((a,b)=>a.namespaceId<b.namespaceId?-1:1);}else for await(const row of bookView.entries({index:'namespace',signal}))if(row.state==='active')yield row.entry;};
       // Lab books are visited one at a time unless the caller's results do not depend on the
@@ -62,7 +70,7 @@ export function projectRecordCollection(application,client,check){
        const access=new LabBookAccessSession(application,client,project,book.labBookId,current);let vault,accessEtag,bookRoot,bookAdmitted=false;
        try{
         const router=new LabBookRouter(books,{authorize:async()=>{await access.check();return true;},unlock:async(value,saved)=>{bookRoot=value.root;accessEtag=saved.etag;return vault=await access.key(value.root);}});
-        await application.tracked(()=>router.withLabBook(book.labBookId,storage=>{bookAdmitted=true;return withQueryCacheScope(application,client,[access.expected],()=>consume(storage,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title},selectedScope));}),entry.projectId,book.labBookId);
+        await application.tracked(()=>router.withLabBook(book.labBookId,storage=>{bookAdmitted=true;return withQueryCacheScope(application,client,[access.expected],()=>consume(storage,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title,...modules},selectedScope));}),entry.projectId,book.labBookId);
         const assertBook=async()=>{await access.check();if((await readAccess(bookRoot)).etag!==accessEtag)throw access.error(new AppError('ACCESS_LOCKED'));};
         await assertBook();checks.push(assertBook);
        }catch(error){const failure=access.error(error);if(bookAdmitted||!await unavailable(failure,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title}))throw failure;}finally{await clearVault(vault);}

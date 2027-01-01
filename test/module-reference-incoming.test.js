@@ -37,6 +37,8 @@ test('incoming links compose qualified summaries, preserve source independence a
  for(const p of f.projects)await app.unlock(client,p.projectId,{});
  const bookAction=(book,action)=>app.run(client,projectRequest('/api/projects/'+book.projectId+'/lab-books/'+book.labBookId+'/access/'+action,'POST'),action==='unlock'?{password:'Protected observations 456!'}:{});
  for(const b of f.books)await bookAction(b,'unlock');
+ // Each project uses Planning, so its own and its lab books' tasks are linked from the record.
+ for(const owner of f.owners.filter(owner=>owner.projectId&&!owner.labBookId)){const current=await owner.storage.outline();await app.renames.save(client,owner.projectId,{id:randomUUID(),etag:current.etag,project:{...current.metadata.projects[0],tools:['planning']}});}
  const target={workspaceId:f.books[0].namespaceId,type:'record',id:f.books[0].before.book.entries[0].id},taskId=randomUUID(),entities=[];
  for(const owner of f.owners){const entity=task(taskId,[target]);entities.push(entity);await seedModuleCurrent(owner.storage,owner.workspaceId,[entity]);}
  const base={workspaceId:f.workspaceId,target,types:['task'],query:'',cursor:null,limit:2},visit=projectRecordCollection(app,client,async()=>{});

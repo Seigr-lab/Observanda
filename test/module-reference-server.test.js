@@ -41,7 +41,9 @@ async function fixture(t){
  const book=async title=>(await result(await call(base+'/lab-books/create',{id:randomUUID(),username:'',password:'',book:{id:randomUUID(),projectId,title}}))).book;
  const a=await book('Measurements'),b=await book('Calculations');
  async function storage(entry,Class,id){const key=await verifyAccess(await readAccess(entry.root),'','',{deviceStore:device});vaults.push(key);return new Class(entry.root,id,key);}
- return {directory,app,call,client,initial,workspace,registry,project,projectId,base,a,b,own:base+'/lab-books/'+a.labBookId,other:base+'/lab-books/'+b.labBookId,parent:await storage(project,ProjectStorage,projectId),selected:await storage(a,LabBookStorage,a.labBookId),sibling:await storage(b,LabBookStorage,b.labBookId)};
+ // The modules this project uses, saved in its settings as the project dialog does.
+ const useModules=async tools=>{const start=await result(await call(base+'/workspace/read/start',{}));await result(await call(base+'/settings/save',{id:randomUUID(),etag:start.etag,project:{...start.metadata.projects[0],tools}}));};
+ return {useModules,directory,app,call,client,initial,workspace,registry,project,projectId,base,a,b,own:base+'/lab-books/'+a.labBookId,other:base+'/lab-books/'+b.labBookId,parent:await storage(project,ProjectStorage,projectId),selected:await storage(a,LabBookStorage,a.labBookId),sibling:await storage(b,LabBookStorage,b.labBookId)};
 }
 test('module reference APIs discover and resolve owner summaries, save links, isolate grants and preserve unavailable targets',{timeout:180000},async t=>{
  const f=await fixture(t),id=randomUUID(),ref={workspaceId:f.a.namespaceId,type:'calculation',id},foreignRecord={workspaceId:f.a.namespaceId,type:'record',id:randomUUID()},prefix=f.other+'/modules/references/',host=f.b.namespaceId;
@@ -61,7 +63,10 @@ test('module reference APIs discover and resolve owner summaries, save links, is
   const opened=await result(await f.call(prefix+'resolve',{workspaceId:host,target:ref}));assert.equal(opened.owner.labBookId,f.a.labBookId);assert.equal(opened.openType,'calculation');
  }finally{ModuleCatalogue.prototype.selected=original;}
  const source=calculation(host,randomUUID(),'Linked calculation',[ref,foreignRecord]);const saved=await result(await f.call(f.other+'/modules/command',source));assert.deepEqual(saved.entities[0].data.links,[ref,foreignRecord]);
- const incoming=await result(await f.call(f.own+'/modules/references/incoming',{workspaceId:f.a.namespaceId,target:foreignRecord,types:['calculation'],query:'',cursor:null,limit:25}));assert.ok(incoming.items.some(item=>item.reference.workspaceId===host&&item.reference.id===source.payload.id));
+ // A project's lab books show links only from the modules the project uses.
+ const linkedFrom=async()=>(await result(await f.call(f.own+'/modules/references/incoming',{workspaceId:f.a.namespaceId,target:foreignRecord,types:['calculation'],query:'',cursor:null,limit:25}))).items.some(item=>item.reference.workspaceId===host&&item.reference.id===source.payload.id);
+ assert.equal(await linkedFrom(),false);
+ await f.useModules(['scientific-calculator']);assert.equal(await linkedFrom(),true);
  // An occupied source research writer and unrelated sibling writer do not block summaries.
  let release,entered;const gate=new Promise(resolve=>entered=resolve),hold=new Promise(resolve=>release=resolve),busy=f.workspace.withLock(()=>f.parent.withLock(()=>f.sibling.withLock(async()=>{entered();await hold;})));await gate;
  try{assert.equal((await f.call(prefix+'resolve',{workspaceId:host,target:ref})).status,200);}finally{release();await busy;}

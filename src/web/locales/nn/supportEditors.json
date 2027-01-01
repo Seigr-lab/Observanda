@@ -103,7 +103,8 @@
   "moduleUnavailable": "Modulen er utilgjengeleg",
   "moduleEnable": "Aktiver denne modulen i Innstillingar. Data og innstillingar vert tekne vare på.",
   "moduleManage": "Administrer modular",
-  "moduleProjectUnavailable": "Dette verktøyet er ikkje aktivert for dette prosjektet. Vel prosjekta i Innstillingar.",
+  "moduleProjectUnavailable": "Dette prosjektet brukar ikkje denne modulen. Kryss av for han under «Modular prosjektet brukar» i prosjektinnstillingane.",
+  "moduleProjectSettings": "Opna prosjektinnstillingane",
   "moduleNoScreen": "Denne modulen har ingen tilgjengeleg arbeidsområdeskjerm.",
   "moduleEnableFirst": "Aktiver denne modulen i Innstillingar for å bruke han.",
   "moduleOpening": "Opnar modulen…"

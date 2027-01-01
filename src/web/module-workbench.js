@@ -1,11 +1,15 @@
 import {researchContext} from './project-context.js';
 import {moduleOwnerApi} from './modules/owner-api.js';
-import {projectToolScope} from './project-tools.js';
+import {projectToolScope,projectUsesTool} from './project-tools.js';
 import {parseScope,normalizeScopePath} from './modules/scope.js';
 import {workspaceTool} from './modules/location-tools.js';
 // A location tool opens only at projects that use it; the workspace inventory's location is a place where its
-// stock is held, so every place of the workspace opens it.
-const scopeAvailable=(state,module)=>!module.locationTool||workspaceTool(module)||Boolean(projectToolScope(state.book,parseScope(state.modulePath).projectId,module.id));
+// stock is held, so every place of the workspace opens it. Any other module with items opens in an open project
+// or lab book only when the project uses it; the workspace itself uses every module switched on.
+const scopeAvailable=(state,module)=>module.locationTool?workspaceTool(module)||Boolean(projectToolScope(state.book,parseScope(state.modulePath).projectId,module.id))
+ :!module.entityTypes?.length||projectUsesTool(state.book,state.projectOwner?.projectId??null,module.id);
+// The project whose settings choose this module here, when there is one.
+const choosingProject=(state,module)=>module.locationTool?parseScope(state.modulePath).projectId??null:state.projectOwner?.projectId??null;
 import {FEATURE_MODULES,enabledModule} from './feature-modules.js';
 import {moduleLabel,moduleLocationLabel} from './module-presentation.js';
 import './i18n/catalogues/supportEditors.js';
@@ -71,7 +75,7 @@ export function moduleWorkbench(services){
   view(){
    const module=descriptor(state.moduleId);
    if(!module||!enabledModule(state.dashboardSettings,state.moduleId))return '<section class="panel"><h1>'+esc(module?moduleLabel(module):message('moduleUnavailable'))+'</h1><p>'+esc(message('moduleEnable'))+'</p><button class="button" data-action="dashboard-settings">'+esc(message('moduleManage'))+'</button></section>';
-   if(!available())return '<section class="panel"><h1>'+esc(moduleLocationLabel(module))+'</h1><p>'+esc(message('moduleProjectUnavailable'))+'</p><button class="button" data-action="dashboard-settings">'+esc(message('moduleManage'))+'</button></section>';
+   if(!available()){const projectId=choosingProject(state,module);return '<section class="panel"><h1>'+esc(moduleLocationLabel(module))+'</h1><p>'+esc(message('moduleProjectUnavailable'))+'</p>'+(projectId?'<button class="button" data-action="edit-project" data-id="'+esc(projectId)+'">'+esc(message('moduleProjectSettings'))+'</button>':'<button class="button" data-action="dashboard-settings">'+esc(message('moduleManage'))+'</button>')+'</section>';}
    return active()?.view(state.modulePath??'')??'<p>'+esc(message('moduleNoScreen'))+'</p>';
   },
   bind(){reconcile();for(const [id,instance] of instances)if(state.page!=='module'||state.moduleId!==id)instance.deactivate?.();if(state.page==='module'&&available())active()?.bind?.();},

@@ -7,7 +7,8 @@ import {templateText} from './custom-field-presentation.js';
 import {projectDirectoryChoices} from './project-directory-choices.js';
 import {localizedText,t} from './i18n/index.js';
 const projectText=localizedText('projectDirectory'),msg=(key,args)=>t('projectEditors',key,args);
-import {availableLocationTools} from './modules/location-tools.js';
+import {availableProjectModules} from './modules/location-tools.js';
+import {moduleLabel} from './module-presentation.js';
 import {enabledLabBookTypes} from './feature-modules.js';
 import {projectTypeChoices,projectTypeChoice,recommendedProfile,starterTemplate,templateAvailable} from './project-templates.js';
 
@@ -39,7 +40,7 @@ export function projectSettings(services){
   draft.title=f.elements.title.value;draft.description=f.elements.description.value;if(f.elements.parentId&&creation)draft.parentId=f.elements.parentId.value||null;
   if(creation){creation.username=f.elements.projectUsername.value;creation.password=f.elements.projectPassword.value;}
   draft.kind=type==='none'?'Project':type==='custom'?f.elements.customKind.value:projectTypeChoices(state.dashboardSettings).find(c=>c.id===type)?.label??draft.kind;
-  const available=new Set(availableLocationTools(state.dashboardSettings).map(m=>m.id));
+  const available=new Set(availableProjectModules(state.dashboardSettings).map(m=>m.id));
   draft.tools=[...(draft.tools??[]).filter(id=>!available.has(id)),...new FormData(f).getAll('projectTool')];
  }
  const isDirty=()=>{capture();return !!draft&&(JSON.stringify(draft)!==JSON.stringify(base)||JSON.stringify(creation)!==JSON.stringify(creationBase)||configuration.isDirty());};
@@ -88,7 +89,7 @@ export function projectSettings(services){
   return '<p>'+esc(t('configurationEditor','templateHelp'))+'</p><div class="project-template-source">'+field(t('configurationEditor','startingTemplate'),'<select data-project-template-source>'+sourceOptions()+'</select>'+directoryChoices.view('templates'))+button(t('configurationEditor','useTemplate'),'apply',source==='choose'?'disabled':'')+'</div>'+(replace?'<div class="project-template-confirm" role="alert"><p>'+esc(t('configurationEditor','replaceHelp'))+'</p>'+button(t('configurationEditor','replace'),'replace')+button(t('configurationEditor','keep'),'keep')+'</div>':'')+(draft.labBookTemplate?field(t('configurationEditor','templateName'),'<input name="templateName" required maxlength="160" value="'+esc(draft.labBookTemplate.name)+'">'):'')+(draft.labBookTemplate?configuration.view()+'<div class="inline-actions">'+button(t('configurationEditor','removeTemplate'),'remove','','subtle')+'</div>':'<p>'+esc(t('configurationEditor','noTemplate'))+'</p>');
  }
  function projectFields(){
-  const tools=availableLocationTools(state.dashboardSettings);
+  const tools=availableProjectModules(state.dashboardSettings);
   return field(msg('name'),'<input name="title" value="'+esc(draft.title)+'" required maxlength="160">')+
    '<div class="form-grid">'+field(msg('projectType'),'<select data-project-type>'+option('none',msg('noType'),type)+projectTypeChoices(state.dashboardSettings).map(c=>option(c.id,labBookProfileLabel(c.id.slice(8),c.label),type)).join('')+option('custom',msg('customType'),type)+'</select>')+
    (!creation&&state.projectOwner&&placementParent?field(projectText('inside'),'<select name="parentId" data-project-parent>'+parentOptions()+'</select>'):'')+'</div>'+
@@ -96,7 +97,7 @@ export function projectSettings(services){
    (type==='custom'?field(msg('customProjectType'),'<input name="customKind" required maxlength="80" value="'+esc(draft.kind)+'">'):'')+
    '<details data-project-optional><summary>'+esc(ux('optionalProject'))+'</summary>'+field(msg('description'),'<textarea name="description" rows="2" maxlength="1500">'+esc(draft.description)+'</textarea>')+
    '<section class="project-template-panel" aria-label="'+text('templateSelection')+'">'+field(msg('defaultTemplate'),'<select data-project-template-source>'+sourceOptions()+'</select>'+directoryChoices.view('templates'))+summary()+'<p class="muted">'+esc(t('templatePreferences','manage',{preferences:t('preferences','title'),templates:t('preferences','templates')}))+'</p></section>'+
-   (tools.length?'<fieldset class="project-tool-choices"><legend>'+text('projectTools')+'</legend>'+tools.map(m=>'<label class="checkbox"><input type="checkbox" name="projectTool" value="'+m.id+'" '+(draft.tools?.includes(m.id)?'checked':'')+'>'+esc(projectToolLabel(m.id,m.locationTool.label))+'</label>').join('')+'</fieldset>':'')+'</details>';
+   (tools.length?'<fieldset class="project-tool-choices"><legend>'+text('projectTools')+'</legend><p class="muted">'+text('projectToolsHint')+'</p>'+tools.map(m=>'<label class="checkbox"><input type="checkbox" name="projectTool" value="'+m.id+'" '+(draft.tools?.includes(m.id)?'checked':'')+'>'+esc(projectToolLabel(m.id,moduleLabel(m)))+'</label>').join('')+'</fieldset>':'')+'</details>';
  }
  function draw(focus){
   const optionalOpen=!!form()?.querySelector('[data-project-optional]')?.open,scroll=form()?.querySelector('.project-config-scroll')?.scrollTop??0,current=state.book.projects.some(p=>p.id===draft.id),template=mode==='template';
