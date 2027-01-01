@@ -11,6 +11,7 @@ import {AppError} from './errors.js';
 import {createCatalogueConnections} from './catalogue-connections.js';
 import {withQueryCacheScope} from './query-cache-scope.js';
 import {validProjectTools} from './web/project-tools.js';
+import {openLabBooks} from './lab-book-visits.js';
 // The modules a project uses, from the project's current entry (the same one its lab books report).
 async function currentProjectTools(books){
  const tools=(await books.projectEntry()).tools??[];if(!validProjectTools(tools))throw new AppError('FORMAT');return tools;
@@ -70,7 +71,8 @@ export function projectRecordCollection(application,client,check){
        const access=new LabBookAccessSession(application,client,project,book.labBookId,current);let vault,accessEtag,bookRoot,bookAdmitted=false;
        try{
         const router=new LabBookRouter(books,{authorize:async()=>{await access.check();return true;},unlock:async(value,saved)=>{bookRoot=value.root;accessEtag=saved.etag;return vault=await access.key(value.root);}});
-        await application.tracked(()=>router.withLabBook(book.labBookId,storage=>{bookAdmitted=true;return withQueryCacheScope(application,client,[access.expected],()=>consume(storage,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title,...modules},selectedScope));}),entry.projectId,book.labBookId);
+        // Lab books open in all walks together are bounded (lab-book-visits.js).
+        await openLabBooks.run(()=>application.tracked(()=>router.withLabBook(book.labBookId,storage=>{bookAdmitted=true;return withQueryCacheScope(application,client,[access.expected],()=>consume(storage,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title,...modules},selectedScope));}),entry.projectId,book.labBookId),{signal});
         const assertBook=async()=>{await access.check();if((await readAccess(bookRoot)).etag!==accessEtag)throw access.error(new AppError('ACCESS_LOCKED'));};
         await assertBook();checks.push(assertBook);
        }catch(error){const failure=access.error(error);if(bookAdmitted||!await unavailable(failure,{workspaceId:book.namespaceId,projectId:entry.projectId,labBookId:book.labBookId,projectTitle:entry.summary.title}))throw failure;}finally{await clearVault(vault);}
