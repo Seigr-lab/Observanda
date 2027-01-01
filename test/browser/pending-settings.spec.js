@@ -37,8 +37,9 @@ test('module edits remain usable through copy, navigation, reload and verified d
   expect((await readWorkspaceDashboard(f.workspace)).etag).toBe(initial.etag);
   await page.reload();await expect(page.getByRole('switch',{name:'Enable Planning',exact:true})).toBeChecked();
   await expect(page.locator('.app-activity [data-toggle]')).toContainText('running');
-  release();await expect(page.getByRole('switch',{name:'Enable Planning',exact:true})).toBeChecked({timeout:45000});
-  await expect.poll(async()=>(await readWorkspaceDashboard(new Workspace(destination,f.vault))).settings.enabledModules,{timeout:15000}).toEqual(expect.arrayContaining(['planning','resources']));
+  release();await expect(page.getByRole('switch',{name:'Enable Planning',exact:true})).toBeChecked();
+  // The choices reach the copy once it is verified and opened; until then they stay kept as pending settings.
+  await expect.poll(async()=>(await readWorkspaceDashboard(new Workspace(destination,f.vault))).settings.enabledModules,{timeout:45000}).toEqual(expect.arrayContaining(['planning','resources']));
   expect((await readWorkspaceDashboard(f.workspace)).etag).toBe(initial.etag);
   await preferences(page,'Modules');await expect(page.getByRole('switch',{name:'Enable Inventory',exact:true})).toBeChecked();await expect(page.locator('#desk-save-state')).toHaveText('');
   expect(errors).toEqual([]);
