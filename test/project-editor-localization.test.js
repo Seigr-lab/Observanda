@@ -19,8 +19,10 @@ const settings={enabledModules:['laboratory-beekeeping']};
 const projectId='00000000-0000-4000-8000-000000000001',bookId='00000000-0000-4000-8000-000000000002';
 
 function fixture(context){
- const previousDocument=globalThis.document,previousFormData=globalThis.FormData;
- context.after(()=>{globalThis.document=previousDocument;globalThis.FormData=previousFormData;activateLanguage('en');});
+ const previousDocument=globalThis.document,previousFormData=globalThis.FormData,previousNode=globalThis.Node;
+ context.after(()=>{globalThis.document=previousDocument;globalThis.FormData=previousFormData;globalThis.Node=previousNode;activateLanguage('en');});
+ // Editors tell page elements from commands sent without one; these stand-in controls are never elements.
+ globalThis.Node=class{};
  const project={id:projectId,title:'Project <authored> & 105₆',description:'Original',kind:'Beekeeping',tools:[],parentId:null};
  const book={id:bookId,projectId,title:'Book <authored> & 105₆',configuration:emptyConfiguration()};
  const state={book:{id:'00000000-0000-4000-8000-000000000003',title:'Workspace',projects:[project],notebooks:[book],entries:[]},storage:{contextId:'context'},dashboardSettings:settings};
