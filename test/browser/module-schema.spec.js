@@ -34,6 +34,10 @@ for(const nearLimit of [false,true])test((nearLimit?'Boundary':'Large')+' resour
    if(loseAcknowledgements&&response.ok()&&reply.etag)return route.fulfill({status:503,json:{message:'Lost large checkpoint reply'}});
    await route.fulfill({response});
   });
+  // A draft is written in parts: a write counts as open from its start until its finish request has ended. Counting
+  // starts before the first edit, so a draft already on its way when the next edit is made is counted whole.
+  let readsBack=0,writing=0,open=0;page.on('requestfinished',r=>{if(r.url().endsWith('/api/modules/drafts/read'))readsBack++;});
+  for(const event of ['request','requestfinished','requestfailed'])page.on(event,r=>{const url=r.url();if(!url.includes('/api/modules/drafts/transfer/'))return;writing+=event==='request'?1:-1;if(event==='request'&&url.endsWith('/transfer/start'))open++;if(event!=='request'&&url.endsWith('/transfer/finish'))open--;});
   const fields=main.getByRole('navigation',{name:'Field pages',exact:true});await fields.getByRole('button',{name:'Next',exact:true}).click();
   await expect(main.getByLabel('Field label',{exact:true}).first()).toHaveValue('Field 9');
   await main.getByLabel('Field label',{exact:true}).first().fill('Edited hidden field');
@@ -44,9 +48,6 @@ for(const nearLimit of [false,true])test((nearLimit?'Boundary':'Large')+' resour
   await expect(main.locator('.module-drafts')).toHaveCount(0);
   // Leaving never waits for a draft write. A write whose reply was lost is settled by reading the draft back, so
   // the newer edit follows instead of waiting behind replays, and nothing is reported as lost.
-  // A draft is written in parts: a write counts as open from its start until its finish request has ended.
-  let readsBack=0,writing=0,open=0;page.on('requestfinished',r=>{if(r.url().endsWith('/api/modules/drafts/read'))readsBack++;});
-  for(const event of ['request','requestfinished','requestfailed'])page.on(event,r=>{const url=r.url();if(!url.includes('/api/modules/drafts/transfer/'))return;writing+=event==='request'?1:-1;if(event==='request'&&url.endsWith('/transfer/start'))open++;if(event!=='request'&&url.endsWith('/transfer/finish'))open--;});
   await main.getByRole('button',{name:'Back to Categories',exact:true}).click();await expect(main.locator('[data-module-form]')).toHaveCount(0);
   // Draft writing has settled once a read-back happened and nothing is written or read back for two seconds.
   await expect.poll(async()=>{const seen=readsBack;await new Promise(resolve=>setTimeout(resolve,2000));return seen>0&&writing===0&&open===0&&readsBack===seen;},{timeout:120000,intervals:[0]}).toBe(true);await expect(main.getByRole('status').filter({hasText:'The draft could not be kept.'})).toHaveCount(0);
