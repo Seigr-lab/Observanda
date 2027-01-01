@@ -32,10 +32,10 @@ test('idle connections move between operation queues only with matching admissio
 
 test('queued readers keep their connection while concurrent writers use a separate fresh transaction',{timeout:60000},async t=>{
  const {ws}=await intakeFixture(t),owner=createCatalogueConnections(ws),firstEntered=gate(),releaseFirst=gate(),secondEntered=gate(),releaseSecond=gate();
- t.after(()=>owner.close());
  const write=value=>ws.withLock(()=>ws.catalogue(store=>store.putObject('queued-owner',{value})));
  await write(1);let firstDb,secondDb,writerDb;
- await owner.run(async()=>{
+ // The databases stop in the fixture's own clean-up, so these connections close first, also after a failure.
+ try{await owner.run(async()=>{
   const first=ws.catalogue(async store=>{firstDb=store.db;assert.deepEqual(await store.object('queued-owner'),{value:1});firstEntered.resolve();await releaseFirst.promise;assert.deepEqual(await store.object('queued-owner'),{value:1});});
   await firstEntered.promise;
   const second=ws.catalogue(async store=>{secondDb=store.db;assert.deepEqual(await store.object('queued-owner'),{value:2});secondEntered.resolve();await releaseSecond.promise;assert.deepEqual(await store.object('queued-owner'),{value:2});});
@@ -46,7 +46,7 @@ test('queued readers keep their connection while concurrent writers use a separa
    await write(3);
   }finally{releaseFirst.resolve();releaseSecond.resolve();await Promise.allSettled([first,second]);}
   assert.deepEqual(await ws.catalogue(store=>store.object('queued-owner')),{value:3});
- });
+ });}finally{await owner.close();}
 });
 
 test('background work cannot borrow a request catalogue connection',{timeout:60000},async t=>{
