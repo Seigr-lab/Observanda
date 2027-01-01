@@ -15,7 +15,7 @@ import {navigate,preferences} from './preferences-helper.js';
 
 test('retained BOM table mapping is reviewed before draft changes; originals, exact values and stock stay separate',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-import-browser-')),f=await labBookWorkspace(directory,{records:id=>sampleRecords(id).map((r,i)=>i?r:{...r,title:'Synthetic board build'})}),store=workspaceModules(f.book.storage),materials=new ResearchMaterials(f.book.storage),itemId=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-import-browser-')),f=await labBookWorkspace(directory,{tools:['resources'],records:id=>sampleRecords(id).map((r,i)=>i?r:{...r,title:'Synthetic board build'})}),store=workspaceModules(f.book.storage),materials=new ResearchMaterials(f.book.storage),itemId=randomUUID();
  const bytes=Buffer.from('Ref,Description,Needed,Do not fit,Exclude from BOM,Footprint,MPN,Private file\nR1-R2,4k7,2,no,,0603,00123,private/source\nC1,100n,1,yes,,0805,,\nX1,Excluded,1,no,yes,,,\n');
  const session=await materials.startImport({recordId:f.records[0].id,name:'synthetic-pcb.csv',size:bytes.length,provenance:'Synthetic test',derivesFrom:[]});
  await materials.appendImport(session.id,0,[bytes]);const original=await materials.finishImport(session.id);

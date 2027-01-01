@@ -17,7 +17,7 @@ import {openEvidence} from './record-editor-helper.js';
 test('upgrade a scalar calculator explicitly, retain exact structured results and repeat their pinned recipes',async({page},info)=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);
  const parent=await realpath(os.tmpdir()),directory=await mkdtemp(path.join(parent,'observanda-structured-calculator-ui-'));
- const f=await labBookWorkspace(directory,{records:id=>sampleRecords(id).map((record,index)=>index?record:{...record,title:'Structured result destination'})}),record=f.records[0],materials=new ResearchMaterials(f.book.storage),sourceId=randomUUID(),policy=defaultStructuredCalculationPolicy(),errors=[];policy.displayDigits=5;policy.rounding='ceiling';let app;
+ const f=await labBookWorkspace(directory,{tools:['scientific-calculator'],records:id=>sampleRecords(id).map((record,index)=>index?record:{...record,title:'Structured result destination'})}),record=f.records[0],materials=new ResearchMaterials(f.book.storage),sourceId=randomUUID(),policy=defaultStructuredCalculationPolicy(),errors=[];policy.displayDigits=5;policy.rounding='ceiling';let app;
  try{
   const dashboard=defaultDashboard();dashboard.views[0].panels=[];dashboard.enabledModules=['scientific-calculator'];await writeWorkspaceDashboard(f.workspace,dashboard,(await readWorkspaceDashboard(f.workspace)).etag);
   const commands=new ProjectModuleCommands(f.book.storage,f.book.workspaceId);await commands.initialize();await commands.execute({workspaceId:f.book.workspaceId,commandId:randomUUID(),action:'calculation.save',payload:{id:sourceId,expectedRevision:null,data:{name:'Pinned matrix calculation',links:[],engine:4,policy,mode:'expression',angle:'rad',expression:'sqrt(2)',digits:'',fromBase:10,toBase:6}}});

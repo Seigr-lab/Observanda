@@ -12,7 +12,7 @@ import {revealInEditor} from './record-editor-helper.js';
 
 test('physical and VST templates coexist; a record BOM reserves parts and records actual use through inventory',async({page})=>{
  test.setTimeout(90000);page.setDefaultTimeout(12000);
- const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-browser-')),f=await labBookWorkspace(directory,{workspaceTitle:'Synthetic electronics',projectTitle:'Prototype project',bookTitle:'Prototype journal',records:id=>{const list=sampleRecords(id);list[0].title='Board A first build';return list;}}),store=workspaceModules(f.book.storage),id=randomUUID();
+ const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-bom-browser-')),f=await labBookWorkspace(directory,{tools:['resources'],workspaceTitle:'Synthetic electronics',projectTitle:'Prototype project',bookTitle:'Prototype journal',records:id=>{const list=sampleRecords(id);list[0].title='Board A first build';return list;}}),store=workspaceModules(f.book.storage),id=randomUUID();
  await store.execute({workspaceId:f.book.workspaceId,commandId:randomUUID(),action:'resource.create',payload:{id,data:{projectId:null,placementId:null,name:'4k7 resistor',code:'RES-4K7',kind:'material',description:'',categoryId:null,schemaRevision:null,fieldSchema:[],values:{},location:'Drawer A',unit:'items',capacity:1,status:'available',links:[]},openingStock:{quantity:'100',projectId:null}}});
  const app=await startServer({root:f.root,port:0,headless:true,deviceStore:f.deviceStore,preferencesFile:path.join(directory,'preferences.json')}),main=page.locator('main'),dialog=page.locator('#dialog'),errors=[];
  const requestErrors=[];page.on('response',r=>{if(r.status()>=400)requestErrors.push(new URL(r.url()).pathname+' '+r.status());});

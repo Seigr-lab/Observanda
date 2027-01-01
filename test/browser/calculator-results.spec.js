@@ -19,9 +19,9 @@ test('retain a selected project calculation in another owner, preserve earlier e
  test.setTimeout(180000);page.setDefaultTimeout(15000);
  const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-calculator-result-ui-')),runtime=new WorkspaceDatabases({directory:path.join(directory,'runtime'),ownerId:randomUUID(),env:{...process.env,OBSERVANDA_POSTGRES_BIN:process.env.OBSERVANDA_TEST_POSTGRES_BIN}}),detach=installDatabaseProvider(runtime),errors=[],captures=[];let app,f;
  try{
-  f=await labBookWorkspace(directory,{database:false,records:id=>sampleRecords(id).map((entry,index)=>index?entry:{...entry,title:'Result destination'})});const record=f.records[0];
+  f=await labBookWorkspace(directory,{database:false,tools:['scientific-calculator'],records:id=>sampleRecords(id).map((entry,index)=>index?entry:{...entry,title:'Result destination'})});const record=f.records[0];
   const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['scientific-calculator'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
-  const sourceProject=await f.addProject('Calculation source'),source=await f.addLabBook(sourceProject,'Calculation source',{records:sampleRecords});
+  const sourceProject=await f.addProject('Calculation source',{tools:['scientific-calculator']}),source=await f.addLabBook(sourceProject,'Calculation source',{records:sampleRecords});
   const commands=new ProjectModuleCommands(source.storage,source.workspaceId);await commands.initialize();const sourceId=randomUUID(),policy=defaultStructuredCalculationPolicy();policy.displayDigits=1;
   await commands.execute({workspaceId:source.workspaceId,commandId:randomUUID(),action:'calculation.save',payload:{id:sourceId,expectedRevision:null,data:{name:'Scalar source',links:[],engine:4,policy,mode:'expression',angle:'rad',expression:'1/3',digits:'',fromBase:10,toBase:6}}});
   const materials=new ResearchMaterials(f.book.storage);app=await testServer({root:f.root,deviceStore:f.deviceStore,port:0,headless:true,preferencesFile:path.join(directory,'preferences.json')});page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(new URL(request.url()).pathname.endsWith('/calculator-retain'))captures.push({path:new URL(request.url()).pathname,body:request.postDataJSON()});});

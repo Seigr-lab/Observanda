@@ -13,7 +13,7 @@ import {writeWorkspaceDashboard,readWorkspaceDashboard} from '../../src/security
 import {seedModuleCurrent} from '../module-current-fixture.js';
 import {defaultCalculationPolicy,defaultStructuredCalculationPolicy} from '../../src/web/tools/calculation-policy.js';
 for(const count of [65,650])test('spreadsheet pages and edits load selected originals at '+count+' saved items',async({page})=>{
- test.setTimeout(300000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-browser-')),f=await labBookWorkspace(directory),now=new Date().toISOString();
+ test.setTimeout(300000);const directory=await mkdtemp(path.join(os.tmpdir(),'observanda-module-browser-')),f=await labBookWorkspace(directory,{tools:['spreadsheet','scientific-calculator']}),now=new Date().toISOString();
  const recordLink={workspaceId:f.book.workspaceId,type:'record',id:f.records[0].id};
  const entities=Array.from({length:count},(_,i)=>({id:randomUUID(),type:'sheet',revision:1,createdAt:now,updatedAt:now,data:{name:'Sheet '+String(i).padStart(3,'0'),links:[recordLink],engine:3,policy:defaultCalculationPolicy(),cells:Array.from({length:150},()=>Array(5).fill('Private literal '.repeat(7))),original:null}}));
  const reference={id:randomUUID(),type:'calculation',revision:1,createdAt:now,updatedAt:now,data:{name:'Reference calculation',links:[],engine:4,policy:defaultStructuredCalculationPolicy(),mode:'expression',angle:'rad',expression:'sqrt(4)',digits:'',fromBase:10,toBase:6}};

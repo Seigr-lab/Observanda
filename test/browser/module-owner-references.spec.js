@@ -33,7 +33,7 @@ async function fixture(page,{password=''}={}){
  try{
   const root=createNotebook('A closer look'),f=await encryptedFixture(directory,root);keys.push(f.vault);
   const settings=defaultDashboard();settings.views[0].panels=[];settings.enabledModules=['scientific-calculator'];await writeWorkspaceDashboard(f.workspace,settings,(await readWorkspaceDashboard(f.workspace)).etag);
-  const model=projectContent('Reference project');
+  const model=projectContent('Reference project');model.projects[0].tools=['scientific-calculator'];
   const projectId=model.projects[0].id,access=await createWorkspaceAccess('','',f.deviceStore),vault=takeCreatedVault(access);keys.push(vault);
   const project=await initializeProjectLocation(path.join(f.workspace.root,model.title),projectId,model,access,vault),registry=new ProjectRegistry(f.workspace,root.id);await registry.attach(project,{expected:'new'});await new ProjectModuleCommands(project,model.id).initialize();
   const creation=new LabBookCreation(project,f.deviceStore,{publish:entry=>new LabBookDirectory(registry).register(projectId,entry)});

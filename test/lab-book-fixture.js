@@ -70,7 +70,7 @@ export function recordTypeConfiguration(records,configuration=null){
 // `records(notebookId)` (the sample records unless given). `database:false` leaves the
 // database provider to the caller; `workspacePassword`, `projectPassword` and `bookPassword` protect each store's key. Call `close()` when done: it stops the provider and
 // clears every key the fixture opened.
-export async function labBookWorkspace(directory,{workspaceTitle='A closer look',projectTitle='Patterns in the everyday',bookTitle='Field journal',workspacePassword='',projectPassword='',bookPassword='',records=sampleRecords,configuration=null,database=true,databaseDirectory=path.join(directory,'runtime')}={}){
+export async function labBookWorkspace(directory,{workspaceTitle='A closer look',projectTitle='Patterns in the everyday',bookTitle='Field journal',workspacePassword='',projectPassword='',bookPassword='',tools=null,records=sampleRecords,configuration=null,database=true,databaseDirectory=path.join(directory,'runtime')}={}){
  await mkdir(directory,{recursive:true});
  const keys=[];let detach=()=>{},provider=null;
  // The database runtime records its installation owner the way the command line reads it, so a command-line
@@ -100,7 +100,7 @@ export async function labBookWorkspace(directory,{workspaceTitle='A closer look'
    if(saved.length)await new ResearchRecords(storage,new MediaStore(storage)).save({workspaceId,changes:saved.map(record=>({id:record.id,expectedRevision:null,record}))});
    return {...created.book,id,title,projectId:project.id,key,storage,workspaceId,records:saved};
   };
-  fixture.project=await fixture.addProject(projectTitle,{password:projectPassword});
+  fixture.project=await fixture.addProject(projectTitle,{password:projectPassword,tools});
   fixture.book=await fixture.addLabBook(fixture.project,bookTitle,{password:bookPassword,records,configuration});
   fixture.records=fixture.book.records;
   return fixture;
