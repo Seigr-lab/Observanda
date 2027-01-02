@@ -24,6 +24,26 @@
       ]
     },
     {
+      "id":"surface-figures",
+      "title":"Figuras 3D: superficies que puedes girar",
+      "sections":[
+        {"id":"make","title":"Crear una figura 3D con tus valores","paragraphs":[
+          "Una figura 3D muestra una altura para cada par de valores x e y: temperatura según la profundidad y la hora, volumen según la frecuencia y el nivel. Edita el registro y elige {ui:recordValues.addFigureSurface} en sus figuras. {ui:surfaceEditor.import} lee una tabla pegada, un archivo CSV, TSV o JSON, un conjunto de datos o un archivo del cuaderno, u otra figura 3D del mismo registro. {ui:surfaceEditor.add} empieza una a mano.",
+          "La tabla puede tener una fila por cada lugar (x, y, altura y quizá un valor de color), o los valores x en la primera fila y los valores y en la primera columna. Tus valores se conservan exactamente. Una altura que falta queda como lugar abierto, y una tabla que da dos veces el mismo lugar se rechaza indicando la línea. Una superficie admite hasta 400 valores en cada eje, y una figura hasta 24 superficies.",
+          "Indica en {ui:surfaceEditor.basis} si los valores se midieron, se calcularon o proceden de una regla ajustada. Si solo se midieron algunos valores de un eje, enuméralos: así los lectores ven qué líneas son reales y que todo lo que hay entre ellas está rellenado. Activa {ui:surfaceEditor.colourOn} para mostrar una segunda magnitud como color, y {ui:surfaceEditor.formTube} cierra un eje que vuelve a su comienzo, como las horas del día."
+        ]},
+        {"id":"read","title":"Girar, comparar y medir","paragraphs":[
+          "Los lectores ven primero una imagen. {ui:surfaceViewer.publicOpen} abre la vista que se puede girar: arrástrala o usa las flechas del teclado. Señala la superficie para leer un valor y saber si fue dado o rellenado. {ui:surfaceViewer.cuts} dibuja una gráfica a través de la superficie en cualquier x o y.",
+          "Marca varias superficies para verlas con {ui:surfaceViewer.superposed} (hasta seis) o {ui:surfaceViewer.sideBySide} (hasta nueve). Con {ui:surfaceViewer.sameScale} activado se pueden comparar tamaños allí donde las superficies comparten unidad; sin ello, compara solo las formas. Tal como gires y ordenes la vista en el editor, así verán la figura los lectores al principio.",
+          "Debajo se pueden descargar la imagen, los valores en CSV y la figura completa en JSON. El JSON se puede volver a importar sin pérdidas."
+        ]},
+        {"id":"publish","title":"Sitios web, PDF y versiones anteriores","paragraphs":[
+          "Un sitio web y un PDF muestran la imagen. Para que los visitantes puedan girar una figura, elige el registro en la página, abre su presentación y marca la figura en {ui:websiteFiles.placementSurfaces}. Entonces todos sus valores pasan a formar parte de la página pública.",
+          "Cuando un cuaderno contiene una figura 3D, las versiones anteriores de Observanda ya no abren ese cuaderno e indican que hace falta una versión más reciente. Tus otros cuadernos no se ven afectados."
+        ]}
+      ]
+    },
+    {
       "id": "evidence-association-repair",
       "title": "Revisar y reparar asociaciones ausentes de evidencias importadas",
       "sections": [

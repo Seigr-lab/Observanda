@@ -24,6 +24,26 @@
       ]
     },
     {
+      "id":"surface-figures",
+      "title":"3D-figurar: flater du kan snu på",
+      "sections":[
+        {"id":"make","title":"Lag ein 3D-figur av verdiane dine","paragraphs":[
+          "Ein 3D-figur viser ei høgd for kvart par av x- og y-verdiar: varme etter djupn og tid, lydstyrke etter frekvens og nivå. Rediger posten og vel {ui:recordValues.addFigureSurface} under figurane. {ui:surfaceEditor.import} les ein innlimt tabell, ei CSV-, TSV- eller JSON-fil, eit datasett eller ei fil i labboka, eller ein annan 3D-figur i same post. {ui:surfaceEditor.add} startar ein for hand.",
+          "Tabellen kan ha éi rad for kvar stad (x, y, høgd og kanskje ein fargeverdi), eller x-verdiar i første rada og y-verdiar i første kolonnen. Verdiane dine blir haldne nøyaktig. Ei høgd som manglar, blir ståande som ein open stad, og ein tabell som gir same staden to gonger, blir avvist med linjenummer. Ei flate kan ha opptil 400 verdiar på kvar akse, og ein figur opptil 24 flater.",
+          "Oppgi under {ui:surfaceEditor.basis} om verdiane er målte, rekna ut eller kjem frå ein tilpassa regel. Når berre nokre av verdiane på ein akse er målte, listar du dei opp: då ser lesarane kva linjer som er verkelege, og at alt mellom dei er fylt inn. Slå på {ui:surfaceEditor.colourOn} for å vise ein annan storleik som farge, og {ui:surfaceEditor.formTube} lukkar ein akse som kjem tilbake til start, slik som timane i eit døgn."
+        ]},
+        {"id":"read","title":"Snu, samanlikn og mål","paragraphs":[
+          "Lesarane ser først eit bilete. {ui:surfaceViewer.publicOpen} opnar visinga dei kan snu: dra i ho, eller bruk piltastane. Peik på flata for å lese ein verdi og sjå om han er gitt eller fylt inn. {ui:surfaceViewer.cuts} teiknar ein graf gjennom flata ved kva x eller y som helst.",
+          "Kryss av for fleire flater for å sjå dei med {ui:surfaceViewer.superposed} (opptil seks) eller {ui:surfaceViewer.sideBySide} (opptil ni). Med {ui:surfaceViewer.sameScale} på kan storleikar samanliknast der flatene har same eining; utan det samanliknar du berre formene. Slik du snur og ordnar visinga i redigeringa, ser lesarane figuren først.",
+          "Under figuren kan biletet, verdiane som CSV og heile figuren som JSON lastast ned. JSON-fila kan importerast igjen utan tap."
+        ]},
+        {"id":"publish","title":"Nettstader, PDF-ar og eldre versjonar","paragraphs":[
+          "Ein nettstad og ein PDF viser biletet. For at besøkjande skal kunne snu ein figur, vel du posten på sida, opnar presentasjonen og kryssar av for figuren under {ui:websiteFiles.placementSurfaces}. Då blir alle verdiane ein del av den offentlege sida.",
+          "Når ei labbok har ein 3D-figur, opnar ikkje tidlegare versjonar av Observanda den labboka lenger, og seier at ein nyare versjon trengst. Dei andre labbøkene dine blir ikkje påverka."
+        ]}
+      ]
+    },
+    {
       "id": "evidence-association-repair",
       "title": "Sjå gjennom og reparer manglande tilknytingar til importert dokumentasjon",
       "sections": [

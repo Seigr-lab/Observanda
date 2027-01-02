@@ -81,6 +81,7 @@ The original file, the dataset read from it and the conclusions stay separate bu
 - **Frames and clocks.** Coordinate frames with affine transformations, and clock synchronization models.
 - **Comparisons.** Compare retained results, showing missing, excluded, unresolved and mismatched observations.
 - **Figures.** Multi-panel figures with annotations, intervals and boundaries, drawn from datasets. **Import data from a file** in the figure dialog starts from an original file.
+- **3D figures.** Surfaces you can turn, cut and compare, one at a time, superposed or side by side. Import them from a table, a file or a dataset. Readers see which values were measured, calculated or filled in between, and a missing value stays an open place. Websites and PDFs show a picture, and you can let website visitors turn the figure. Once a lab book holds a 3D figure, earlier versions of Observanda cannot open that lab book.
 - **External analyses.** Keep their methods, inputs, outputs and tool versions. Observanda never runs imported scripts.
 
 Calculations keep their methods and precision rules. Some operations are exact; others need an explicit approximation. A calculation, a matching file hash or a signed review does not by itself make a result scientifically correct.

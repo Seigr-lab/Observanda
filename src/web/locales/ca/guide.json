@@ -24,6 +24,26 @@
       ]
     },
     {
+      "id":"surface-figures",
+      "title":"Figures 3D: superfícies que podeu girar",
+      "sections":[
+        {"id":"make","title":"Crear una figura 3D amb els vostres valors","paragraphs":[
+          "Una figura 3D mostra una alçada per a cada parella de valors x i y: temperatura segons la profunditat i l’hora, volum segons la freqüència i el nivell. Editeu el registre i trieu {ui:recordValues.addFigureSurface} a les seves figures. {ui:surfaceEditor.import} llegeix una taula enganxada, un fitxer CSV, TSV o JSON, un conjunt de dades o un fitxer del llibre de laboratori, o una altra figura 3D del mateix registre. {ui:surfaceEditor.add} en comença una a mà.",
+          "La taula pot tenir una fila per a cada lloc (x, y, alçada i potser un valor de color), o els valors x a la primera fila i els valors y a la primera columna. Els vostres valors es conserven exactament. Una alçada que falta queda com a lloc obert, i una taula que dona dues vegades el mateix lloc es rebutja indicant-ne la línia. Una superfície admet fins a 400 valors a cada eix, i una figura fins a 24 superfícies.",
+          "Indiqueu a {ui:surfaceEditor.basis} si els valors es van mesurar, es van calcular o provenen d’una regla ajustada. Si només es van mesurar alguns valors d’un eix, enumereu-los: així els lectors veuen quines línies són reals i que tot el que hi ha entremig està omplert. Activeu {ui:surfaceEditor.colourOn} per mostrar una segona magnitud com a color, i {ui:surfaceEditor.formTube} tanca un eix que torna al començament, com les hores del dia."
+        ]},
+        {"id":"read","title":"Girar, comparar i mesurar","paragraphs":[
+          "Els lectors veuen primer una imatge. {ui:surfaceViewer.publicOpen} obre la vista que es pot girar: arrossegueu-la o feu servir les fletxes del teclat. Assenyaleu la superfície per llegir un valor i saber si va ser donat o omplert. {ui:surfaceViewer.cuts} dibuixa una gràfica a través de la superfície en qualsevol x o y.",
+          "Marqueu diverses superfícies per veure-les amb {ui:surfaceViewer.superposed} (fins a sis) o {ui:surfaceViewer.sideBySide} (fins a nou). Amb {ui:surfaceViewer.sameScale} activat es poden comparar mides allà on les superfícies comparteixen unitat; sense, compareu només les formes. Tal com gireu i ordeneu la vista a l’editor, així veuran la figura els lectors al principi.",
+          "A sota es poden descarregar la imatge, els valors en CSV i la figura sencera en JSON. El JSON es pot tornar a importar sense pèrdues."
+        ]},
+        {"id":"publish","title":"Llocs web, PDF i versions anteriors","paragraphs":[
+          "Un lloc web i un PDF mostren la imatge. Perquè els visitants puguin girar una figura, trieu el registre a la pàgina, obriu-ne la presentació i marqueu la figura a {ui:websiteFiles.placementSurfaces}. Aleshores tots els seus valors passen a formar part de la pàgina pública.",
+          "Quan un llibre de laboratori conté una figura 3D, les versions anteriors d’Observanda ja no obren aquell llibre i indiquen que cal una versió més recent. Els altres llibres no en queden afectats."
+        ]}
+      ]
+    },
+    {
       "id": "evidence-association-repair",
       "title": "Revisa i repara les associacions absents d'evidències importades",
       "sections": [

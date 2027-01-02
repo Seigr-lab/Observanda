@@ -16,6 +16,26 @@
       ]
     },
     {
+      "id":"surface-figures",
+      "title":"3D figures: surfaces you can turn",
+      "sections":[
+        {"id":"make","title":"Make a 3D figure from your values","paragraphs":[
+          "A 3D figure shows a height for every pair of x and y values: warmth by depth and time, loudness by frequency and level. Edit the record and choose {ui:recordValues.addFigureSurface} under its figures. {ui:surfaceEditor.import} reads a pasted table, a CSV, TSV or JSON file, a dataset or file of the lab book, or another 3D figure of the same record. {ui:surfaceEditor.add} starts one by hand.",
+          "A table can have one row for each place (x, y, height and perhaps a colour value), or x values in the first row and y values in the first column. Your values are kept exactly. A missing height stays an open place, and a table that gives the same place twice is refused with its line number. A surface holds up to 400 values on each axis, and a figure up to 24 surfaces.",
+          "Say under {ui:surfaceEditor.basis} whether the values were measured, calculated or come from a fitted rule. When only some values of an axis were measured, list them: readers then see which lines are real and that everything between them is filled in. Turn on {ui:surfaceEditor.colourOn} to show a second quantity as colour, and {ui:surfaceEditor.formTube} closes an axis that comes back to where it began, such as the hours of a day."
+        ]},
+        {"id":"read","title":"Turn, compare and measure","paragraphs":[
+          "Readers see a picture first. {ui:surfaceViewer.publicOpen} opens the view they can turn: drag it, or use the arrow keys. Point at the surface to read a value, and whether it was given or filled in. {ui:surfaceViewer.cuts} draws a graph through the surface at any x or y.",
+          "Tick several surfaces to see them {ui:surfaceViewer.superposed} (up to six) or {ui:surfaceViewer.sideBySide} (up to nine). With {ui:surfaceViewer.sameScale} on, sizes can be compared wherever the surfaces share a unit; without it, compare only shapes. How you turn and arrange the live view in the editor is how readers first see the figure.",
+          "The picture, the values as CSV and the whole figure as JSON can be downloaded below it. The JSON can be imported again without loss."
+        ]},
+        {"id":"publish","title":"Websites, PDFs and older versions","paragraphs":[
+          "A website and a PDF show the picture. To let visitors turn a figure, choose the record on the page, open its presentation and tick the figure under {ui:websiteFiles.placementSurfaces}. All its values then become part of the public page.",
+          "Once a lab book holds a 3D figure, earlier versions of Observanda no longer open that lab book and say that a newer version is needed. Your other lab books are not affected."
+        ]}
+      ]
+    },
+    {
       "id":"evidence-association-repair",
       "title":"Review and repair missing imported evidence associations",
       "sections":[{"id":"review","title":"Check an already applied batch","paragraphs":[
