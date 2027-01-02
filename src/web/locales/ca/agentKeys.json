@@ -41,6 +41,7 @@
   "activityDelete": "{key} ha tret «{title}»",
   "activityAttach": "{key} ha adjuntat fitxers a «{title}»",
   "activityRemoveMedia": "{key} ha tret contingut multimèdia de «{title}»",
+  "activitySurfaces": "{key} ha canviat una figura 3D a «{title}»",
   "activityResearch": "{key} ha canviat dades d'un quadern de laboratori ({title})",
   "activityWebsite": "{key} ha canviat un lloc web ({title})",
   "activityPdf": "{key} ha canviat un PDF ({title})",

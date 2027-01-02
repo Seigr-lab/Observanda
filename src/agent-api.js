@@ -13,6 +13,7 @@ import {WORKFLOW_ROLES,workflowRole} from './web/record-workflow.js';
 import {markdownRichText,richTextForAgents,agentRichText} from './agent-markdown.js';
 import {AGENT_APP_GUIDE} from './agent-app-guide.js';
 import {LOCAL_PICTURE_EXTENSIONS,localPicturePath} from './media-import-local.js';
+import {agentFigureOutput,agentSurfaceOperations,agentSurfaceReads,saveAgentSurfaces} from './agent-surface-figures.js';
 import {VIEW_SCREENS,VIEW_PREFERENCE_SECTIONS,VIEW_SCREEN_FIELDS} from './view-screens.js';
 
 export const AGENT_API_VERSION='1.0.0';
@@ -47,6 +48,7 @@ const recordOutput={type:'object',properties:{
  occurredOn:{type:['string','object']},text:{type:'string',description:'The record text as plain text.'},
  sections:{type:'array',items:{type:'object',properties:{id,title:{type:'string'},text:{type:'string'},website:{type:'boolean',description:'false: this section is private and never reaches a website.'},pdf:{type:'boolean',description:'false: this section is private and never reaches a PDF.'}}}},
  links:{type:'array',items:{type:'object',properties:{id,type:{type:'string'},role:{type:['string','null']},label:{type:'string'},recordId:id,sameLabBook:{type:'boolean'}}}},
+ figures:agentFigureOutput(id),
  attachments:{type:'array',description:'The record\'s images, audio and video, changed by their own operations: records/pictures adds a picture, records/pictures/remove takes one off the record, and research/records/values/save with field media:{mediaId} changes caption, alternative text and sharing.',items:{type:'object',properties:{mediaId:id,kind:{type:'string',enum:['image','audio','video']},caption:{type:'string'},alternativeText:{type:'string'},website:{type:'boolean',description:'Websites may show it when the record is shared.'},pdf:{type:'boolean',description:'PDFs may show it when the record is shared.'}}}},createdAt:{type:'string'},updatedAt:{type:'string'}}};
 const written={type:'object',properties:{id,revision:{type:'string'},title:{type:'string'}}};
 
@@ -122,6 +124,7 @@ export const AGENT_OPERATIONS=Object.freeze([
   example:{projectId:'{projectId}',labBookId:'{labBookId}',recordId:'{recordId}',expectedRevision:'{revision}',mediaId:'{mediaId}'},
   input:{type:'object',additionalProperties:false,required:['projectId','labBookId','recordId','expectedRevision','mediaId'],properties:{...book,recordId:id,expectedRevision:{type:'string',pattern:'^[a-f0-9]{64}$'},mediaId:id}},
   output:{type:'object',properties:{id,revision:{type:'string'},title:{type:'string'},mediaId:id}}},
+ ...agentSurfaceOperations({id,book}),
  {name:'view',method:'POST',access:'read',media:'image/png',summary:'See a page as Observanda shows it: a record page, an app screen, a website page or a PDF page, as a PNG picture.',
   description:'The desktop app draws the page in a hidden window with the app\'s own rendering and answers with the picture (Content-Type image/png); refusals are JSON, as for every operation. '+
    'A record page is the record\'s reading view in the app window; with a project or lab book key the picture shows only the page itself, without the app\'s navigation. '+
@@ -319,6 +322,12 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   const value=await run(prefix+'/workspace/read/selection',{workspaceId,ids:[recordId]}),record=value.book?.entries?.find(entry=>entry.id===recordId);
   if(!record)throw new AppError('NOT_FOUND');return {record,revision:value.recordRevisions[recordId]};
  };
+ const surfaces=agentSurfaceReads({run,prefix,workspaceId});
+ if(operation.name==='records/surfaces/get')return surfaces.surface((await read(input.recordId)).record,input.figureId,input.surfaceId);
+ if(operation.name==='records/surfaces'){
+  const {record,revision}=await read(input.recordId);if(revision!==input.expectedRevision)throw new AppError('RECORD_CHANGED');
+  return saveAgentSurfaces(input,{run,prefix,workspaceId,record,read});
+ }
  if(operation.name==='records/list'){
   const value=await run(prefix+'/research/records/query',{workspaceId,query:{projectId:null,notebookId:null,filter:'all',search:input.search??'',browse:recordBrowse()},cursor:input.cursor??null,limit:input.limit??25});
   return {records:value.records.map(item=>({id:item.id,type:item.type,title:item.title,status:item.status,updatedAt:item.updatedAt})),nextCursor:value.nextCursor??null,total:value.total};
@@ -328,7 +337,7 @@ export async function runAgentOperation(operation,input,{key,run,view,now=()=>ne
   return {id:record.id,revision,type:record.type,title:record.title,status:record.status,outcome:record.outcome??'',tags:record.tags,occurredOn:dateOutput(record.occurredOn),text:richTextForAgents(record.body),
    sections:record.sections.map(section=>({id:section.id,title:section.title,text:richTextForAgents(section.body),website:section.share!==false,pdf:section.sharePdf===true})),
    links:record.relations.filter(link=>link.target.kind==='record').map(link=>({id:link.id,type:link.type,role:link.role??null,label:link.label,recordId:link.target.id,sameLabBook:link.target.workspaceId===workspaceId})),
-   attachments:record.attachments.map(item=>({mediaId:item.id,kind:item.kind,caption:item.caption,alternativeText:item.alt,website:item.share===true,pdf:item.sharePdf===true})),createdAt:record.createdAt,updatedAt:record.updatedAt};
+   figures:await surfaces.figures(record),attachments:record.attachments.map(item=>({mediaId:item.id,kind:item.kind,caption:item.caption,alternativeText:item.alt,website:item.share===true,pdf:item.sharePdf===true})),createdAt:record.createdAt,updatedAt:record.updatedAt};
  }
  const sections=(values,existing=[])=>values.map(section=>{
   if(section.id&&!existing.some(item=>item.id===section.id))throw new AppError('INVALID',[{field:'sections'}]);

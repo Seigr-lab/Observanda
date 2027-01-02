@@ -41,6 +41,7 @@
   "activityDelete": "{key} fjerna «{title}»",
   "activityAttach": "{key} la ved filer i «{title}»",
   "activityRemoveMedia": "{key} fjerna medium frå «{title}»",
+  "activitySurfaces": "{key} endra ein 3D-figur i «{title}»",
   "activityResearch": "{key} endra data i ei laboratoriebok ({title})",
   "activityWebsite": "{key} endra ein nettstad ({title})",
   "activityPdf": "{key} endra ein PDF ({title})",
