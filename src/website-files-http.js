@@ -95,6 +95,9 @@ const scriptDestinations=new Set(['script','worker','sharedworker','serviceworke
 const previewPolicy=directory=>"default-src 'none'; style-src "+directory+" 'unsafe-inline'; img-src "+directory+" data:; media-src "+directory+"; font-src "+directory+"; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 // Runs after ordinary workspace authentication, before any research routing.
+// Websites open and are edited while the database is away. The Settings choice is kept there, so
+// until it can be read the Scripts panel is not offered; what needs the choice still asks for it.
+const scriptsOffered=store=>store.authorScriptsAllowed().catch(error=>{if(error.code==='DATABASE_UNAVAILABLE')return false;throw error;});
 // scriptsModule: whether the Website scripts module is on in Settings (an async function).
 export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,actor,body,json,check,publisherOptions={},blockedValues=[],onWrite=()=>{},preparation,preparationControl,githubAccount,folderPicker,repositoryJobs=null,withPublication=work=>work(),scriptsModule=async()=>false}={}){
  if(!url.pathname.startsWith(prefix))return false;
@@ -252,7 +255,7 @@ export async function websiteFilesHttp(req,res,{url,workspace,contextId,title,ac
   if(writes.has(operation)||operation==='menu/save'||operation==='regions/assign'||operation==='regions/adopt'||operation.startsWith('components/')&&componentWrites.has(operation.slice(11))||/^library\/(remove|move|present)-placement$/.test(operation)){onWrite();await check();}
   if(operation==='session'){
    const [result,progress]=await Promise.all([store.list({limit:100}),preparation()]);
-   json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId,scriptsModule:await store.authorScriptsAllowed()});return true;
+   json({workspaceId:workspace.vault?.id,title,contextId,sites:await publicationStates(result.items),next:result.next,preparation:progress,defaultSiteId:progress.defaultSiteId,scriptsModule:await scriptsOffered(store)});return true;
   }
   if(operation==='preparation'){json({preparation:await preparation()});return true;}
   // An export is checked before it is downloaded, so a refused website (a private

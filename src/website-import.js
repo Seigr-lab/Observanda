@@ -197,7 +197,9 @@ export async function importStaticWebsite(store,{name,read,source,signal}){
   if(!reason)throw error;
   return {issues:[issue('',reason)],issueCount:1,skipped:0};
  }
- const review=reviewWebsiteImport(entries,{scripts:await store.authorScriptsAllowed()});
+ // Only a website that brings scripts, or is refused, depends on the Website scripts module.
+ let review=reviewWebsiteImport(entries,{scripts:true});
+ if((review.scripts||review.issues.length)&&!await store.authorScriptsAllowed())review=reviewWebsiteImport(entries,{scripts:false});
  if(review.issues.length)return {issues:review.issues.slice(0,200),issueCount:review.issues.length,skipped:review.skipped.length};
  // A website with its own scripts arrives with its Scripts switch on, its script addresses listed.
  // It is a new website here, so its pages are published with page security, like any new one.

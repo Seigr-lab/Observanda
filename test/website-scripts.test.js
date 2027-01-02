@@ -4,6 +4,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdir,mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {workDirectory} from '../scripts/work-directory.js';
+import {AppError} from '../src/errors.js';
 import {Workspace} from '../src/storage.js';
 import {closeIdleMutationFiles} from '../src/mutation-files.js';
 import {contentBuffer,contentHash,contentSize} from '../src/file-content.js';
@@ -195,6 +196,15 @@ test('an imported website keeps its scripts with the module on, and names them a
  const refused=await importStaticWebsite(store(),{name:'Station',source:'zip',read:async()=>entries});
  assert.equal(refused.site,undefined);
  assert.deepEqual(refused.issues.map(row=>[row.file,row.reason]),[['js/app.js','importScriptsModule'],['index.html','importScriptsModule']]);
+});
+
+test('only an imported website with scripts needs to know whether the module is on',async t=>{
+ const {store}=await fixture(t),away=()=>{const closed=store();closed.scriptsModule=async()=>{throw new AppError('DATABASE_UNAVAILABLE');};return closed;};
+ const plain=[{name:'index.html',bytes:Buffer.from(page('Station'))},{name:'style.css',bytes:Buffer.from('body{margin:0}')}];
+ const imported=await importStaticWebsite(away(),{name:'Station',source:'zip',read:async()=>plain});
+ assert.equal(imported.issues,undefined);assert.equal(imported.site.name,'Station');
+ const scripted=[{...plain[0],bytes:Buffer.from(page('Station','<script src="js/app.js" defer></script>'))},plain[1],{name:'js/app.js',bytes:Buffer.from(script)}];
+ await assert.rejects(importStaticWebsite(away(),{name:'Station',source:'zip',read:async()=>scripted}),{code:'DATABASE_UNAVAILABLE'});
 });
 
 test('publishing one page sends the modules its scripts import, as shared files',async()=>{
