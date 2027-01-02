@@ -29,6 +29,7 @@ export const deferredCatalogues=Object.freeze({
  calculatorResults:()=>import('./catalogues/calculatorResults.js'),
  datasetWindows:()=>import('./catalogues/datasetWindows.js'),
  retainedFigureData:()=>import('./catalogues/retainedFigureData.js'),
+ surfaceFigure:()=>import('./catalogues/surfaceFigure.js'),
  pdfEditor:()=>import('./catalogues/pdfEditor.js'),
  taskPrerequisites:()=>import('./catalogues/taskPrerequisites.js'),
  retainedSources:()=>import('./catalogues/retainedSources.js'),
