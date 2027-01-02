@@ -77,8 +77,8 @@ test('publishing links the current viewer to every page with a picture and sends
  assert.equal(await text(files.get('styles/public-gallery.css')),await canonicalGalleryText('public-gallery.css'));
  assert.ok(!files.has('public-gallery.css'));
  assert.ok((await store.publicationInventory(id)).files.includes('public-gallery.js'));
- // Previewing the published edition serves the same page and the viewer's current files; the editor keeps the authored page.
- const unfingerprinted=html=>html.replace(/\?v=[0-9a-f]{12}"/g,'"');
+ // Previewing the published edition serves the same page and the viewer's current files; the editor keeps the authored page. Only the sent page carries the security policy.
+ const unfingerprinted=html=>html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace(/\?v=[0-9a-f]{12}"/g,'"');
  assert.equal(exported.styles.text('guide/station.html',(await store.file(id,'guide/station.html',{revision})).content.toString('utf8')),unfingerprinted(guide));
  assert.equal((await store.file(id,'public-gallery.js',{revision})).content.toString('utf8'),PUBLIC_GALLERY_SCRIPT);
  assert.ok(!(await text((await store.file(id,'guide/station.html',{revision,editor:true})).content)).includes('public-gallery'));
