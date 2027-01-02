@@ -8,12 +8,13 @@ import {AppError} from './errors.js';
 import {digest,serialize} from './storage-format.js';
 import {RetainedTableIndex,validTableRef,indexCheckpointDue} from './retained-table-index.js';
 import {RetainedFigureBlocks,memberRunMembers,MEMBER_RUN_MEMBERS,MEMBER_RUN_BYTES} from './retained-figure-blocks.js';
-import {validRetainedFigure,validRetainedFigureDocument,validRetainedFigureWindow,validRetainedFigureItem,RETAINED_FIGURE_WINDOW} from './web/retained-figure-model.js';
+import {isSurfaceDocument,validRetainedFigure,validRetainedFigureDocument,validRetainedFigureWindow,validRetainedFigureItem,RETAINED_FIGURE_WINDOW} from './web/retained-figure-model.js';
 import {xValue,figureIssues} from './web/figure-model.js';
 import {pointIntervals,intervalIssues,INTERVAL_FIELDS} from './web/figure-intervals.js';
 import {annotationIssues} from './web/figure-annotations.js';
 import {axisControlIssues} from './web/figure-axis-controls.js';
 import {researchId} from './web/research-reference.js';
+import {SurfaceFigureReader} from './surface-figure-document.js';
 import {revisionText} from './web/revision-model.js';
 import {seriesStyle} from './web/figure-style.js';
 const fail=()=>{throw new AppError('MATERIAL_MISSING');};
@@ -216,7 +217,7 @@ export class RetainedFigureDocuments{
    return builder.finish();
   });
  }
- async open(value,{draft=false}={}){const figure=value?.document?value:null,document=figure?.document??value;if(figure&&!validRetainedFigure(figure,{draft})||!validRetainedFigureDocument(document,{draft}))throw new AppError('MATERIAL_INVALID');const reader=new RetainedFigureReader(this.blocks,document,figure);await reader.load();return reader;}
+ async open(value,{draft=false}={}){const figure=value?.document?value:null,document=figure?.document??value;if(figure&&!validRetainedFigure(figure,{draft})||!validRetainedFigureDocument(document,{draft}))throw new AppError('MATERIAL_INVALID');const reader=isSurfaceDocument(document)?new SurfaceFigureReader(this.blocks,document,figure):new RetainedFigureReader(this.blocks,document,figure);await reader.load();return reader;}
 }
 export class RetainedFigureReader{
  constructor(blocks,document,figure){this.storage=blocks;this.tree=blocks.tree();this.index=new RetainedTableIndex(blocks,{namespace:'index',allowSparseBranches:true});this.document=structuredClone(document);this.figure=figure;this.categoryCache=new Map();}

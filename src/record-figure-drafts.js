@@ -37,7 +37,7 @@ export class RecordFigureDrafts{
  async value(store,saved,consume){return withDraftDocument(store,saved.draft,async document=>consume({...((await selectedRecordValue(document,saved.draft.selection.field)).value),...(saved.draft.figureCopies?{copies:saved.draft.figureCopies}:{})},document));}
  async read(command,{signal}={}){
   const keys=['id','workspaceId','expectedRevision','operation','selection',...(Object.hasOwn(command??{},'window')?['window']:[]),...(Object.hasOwn(command??{},'language')?['language']:[])];
-  if(!exact(command,keys)||!validRetainedFigureLanguage(command)||![command.id,command.workspaceId].every(researchId)||!revisionId(command.expectedRevision)||!['open','header','window','item','text','cells','svg','source'].includes(command.operation)||Object.hasOwn(command,'window')&&command.operation!=='svg')invalid();
+  if(!exact(command,keys)||!validRetainedFigureLanguage(command)||![command.id,command.workspaceId].every(researchId)||!revisionId(command.expectedRevision)||!['open','header','window','item','text','cells','svg','source','surface','surface-still'].includes(command.operation)||Object.hasOwn(command,'window')&&command.operation!=='svg')invalid();
   return this.workspace.catalogue(async store=>{
    const saved=await this.current(store,command);if(saved.revision!==command.expectedRevision)throw new AppError('DRAFT_CHANGED');
    return this.value(store,saved,async value=>{

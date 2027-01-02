@@ -1,4 +1,5 @@
 import {AppError} from './errors.js';
+import {isSurfaceDocument} from './web/retained-figure-model.js';
 import {figureDrawingLanguages} from './website-figure-variants.js';
 import {retainedFigureSVG} from './web/retained-figure-svg.js';
 import {retainedFigureTable,retainedFigureCSV} from './web/retained-figure-data.js';
@@ -34,6 +35,7 @@ async function* resultLinks(reader,header,figure,results,signal){
  }
 }
 export async function* renderApprovedFigureContents(original,recordId,figure,{writer,data=false,results,signal,languages=[]}={}){
+ if(isSurfaceDocument(original.document))throw new AppError('MATERIAL_INVALID');
  const reader=publicFigureReader(original),{header}=await reader.header(),selection={collection:'header',id:header.id,field:'title'},stem=recordId+'-'+figure.id;
  await writer.retain('figures/'+stem+'.svg',retainedFigureSVG(reader,{signal,idPrefix:'published-'+stem}));
  // A website copy also retains the plot drawn for each other language.

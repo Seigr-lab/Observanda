@@ -35,6 +35,7 @@ import {structuredCalculatorMetadata,checkpointHasStructuredCalculator} from './
 import {calculatorResultMetadata} from './web/calculator-result-model.js';
 import {datasetResourceMetadata} from './dataset-resource-format.js';
 import {checkpointHasCalculationPolicy} from './web/tools/calculation-policy.js';
+import {surfaceFigureMetadata,hasSurfaceFigures,requireSurfaceFigures} from './surface-figure-format.js';
 export async function requireMetadataCatalogueFormat(db,relative,text){
  if(publicationOperationMetadataPath(relative)&&publicationOperationMetadata(relative,JSON.parse(text)))await requirePublicationOperations(db);
  if(relative.startsWith('.observanda/materials/')||relative.startsWith('.observanda/jobs/')){
@@ -74,6 +75,7 @@ export async function requireMetadataCatalogueFormat(db,relative,text){
    if(calculatorResultMetadata(relative,value)){await requireCalculatorDatasetResults(db);}
    if(datasetResourceMetadata(relative,value)){await requireDatasetResourcePolicies(db);}
    if(/^\.observanda\/materials\/figures\/value\/[a-f0-9]{64}\.json$/.test(relative)&&value?.type==='member-run'){await requireMemberRuns(db);}
+   if(surfaceFigureMetadata(relative,value)){await requireSurfaceFigures(db);}
  }}
  if(/^\.observanda\/module-drafts\/[a-f0-9-]{36}\.json$/.test(relative)){
    if(checkpointHasStructuredCalculator(JSON.parse(text))){await requireStructuredCalculator(db);}
@@ -81,5 +83,6 @@ export async function requireMetadataCatalogueFormat(db,relative,text){
  }
  if(relative.startsWith('.observanda/reviews/parts/')||/^\.observanda\/reviews\/[a-f0-9-]{36}\.json$/.test(relative)&&JSON.parse(text)?.request?.value?.version===2){
    await requireReviewFigurePackages(db);
+   if(!relative.startsWith('.observanda/reviews/parts/')&&JSON.parse(text).request.value.records?.some(item=>hasSurfaceFigures(item?.record)))await requireSurfaceFigures(db);
  }
 }

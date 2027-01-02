@@ -1,5 +1,6 @@
 import {sameAxisProjection} from './figure-projection-display.js';
 import messages from './locales/en/figureComposition.json' with {type:'json'};
+import {isSurfaceFigure} from './retained-figure-model.js';
 
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
 const text=(v,retained=false)=>typeof v==='string'&&(retained||v.length<=300)&&!/[\u0000-\u001f]/.test(v);
@@ -22,7 +23,7 @@ export function compositionIssues(figure,validatePlot,{draft=false,retained=fals
  if(!Number.isInteger(figure.layout.columns)||figure.layout.columns<1||figure.layout.columns>3||!Array.isArray(figure.panels)||figure.panels.length<2||!retained&&figure.panels.length>8)return [messages.limits];
  const ids=new Set([figure.id]),issues=[];
  for(const p of figure.panels){
-  if(!p||Object.keys(p).sort().join()!=='figure,id,label'||!uuid(p.id)||ids.has(p.id)||!text(p.label,retained)||!draft&&!p.label.trim()||!p.figure||p.figure.kind==='panels'||!uuid(p.figure.id)||ids.has(p.figure.id)||p.id===p.figure.id)return [messages.invalidPanel];
+  if(!p||Object.keys(p).sort().join()!=='figure,id,label'||!uuid(p.id)||ids.has(p.id)||!text(p.label,retained)||!draft&&!p.label.trim()||!p.figure||p.figure.kind==='panels'||isSurfaceFigure(p.figure)||!uuid(p.figure.id)||ids.has(p.figure.id)||p.id===p.figure.id)return [messages.invalidPanel];
   ids.add(p.id);ids.add(p.figure.id);issues.push(...validatePlot(p.figure,{draft,retained,resourceErrors,translate}));
  }
  if(issues.length)return issues;

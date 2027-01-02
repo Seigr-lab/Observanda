@@ -42,6 +42,7 @@ export function retainedFigureBlockChildren(kind,node){
   else if(body?.format==='figure-presentation'){value(body.data);value(body.header);for(const collection of Object.values(body.collections))index(collection.root);}
   else if(body?.format==='figure-index')for(const collection of Object.values(body.collections))for(const ref of Object.values(collection))index(ref);
   else if(body?.format==='figure-member')value(body.body);
+  else if(body?.format==='surface-presentation')value(body.data);
  }else if(node?.type!=='bytes')fail();
  return children;
 }

@@ -10,7 +10,7 @@ import {RecordDocument} from './record-document.js';
 import {indexCheckpointDue} from './retained-table-index.js';
 import {recordTextJSON} from './record-string-stream.js';
 import {serialize, digest} from './storage-format.js';
-import {validRetainedFigure} from './web/retained-figure-model.js';
+import {validRetainedFigure,isSurfaceFigure} from './web/retained-figure-model.js';
 import {validManualFigureOperation,validAuthoredPointPatch,validAuthoredPointOrigin} from './web/retained-figure-authoring-model.js';
 import {validRetainedFigureOperation} from './web/retained-figure-presentation-model.js';
 import {createFigure,createSeries,FIGURE_TYPES,figureIssues} from './web/figure-model.js';
@@ -212,7 +212,9 @@ export class RetainedFigureAuthoring{
   if(!await edit.tree.select(body,['source']))body=await edit.property(body,[],'source',{});
   body=await edit.property(body,['source'],'origin',origin);return {...member,body,texts:{...member.texts,...lengths(origin,'source.origin')}};
  }
+ // A 3D surface figure has no plots, series or points to edit, take out or combine.
  async draft(figure,{bindSource=true}={}){
+  if(isSurfaceFigure(figure))invalid();
   const reader=await this.open(figure),edit=await new DraftEdit(this,reader).initialize();
   // These indexes summarize rendered domains, not authored values. They are
   // rebuilt on strict finish and cannot advertise stale coordinates in drafts.
@@ -227,6 +229,7 @@ export class RetainedFigureAuthoring{
  async start(input=null,{id=input?.id??randomUUID(),kind='plot'}={}){
   this.check();if(!researchId(id)||!['plot','panels'].includes(kind))invalid();
   if(input?.kind==='retained'){if(!validRetainedFigure(input,{draft:true}))invalid();return this.draft({...input,id});}
+  if(input?.kind==='panels'&&input.panels?.some(panel=>isSurfaceFigure(panel.figure)))invalid();
   const value=input??(kind==='panels'?{id,title:'Data figure',kind:'panels',layout:{columns:2,linkX:false,linkY:false},panels:[]}:{...createFigure(),id});
   if(value.kind==='panels'&&value.panels.some(panel=>panel.figure.kind==='retained')){
    let draft=await this.draft(await this.documents.builder({...value,id},{draft:true}).finish(),{bindSource:false}),index=0;
@@ -265,7 +268,7 @@ export class RetainedFigureAuthoring{
   return edit.finish();
  }
  async verify(figure){
-  const reader=await this.open(figure);if(figure.document.format==='figure-document')return reader.verify({signal:this.signal});
+  const reader=await this.open(figure);if(figure.document.format==='figure-document'||isSurfaceFigure(figure))return reader.verify({signal:this.signal});
   const header=figureValidationValue(await validateTextMap(reader,reader.presentation.header,reader.presentation.headerTexts));
   structuralHeader(header);if(header.id!==figure.id||header.kind!=='panels'&&figure.document.counts.panels>1)missing();
   const allowed={data:['points'],presentation:['panels','series','annotations','ticks']};
@@ -289,7 +292,7 @@ export class RetainedFigureAuthoring{
   for await(const block of reader.blocks({signal:this.signal}))void block;return {...figure.document.counts};
  }
  async finish(figure){
-  this.check();const reader=await this.open(figure);await this.verify(figure);
+  this.check();if(isSurfaceFigure(figure))invalid();const reader=await this.open(figure);await this.verify(figure);
   const rootHeader=await reader.validationHeader({value:await validateTextMap(reader,reader.presentation.header,reader.presentation.headerTexts,{required:['title']})}),builder=this.documents.builder(rootHeader,{retained:{root:reader.presentation.header,texts:reader.presentation.headerTexts}});
   if(rootHeader.kind==='panels'?figure.document.counts.panels<2:figure.document.counts.panels!==1)invalid();
   for await(const panel of reader.memberRows({collection:'panels'})){
@@ -320,6 +323,7 @@ export class RetainedFigureAuthoring{
  }
  async duplicate(figure,{id=randomUUID(),onMapped}={}){
   this.check();if(!researchId(id)||!validRetainedFigure(figure))invalid();
+  if(isSurfaceFigure(figure)){await this.documents.open(figure);await onMapped?.({sourceId:figure.id,targetId:id});return {...figure,id};}
   const from=await this.documents.open(figure),header=await from.validationHeader();
   if(header.kind!=='panels'){const result={...figure,id};await onMapped?.({sourceId:figure.id,targetId:id});return result;}
   const empty=await this.documents.builder({...header,id},{draft:true,retained:{root:from.presentation.header,texts:from.presentation.headerTexts}}).finish(),reader=await this.open(empty),edit=await new DraftEdit(this,reader).initialize();
@@ -328,7 +332,7 @@ export class RetainedFigureAuthoring{
   const draft=await this.import(await edit.finish(),figure,{mode:'panel',onMapped}),result=await this.finish(draft);await onMapped?.({sourceId:figure.id,targetId:id});return result;
  }
  async extract(figure,plotId,{id=plotId}={}){
-  this.check();if(!researchId(id)||!researchId(plotId)||!validRetainedFigure(figure))invalid();
+  this.check();if(!researchId(id)||!researchId(plotId)||!validRetainedFigure(figure)||isSurfaceFigure(figure))invalid();
   const from=await this.documents.open(figure),single=(await from.tree.selected(from.presentation.header,['kind'])).value!=='panels';
   if(plotId===figure.id&&single)plotId=(await from.window({collection:'panels',limit:1})).items[0]?.plotId;
   if((await from.scope({collection:'panels',plotId})).total!==1)invalid();const selected=await from.panelMember(plotId);
@@ -346,7 +350,7 @@ export class RetainedFigureAuthoring{
  }
  async import(figure,source,{mode='replace',plotId,sourcePlotId,panelIdentity=null,onMapped}={}){
 
-  this.check();if(!['replace','append','panel'].includes(mode)||!validRetainedFigure(source))invalid();
+  this.check();if(!['replace','append','panel'].includes(mode)||!validRetainedFigure(source)||isSurfaceFigure(source)||isSurfaceFigure(figure))invalid();
   if(sourcePlotId!==undefined){if(!researchId(sourcePlotId))invalid();source=await this.extract(source,sourcePlotId,{id:sourcePlotId});}
   if(mode==='replace'){const result=await this.start(source,{id:figure.id});await onMapped?.({sourceId:source.id,targetId:result.id});const reader=await this.open(result);if((await reader.header()).header.kind==='panels')for await(const panel of reader.memberRows({collection:'panels'}))await onMapped?.({sourceId:panel.plotId,targetId:panel.plotId});return result;}
   const target=await this.open(figure),from=await this.documents.open(source),edit=await new DraftEdit(this,target).initialize();

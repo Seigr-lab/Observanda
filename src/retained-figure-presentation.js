@@ -16,7 +16,7 @@ import {axisControlIssues} from './web/figure-axis-controls.js';
 import {researchId} from './web/research-reference.js';
 import {validMaterialReference} from './web/material-reference.js';
 import {revisionId,revisionText} from './web/revision-model.js';
-import {validRetainedFigure} from './web/retained-figure-model.js';
+import {validRetainedFigure,isSurfaceFigure} from './web/retained-figure-model.js';
 const invalid=()=>{throw new AppError('MATERIAL_INVALID');};
 const ordinal=value=>String(value).padStart(16,'0');
 const emptyExtent=()=>({min:null,max:null,positiveMin:null,positiveMax:null});
@@ -216,7 +216,7 @@ export class RetainedFigurePresentation{
   const title=(await this.reader.bounded(this.reader.presentation.header,this.reader.presentation.headerTexts)).title,figure={...this.reader.figure,title,document:{...this.reader.document,presentation,counts}};await this.blocks.flush();return figure;
  }
 }
-export async function changeRetainedFigure(documents,figure,operation,{signal}={}){const reader=await documents.open(figure);return new RetainedFigurePresentation(documents,reader,{signal}).apply(operation);}
+export async function changeRetainedFigure(documents,figure,operation,{signal}={}){if(isSurfaceFigure(figure))invalid();const reader=await documents.open(figure);return new RetainedFigurePresentation(documents,reader,{signal}).apply(operation);}
 
 
 const receiptPrefix='figure-edits';

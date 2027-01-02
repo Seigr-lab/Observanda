@@ -3,6 +3,7 @@ import {catalogueRequiresFigureProjectionPolicies,requireFigureProjectionPolicie
 import {catalogueRequiresRetainedFigures,requireRetainedFigures,catalogueRequiresFigureAuthoring,requireFigureAuthoring} from './catalogue-format.js';
 import {catalogueFormat,catalogueRequiresNestedAttemptCollections,requireNestedAttemptCollections} from './catalogue-format.js';
 import {RetainedTableIndex} from './retained-table-index.js';
+import {hasSurfaceFigures,surfaceFigureDocument,surfaceFiguresPresent,requireSurfaceFigures} from './surface-figure-format.js';
 // Selected checkpoint portability keeps original identities separate from the
 // destination recovery envelope. Staged work is visible only after activation.
 import {AppError} from './errors.js';
@@ -153,9 +154,11 @@ async function copyCorrections(from,target,receipt,options){
   const plan=sourcePrefix==='record-draft-review:'?await from.object(id):await recordOwnerDraftArchived(from,'review',id.slice(sourcePrefix.length));
   if(plan.recordId===recordId)await copyPlan(from,target,receipt,plan,options);
  }
+ const surfaces=await surfaceFiguresPresent(from.db);
  for(const sourcePrefix of ['record-draft-edit:',prefix+'edit:'])for await(const id of from.objectIdEntries(sourcePrefix,{signal})){
   const revision=id.slice(sourcePrefix.length),node=await edits.node(revision);if(node.owner.recordId!==recordId)continue;
   await withRecordBlockStore(from,node.notebookId,node.generation,async blocks=>{
+   if(surfaces)for(const root of [node.before,node.root])if(await surfaceFigureDocument(new RecordDocument(blocks,root),{signal})){await write(store=>requireSurfaceFigures(store.db));break;}
    for(const root of [node.before,node.root,node.value])if((await copyRecordOwnerValue(new RecordDocument(blocks,root),target,options)).root!==root)fail();
   });await write(store=>archive(store,receipt,'edit',revision,node));
  }
@@ -197,6 +200,12 @@ export async function prepareRecordOwnerDrafts(source,target,receipt,{write,sign
     const existing=await target.readMetadata(draftPath(id),MAX_RECORD_COMMAND_BYTES),prior=await recordOwnerDraftOrigin(store,id);
     if(existing!==null&&(!prior||prior.transferId!==receipt.id&&(await authorized(store,prior)).phase!=='cancelled'||prior.recordId!==recordId||digest(existing)!==prior.revision))throw new AppError('RECORD_DRAFT_EXISTS');
    });
+   // The receiving lab book admits 3D surface figures only when this draft holds one; a draft
+   // kept as text is not read here, so it follows the lab book it comes from.
+   if(await surfaceFiguresPresent(from.db)){
+    const held=draft.changes?projected.changes.some(change=>hasSurfaceFigures(change.record)||hasSurfaceFigures(change.base)):draft.document?await withRecordBlockStore(from,draft.document.notebookId,draft.document.generation,blocks=>surfaceFigureDocument(new RecordDocument(blocks,draft.document.root),{signal})):true;
+    if(held)await write(store=>requireSurfaceFigures(store.db));
+   }
    if(draft.document)await withRecordBlockStore(from,draft.document.notebookId,draft.document.generation,async blocks=>{if((await copyRecordOwnerValue(new RecordDocument(blocks,draft.document.root),target,options)).root!==draft.document.root)fail();});
    if(draft.preparationEdit?.identities.root)await withRecordBlockStore(from,draft.document.notebookId,draft.document.generation,async blocks=>{
     const index=new RetainedTableIndex(blocks,{namespace:'index',allowSparseBranches:true});let batch=[];const flush=async()=>{if(!batch.length)return;await write(store=>withRecordBlockStore(store,draft.document.notebookId,draft.document.generation,async destination=>{for(const {ref,node} of batch)if(await destination.put('index',node)!==ref.hash)fail();await destination.flush();}));batch=[];};

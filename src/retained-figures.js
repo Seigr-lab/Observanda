@@ -1,6 +1,8 @@
 ﻿import {validRetainedFigureLanguage,retainedFigureTranslator} from './retained-figure-localization.js';
 import {AppError} from './errors.js';
 import {RetainedFigureDocuments} from './retained-figure-document.js';
+import {SurfaceFigureReader} from './surface-figure-document.js';
+import {SURFACE_ARRANGEMENTS,validSurfaceHeader} from './web/surface-figure-model.js';
 import {RetainedRecordDocuments} from './retained-record-documents.js';
 import {RecordValues,selectedRecordValue} from './record-values.js';
 import {RecordMemberCollections} from './record-member-collections.js';
@@ -54,11 +56,36 @@ export function retainedFigureRequest(materials,command,{signal,download,exporti
   return dispatchRetainedFigure(reader,revision,command,{signal,download,exporting});
  },{signal});
 }
+// A 3D surface figure answers with whole surfaces. It has no plots, series or
+// points, so the reads that window or draw those are refused.
+async function dispatchSurfaceFigure(reader,revision,command,{signal,download,exporting}){
+ if(exporting){
+  if(typeof download!=='function'||!['svg','csv','json'].includes(command.format))throw new AppError('INVALID');
+  const chunks=command.format==='svg'?(async function*(){yield await reader.still({signal});})():command.format==='csv'?reader.csv({signal}):reader.json({signal});
+  return download({name:'figure.'+command.format,contentType:command.format==='svg'?'image/svg+xml':command.format==='csv'?'text/csv; charset=utf-8':'application/json; charset=utf-8',chunks});
+ }
+ const selection=command.selection??{},keys=selection&&typeof selection==='object'&&!Array.isArray(selection)?Object.keys(selection).sort():null;
+ if(!keys||Object.hasOwn(command,'window'))throw new AppError('INVALID');
+ switch(command.operation??'open'){
+  case 'open':case 'header':if(keys.length)throw new AppError('INVALID');return {...await reader.header(),revision};
+  case 'surface':{
+   if(keys.join()!=='id'||!researchId(selection.id))throw new AppError('INVALID');
+   const surface=await reader.surface(selection.id);if(!surface)throw new AppError('INVALID');return {surface,revision};
+  }
+  case 'surface-still':{
+   if(keys.some(key=>!['arrangement','selected','shown'].includes(key))||Object.hasOwn(selection,'arrangement')&&!SURFACE_ARRANGEMENTS.includes(selection.arrangement)||!validSurfaceHeader(reader.arranged(selection)))throw new AppError('INVALID');
+   const svg=await reader.still({signal,...selection,...(Object.hasOwn(command,'language')?{language:command.language}:{})});
+   if(Buffer.byteLength(svg)>4*1024*1024)throw new AppError('LIMIT');return {svg,revision};
+  }
+  default:throw new AppError('INVALID');
+ }
+}
 // Callers authorize and select an immutable figure before dispatching a bounded
 // read or complete export. This helper never accepts a client document root.
 export async function dispatchRetainedFigure(reader,revision,command,{signal,download,exporting=false}={}){
  if(!validRetainedFigureLanguage(command,{exporting}))throw new AppError('INVALID');
  if(command.expectedRevision!==undefined&&command.expectedRevision!==revision)throw new AppError('RECORD_CHANGED');
+  if(reader instanceof SurfaceFigureReader)return dispatchSurfaceFigure(reader,revision,command,{signal,download,exporting});
   if(exporting){
    if(typeof download!=='function'||!['svg','csv','json'].includes(command.format))throw new AppError('INVALID');
    const chunks=command.format==='svg'?retainedFigureSVG(reader,{signal}):command.format==='csv'?retainedFigureCSV(reader,{signal}):reader.json({signal});

@@ -4,9 +4,12 @@ import {createHash} from 'node:crypto';
 import {RetainedFigureDocuments} from './retained-figure-document.js';
 import {AppError} from './errors.js';
 import {revisionText} from './web/revision-model.js';
+import {isSurfaceFigure} from './web/retained-figure-model.js';
 export async function figureCalculationFingerprint(workspace,figure,{plotId,signal}={}){
  const documents=new RetainedFigureDocuments(workspace,{signal});
  if(figure.kind!=='retained')figure=await documents.retain(figure);
+ // The surfaces of a 3D figure are one result: every value, name and scale. The view is presentation.
+ if(isSurfaceFigure(figure)){const surface=await documents.open(figure);return createHash('sha256').update(revisionText({data:figure.document.data.root,surfaces:surface.surfaces()})).digest('hex');}
  const reader=await documents.open(figure,{draft:true}),kind=(await reader.tree.selected(reader.presentation.header,['kind'])).value;
  if(kind!=='panels')plotId=(await reader.window({collection:'panels',limit:1})).items[0]?.plotId;
  if(!plotId)throw new AppError('INVALID');

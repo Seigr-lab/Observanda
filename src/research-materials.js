@@ -815,7 +815,7 @@ export class ResearchMaterials {
      if(aggregationContext&&memberOffset!==aggregationContext.index.count)fail('MATERIAL_MISSING');
      await verifyAggregationPolicy(this,doc,{signal});
     }
-    if(doc.content.figure?.kind==='retained'){await this.workspace.catalogue(async store=>{const {catalogueFormat,catalogueRequiresRetainedFigures}=await import('./catalogue-format.js');if(!catalogueRequiresRetainedFigures(await catalogueFormat(store.db)))fail('CATALOGUE_DAMAGED');});await (await new RetainedFigureDocuments(this.workspace,{readOnly:true}).open(doc.content.figure)).verify();}
+    if(doc.content.figure?.kind==='retained'){await this.workspace.catalogue(async store=>{const {catalogueFormat,catalogueRequiresRetainedFigures}=await import('./catalogue-format.js');if(!catalogueRequiresRetainedFigures(await catalogueFormat(store.db)))fail('CATALOGUE_DAMAGED');});if(doc.content.figure.document?.format==='surface-document'){const {surfaceFiguresPresent}=await import('./surface-figure-format.js');if(!await this.workspace.catalogue(store=>surfaceFiguresPresent(store.db)))fail('CATALOGUE_DAMAGED');}await (await new RetainedFigureDocuments(this.workspace,{readOnly:true}).open(doc.content.figure)).verify();}
     await verifySelectedPlot(this,doc);await verifyPlotProjection(this,doc);
     if(['Observanda coordinate frame','Observanda coordinate frame transform'].includes(doc.content.tool)){const {verifyCoordinateFrameInputs}=await import('./coordinate-frame-requests.js');await verifyCoordinateFrameInputs(this,doc,{signal});}
     if(doc.content.tool==='Observanda clock synchronization'){const {verifyClockSynchronizationInputs}=await import('./clock-synchronization-requests.js');await verifyClockSynchronizationInputs(this,doc.content,{signal});}

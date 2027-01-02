@@ -8,6 +8,7 @@ import {catalogueRequiresSemanticRecordStyles,requireSemanticRecordStyles} from 
 import {requireFigureAuthoring,catalogueRequiresFigureAuthoring} from './catalogue-format.js';
 import {hasRetainedFigures,retainedFigureDocument} from './record-retained-figures.js';
 import {requireRetainedFigures,catalogueRequiresRetainedFigures} from './catalogue-format.js';
+import {hasSurfaceFigures,surfaceFigureDocument,surfaceFiguresPresent,requireSurfaceFigures} from './surface-figure-format.js';
 import {hasRecordProjection,projectedFigureDocument} from './record-numerical-models.js';
 import {requireNativeNumericalModels,catalogueRequiresNativeNumericalModels} from './catalogue-format.js';
 // One owner for legacy originals and immutable record-block manifests. Public
@@ -63,6 +64,7 @@ export async function retainStoredRecord(store,record,revision){
  if(hasApproximateFigures(record))await requireApproximateCalculator(store.db);
  if(hasAuthoredFigures(record))await requireFigureAuthoring(store.db);
  if(hasRetainedFigures(record))await requireRetainedFigures(store.db);
+ if(hasSurfaceFigures(record))await requireSurfaceFigures(store.db);
  if(record.results?.statements.some(statement=>statement.table?.version===3))await requirePagedResearchTables(store.db);
  if(record.sections?.some(section=>Object.hasOwn(section,'share')))await requireSourcePublicationControls(store.db);
  const scopeId=record.notebookId,generation=1,key=await store.scopeKey(scopeId,generation,{create:true});
@@ -102,6 +104,7 @@ export async function retainStoredDocument(store,document,encoding,{unchanged=as
  if(!catalogueRequiresApproximateCalculator(await catalogueFormat(store.db))&&figuresChanged&&await approximateFigureDocument(document))await requireApproximateCalculator(store.db);
  if(!catalogueRequiresFigureAuthoring(await catalogueFormat(store.db))&&figuresChanged&&await authoredFigureDocument(document))await requireFigureAuthoring(store.db);
  if(!catalogueRequiresRetainedFigures(await catalogueFormat(store.db))&&figuresChanged&&await retainedFigureDocument(document))await requireRetainedFigures(store.db);
+ if(!await surfaceFiguresPresent(store.db)&&figuresChanged&&await surfaceFigureDocument(document))await requireSurfaceFigures(store.db);
  const present=!!await store.db.get('SELECT 1 FROM records WHERE id=$1 AND revision=$2',id,revision);
  if(present){await retainRecordOwnerResource(store,{kind:'record',id,revision},{present:true});return false;}
  // Only inspect permission fields until this owner requires the new reader.
@@ -129,6 +132,7 @@ export async function verifyStoredRecord(store,id,revision,{signal}={}){
   if(!catalogueRequiresApproximateCalculator(await catalogueFormat(store.db))&&(blocks?await approximateFigureDocument(new RecordDocument(blocks,value.root),{signal}):hasApproximateFigures(value)))fail();
  if(!catalogueRequiresFigureAuthoring(await catalogueFormat(store.db))&&(blocks?await authoredFigureDocument(new RecordDocument(blocks,value.root),{signal}):hasAuthoredFigures(value)))fail();
  if(!catalogueRequiresRetainedFigures(await catalogueFormat(store.db))&&(blocks?await retainedFigureDocument(new RecordDocument(blocks,value.root),{signal}):hasRetainedFigures(value)))fail();
+ if(!await surfaceFiguresPresent(store.db)&&(blocks?await surfaceFigureDocument(new RecordDocument(blocks,value.root),{signal}):hasSurfaceFigures(value)))fail();
   return {attempt:!!value.attemptIndex,methods:!!value.methodIndex,results:!!value.resultIndex};
  });
  if(indexed.attempt||indexed.methods||indexed.results)await withRecordDocument(store,id,revision,async document=>{

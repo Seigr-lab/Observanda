@@ -12,4 +12,6 @@ export const CATALOGUE_EXTENSION_FEATURES=[
  'moduleItemRemovals',
  // Inventory items moved between inventories: stock history entries that keep the time they first happened.
  'inventoryMoves',
+ // 3D surface figures: record figures whose stored document keeps whole grids of values instead of plots.
+ 'surfaceFigures',
 ];

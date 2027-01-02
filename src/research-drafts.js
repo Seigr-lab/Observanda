@@ -6,6 +6,7 @@ import {validFigureEdit,hasAuthoredFigures} from './figure-authoring-format.js';
 import {catalogueRequiresFigureAuthoring,requireFigureAuthoring} from './catalogue-format.js';
 import {hasRetainedFigures} from './record-retained-figures.js';
 import {requireRetainedFigures,catalogueRequiresRetainedFigures} from './catalogue-format.js';
+import {hasSurfaceFigures,surfaceFiguresPresent,requireSurfaceFigures} from './surface-figure-format.js';
 import {hasRecordProjection} from './record-numerical-models.js';
 import {requireNativeNumericalModels,catalogueRequiresNativeNumericalModels} from './catalogue-format.js';
 import {hasPagedResultTables} from './retained-tables.js';
@@ -73,6 +74,7 @@ export class ResearchDrafts {
     if(draft.changes?.some(change=>hasApproximateFigures(change.record)||hasApproximateFigures(change.base))&&!await this.workspace.catalogue(async store=>catalogueRequiresApproximateCalculator(await catalogueFormat(store.db))))throw new AppError('CATALOGUE_DAMAGED');
      if(draft.changes?.some(change=>hasAuthoredFigures(change.record)||hasAuthoredFigures(change.base))&&!await this.workspace.catalogue(async store=>catalogueRequiresFigureAuthoring(await catalogueFormat(store.db))))throw new AppError('CATALOGUE_DAMAGED');
      if(draft.changes?.some(change=>hasRetainedFigures(change.record)||hasRetainedFigures(change.base))&&!await this.workspace.catalogue(async store=>catalogueRequiresRetainedFigures(await catalogueFormat(store.db))))throw new AppError('CATALOGUE_DAMAGED');
+     if(draft.changes?.some(change=>hasSurfaceFigures(change.record)||hasSurfaceFigures(change.base))&&!await this.workspace.catalogue(store=>surfaceFiguresPresent(store.db)))throw new AppError('CATALOGUE_DAMAGED');
     let result={draft,revision:digest(raw)};
     if(indexed)await this.index.verifySelected(result,digest(serialize({text:raw})));
     if(!options.raw){result=await projectRecordOwnerDraft(this.workspace,result,options);if(!result)return null;draft=result.draft;}
@@ -151,6 +153,7 @@ export class ResearchDrafts {
       if(command.changes.some(change=>hasApproximateFigures(change.record)||hasApproximateFigures(change.base))){await this.workspace.catalogue(store=>requireApproximateCalculator(store.db));}
        if(command.changes.some(change=>hasAuthoredFigures(change.record)||hasAuthoredFigures(change.base))){await this.workspace.catalogue(store=>requireFigureAuthoring(store.db));}
        if(command.changes.some(change=>hasRetainedFigures(change.record)||hasRetainedFigures(change.base))){await this.workspace.catalogue(store=>requireRetainedFigures(store.db));}
+       if(command.changes.some(change=>hasSurfaceFigures(change.record)||hasSurfaceFigures(change.base))){await this.workspace.catalogue(store=>requireSurfaceFigures(store.db));}
       await this.workspace.writeMetadata('.observanda/drafts/'+command.id+'.json',raw);
       if(previous)await this.index.removeLocked(previous.draft);await this.index.putLocked({draft,revision:digest(raw)},digest(serialize({text:raw})));
       await new RecordDraftChunks(this.workspace,command.id).clear();

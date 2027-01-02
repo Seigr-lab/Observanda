@@ -5,6 +5,7 @@ import {configurationPartName} from './configuration-transfer.js';
 import {serialize} from '../storage-format.js';
 import path from 'node:path';
 import {ResearchMaterials} from '../research-materials.js';
+import {isSurfaceDocument} from '../web/retained-figure-model.js';
 import {materialHeadVisible} from '../material-visibility.js';
 import {withScratch} from '../scratch-work.js';
 import {withMaterialTraversal} from '../material-traversal.js';
@@ -56,6 +57,7 @@ export class ResearchTransfer{
  }
  async figure(reader,enqueue,workspaceId=null){
   for await(const part of reader.blocks())await this.metadata(part.path,part.node);
+  if(isSurfaceDocument(reader.document))return;
   for await(const point of reader.items({collection:'points'})){
    const origin=point.value.source?.origin;if(!origin)continue;if(!validAuthoredPointOrigin(origin))dependency();
    workspaceId??=await this.workspace.catalogue(async store=>(await store.snapshot()).metadata.id);

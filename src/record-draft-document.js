@@ -6,6 +6,7 @@ import {authoredFigureDocument,hasAuthoredFigure} from './figure-authoring-forma
 import {requireFigureAuthoring,catalogueRequiresFigureAuthoring} from './catalogue-format.js';
 import {hasRetainedFigure,retainedFigureDocument} from './record-retained-figures.js';
 import {requireRetainedFigures,catalogueRequiresRetainedFigures} from './catalogue-format.js';
+import {hasSurfaceFigure,surfaceFigureDocument,surfaceFiguresPresent,requireSurfaceFigures} from './surface-figure-format.js';
 import {hasFigureProjection,projectedFigureDocument} from './record-numerical-models.js';
 import {requireNativeNumericalModels,catalogueRequiresNativeNumericalModels} from './catalogue-format.js';
 import {hasPagedResultTables,pagedTableDocument} from './retained-tables.js';
@@ -40,6 +41,7 @@ export async function retainDraftDocument(workspace,id,content,expected,{signal}
     if(part.name==='figures'&&(part.kind==='item'&&hasPlotResourceFigure(part.value)||part.kind==='field'&&part.value?.some(hasPlotResourceFigure)))await requireFigureProjectionPolicies(store.db);
     if(part.name==='figures'&&(part.kind==='item'&&hasApproximateFigure(part.value)||part.kind==='field'&&part.value?.some(hasApproximateFigure)))await requireApproximateCalculator(store.db);
     if(part.name==='figures'&&(part.kind==='item'&&hasRetainedFigure(part.value)||part.kind==='field'&&part.value?.some(hasRetainedFigure)))await requireRetainedFigures(store.db);
+    if(part.name==='figures'&&(part.kind==='item'&&hasSurfaceFigure(part.value)||part.kind==='field'&&part.value?.some(hasSurfaceFigure)))await requireSurfaceFigures(store.db);
     if(part.kind==='field'&&part.name==='results'&&hasPagedResultTables(part.value))await requirePagedResearchTables(store.db);
     if(part.kind==='field'&&part.name==='attempt'&&hasNestedAttemptContinuations(part.value))await requireNestedAttemptCollections(store.db);
     if(part.kind!=='item')await close();
@@ -71,6 +73,7 @@ export async function withDraftDocument(store,draft,consume){
   if(!catalogueRequiresApproximateCalculator(await catalogueFormat(store.db))&&await approximateFigureDocument(document))throw new AppError('CATALOGUE_DAMAGED');
  if(!catalogueRequiresRetainedFigures(await catalogueFormat(store.db))&&await retainedFigureDocument(document))throw new AppError('CATALOGUE_DAMAGED');
   if(!catalogueRequiresFigureAuthoring(await catalogueFormat(store.db))&&await authoredFigureDocument(document))throw new AppError('CATALOGUE_DAMAGED');
+  if(!await surfaceFiguresPresent(store.db)&&await surfaceFigureDocument(document))throw new AppError('CATALOGUE_DAMAGED');
   return await consume(document);
  });
 }

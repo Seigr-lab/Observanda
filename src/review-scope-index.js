@@ -5,6 +5,7 @@ import {ObjectIndex,validIndexRef} from './object-index.js';
 import {reviewHash} from './security/review-exchange.js';
 import {AppError} from './errors.js';
 import {exact,uuid,unique} from './modules/validation.js';
+import {hasSurfaceFigures,surfaceFiguresPresent} from './surface-figure-format.js';
 const slot='review-scopes',namespace='review-scope-index:';
 const fail=()=>{throw new AppError('CATALOGUE_DAMAGED');};
 const prefix=(workspaceId,recordId)=>workspaceId+'/'+recordId+'/';
@@ -58,7 +59,7 @@ export class ReviewScopeIndex{
   }
   if((head.root?.count??0)!==count)fail();
   const {Reviews}=await import('./reviews.js'),{ExchangeParts}=await import('./collaboration/exchange-parts.js'),{verifyReviewFigurePacket}=await import('./review-figures.js'),{catalogueFormat,catalogueRequiresReviewFigurePackages}=await import('./catalogue-format.js'),reviews=new Reviews(this.store.workspace),partsIds=new Set();
-  for(const id of index.ids){const packet=await reviews.packet(id);if(packet.request.value.version!==2)continue;if(!catalogueRequiresReviewFigurePackages(await catalogueFormat(this.store.db)))fail();if(partsIds.has(packet.parts))fail();partsIds.add(packet.parts);await verifyReviewFigurePacket(new ExchangeParts(this.store.workspace,packet.parts,{scope:'reviews'}),packet);}
+  for(const id of index.ids){const packet=await reviews.packet(id);if(packet.request.value.version!==2)continue;if(!catalogueRequiresReviewFigurePackages(await catalogueFormat(this.store.db)))fail();if(packet.request.value.records.some(({record})=>hasSurfaceFigures(record))&&!await surfaceFiguresPresent(this.store.db))fail();if(partsIds.has(packet.parts))fail();partsIds.add(packet.parts);await verifyReviewFigurePacket(new ExchangeParts(this.store.workspace,packet.parts,{scope:'reviews'}),packet);}
   for await(const id of this.store.workspace.metadataNames('.observanda/reviews/parts'))if(!partsIds.has(id)&&await this.store.workspace.readMetadata('.observanda/reviews/parts/'+id+'/head.json',8192)!==null)fail();
 
  }

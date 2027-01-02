@@ -14,15 +14,20 @@ export const RETAINED_FIGURE_TEXT_WINDOW=16384;
 const countKeys=Object.freeze(['panels','series','points','annotations','ticks']);
 export const RETAINED_FIGURE_COLLECTIONS=Object.freeze([...countKeys,'categories']);
 export const isRetainedFigure=value=>value?.kind==='retained';
+// A 3D surface figure is a retained figure with its own stored document. It has
+// surfaces instead of plots: counts hold surfaces, grid places and readings.
+export const SURFACE_DOCUMENT='surface-document';
+export const isSurfaceDocument=document=>document?.format===SURFACE_DOCUMENT;
+export const isSurfaceFigure=value=>isRetainedFigure(value)&&isSurfaceDocument(value.document);
 export const validRetainedFigureTextValue=value=>typeof value==='string'?text(value):exact(value,['format','version','preview','characters'])&&value.format==='figure-text'&&value.version===1&&text(value.preview)&&value.preview.length<=512&&Number.isSafeInteger(value.characters)&&value.characters>1024;
 export function validRetainedFigureCounts(value,{draft=false}={}){
  return exact(value,countKeys)&&countKeys.every(key=>natural(value[key]))&&(draft||value.panels>0&&value.series>0);
 }
 export function validRetainedFigureDocument(value,{draft=false}={}){
- return exact(value,['format','version','data','presentation','counts'])&&(value.format==='figure-document'||draft&&value.format==='figure-authoring')&&value.version===1&&root(value.data)&&root(value.presentation)&&validRetainedFigureCounts(value.counts,{draft:draft&&value.format==='figure-authoring'});
+ return exact(value,['format','version','data','presentation','counts'])&&(value.format==='figure-document'||value.format===SURFACE_DOCUMENT||draft&&value.format==='figure-authoring')&&value.version===1&&root(value.data)&&root(value.presentation)&&validRetainedFigureCounts(value.counts,{draft:draft&&value.format==='figure-authoring'})&&(value.format!==SURFACE_DOCUMENT||value.counts.panels===1&&value.counts.ticks===0);
 }
 export function validRetainedFigure(value,{draft=false}={}){
- return exact(value,['id','title','kind','version','document',...(Object.hasOwn(value??{},'source')?['source']:[])])&&researchId(value.id)&&validRetainedFigureTextValue(value.title)&&(draft||typeof value.title!=='string'||!!value.title.trim())&&value.kind==='retained'&&value.version===1&&validRetainedFigureDocument(value.document,{draft})&&(!Object.hasOwn(value,'source')||validFigureSource(value.source));
+ return exact(value,['id','title','kind','version','document',...(Object.hasOwn(value??{},'source')?['source']:[])])&&researchId(value.id)&&validRetainedFigureTextValue(value.title)&&(draft||typeof value.title!=='string'||!!value.title.trim())&&value.kind==='retained'&&value.version===1&&validRetainedFigureDocument(value.document,{draft})&&(!Object.hasOwn(value,'source')||validFigureSource(value.source))&&(!isSurfaceFigure(value)||typeof value.title==='string'&&!!value.title.trim()&&!Object.hasOwn(value,'source'));
 }
 export function validRetainedFigureWindow(value){
  if(!object(value)||Object.keys(value).some(key=>!['collection','plotId','seriesId','offset','limit'].includes(key))||!RETAINED_FIGURE_COLLECTIONS.includes(value.collection))return false;
