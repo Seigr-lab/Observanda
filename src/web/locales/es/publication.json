@@ -52,6 +52,7 @@
   "viewData": "Ver los datos",
   "downloadSvg": "Descargar SVG",
   "downloadCsv": "Descargar datos (CSV)",
+  "downloadJson": "Descargar los valores exactos (JSON)",
   "websiteFolder": "Carpeta del sitio web (opcional)",
   "unchanged": "Archivos del sitio web sin cambios: {count}",
   "preserved": "Archivos ajenos conservados: {count}",

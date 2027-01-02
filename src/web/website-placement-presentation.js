@@ -5,8 +5,8 @@ const block='section[data-observanda-source]:not([data-observanda-view])';
 const pageSize=24;
 import {loadWebsiteCanvas,applyCanvasCSS} from './website-html-document.js';
 // Request values for a presentation state; the same shape restores it.
-export function presentationValues({format,choice,hidden=[],layout='article',cover='',date=false}){
- return {presentation:format,...(format==='full'?{hidden:[...hidden].sort(),layout}:{choice}),...(format==='card'?{cover:cover||null,date:Boolean(date)}:{})};
+export function presentationValues({format,choice,hidden=[],layout='article',cover='',date=false,interactive=null}){
+ return {presentation:format,...(format==='full'?{hidden:[...hidden].sort(),layout}:{choice}),...(format==='card'?{cover:cover||null,date:Boolean(date)}:{}),...(interactive?{interactive:[...interactive]}:{})};
 }
 // The ordinal of a copy and its current source revision on a page, counted
 // like the saved file service counts occurrences.
@@ -91,6 +91,9 @@ export function websitePlacementPresentation({t,request,refresh,onError,page:fra
   const cover=field('placementCover','data-presentation-cover',card);
   const dateLabel=add('label',card),dateBox=add('input',dateLabel);dateBox.type='checkbox';dateBox.dataset.presentationDate='';add('span',dateLabel,t('placementShowDate'));
   dateLabel.className='website-presentation-check';
+  // Each 3D figure shows its picture; visitors open it in 3D only where the author lets them.
+  const surfaceSet=add('fieldset');surfaceSet.dataset.presentationSurfaces='';add('legend',surfaceSet,t('placementSurfaces'));
+  const surfaceNote=add('p',surfaceSet,t('placementSurfacesNote')),surfaceList=add('div',surfaceSet);surfaceNote.className='muted';surfaceNote.id='website-presentation-surfaces';
   const earlier=button(pages,t('prevPage'),()=>load(session.selected,offsets.at(-2)));
   const more=button(pages,t('nextPage'),()=>load(session.selected,session.data.next));
   // A live preview: the page as this choice would save it, in an isolated
@@ -131,19 +134,22 @@ export function websitePlacementPresentation({t,request,refresh,onError,page:fra
   const footer=add('footer');footer.className='inline-actions';
   const cancel=button(footer,t('cancel'),close),apply=button(footer,t('placementApply'),save);
   apply.dataset.presentationApply='';apply.className='button primary';
-  let offsets=[],items=[],desired='',formatKey='full',busy=false,saving=false,saved=null,groups=[],hidden=new Set(),layoutKey='article',covers=[],dated=false,coverKey='',showDate=false;
+  let offsets=[],items=[],desired='',formatKey='full',busy=false,saving=false,saved=null,groups=[],hidden=new Set(),layoutKey='article',covers=[],dated=false,coverKey='',showDate=false,surfaces=[],opened=new Set();
   const sameParts=()=>saved&&layoutKey===saved.layout&&[...hidden].sort().join()===saved.hidden.join();
   const sameCard=()=>saved&&coverKey===saved.cover&&showDate===saved.date;
+  const openedKeys=()=>surfaces.filter(item=>item.fits&&opened.has(item.id)).map(item=>item.id);
+  const sameSurfaces=()=>saved&&openedKeys().join()===(saved.interactive??[]).join();
   function controls(){
    const loaded=!!session.data;entry.disabled=busy||!rows.length;
    format.disabled=busy||!loaded;choice.disabled=busy||!loaded;
    content.hidden=formatKey==='full';preview.hidden=!description.textContent;
    record.hidden=formatKey!=='full'||!groups.length;record.disabled=busy||!loaded;
    card.hidden=formatKey!=='card'||!covers.length&&!dated;card.disabled=busy||!loaded;cover.parentElement.hidden=!covers.length;dateLabel.hidden=!dated;
+   surfaceSet.hidden=formatKey==='card'||!surfaces.length;surfaceSet.disabled=busy||!loaded;
    pages.hidden=offsets.length<2&&session.data?.next==null;
    earlier.disabled=busy||offsets.length<2;more.disabled=busy||session.data?.next==null;
    prev.disabled=busy||session.selected<pageSize;next.disabled=busy||Math.floor(session.selected/pageSize)*pageSize+pageSize>=rows.length;
-   apply.disabled=busy||!loaded||(formatKey!=='full'&&!desired)||(formatKey===saved?.format&&desired===saved?.choice&&(formatKey!=='full'||sameParts())&&(formatKey!=='card'||sameCard()))||(formatKey==='full'&&groups.length>0&&hidden.size>=groups.length);
+   apply.disabled=busy||!loaded||(formatKey!=='full'&&!desired)||(formatKey===saved?.format&&desired===saved?.choice&&(formatKey!=='full'||sameParts())&&(formatKey!=='card'||sameCard())&&sameSurfaces())||(formatKey==='full'&&groups.length>0&&hidden.size>=groups.length);
    cancel.disabled=saving;
   }
   function showChoices(){
@@ -163,13 +169,20 @@ export function websitePlacementPresentation({t,request,refresh,onError,page:fra
     box.dataset.presentationPart=group;add('span',label,t('placementPart_'+group));
     box.onchange=()=>{if(box.checked)hidden.delete(group);else hidden.add(group);controls();schedulePreview();};
    }
+   surfaceList.replaceChildren();
+   for(const item of surfaces){
+    if(!item.fits){add('p',surfaceList,t('placementSurfaceTooLarge',{title:item.title}));continue;}
+    const label=add('label',surfaceList),box=add('input',label);label.className='website-presentation-check';box.type='checkbox';box.checked=opened.has(item.id);
+    box.dataset.presentationSurface=item.id;box.setAttribute('aria-describedby',surfaceNote.id);add('span',label,t('placementSurfaceOpen',{title:item.title}));
+    box.onchange=()=>{if(box.checked)opened.add(item.id);else opened.delete(item.id);controls();};
+   }
    layout.value=layoutKey;schedulePreview();
    cover.replaceChildren(new Option(t('placementNoCover'),''),...covers.map(item=>new Option(item.label||t('placementCoverPhoto'),item.key)));
    cover.value=covers.some(item=>item.key===coverKey)?coverKey:'';dateBox.checked=showDate;controls();
   }
   function chosen(){
    if(formatKey!=='full'&&!desired)return null;
-   return presentationValues({format:formatKey,choice:desired,hidden:[...hidden].filter(group=>groups.includes(group)),layout:layoutKey,cover:coverKey,date:showDate});
+   return presentationValues({format:formatKey,choice:desired,hidden:[...hidden].filter(group=>groups.includes(group)),layout:layoutKey,cover:coverKey,date:showDate,interactive:surfaces.length?openedKeys():null});
   }
   function pin(){
    const {sourceId,ordinal,sourceRevision}=rows[session.selected];
@@ -195,7 +208,8 @@ export function websitePlacementPresentation({t,request,refresh,onError,page:fra
      formatKey=result.presentation;desired=formatKey==='full'||result.unavailable?'':result.choice??(formatKey==='card'?'title':'');
      groups=result.record?.groups??[];hidden=new Set(result.record?.hidden??[]);layoutKey=result.record?.layout??'article';
      covers=result.card?.covers??[];dated=Boolean(result.card?.date);coverKey=result.card?.cover??'';showDate=Boolean(result.card?.showDate);
-     saved={format:formatKey,choice:desired,hidden:[...hidden].sort(),layout:layoutKey,cover:coverKey,date:showDate};
+     surfaces=result.surfaces??[];opened=new Set(result.interactive??[]);
+     saved={format:formatKey,choice:desired,hidden:[...hidden].sort(),layout:layoutKey,cover:coverKey,date:showDate,interactive:surfaces.length?openedKeys():null};
     }
     status.textContent=result.unavailable?t('placementUnavailable'):'';status.hidden=!status.textContent;busy=false;showChoices();
    }catch(error){fail(error);}
@@ -220,7 +234,7 @@ export function websitePlacementPresentation({t,request,refresh,onError,page:fra
   dialog.addEventListener('close',()=>{if(current===session)current=null;dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
   document.body.append(dialog);dialog.showModal();
   if(rows.length){await load(initial);if(current===session)entry.focus();}
-  else{entry.parentElement.hidden=format.hidden=content.hidden=record.hidden=card.hidden=navigation.hidden=apply.hidden=true;status.textContent=t('placementEmpty');cancel.focus();}
+  else{entry.parentElement.hidden=format.hidden=content.hidden=record.hidden=card.hidden=surfaceSet.hidden=navigation.hidden=apply.hidden=true;status.textContent=t('placementEmpty');cancel.focus();}
  }
  return {open,close,revalidate};
 }

@@ -87,6 +87,8 @@
   "figureFailed": "The 3D view could not be loaded.",
   "retry": "Try again",
   "unavailable": "This browser cannot draw in 3D. Turn on hardware acceleration, or read the still picture.",
+  "publicOpen": "Open in 3D",
+  "publicClose": "Close the 3D view",
   "paused": "The graphics card stopped. The view returns by itself when it is ready.",
   "readoutSurface": "{number}. {name}",
   "readoutValue": "{name}: {value}",

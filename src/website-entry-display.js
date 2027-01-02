@@ -5,6 +5,7 @@ import {attr,descendants,words} from './website-migration-views.js';
 import {researchId} from './web/research-reference.js';
 import {imageResourceURLs,mapImageCandidates} from './web/website-image-candidates.js';
 import {figureVariantKey,figureVariants,mapFigureVariants} from './website-figure-variants.js';
+import {surfaceChoiceKey} from './website-surface-choice.js';
 import {fitCopyOutline,recordCopyLevel} from './website-record-outline.js';
 
 export const displayId='data-observanda-display-id',displayMode='data-observanda-display';
@@ -193,9 +194,9 @@ function sectionHTML(entry,id){
  }
  return serializeOuter(root);
 }
-export function renderEntryPlacement(node,{id,revision,title,visible,html,choices,page,display,requireChoice=false,record=null}){
+export function renderEntryPlacement(node,{id,revision,title,visible,html,choices,page,display,requireChoice=false,record=null,surfaces=attr(node,surfaceChoiceKey)}){
  const retained=node.attrs.filter(a=>['id','class','style'].includes(a.name)).map(a=>' '+a.name+'="'+escaped(a.value)+'"').join('');
- const start='<section'+retained+' data-observanda-source="'+id+'" data-observanda-source-revision="'+revision+'"';
+ const start='<section'+retained+' data-observanda-source="'+id+'" data-observanda-source-revision="'+revision+'"'+(surfaces?' '+surfaceChoiceKey+'="'+escaped(surfaces)+'"':'');
  if(!display){
   if(record&&!validRecordPresentation(record))throw new AppError('INVALID');
   const fragment=sourceFragmentAtPage(visible?html:'',page);

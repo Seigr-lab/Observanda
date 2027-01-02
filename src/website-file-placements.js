@@ -14,6 +14,7 @@ import {researchId} from './web/research-reference.js';
 import {entryDisplayChoices,renderEntryPlacement,displayId,displayMode,recordPartGroups,recordPresentation,validRecordPresentation,cardCoverChoices,cardHasDate} from './website-entry-display.js';
 import {entryCSS,styledPageHTML} from './website-entry-styles.js';
 import {localizedRecordPage} from './website-record-language.js';
+import {surfaceChoiceKey,surfaceChoice,changedSurfaceChoice,sourceSurfaces} from './website-surface-choice.js';
 import {fitRecordOutlines} from './website-record-outline.js';
 
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
@@ -172,34 +173,43 @@ export function placementPresentationOptions(store,id,options){
   const {manifest,previous,source,html,node}=await selectedDisplay(store,id,options),choices=entryDisplayChoices(html);
   const items=[...choices.values()].slice(offset,offset+limit).map(({key,kind,title,text})=>({key,kind,title:title||null,preview:text.length>240?text.slice(0,239)+'…':text}));
   const current=choices.get(previous?.choice),unavailable=Boolean(previous&&previous.choice!=='title'&&(!current||previous.presentation==='card'&&!current.text));
+  // The record's 3D figures: which ones visitors may open, and which hold too many values for a page.
+  const surfaces=(await sourceSurfaces(store,source,{signal})).map(row=>({id:row.id,title:row.title.slice(0,240),fits:Boolean(row.figure)})),open=surfaceChoice(node,surfaces.map(row=>row.id));
   await requireSource(store,source.id,source.revision);await store.current(id,manifest.revision);
   const record={groups:recordPartGroups(html),...(previous?{hidden:[],layout:'article'}:recordPresentation(node))};
   const card={covers:cardCoverChoices(choices),date:cardHasDate(choices),cover:previous?.presentation==='card'&&choices.card.covers.has(previous.cover)?previous.cover:null,showDate:previous?.presentation==='card'&&previous.date===true};
-  return {presentation:previous?.presentation??'full',choice:unavailable?null:previous?.choice??null,unavailable,title:source.title,items,next:offset+limit<choices.size?offset+limit:null,record,card,revision:manifest.revision,sourceRevision:source.revision};
+  return {presentation:previous?.presentation??'full',choice:unavailable?null:previous?.choice??null,unavailable,title:source.title,items,next:offset+limit<choices.size?offset+limit:null,record,card,...(surfaces.length?{surfaces,interactive:open}:{}),revision:manifest.revision,sourceRevision:source.revision};
  },{signal});
 }
 function presentationRequest(options){
- const {presentation,choice=presentation==='card'?'title':null,hidden=[],layout='article',cover=null,date=false}=options;
+ const {presentation,choice=presentation==='card'?'title':null,hidden=[],layout='article',cover=null,date=false,interactive=null}=options;
+ // The 3D figures visitors may open. Left out, the copy keeps its choice.
+ if(interactive!==null&&(!Array.isArray(interactive)||interactive.length>1000||!interactive.every(researchId)||new Set(interactive).size!==interactive.length))throw new AppError('INVALID');
  if(cover!==null&&(presentation!=='card'||typeof cover!=='string')||typeof date!=='boolean'||date&&presentation!=='card')throw new AppError('INVALID');
  if(!['full','card','section'].includes(presentation)||presentation==='full'&&choice!==null)throw new AppError('INVALID');
  if(!validRecordPresentation({hidden,layout})||presentation!=='full'&&(hidden.length||layout!=='article'))throw new AppError('INVALID');
- return {presentation,choice,hidden,layout,cover,date};
+ return {presentation,choice,hidden,layout,cover,date,interactive};
 }
 // The saved page with the chosen presentation, or null when nothing changes.
-async function presentedPage(store,id,options,{presentation,choice,hidden,layout,cover,date}){
+async function presentedPage(store,id,options,{presentation,choice,hidden,layout,cover,date,interactive}){
   const {manifest,page,source,node,slot,previous,html,original}=await selectedDisplay(store,id,options);
   const shown=previous?{hidden:[],layout:'article'}:recordPresentation(node),wanted={hidden:[...new Set(hidden)].sort(),layout};
   const groups=recordPartGroups(html);if(groups.length&&groups.every(group=>wanted.hidden.includes(group)))throw new AppError('INVALID');
   const covers=presentation==='card'&&(cover!==null||date)?entryDisplayChoices(html).card:null;
   if(cover!==null&&!covers.covers.has(cover)||date&&!covers.date)throw new AppError('NOT_FOUND');
-  if(presentation===(previous?.presentation??'full')&&choice===(previous?.choice??null)&&(presentation!=='full'||JSON.stringify(shown)===JSON.stringify(wanted))&&(presentation!=='card'||(previous?.cover??null)===cover&&(previous?.date===true)===date))return {manifest,page,source,original,unchanged:true};
+  const kept=attr(node,surfaceChoiceKey)??'';let opened=kept;
+  if(interactive!==null){
+   const figures=await sourceSurfaces(store,source,{signal:options.signal});if(interactive.some(key=>!figures.find(row=>row.id===key)?.figure))throw new AppError('NOT_FOUND');
+   const known=figures.map(row=>row.id);if(surfaceChoice(node,known).join()!==known.filter(key=>interactive.includes(key)).join())opened=changedSurfaceChoice(node,known,interactive);
+  }
+  if(opened===kept&&presentation===(previous?.presentation??'full')&&choice===(previous?.choice??null)&&(presentation!=='full'||JSON.stringify(shown)===JSON.stringify(wanted))&&(presentation!=='card'||(previous?.cover??null)===cover&&(previous?.date===true)===date))return {manifest,page,source,original,unchanged:true};
   // An unchanged full copy keeps its saved parts; another display starts again
   // from the permitted source.
   const loc=node.sourceCodeLocation,current=!previous&&loc.startTag&&loc.endTag?original.slice(loc.startTag.endOffset,loc.endTag.startOffset):null;
   const record=presentation==='full'&&(wanted.hidden.length||layout!=='article'||!previous)?{...wanted,...(current===null?{}:{current})}:null;
   const entries={...page.entryDisplays},key=slot??randomUUID(),display=presentation==='full'?null:{id:source.id,slot:key,presentation,choice,...(cover!==null?{cover}:{}),...(date?{date:true}:{})};
   if(display)entries[key]=display;else delete entries[key];
-  const output=renderEntryPlacement(node,{id:source.id,revision:source.revision,title:source.title,visible:true,html,choices:display?entryDisplayChoices(html):null,page:page.path,display,requireChoice:true,record});
+  const output=renderEntryPlacement(node,{id:source.id,revision:source.revision,title:source.title,visible:true,html,choices:display?entryDisplayChoices(html):null,page:page.path,display,requireChoice:true,record,surfaces:opened});
   const {startOffset,endOffset}=node.sourceCodeLocation;
   let next=original.slice(0,startOffset)+output+original.slice(endOffset);
   const placements=websiteSourcePlacements(next,page.placements);

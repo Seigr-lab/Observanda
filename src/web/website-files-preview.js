@@ -26,6 +26,7 @@ export function enhanceSavedPreview(doc,{directory,pages,navigate,memory,failed,
  const storage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
  const enhance=fn=>{try{fn();}catch{failed();}};
  enhance(()=>enhancePublicGalleries(doc));
+ if(doc.querySelector('[data-public-surface]'))import('./public-surface.js').then(({enhancePublicSurfaces})=>enhancePublicSurfaces(doc)).catch(failed);
  if(doc.querySelector('[data-public-popup],.public-copy'))enhance(()=>enhancePublicPopups(doc,copyMessages));
  if(doc.querySelector('[data-public-feed]'))enhance(()=>enhancePublicFeeds(doc,win,fetchPage,{history:false}));
  // A record list's public index is the one saved file besides pages that its script reads.

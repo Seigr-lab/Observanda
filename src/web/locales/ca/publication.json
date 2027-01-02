@@ -52,6 +52,7 @@
   "viewData": "Mostra les dades",
   "downloadSvg": "Descarrega l'SVG",
   "downloadCsv": "Descarrega les dades (CSV)",
+  "downloadJson": "Descarrega els valors exactes (JSON)",
   "websiteFolder": "Carpeta del lloc web (opcional)",
   "unchanged": "Fitxers del lloc web sense canvis: {count}",
   "preserved": "Fitxers no relacionats conservats: {count}",

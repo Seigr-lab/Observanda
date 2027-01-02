@@ -13,7 +13,7 @@ import {knownPublicScript} from './public-script-versions.js';
 import {createHash} from 'node:crypto';
 import {authorScriptName} from './web/website-scripts-model.js';
 const uuid = '[0-9a-f-]{36}';
-const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.csv|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
+const textName = new RegExp(`^(?:index\\.html|styles\\.css|publication\\.json|\\.nojekyll|figures/${uuid}(?:-${uuid})?(?:\\.[a-z]{2,3})?\\.svg|figures/${uuid}(?:-${uuid})?\\.(?:csv|json)|media/${uuid}\\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\\.vtt|(?:projects|notebooks|entries|pages)/${uuid}\\.html)$`);
 const mediaName = new RegExp(`^media/${uuid}\\.(png|wav|mp4)$`);
 const publicTextFile=name=>name==='browse.html'||feedFilePath(name)||textName.test(name)||relativePagePath(name);
 const checkedFonts=new Map();
@@ -55,7 +55,7 @@ export function assertPublicFiles(files, blockedValues = [], {authorScripts=fals
       if (!isBundledFont(name, content)) assertCustomFont(name,content,blockedValues);
     } else if(name==='public-book.js'){
       if(!knownPublicBookScript(content))throw new AppError('UNSAFE');
-    } else if(['public-popups.js','public-embed.js','public-regions.js','public-feeds.js','public-lists.js','public-consent.js'].includes(name)){
+    } else if(['public-popups.js','public-embed.js','public-regions.js','public-feeds.js','public-lists.js','public-consent.js','public-surface.js'].includes(name)){
       // The app's own scripts, in their current or a reviewed earlier version (public-script-versions.js).
       if(!knownPublicScript(name,content))throw new AppError('UNSAFE');
     } else if(name==='public-gallery.js'){

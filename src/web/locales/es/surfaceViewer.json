@@ -87,6 +87,8 @@
   "figureFailed": "No se pudo cargar la vista 3D.",
   "retry": "Intentar de nuevo",
   "unavailable": "Este navegador no puede dibujar en 3D. Activa la aceleración por hardware o lee la imagen fija.",
+  "publicOpen": "Abrir en 3D",
+  "publicClose": "Cerrar la vista 3D",
   "paused": "La tarjeta gráfica se detuvo. La vista vuelve por sí sola cuando esté lista.",
   "readoutSurface": "{number}. {name}",
   "readoutValue": "{name}: {value}",

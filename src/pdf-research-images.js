@@ -64,11 +64,13 @@ export async function copyPdfImageGrants(store,sourceId,destinationId,{signal}={
 }
 export {pdfFileImages as readPdfResearchImages} from './pdf-publication-files.js';
 import {pdfFileImageBytes} from './pdf-publication-files.js';
+// The language of the document a picture is brought into, read only for pictures that have several.
+const documentLanguage=(documents,{id,expectedRevision},options)=>async()=>(await documents.read('open',{id,revision:expectedRevision},options)).header.language;
 export async function retainPdfResearchImage(documents,publicationFiles,input,{signal,check=async()=>{}}={}){
  if(!validCommand(input))invalid();input={...input,source:{...input.source}};await check();signal?.throwIfAborted();if(!await documents.available())throw new AppError('NOT_FOUND');const fingerprint=hash(input),[{PdfDocumentStore},{PdfDocumentImages,preparePdfImage}]=await Promise.all([import('./pdf-document-store.js'),import('./pdf-document-images.js')]);
  const replay=store=>async()=>{const value=await store.object(receiptKey(input.id,input.imageId));if(value===null){if(await copiedGrant(store,input.id,input.imageId))throw new AppError('EXISTS');return null;}const receipt=checkedReceipt(value,input.id,input.imageId);if(receipt.fingerprint!==fingerprint)throw new AppError('MODULE_REPLAY');await new PdfDocumentStore(store).revision(input.id,receipt.revision);return {revision:receipt.revision,replayed:true};};
  const prior=await documents.domains.run(['pdf'],get=>replay(get('pdf'))(),{signal,check});if(prior){await pdfFileImageBytes(publicationFiles,input.source,{signal});return prior;}
- await documents.read('section',{id:input.id,sectionId:input.sectionId,revision:input.expectedRevision},{signal,check});const original=await pdfFileImageBytes(publicationFiles,input.source,{signal});let prepared;try{prepared=await preparePdfImage(original,{signal,approvedSvg:true});}finally{original.fill(0);}await check();signal?.throwIfAborted();
+ await documents.read('section',{id:input.id,sectionId:input.sectionId,revision:input.expectedRevision},{signal,check});const original=await pdfFileImageBytes(publicationFiles,input.source,{signal,language:documentLanguage(documents,input,{signal})});let prepared;try{prepared=await preparePdfImage(original,{signal,approvedSvg:true});}finally{original.fill(0);}await check();signal?.throwIfAborted();
  return documents.domains.run(['pdf'],async get=>{
   const store=get('pdf'),previous=await replay(store)();if(previous)return previous;const owner=new PdfDocumentStore(store),selected=await owner.section(input.id,input.sectionId,{revision:input.expectedRevision});if(selected.section.images?.some(image=>image.id===input.imageId))throw new AppError('EXISTS');
   const asset=await new PdfDocumentImages(store,input.id).retain(prepared,{signal}),image=pdfImagePlacement(asset,{id:input.imageId,alt:input.alt,caption:input.caption}),section={...selected.section,images:[...(selected.section.images??[]),image]},result=await owner.change({id:input.id,commandId:input.commandId,expectedRevision:input.expectedRevision,operation:{type:'section',section}},{signal});
@@ -79,12 +81,12 @@ export async function retainPdfResearchImage(documents,publicationFiles,input,{s
 // path as an image the author chooses: bytes pinned to the PDF source
 // revision, the same preparation, and a permission receipt for each placement.
 // Identities derive from the command, so an exact retry repeats them.
-export async function preparePdfResearchPictures(publicationFiles,research,input,{signal}={}){
+export async function preparePdfResearchPictures(publicationFiles,research,input,{signal,documents}={}){
  const {preparePdfImage}=await import('./pdf-document-images.js'),pictures=[];
  for(const [n,value] of (research.pictures??[]).entries()){
   signal?.throwIfAborted();const source={version:1,workspaceId:research.workspaceId,snapshotId:research.snapshotId,recordId:research.recordId,recordRevision:research.recordRevision,collection:'attachments',itemId:value.id,itemRevision:null,sha256:value.sha256,bytes:value.bytes};
   const command={id:input.id,commandId:input.commandId,expectedRevision:input.expectedRevision,sectionId:input.sectionId,imageId:pictureId('pdf-research-picture',input.id,input.commandId,n),source,alt:value.alt,caption:value.caption,block:value.block,replace:input.replace};if(!validPictureCommand(command))invalid();
-  const original=await pdfFileImageBytes(publicationFiles,source,{signal});let prepared;try{prepared=await preparePdfImage(original,{signal,approvedSvg:true});}finally{original.fill(0);}
+  const original=await pdfFileImageBytes(publicationFiles,source,{signal,...(documents?{language:documentLanguage(documents,input,{signal})}:{})});let prepared;try{prepared=await preparePdfImage(original,{signal,approvedSvg:true});}finally{original.fill(0);}
   pictures.push({command,prepared,image:pdfImagePlacement(prepared,{id:command.imageId,alt:command.alt,caption:command.caption,block:command.block})});
  }
  return pictures;

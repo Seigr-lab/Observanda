@@ -87,6 +87,8 @@
   "figureFailed": "No s’ha pogut carregar la vista 3D.",
   "retry": "Torna-ho a provar",
   "unavailable": "Aquest navegador no pot dibuixar en 3D. Activa l’acceleració per maquinari o llegeix la imatge fixa.",
+  "publicOpen": "Obre en 3D",
+  "publicClose": "Tanca la vista 3D",
   "paused": "La targeta gràfica s’ha aturat. La vista torna sola quan estigui a punt.",
   "readoutSurface": "{number}. {name}",
   "readoutValue": "{name}: {value}",

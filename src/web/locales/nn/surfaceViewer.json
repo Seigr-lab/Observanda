@@ -87,6 +87,8 @@
   "figureFailed": "3D-visinga kunne ikkje lastast.",
   "retry": "Prøv igjen",
   "unavailable": "Denne nettlesaren kan ikkje teikne i 3D. Slå på maskinvareakselerasjon, eller les stillbiletet.",
+  "publicOpen": "Opne i 3D",
+  "publicClose": "Lukk 3D-visinga",
   "paused": "Grafikkortet stoppa. Visinga kjem tilbake av seg sjølv når det er klart.",
   "readoutSurface": "{number}. {name}",
   "readoutValue": "{name}: {value}",

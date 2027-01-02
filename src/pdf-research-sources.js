@@ -30,7 +30,7 @@ export async function retainPdfResearch(documents,publicationFiles,input,options
  if(custom.length){const selected=await publicationFiles.sourceForRecord({workspaceId:research.workspaceId,recordId:research.recordId,target:'pdf'});if(!selected?.visible||selected.revision!==research.snapshotId)throw new AppError('PDF_SOURCE_CONTENT');for(const fontId of custom)preparedFonts.set(fontId,await preparePdfPublicationFont(publicationFiles,selected.id,selected.revision,fontId,options));}
  // Pictures placed in the text become images of the section where they were
  // placed. A replacement drops the pictures its earlier capture placed.
- const pictures=await preparePdfResearchPictures(publicationFiles,research,input,options),kept=previous?.images?.length?await documents.domains.run(['pdf'],get=>withoutPdfResearchPictures(get('pdf'),input.id,previous.images),options):previous?.images??[];
+ const pictures=await preparePdfResearchPictures(publicationFiles,research,input,{...options,documents}),kept=previous?.images?.length?await documents.domains.run(['pdf'],get=>withoutPdfResearchPictures(get('pdf'),input.id,previous.images),options):previous?.images??[];
  const section={...(previous??{id:input.sectionId,layout:null,start:null}),title:research.title,content:research.content,figures:research.figures,research};
  if(previous?.images||pictures.length)section.images=[...kept,...pictures.map(value=>value.image)];
  return documents.change({id:input.id,commandId:input.commandId,expectedRevision:input.expectedRevision,operation:{type:input.replace?'section':'append',section}},{...options,preparedFonts,...(pictures.length?{within:(store,change)=>retainPdfResearchPictures(store,input.id,pictures,change,options)}:{})});

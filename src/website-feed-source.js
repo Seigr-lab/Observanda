@@ -9,7 +9,7 @@ import {websiteSearchFields} from './website-file-library-fields.js';
 const root='.observanda/website-files',hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const directory=id=>{if(!hex(id))throw new AppError('INVALID');return root+'/sources/'+id;};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const members=source=>source?[source.html,source.css,...source.assets,...(source.pdfParts?[source.pdfParts]:[])]:[];
+const members=source=>source?[source.html,source.css,...source.assets,...(source.pdfParts?[source.pdfParts]:[]),...(source.surfaceValues?[source.surfaceValues]:[])]:[];
 const filesOf=source=>members(source).map(file=>file.blob);
 const table=prefix=>{if(!/^[0-9a-f]{2}$/.test(prefix))throw new AppError('INVALID');return root+'/feed-index/'+prefix+'.json';};
 export async function feedRowShard(store,prefix,signal){return await store.control(table(prefix),{missing:true,signal})??{};}

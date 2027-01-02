@@ -36,6 +36,7 @@ import {applyCurrentLinks,markCurrentLinks} from './website-current-links.js';
 import {applyMenuFoldOuts,nameMenuFoldOuts} from './website-menu-foldouts.js';
 import {applyAssetFingerprints} from './website-asset-fingerprints.js';
 import {applyRecordCounts,applyWebsiteRecordCounts} from './website-record-counts.js';
+import {applySurfaceViewer,publishSurfacePage,surfaceViewerText,SURFACE_SCRIPT,SURFACE_STYLESHEET} from './website-surface-viewer.js';
 import {applyPictureViewer,linkPictureViewer,pictureViewerText,VIEWER_SCRIPT,VIEWER_STYLESHEET} from './website-picture-viewer.js';
 import {applyCredit,applyWebsiteCredit,pageCreditLine} from './website-credit.js';
 import {applyCookieNotice,applyCookieNoticePage,cookieNoticePlan,embedKinds,CONSENT_SCRIPT,CONSENT_STYLESHEET,CONSENT_CSS} from './website-cookie-notice.js';
@@ -983,6 +984,11 @@ export class WebsiteFileStore{
    const content=Buffer.from(await pictureViewerText(name));
    return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};
   }
+  // So do the 3D view's script and stylesheet, which no page stores.
+  if(name===SURFACE_SCRIPT||name===SURFACE_STYLESHEET&&!descriptor){
+   const content=Buffer.from(await surfaceViewerText(name));
+   return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};
+  }
   // Region wrappers, their stylesheet and phone script leave in the current engine's version.
   if(editor!==true&&isRegionFile(name)&&descriptor&&!descriptor.draft){const content=Buffer.from(regionFileText(manifest,name));return {content,contentType:contentType(name),revision:manifest.revision,size:content.length,sha256:contentHash(content)};}
   // The cookie notice's script and stylesheet are published files no page stores.
@@ -999,6 +1005,8 @@ export class WebsiteFileStore{
    let output=editor!==true?currentRegionPage(manifest,html,name,editor?null:privateWebsiteNames(manifest)):html;
    output=placed?fitRecordOutlines(output):output;
    if(original?.feedPage)output=feedPageOutline(output,original.feedPage);
+   // A 3D figure its author lets visitors open brings its values; a draft page's preview too.
+   if(placed&&(editor!==true||manifest.pages.some(p=>p.path===name&&p.draft)))output=(await publishSurfacePage(this,output,name,{signal})).html;
    if(editor!==true){
     const logos=applyPageLogos(output,name,await websiteLogoPlan(this,manifest,[{name,html:output}],{signal})).html;
     // Records placed on this page get their anchors; links to records lead to them.
@@ -1048,6 +1056,7 @@ export class WebsiteFileStore{
   await applyRecordOutlines(manifest,files,{signal});
   await applyFeedPageOutlines(manifest,files,{signal});
   await applyWebsiteLogos(this,manifest,files,descriptors,{signal});
+  await applySurfaceViewer(this,files,{signal,source});
   await applyPictureViewer(files,{signal});
   await applyCookieNotice(manifest,files,{stored:name=>this.storedPage(manifest,name,signal),signal});
   await applyWebsiteRecordLinks(this,manifest,files,{signal,source});
@@ -1071,6 +1080,8 @@ export class WebsiteFileStore{
   const names=[...descriptors.keys()];if(styles.length&&!descriptors.has(entryStyleName))names.push(entryStyleName);
   const pages=new Map([...descriptors].filter(([name])=>name.endsWith('.html')).map(([name,file])=>[name,new WebsiteFileContent(this,id,manifest.revision,file)]));
   names.push(...await applyWebsiteLogos(this,manifest,pages,descriptors,{signal}));
+  const placed=new Map([...pages].filter(([name])=>manifest.pages.some(page=>page.path===name&&page.placements.some(row=>!row.link))));
+  names.push(...(await applySurfaceViewer(this,placed,{signal})).filter(name=>!names.includes(name)));
   names.push(...(await applyPictureViewer(pages,{signal})).filter(name=>!names.includes(name)));
   if(await cookieNoticePlan(manifest,name=>this.storedPage(manifest,name,signal),{signal}))names.push(CONSENT_SCRIPT,CONSENT_STYLESHEET);
   names.push(...discoveryNames(manifest,descriptors));
@@ -1208,7 +1219,7 @@ export class WebsiteFileStore{
   if(pending.recovered||pending.token!==token||(current?.revision??null)!==(pending.previous?.revision??null))throw new AppError('CONFLICT');
   await this.finishSourceUpdate(sourceId,pending.target??current?.target,signal,pending.seed);
  },{write:true,signal});}
- putSource({sourceId,title:sourceTitle,html='',css='',assets=[],provenance,pickerContext,pdfParts=null,visible=true,target='website',signal}={}, {token}={}){return this.scope(async()=>{
+ putSource({sourceId,title:sourceTitle,html='',css='',assets=[],provenance,pickerContext,pdfParts=null,surfaceValues=null,visible=true,target='website',signal}={}, {token}={}){return this.scope(async()=>{
   if(!hex(sourceId)||!uuid(token)||typeof visible!=='boolean'||!['website','pdf'].includes(target))throw new AppError('INVALID');const directory=ROOT+'/sources/'+sourceId,pending=await this.control(directory+'/pending.json');if(pending.token!==token||pending.target&&pending.target!==target)throw new AppError('CONFLICT');
   if(pending.feedBackfill&&pending.liveOnly)throw new AppError('CONFLICT');
   if(!pending.target&&target==='pdf'){await this.writeControl(directory+'/pending.json',{...pending,target},{signal});await this.advancePdfVersion(signal);}
@@ -1216,7 +1227,10 @@ export class WebsiteFileStore{
   if(provenance&&websiteSourceId({...provenance,target})!==sourceId)throw new AppError('INVALID');
   const prior=pending.previous,previousHtml=prior?await this.readText(prior.html,{signal}):'',files=[];
   if(visible)for(const asset of assets){if(!/^assets\/[a-f0-9]{64}\.[a-z0-9]{1,12}$/.test(asset.path??''))throw new AppError('INVALID');const descriptor=await this.descriptor(asset.path,asset,{signal,owner:directory});if(asset.path.slice(7,71)!==descriptor.sha256)throw new AppError('MEDIA_INVALID');files.push(descriptor);}
-  const source={id:sourceId,title:sourceTitle,target,visible,provenance,html:await this.descriptor('fragment.html',visible?html:'',{signal,owner:directory}),css:await this.descriptor('source.css',visible?css:'',{signal,owner:directory}),assets:files};if(visible&&target==='pdf'){if(!pdfParts||pdfParts.version!==1)throw new AppError('PDF_SOURCE_CONTENT');source.pdfParts=await this.descriptor('composition.json',plain(pdfParts),{signal,owner:directory});}source.revision=hash(plain(source));
+  const source={id:sourceId,title:sourceTitle,target,visible,provenance,html:await this.descriptor('fragment.html',visible?html:'',{signal,owner:directory}),css:await this.descriptor('source.css',visible?css:'',{signal,owner:directory}),assets:files};if(visible&&target==='pdf'){if(!pdfParts||pdfParts.version!==1)throw new AppError('PDF_SOURCE_CONTENT');source.pdfParts=await this.descriptor('composition.json',plain(pdfParts),{signal,owner:directory});}
+  // The values of the copy's 3D figures stay with the copy; they are never one of its files.
+  if(visible&&target==='website'&&surfaceValues)source.surfaceValues=await this.descriptor('surfaces.json',plain(surfaceValues),{signal,owner:directory});
+  source.revision=hash(plain(source));
   return this.#commitSource(source,html,previousHtml,pending,pickerContext,signal);
  },{write:true,signal});}
  updateSourceTags(sourceId,{tags,provenance,pickerContext,token,signal,liveOutput}){return this.scope(async()=>{
@@ -1262,7 +1276,7 @@ export class WebsiteFileStore{
   // The previous copy's files go once the lists that showed it are refreshed.
   await afterFeedRefresh(this,async()=>{
    await releasePreviousFeedSource(this,retired,retained,signal);
-   if(prior){for(const file of [prior.html,prior.css,...prior.assets,...(prior.pdfParts?[prior.pdfParts]:[])])if(!retained.has(file.blob))await this.remove(file.blob);}
+   if(prior){for(const file of [prior.html,prior.css,...prior.assets,...(prior.pdfParts?[prior.pdfParts]:[]),...(prior.surfaceValues?[prior.surfaceValues]:[])])if(!retained.has(file.blob))await this.remove(file.blob);}
   });
   await this.finishSourceUpdate(sourceId,target,signal,pending.seed);return {id:sourceId,title:source.title,revision:source.revision,visible,target};
  }

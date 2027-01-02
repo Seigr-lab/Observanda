@@ -52,6 +52,7 @@
   "viewData": "Se dataene",
   "downloadSvg": "Last ned SVG",
   "downloadCsv": "Last ned data (CSV)",
+  "downloadJson": "Last ned nøyaktige verdier (JSON)",
   "websiteFolder": "Nettstedsmappe (valgfritt)",
   "unchanged": "Uendrede nettstedsfiler: {count}",
   "preserved": "Uvedkommende filer bevart: {count}",

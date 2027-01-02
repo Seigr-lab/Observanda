@@ -19,6 +19,8 @@ import {PublicationFragments} from './publication-edition-fragments.js';
 import {RetainedFigureDocuments} from './retained-figure-document.js';
 import {RetainedFigureAuthoring} from './retained-figure-authoring.js';
 import {renderApprovedFigureContents} from './publication-figure-renderer.js';
+import {PDF_STILL_WIDTH,SURFACE_PAGE_BYTES,surfacePageBytes,surfacePageText,WEBSITE_STILL_WIDTH,publishedSurface,surfaceAlternative,surfaceStem,surfaceStillName} from './publication-surface-figure.js';
+import {isSurfaceFigure} from './web/retained-figure-model.js';
 import {hasRetainedFigure} from './record-retained-figures.js';
 import {retainedFigureTargets} from './retained-figure-targets.js';
 import {ResearchMaterials} from './research-materials.js';
@@ -32,7 +34,7 @@ import {selectorAnchor} from './web/book-selectors.js';
 const attr=(node,name)=>node.attrs?.find(value=>value.name===name)?.value;
 const classes=node=>(attr(node,'class')??'').split(/\s+/);
 function* nodes(node){yield node;for(const child of node.childNodes??[])yield* nodes(child);}
-const mime=name=>({png:'image/png',svg:'image/svg+xml',mp4:'video/mp4',wav:'audio/wav',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf',otf:'font/otf',txt:'text/plain',vtt:'text/vtt'})[name.split('.').at(-1)]??'application/octet-stream';
+const mime=name=>({png:'image/png',svg:'image/svg+xml',mp4:'video/mp4',wav:'audio/wav',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf',otf:'font/otf',txt:'text/plain',json:'application/json',vtt:'text/vtt'})[name.split('.').at(-1)]??'application/octet-stream';
 const text=async iterable=>{let value='';for await(const chunk of iterable)value+=Buffer.isBuffer(chunk)?chunk.toString('utf8'):chunk;return value;};
 const bytes=async iterable=>{const chunks=[];for await(const chunk of iterable)chunks.push(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk));return Buffer.concat(chunks);};
 
@@ -126,7 +128,7 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
  const selected=sourcePublicationRecord(original,channel,retainedTargets),record={...selected,share:true,sections:selected.sections.map(item=>({...item,share:true})),attachments:selected.attachments.map(item=>({...item,share:true}))};
  const context=recordProjection(metadata,record,channel==='website'?linked:[],{recordLinks:channel==='website',listed}),plan=publicationPage(context,'entry:'+record.id),mediaFiles=new Map(),media=plan.media.size?new MediaStore(storage):null;
  for(const [id,kind] of plan.media){signal?.throwIfAborted();const asset=await media.get(id,{streamed:true,signal,headerBytes:kind==='image'&&channel==='website'?24:12});if(asset.kind!==kind)throw new AppError('MEDIA_INVALID');mediaFiles.set(id,asset);}
- const fontFiles=await new WorkspaceFonts(storage).files(plan.fonts,{signal}),fragments=new PublicationFragments(),retainedAssets=new Map(),tables=new Map(),figures=new Map();
+ const fontFiles=await new WorkspaceFonts(storage).files(plan.fonts,{signal}),fragments=new PublicationFragments(),retainedAssets=new Map(),tables=new Map(),figures=new Map(),surfaces=new Map();let surfaceRoom=8*1024*1024;
  for(const figure of record.figures){
   if(!hasRetainedFigure(figure))continue;signal?.throwIfAborted();
   // Normalise a mixed panel composition using the same retained authoring
@@ -136,7 +138,15 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
   // Every figure block is read inside one research snapshot: opening a
   // snapshot per block made drawings cost tens of milliseconds per point.
   const documents=new RetainedFigureDocuments(storage,{readOnly:true,signal}),writer={retain:async(name,chunks)=>retainedAssets.set(name,await bytes(chunks))};
-  figures.set(figure.id,await documents.blocks.readSnapshot(async()=>text(renderApprovedFigureContents(await documents.open(retained),record.id,figure,{writer,results:context.entries[0].results,signal,languages:channel==='website'?figureVariantLanguages:[]}))));
+  figures.set(figure.id,await documents.blocks.readSnapshot(async()=>{
+   const reader=await documents.open(retained);
+   // A 3D figure's picture contains words, so a PDF keeps it in each language too.
+   if(isSurfaceFigure(retained)){
+    const value=channel==='website'?await publishedSurface(reader,{signal,limit:Math.min(SURFACE_PAGE_BYTES,surfaceRoom)}):(await reader.header()).header;surfaces.set(figure.id,value);
+    if(value.figure)surfaceRoom-=surfacePageBytes(surfacePageText(value.figure));
+   }
+   return text(renderApprovedFigureContents(reader,record.id,figure,{writer,results:context.entries[0].results,signal,data:Boolean(context.entries[0].figureDownloads?.includes(figure.id)),languages:channel==='website'?figureVariantLanguages:[],surface:{languages:figureVariantLanguages,width:channel==='website'?WEBSITE_STILL_WIDTH:PDF_STILL_WIDTH}}));
+  }));
  }
  let materials;
  for(const statement of record.results?.statements??[])if(statement.table?.version===3){materials??=new ResearchMaterials(storage);tables.set(statement.id,fragments.add(()=>retainedTableHTML(materials,statement,{signal})));}
@@ -185,11 +195,19 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
  if(channel==='website')await addPhotoRenditions(article,assets,signal);
  const fragment=title+serializeOuter(article);
  const output={visible:true,html:fragment,css:retainedArticleCSS(css,record.id,fragment),assets};
+ // The values of the 3D figures this copy shows. They are no file of the website: a page
+ // gets them only where its author lets that figure be opened in 3D.
+ const published=context.entries[0].figures.filter(figure=>surfaces.has(figure.id)).map(figure=>surfaces.get(figure.id));
+ if(channel==='website'&&published.length)output.surfaceValues={version:1,figures:published};
  if(channel==='pdf'){
   const page=context.entries[0],figures=page.figures.filter(figure=>!hasRetainedFigure(figure)&&validFigure(figure)),allowed=new Set(figures.map(figure=>figure.id));
   const images=page.attachments.filter(item=>item.kind==='image').map(item=>({id:item.id,path:assetPaths.get('media/'+item.id+'.png'),label:item.alt||item.caption||'',caption:item.caption||''}));
   // A retained plot is an owned SVG, never a pointer to private research blocks.
-  for(const figure of page.figures)if(hasRetainedFigure(figure))images.push({id:figure.id,path:assetPaths.get('figures/'+record.id+'-'+figure.id+'.svg'),label:typeof figure.title==='string'?figure.title:figure.title.preview,caption:''});
+  // A 3D figure's picture also names its drawing for each language a PDF may have.
+  for(const figure of page.figures)if(surfaces.has(figure.id)){
+   const header=surfaces.get(figure.id),stem=surfaceStem(record.id,figure);
+   images.push({id:figure.id,path:assetPaths.get(stem+'.svg'),languages:Object.fromEntries(figureVariantLanguages.map(language=>[language,assetPaths.get(surfaceStillName(stem,language))])),label:header.title,caption:[header.title,header.description.trim()].filter(Boolean).join('\n').slice(0,2000).toWellFormed()});
+  }else if(hasRetainedFigure(figure))images.push({id:figure.id,path:assetPaths.get('figures/'+record.id+'-'+figure.id+'.svg'),label:typeof figure.title==='string'?figure.title:figure.title.preview,caption:''});
   // A picture placed in the text stays where it was placed: the PDF editor
   // turns that placement into an image of the PDF when the text is brought in.
   const pictures=new Set(images.map(item=>item.id)),clean=node=>node.type==='book_figure'&&!allowed.has(node.attrs.figureId)&&!pictures.has(node.attrs.figureId)?null:{...node,...(node.content?{content:node.content.map(clean).filter(Boolean)}:{})};
@@ -199,6 +217,8 @@ export async function convertPublicationRecord(storage,metadata,original,{signal
   for(const section of sections)blocks.push({type:'heading',attrs:{level:2},content:[{type:'text',text:section.title}]},...proseDocument(section.content).content);
   const used=new Set();function visit(node){if(node.type==='book_figure')used.add(node.attrs.figureId);for(const child of node.content??[])visit(child);}blocks.forEach(visit);
   for(const figure of figures)if(!used.has(figure.id))blocks.push({type:'book_figure',attrs:{version:1,id:figure.id,figureId:figure.id,alternative:figure.title}});
+  // So does the picture of a 3D figure, which then becomes an image of the PDF.
+  for(const figure of page.figures)if(surfaces.has(figure.id)&&!used.has(figure.id))blocks.push({type:'book_figure',attrs:{version:1,id:figure.id,figureId:figure.id,alternative:surfaceAlternative(surfaces.get(figure.id)).slice(0,2000).toWellFormed()}});
   output.pdfParts={version:1,body,sections,figures,images,entry:{type:'doc',content:blocks.length?blocks:proseDocument('').content}};
  }
  return output;

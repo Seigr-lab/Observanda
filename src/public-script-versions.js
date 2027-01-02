@@ -32,6 +32,9 @@ const versions={
  'public-consent.js':[
   '0154524ba97eccd64b8fbe3046d657693366714752a3176745a247852096dda3', // 3d41e6fc
   'b86ce6f4456cab6dc4c68df2839b3247582e3aeefd2f09262f74a07340448b66' // a notice that only the footer's button opens
+ ],
+ 'public-surface.js':[
+  '72d23d2fd38285d69b23cb94b3ae6747eb5e4af3bc01af0a30c82e17d7ac0c30' // the first 3D view of a published figure
  ]
 };
 export const PUBLIC_SCRIPT_VERSIONS=new Map(Object.entries(versions).map(([name,list])=>[name,new Set(list)]));

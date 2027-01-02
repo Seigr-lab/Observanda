@@ -1,0 +1,12 @@
+/* A published 3D figure that visitors may open: a button under its picture, and the 3D
+   view (surface-viewer.css) in the picture's place. Paper always shows the picture. */
+.public-surface{margin:.6rem 0;min-width:0}
+.public-surface[hidden],.figure-reading-view[hidden]{display:none!important}
+.public-surface-button{min-height:2.75rem;padding:.5rem 1rem;border:1px solid currentColor;border-radius:.4rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.public-surface-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.public-surface-button[aria-expanded=true]{margin-bottom:.6rem}
+.public-surface-note{margin:0}
+@media print{
+ .public-surface{display:none!important}
+ .figure-reading-view[hidden]{display:block!important}
+}

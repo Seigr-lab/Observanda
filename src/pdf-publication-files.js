@@ -4,6 +4,7 @@ import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {selectPdfResearchTable} from './web/pdf-research-table.js';
 import {pdfReferencedFigures,splitPdfResearchPictures,validPdfResearch} from './web/pdf-research-model.js';
+import {resolveLanguage} from './web/i18n/runtime.js';
 import {PDF_IMAGE_MAX_BYTES} from './web/pdf-image-model.js';
 import {proseDocument} from './web/prose-model.js';
 import {reconcilePdfPlacements} from './web/pdf-placement-review.js';
@@ -84,8 +85,12 @@ async function imageFile(files,pin,options={}){
  const item=data.parts.images.find(item=>item.id===pin.itemId);if(!item)return null;const choice=imageChoice(data,item);if(!choice||choice.source.sha256!==pin.sha256||choice.source.bytes!==pin.bytes)return null;
  return {data,item};
 }
-export async function pdfFileImageBytes(files,pin,{signal}={}){
- const row=await imageFile(files,pin,{signal});if(!row||row.data.revision!==pin.snapshotId)denied();return files.pdfAsset(row.data.id,row.item.path,{revision:row.data.revision,limit:PDF_IMAGE_MAX_BYTES,signal});
+// A picture with words in it, such as a 3D figure's, is kept in every language; `language`
+// gives the document's. What is pinned and checked is always the picture's first drawing.
+export async function pdfFileImageBytes(files,pin,{signal,language}={}){
+ const row=await imageFile(files,pin,{signal});if(!row||row.data.revision!==pin.snapshotId)denied();
+ const {languages}=row.item,drawn=languages&&language?languages[resolveLanguage(await language())]:null,drawing=row.data.assets.some(value=>value.path===drawn&&value.size<=PDF_IMAGE_MAX_BYTES)?drawn:row.item.path;
+ return files.pdfAsset(row.data.id,drawing,{revision:row.data.revision,limit:PDF_IMAGE_MAX_BYTES,signal});
 }
 export async function allowPdfImage(store,files,documentId,{asset,imageId},{signal,proof}={}){
  // Match by asset as well as placement: changing an image placement ID cannot
