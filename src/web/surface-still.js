@@ -4,7 +4,7 @@
 import {arrangeSurfaces,shownSurfaces,surfaceField,surfaceMesh,surfaceSpace,surfaceReadings,looseValues,surfaceGrid} from './surface-geometry.js';
 import {surfaceCamera,homeView,surfaceLights,project,clampPitch,FIELD_OF_VIEW,SURFACE_FLOOR,HOME_DIRECTION} from './surface-camera.js';
 import {paletteColor} from './surface-colors.js';
-import {surfaceFaces,surfaceLineRuns,paintRanks} from './surface-still-faces.js';
+import {surfaceFaces,surfaceLineRuns,paintRanks,cutCrossings} from './surface-still-faces.js';
 import {surfaceAxes,surfaceNumbers,surfaceColorScale} from './surface-axes.js';
 import {surfaceNotes,surfaceDescription,colorName} from './surface-labels.js';
 import {measureFigureText,wrapFigureText} from './figure-text-layout.js';
@@ -51,6 +51,7 @@ function plot({layers,lead,view,overlay,size,sizes,budget,theme,dark,text,names}
  const space=surfaceSpace(lead.prepared,view.height),direction={yaw:view.camera.yaw,pitch:clampPitch(view.camera.pitch)};
  const home=homeView(space,size,sizes.margin),camera=surfaceCamera({...direction,zoom:view.camera.zoom,target:home.target},size,home.distance),lights=surfaceLights(direction);
  for(const b of built)b.drawn=surfaceFaces({layer:b.layer,mesh:b.mesh,camera,lights,budget:Math.floor(budget/layers.length),dark,thickness:!seeThrough});
+ cutCrossings(built.map(b=>b.drawn),size).forEach((drawn,i)=>{built[i].drawn=drawn;});
  const rankOf=paintRanks(built.map(b=>b.drawn));
  const groups=new Map(),group=(rank,i)=>{const key=rank*100+i;if(!groups.has(key))groups.set(key,{faces:[],lines:[]});return groups.get(key);};
  const alone=seeThrough&&layers.length===1;

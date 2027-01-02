@@ -65,3 +65,13 @@ test('a still is written in all five languages and follows their numbers',()=>{
 test('light and dark stills differ, and a still without messages is refused',()=>{
  assert.notEqual(draw(figures().sheet),draw(figures().sheet,{theme:'dark'}));assert.throws(()=>surfaceStillSVG(figures().sheet),TypeError);
 });
+test('surfaces that cross meet in a clean line, not in the steps of the drawn cells',()=>{
+ const figure=exampleFigure('Two slopes',[exampleSurface(1,'Rising',12,12,x=>x),exampleSurface(2,'Falling',12,12,(x,y)=>12-x-.5*y)],{arrangement:'overlay',opacity:1,measuredLines:false}),svg=draw(figure);
+ const faces=[...svg.matchAll(/<path d="M([^"Z]+)Z" fill="#([\da-f]{6})" stroke=/gi)].map(([,d,color])=>({points:d.split('L').map(p=>p.trim().split(/[ ,]+/).map(Number)),blue:parseInt(color.slice(4),16)>parseInt(color.slice(0,2),16)}));assert.ok(faces.length>500);
+ const inside=(points,x,y)=>{let odd=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [ax,ay]=points[i],[bx,by]=points[j];if(ay>y!==by>y&&x<(bx-ax)*(y-ay)/(by-ay)+ax)odd=!odd;}return odd;};
+ const seen=(x,y)=>faces.findLast(f=>inside(f.points,x,y))?.blue,both=(x,y)=>new Set(faces.filter(f=>inside(f.points,x,y)).map(f=>f.blue)).size===2,all=faces.flatMap(f=>f.points),low=n=>Math.min(...all.map(p=>p[n])),high=n=>Math.max(...all.map(p=>p[n])),line=[];
+ for(let part=.2;part<=.8;part+=.01){const y=low(1)+(high(1)-low(1))*part;let last;for(let x=low(0);x<high(0);x+=.5){const now=seen(x,y);if(last!==undefined&&now!==undefined&&now!==last&&both(x-24,y)&&both(x+24,y))line.push([y,x]);last=now;}}
+ // The line of the crossing is straight; a least-squares line must pass through every change of colour.
+ assert.ok(line.length>=12,'only '+line.length+' places');const mean=n=>line.reduce((sum,p)=>sum+p[n],0)/line.length,my=mean(0),mx=mean(1),slope=line.reduce((sum,[y,x])=>sum+(y-my)*(x-mx),0)/line.reduce((sum,[y])=>sum+(y-my)**2,0);
+ const worst=Math.max(...line.map(([y,x])=>Math.abs(x-mx-slope*(y-my))));assert.ok(worst<2,'the crossing strays by '+worst);
+});

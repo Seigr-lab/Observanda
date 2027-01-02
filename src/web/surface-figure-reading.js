@@ -35,14 +35,14 @@ export function mountSurfaceReading(host,{request,downloadURL,title=''}){
    note.textContent=header.note;note.hidden=!header.note.trim();say(drawable?'':viewerText('unavailable'));open.hidden=!drawable;labels();links();
   }catch(error){if(current()&&turn===drawing&&error?.name!=='AbortError')say(error?.message||text('failed'),true);}
  }
- function close(){viewer?.dispose();viewer=null;view.hidden=true;view.replaceChildren();if(!disposed)labels();}
+ function close(){viewer?.dispose();viewer=null;view.hidden=true;still.hidden=false;view.replaceChildren();if(!disposed)labels();}
  async function show(){
   if(opening||viewer)return;opening=true;open.disabled=true;
   try{
    const {mountSurfaceViewer}=await viewerModule();if(!current())return;view.hidden=false;
    const mounted=mountSurfaceViewer(view,{translate:viewerText,language:language(),load:{figure:header,surface:async(id,{signal}={})=>{const result=await request({operation:'surface',selection:{id},expectedRevision:revision},{signal:signal?AbortSignal.any([signal,life.signal]):life.signal});if(!result?.surface)throw Error(text('failed'));return result.surface;}},onUnavailable:()=>{drawable=false;}});
    if(!drawable){mounted.dispose();view.hidden=true;open.hidden=true;say(viewerText('unavailable'));return;}
-   viewer=mounted;say();labels();
+   viewer=mounted;still.hidden=true;say();labels();
   }catch{if(current()){view.hidden=true;say(viewerText('figureFailed'));}}
   finally{opening=false;open.disabled=false;}
  }

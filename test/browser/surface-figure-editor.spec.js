@@ -53,6 +53,7 @@ test('a 3D figure is made from pasted tables, superposed, saved, read, turned an
   const operations=[];page.on('request',request=>{if(request.url().includes('/retained-figure')&&request.method()==='POST')operations.push(request.postDataJSON().operation);});
   await page.goto(recordURL+'/read');await page.reload();const reading=page.locator('[data-surface-figure]');await reading.scrollIntoViewIfNeeded();await expect(reading.getByRole('img',{name:logical.description,exact:true})).toBeVisible();expect(operations).not.toContain('surface');
   await expect(reading.getByRole('link',{name:'Values (CSV)',exact:true})).toBeVisible();await reading.getByRole('button',{name:'Open in 3D',exact:true}).click();await expect(reading.getByRole('application')).toBeVisible();await expect.poll(()=>operations.filter(operation=>operation==='surface').length).toBe(2);expect(operations).not.toContain('sources');
+  await expect(reading.getByRole('img',{name:logical.description,exact:true})).toBeHidden();
   await reading.getByRole('button',{name:'Close the 3D view',exact:true}).click();await expect(reading.getByRole('application')).toHaveCount(0);await expect(reading.getByRole('img',{name:logical.description,exact:true})).toBeVisible();
 
   // The editor opens the saved figure as it is, and closing it changes nothing.

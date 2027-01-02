@@ -5,7 +5,8 @@ import {project,dot} from './surface-camera.js';
 import {measuredLines} from './surface-geometry.js';
 import {decodeSRGB,encodeSRGB,paletteEntry,bytesColor} from './surface-colors.js';
 
-const SHELL=.022,GREY=[59,59,59];
+// Surfaces nearer to each other than this share of their distance touch: about a third of a point.
+const CONTACT=.0004,SHELL=.022,GREY=[59,59,59];
 
 // Light on a matt surface, as in the interactive view but without cast shadows.
 function shade(bytes,normal,toEye,ao,lights,dark,dim=1){
@@ -65,7 +66,7 @@ function depthRaster(faces,size){
    const d=u/a.w+v/b.w+t/c.w,i=y*w+x;if(d>near[i]){near[i]=d;owner[i]=face;}
   }
  };
- faces.forEach(({points:p},i)=>{triangle(p[0],p[1],p[2],i);triangle(p[0],p[2],p[3],i);});
+ faces.forEach(({points:p},i)=>{for(let n=2;n<p.length;n++)triangle(p[0],p[n-1],p[n],i);});
  return {
   // The nearest face around a place, {near:0,face:-1} where the surface is not. Edges
   // are blurred by the raster, so a place just beside an edge still finds the surface.
@@ -73,6 +74,13 @@ function depthRaster(faces,size){
    const x=Math.round(p.x*scale),y=Math.round(p.y*scale);let most=0,face=-1;
    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=x+i,yy=y+j;if(xx>=0&&yy>=0&&xx<w&&yy<h&&near[yy*w+xx]>most){most=near[yy*w+xx];face=owner[yy*w+xx];}}
    return {near:most,face};
+  },
+  owner(p){return owner[Math.round(p.y*scale)*w+Math.round(p.x*scale)];},
+  // Between raster points, or 0 where the surface does not surround the place.
+  between(p){
+   const x=p.x*scale,y=p.y*scale,x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0;if(x0<0||y0<0||x0+1>=w||y0+1>=h)return 0;
+   const i=y0*w+x0,four=[near[i],near[i+1],near[i+w],near[i+w+1]];
+   return Math.min(...four)>0?(four[0]*(1-fx)+four[1]*fx)*(1-fy)+(four[2]*(1-fx)+four[3]*fx)*fy:0;
   },
   // Whether a place on or near the surface is hidden. The farthest of the nearest
   // raster points decides, so a steep slope does not hide its own lines.
@@ -120,6 +128,26 @@ export function surfaceFaces({layer,mesh,camera,lights,budget,dark=false,thickne
  faces.sort((a,b)=>b.order-a.order);
  return {faces,lines,us,vs,depth:depthRaster(faces,camera.size)};
 }
+// Cuts the faces of each surface where another one passes through them, so that
+// surfaces that cross meet in a line. Each part remembers on which side it lies:
+// over[other] is true in front of it and false behind it.
+export function cutCrossings(drawn,size){
+ return drawn.map((own,s)=>{
+  let parts=own.faces;
+  for(let o=0;o<drawn.length;o++)if(o!==s)parts=parts.flatMap(face=>{
+   const gaps=face.points.map(p=>{const near=drawn[o].depth.between(p);return near?1/p.w-near:NaN;});
+   if(!gaps.some(g=>g>0)||!gaps.some(g=>g<0)||gaps.some(Number.isNaN))return [face];
+   const front=[],behind=[];
+   face.points.forEach((a,i)=>{
+    const n=(i+1)%gaps.length,b=face.points[n];(gaps[i]>0?front:behind).push(a);
+    if(gaps[i]>0===gaps[n]>0)return;
+    const f=gaps[i]/(gaps[i]-gaps[n]),cut={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,w:1/(1/a.w+(1/b.w-1/a.w)*f),cut:true};front.push(cut);behind.push(cut);
+   });
+   return [front,behind].map((points,side)=>{const mean=key=>points.reduce((sum,p)=>sum+key(p),0)/points.length;return {...face,points,over:{...face.over,[o]:!side},center:{x:mean(p=>p.x),y:mean(p=>p.y),w:1/mean(p=>1/p.w)}};});
+  });
+  return parts.length===own.faces.length?own:{...own,faces:parts,depth:depthRaster(parts,size)};
+ });
+}
 // The order in which faces of several surfaces are painted. Surfaces that cross have
 // no fixed order, so each face comes one rank after every face of another surface
 // that lies behind it at its middle or a corner. Returns rank(surface,face).
@@ -129,9 +157,10 @@ export function paintRanks(drawn){
   if(drawn.length<2||i<0)return 0;
   if(ranks[s][i]>=0)return ranks[s][i];
   ranks[s][i]=0;let found=0;// also ends a circle of faces that cross each other
-  const {center,points}=drawn[s].faces[i];
-  for(let o=0;o<drawn.length;o++)if(o!==s)for(const p of [center,...points]){
-   const {near,face}=drawn[o].depth.around(p);if(face>=0&&near<1/p.w)found=Math.max(found,rank(o,face)+1);
+  const {center,points,over}=drawn[s].faces[i];
+  for(let o=0;o<drawn.length;o++)if(o!==s&&over?.[o]!==false)for(const p of [center,...points.filter(p=>!p.cut)]){
+   const near=drawn[o].depth.between(p),face=near?drawn[o].depth.owner(p):-1;
+   if(face>=0&&(over?.[o]?drawn[o].faces[face].over?.[s]!==true:near<(1-CONTACT)/p.w))found=Math.max(found,rank(o,face)+1);
   }
   return ranks[s][i]=Math.min(most,found);
  };
