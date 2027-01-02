@@ -1,6 +1,6 @@
 import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
-import {isSurfaceFigure,SURFACE_DOCUMENT} from './web/retained-figure-model.js';
+import {isSurfaceFigure,isSurfaceDocument} from './web/retained-figure-model.js';
 // Draft-only figure data and independently authored saved figures require the
 // same admission boundary across records, checkpoints and portable copies.
 // A 3D surface figure has no source either, but its own feature admits it.
@@ -8,7 +8,7 @@ export const hasAuthoredFigure=figure=>figure?.kind==='retained'&&!isSurfaceFigu
 export const hasAuthoredFigures=record=>record?.figures?.some(hasAuthoredFigure)===true;
 export async function authoredFigureDocument(document,{signal}={}){
  if(!await document.tree.select(document.root,['figures']))return false;
- const authored=async root=>(await document.tree.selected(root,['kind'])).value==='retained'&&(await document.tree.selected(root,['document','format'])).value!==SURFACE_DOCUMENT&&(!(await document.tree.selected(root,['source'])).found||(await document.tree.selected(root,['document','format'])).value==='figure-authoring');
+ const authored=async root=>(await document.tree.selected(root,['kind'])).value==='retained'&&!isSurfaceDocument({format:(await document.tree.selected(root,['document','format'])).value})&&(!(await document.tree.selected(root,['source'])).found||(await document.tree.selected(root,['document','format'])).value==='figure-authoring');
  for await(const figure of document.items(['figures'],{signal})){
   signal?.throwIfAborted();if(await authored(figure.value))return true;
   if((await document.tree.selected(figure.value,['kind'])).value==='panels')for await(const panel of document.items(['figures',String(figure.index),'panels'],{signal})){

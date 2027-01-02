@@ -3,32 +3,33 @@
 // in bounded blocks and one surface is read without reading the others.
 import {AppError} from './errors.js';
 import {revisionText} from './web/revision-model.js';
-import {validRetainedFigure,SURFACE_DOCUMENT} from './web/retained-figure-model.js';
+import {validRetainedFigure,SURFACE_DOCUMENT,SURFACE_AUTHORING} from './web/retained-figure-model.js';
 import {SURFACE_LIMITS,surfaceFigureIssues,surfaceFigureHeader,validSurfaceHeader,packSurface,validPackedSurface,unpackSurface,surfaceSummary,surfaceValueIssues,surfaceCSV} from './web/surface-figure-model.js';
 const fail=()=>{throw new AppError('MATERIAL_MISSING');};
 const same=(a,b)=>revisionText(a)===revisionText(b);
 const keyed=(value,keys)=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join()===keys;
-const surfaceCounts=surfaces=>({panels:1,series:surfaces.length,points:surfaces.reduce((n,surface)=>n+surface.rows*surface.columns,0),annotations:surfaces.reduce((n,surface)=>n+surface.points.length,0),ticks:0});
+export const surfaceCounts=surfaces=>({panels:1,series:surfaces.length,points:surfaces.reduce((n,surface)=>n+surface.rows*surface.columns,0),annotations:surfaces.reduce((n,surface)=>n+surface.points.length,0),ticks:0});
 // Keep a complete figure; the answer is the small figure value a record holds.
 // `owner` is a RetainedFigureDocuments or its blocks.
-export async function retainSurfaceFigure(owner,figure){
- const blocks=owner.blocks??owner;if(surfaceFigureIssues(figure).length)throw new AppError('MATERIAL_INVALID');
+// With `draft`, texts and heights may still be missing and only a draft can hold it.
+export async function retainSurfaceFigure(owner,figure,{draft=false}={}){
+ const blocks=owner.blocks??owner;if(surfaceFigureIssues(figure,{draft}).length)throw new AppError('MATERIAL_INVALID');
  return blocks.withSharedMetadata(async()=>{
   const tree=blocks.tree(),surfaces=figure.surfaces.map(packSurface),header=surfaceFigureHeader(figure);
   const data={root:await tree.retain({format:'surface-data',version:1,surfaces}),index:await tree.retain({format:'surface-data-index',version:1,surfaces:figure.surfaces.map(surfaceSummary)})};
   const presentation={root:await tree.retain({format:'surface-presentation',version:1,data:data.root,header}),index:await tree.retain({format:'surface-presentation-index',version:1})};
   await blocks.flush();
-  const result={id:figure.id,title:figure.title,kind:'retained',version:1,document:{format:SURFACE_DOCUMENT,version:1,data,presentation,counts:surfaceCounts(surfaces)}};
-  if(!validRetainedFigure(result))throw new AppError('MATERIAL_INVALID');return result;
+  const result={id:figure.id,title:figure.title,kind:'retained',version:1,document:{format:draft?SURFACE_AUTHORING:SURFACE_DOCUMENT,version:1,data,presentation,counts:surfaceCounts(surfaces)}};
+  if(!validRetainedFigure(result,{draft}))throw new AppError('MATERIAL_INVALID');return result;
  });
 }
 export class SurfaceFigureReader{
- constructor(blocks,document,figure){this.storage=blocks;this.tree=blocks.tree();this.document=structuredClone(document);this.figure=figure;}
+ constructor(blocks,document,figure){this.storage=blocks;this.tree=blocks.tree();this.document=structuredClone(document);this.figure=figure;this.draft=document.format===SURFACE_AUTHORING;}
  // Opening reads the header and the index, and for each surface only its size.
  async load(){
   const {data,presentation}=this.document;
   this.presentation=await this.tree.read(presentation.root);this.presentationIndex=await this.tree.read(presentation.index);this.dataIndex=await this.tree.read(data.index);
-  if(!keyed(this.presentation,'data,format,header,version')||this.presentation.format!=='surface-presentation'||this.presentation.version!==1||this.presentation.data!==data.root||!keyed(this.presentationIndex,'format,version')||this.presentationIndex.format!=='surface-presentation-index'||this.presentationIndex.version!==1||!validSurfaceHeader(this.presentation.header))fail();
+  if(!keyed(this.presentation,'data,format,header,version')||this.presentation.format!=='surface-presentation'||this.presentation.version!==1||this.presentation.data!==data.root||!keyed(this.presentationIndex,'format,version')||this.presentationIndex.format!=='surface-presentation-index'||this.presentationIndex.version!==1||!validSurfaceHeader(this.presentation.header,{draft:this.draft}))fail();
   if(!keyed(this.dataIndex,'format,surfaces,version')||this.dataIndex.format!=='surface-data-index'||this.dataIndex.version!==1||!Array.isArray(this.dataIndex.surfaces))fail();
   const headers=this.presentation.header.surfaces,index=this.dataIndex.surfaces,value=async path=>(await this.tree.selected(data.root,path)).value;
   if((await this.tree.propertyNames(data.root)).sort().join()!=='format,surfaces,version'||await value(['format'])!=='surface-data'||await value(['version'])!==1||await this.tree.arrayLength(data.root,['surfaces'])!==headers.length||index.length!==headers.length||this.document.counts.series!==headers.length)fail();
@@ -71,7 +72,7 @@ export class SurfaceFigureReader{
   if(typeof workspace.catalogue==='function'){const {surfaceFiguresPresent}=await import('./surface-figure-format.js');await workspace.catalogue(async store=>{if(!await surfaceFiguresPresent(store.catalogueDb??store.db))throw new AppError('CATALOGUE_DAMAGED');});}
   for(let i=0;i<this.presentation.header.surfaces.length;i++){
    signal?.throwIfAborted();const surface=this.#logical(i,await this.#packed(i));
-   if(surfaceValueIssues(surface,i).length||!same(surfaceSummary(surface),this.dataIndex.surfaces[i]))fail();
+   if(surfaceValueIssues(surface,i,{draft:this.draft}).length||!same(surfaceSummary(surface),this.dataIndex.surfaces[i]))fail();
    counts.series++;counts.points+=surface.x.values.length*surface.y.values.length;counts.annotations+=surface.points.length;
   }
   if(!same(counts,this.document.counts))fail();

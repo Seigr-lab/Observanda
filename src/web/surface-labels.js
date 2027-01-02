@@ -33,7 +33,8 @@ export function axisName(layer,axis,translate){
  if(P.tube&&axis==='y')name=translate('around',{name});
  return name;
 }
-export const ownAxisName=(layer,axis,translate)=>layer.prepared.own[axis]?translate('onlyFor',{name:axisName(layer,axis,translate),number:layer.number}):axisName(layer,axis,translate);
+// An axis without a name is called by its letter there, as in the editor.
+export const ownAxisName=(layer,axis,translate)=>layer.prepared.own[axis]?translate('onlyFor',{name:axisName(layer,axis,translate).trim()||axis,number:layer.number}):axisName(layer,axis,translate);
 export function colorName(layer,translate){
  const P=layer.prepared,{surface}=layer;
  return P.ownColor?quantity(surface.color??{label:translate('paintedValue')}):P.log?translate('logScale',{name:quantity(surface.z)}):quantity(surface.z);

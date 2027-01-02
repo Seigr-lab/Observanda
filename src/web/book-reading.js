@@ -1,4 +1,4 @@
-import {isRetainedFigure} from './retained-figure-model.js';
+import {isRetainedFigure,isSurfaceFigure} from './retained-figure-model.js';
 import {allFigurePlots} from './figure-provenance.js';
 import {retainedFigureText} from './retained-figure-text.js';
 import './i18n/catalogues/figureDisplay.js';
@@ -22,6 +22,9 @@ export function recordFigure(record,id,esc,{assetUrl=id=>'/api/media/'+id,figure
   // Local readers draw the retained figure inline and list its calculation
   // sources; app code fills these slots for the exact displayed selection.
   const slot=!retainedFigureAction&&' data-record-id="'+esc(record.id)+'" data-figure-id="'+esc(f.id)+'"'+(figureReference?' data-figure-ref="'+esc(JSON.stringify(figureReference))+'"':'')+' data-figure-title="'+esc(title)+'"';
+  // A 3D surface figure has no plots or point sources: one slot holds its picture,
+  // the view to turn and its downloads.
+  if(isSurfaceFigure(f))return '<figure id="record-figure-'+f.id+'" tabindex="-1">'+(slot?'<div data-surface-figure'+slot+'></div>':'')+'<figcaption>'+esc(title)+(figureResults?figureResults(f):figureResultView(f,record.results,esc))+'</figcaption>'+(retainedFigureAction?retainedFigureAction(f):'')+figureActions(f)+'</figure>';
   return '<figure id="record-figure-'+f.id+'" tabindex="-1">'+(slot?'<div data-retained-figure-drawing'+slot+'></div>':'')+'<figcaption>'+esc(title)+(figureResults?figureResults(f):figureResultView(f,record.results,esc))+(figureSources?figureSourceView(f,esc)+(slot&&!f.source?'<div class="figure-sources" data-retained-figure-sources'+slot+'></div>':''):'')+'</figcaption>'+(retainedFigureAction?retainedFigureAction(f):'<button type="button" class="button" data-action="material-retained-figure" data-record-id="'+esc(record.id)+'" data-figure-id="'+esc(f.id)+'"'+(f.source?' data-figure-source="'+esc(JSON.stringify(f.source))+'"':'')+(figureReference?' data-figure-ref="'+esc(JSON.stringify(figureReference))+'"':'')+'>'+esc(t('retainedFigureReader','open'))+'</button>')+figureActions(f)+'</figure>';
  }if(f)return '<figure id="record-figure-'+f.id+'" tabindex="-1">'+figureReadingView(renderFigureView(f,{idPrefix:'record-view-'+ ++figureViewSequence,translate,locale:language()}),f.title)+'<figcaption>'+esc(f.title)+(figureResults?figureResults(f):figureResultView(f,record.results,esc))+(figureSources?figureSourceView(f,esc):'')+'</figcaption><details><summary>'+esc(bookText('tableReading'))+'</summary>'+figureTable(f,{translate})+'</details>'+figureActions(f)+'</figure>';
  const a=record.attachments.find(a=>a.id===id&&a.kind==='image');if(!a)return '';

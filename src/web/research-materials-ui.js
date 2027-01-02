@@ -31,7 +31,7 @@ import {datasetResourcePolicyControls,readDatasetResourcePolicy,datasetResourceP
 import {clockStatusDisplay} from './measurement-clock-operation-ui.js';
 import {measurementDomainControls,readMeasurementDomain,wireMeasurementDomains,domainDescription} from './measurement-domain-ui.js';
 import {retainedFigureReader} from './retained-figure-reader.js';
-import {isRetainedFigure} from './retained-figure-model.js';
+import {isRetainedFigure,isSurfaceFigure} from './retained-figure-model.js';
 import {measurementTransformControls,readMeasurementTransform,wireMeasurementTransforms,measurementTransformDescription} from './measurement-transform-ui.js';
 import {datasetColumnPageOffset,loadDatasetColumnWindow,datasetColumnPager,bindDatasetColumnSearch} from './dataset-column-picker.js';
 import {schemaGroupControls,wireSchemaGroup,profileText} from './dataset-schema-group-ui.js';
@@ -436,14 +436,20 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   if(c.measurement)schemaDispose=measurements.wireView(document.getElementById('material-form'),selectedRef);
   if(c.inputsIndex)await mountReferences(document.getElementById('material-input-references'),{reference:selectedRef});
   if(c.outputsIndex&&inputCount(c,'outputs'))await mountReferences(document.getElementById('material-output-references'),{reference:selectedRef,slot:'outputs'});
-  if(c.figure){if(isRetainedFigure(c.figure))await mountRetainedFigure(document.getElementById('material-figure'),{ref:selectedRef});else previews.mount(document.getElementById('material-figure'),c.figure,'material');}
+  if(c.figure){if(isRetainedFigure(c.figure))await mountRetainedFigure(document.getElementById('material-figure'),{ref:selectedRef},{surface:isSurfaceFigure(c.figure)});else previews.mount(document.getElementById('material-figure'),c.figure,'material');}
  }
- async function mountRetainedFigure(root,selector,source=selector.ref?.kind==='analysis'?selector.ref:null){
+ async function mountRetainedFigure(root,selector,{source=selector.ref?.kind==='analysis'?selector.ref:null,surface=false}={}){
   const generation=jobView,target=selector.ref??{kind:'record',workspaceId:selector.workspaceId,id:selector.recordId,revision:currentRecordRevision()};
   const currentTarget=()=>state.page==='record-reader'&&target.kind==='record'&&target.workspaceId===state.book?.id&&target.id===record()?.id&&typeof target.revision==='string'&&target.revision===currentRecordRevision();
   const inspectResults=showFigureResults&&currentTarget()?async plotId=>{currentView(generation);if(!currentTarget())throw new DOMException('Record figure view changed','AbortError');document.getElementById('dialog').close();await showFigureResults(plotId);}:null;
-  const downloadURL=(format,revision)=>{guard();const path=selector.ref?.workspaceId?'/api/projects/material-reference/retained-figure-export':route(endpoint+'retained-figure-export');return path+'?context='+encodeURIComponent(workspaceContext)+'&selection='+encodeURIComponent(JSON.stringify({...selector,expectedRevision:revision,format}));};
-  figureReader=retainedFigureReader({root,request:(command,options)=>{guard();return call('retained-figure',{...selector,...command},options);},downloadURL,inspectResults,inspectSource:async(selection,expectedRevision)=>{const {origin}=await call('retained-figure',{...selector,expectedRevision,operation:'source',selection});if(!origin)return;await authorizeSource(origin.ref);const sourceDocument=await call('read',{ref:origin.ref});guard();selectedRef=origin.ref;if(sourceDocument.content.tool!=='Observanda table mapping'||!['8','9','10'].includes(sourceDocument.content.version))return inspect(origin.ref,{retainedDocument:sourceDocument});await plotPoint(Number.isSafeInteger(origin.index)?origin.index:{pointId:origin.pointId,seriesId:origin.seriesId});}});
+  const downloadURL=(format,revision,language)=>{guard();const path=selector.ref?.workspaceId?'/api/projects/material-reference/retained-figure-export':route(endpoint+'retained-figure-export');return path+'?context='+encodeURIComponent(workspaceContext)+'&selection='+encodeURIComponent(JSON.stringify({...selector,expectedRevision:revision,format,...(language&&format==='svg'?{language}:{})}));};
+  const request=(command,options)=>{guard();return call('retained-figure',{...selector,...command},options);};
+  // A 3D figure has its own reading; the plot reader never opens one.
+  if(surface){
+   const {mountSurfaceReading}=await import('./surface-figure-reading.js');currentView(generation);
+   figureReader=mountSurfaceReading(root,{request,downloadURL});await figureReader.ready;return;
+  }
+  figureReader=retainedFigureReader({root,request,downloadURL,inspectResults,inspectSource:async(selection,expectedRevision)=>{const {origin}=await call('retained-figure',{...selector,expectedRevision,operation:'source',selection});if(!origin)return;await authorizeSource(origin.ref);const sourceDocument=await call('read',{ref:origin.ref});guard();selectedRef=origin.ref;if(sourceDocument.content.tool!=='Observanda table mapping'||!['8','9','10'].includes(sourceDocument.content.version))return inspect(origin.ref,{retainedDocument:sourceDocument});await plotPoint(Number.isSafeInteger(origin.index)?origin.index:{pointId:origin.pointId,seriesId:origin.seriesId});}});
   await figureReader.ready;
  }
  async function openRetainedFigure(control){
@@ -452,7 +458,7 @@ export function researchMaterialsUI({state,api,esc,field,showDialog,notify,rende
   const source=control.dataset.figureSource?JSON.parse(control.dataset.figureSource):null;
   frame(t('retainedFigureReader','heading'),'<div id="material-retained-figure"><p role="status">'+esc(t('retainedFigureReader','loading'))+'</p></div>',button(esc(t("recordReferences","close")),'close'));
   const generation=jobView;if(selector.ref)await authorizeSource(selector.ref);currentView(generation);
-  await mountRetainedFigure(document.getElementById('material-retained-figure'),selector,source);
+  await mountRetainedFigure(document.getElementById('material-retained-figure'),selector,{source,surface:Object.hasOwn(control.dataset,'figureSurface')});
  }
  async function plotPoints(offset=0){
   const reference=selectedRef;frame(transformText('points'),'<p role="status">'+esc(mt("loading"))+'</p>');const generation=jobView,data=await call('plot-points',{ref:reference,offset});currentView(generation);

@@ -7,7 +7,7 @@ export function recordFigureActions({state,api,esc,current,refresh,reveal,render
  const waiting=()=>{checkContext();return current()&&pending.has(owner(current()));};
  const button=(label,action,id='')=>'<button type="button" class="button record-figure-edit" data-action="stored-figure-'+action+'" data-figure="'+esc(id)+'"'+(saving||waiting()&&action!=='retry'?' disabled':'')+'>'+esc(text(label))+'</button>';
  const controls=figure=>button('duplicateFigure','duplicate',figure.id)+button('removeFigure','remove',figure.id);
- const add=()=>'<div class="inline-actions">'+['plot','panels'].map(kind=>'<button type="button" class="button record-figure-edit" data-action="record-value-add-figure" data-kind="'+kind+'"'+(saving||waiting()?' disabled':'')+'>'+esc(text(kind==='plot'?'addFigure':'addFigurePanels'))+'</button>').join('')+(waiting()?'<p role="status">'+esc(text('figurePending'))+'</p>'+button('retryFigure','retry'):'')+'</div>';
+ const add=()=>'<div class="inline-actions">'+['plot','panels','surface'].map(kind=>'<button type="button" class="button record-figure-edit" data-action="record-value-add-figure" data-kind="'+kind+'"'+(saving||waiting()?' disabled':'')+'>'+esc(text({plot:'addFigure',panels:'addFigurePanels',surface:'addFigureSurface'}[kind]))+'</button>').join('')+(waiting()?'<p role="status">'+esc(text('figurePending'))+'</p>'+button('retryFigure','retry'):'')+'</div>';
  async function execute(reading,command){
   const key=owner(reading),storageContext=state.storage?.contextId,owned=()=>state.page==='record-reader'&&state.storage?.contextId===storageContext&&state.book?.id===command.workspaceId&&state.selected===command.recordId&&!state.access?.locked;
   pending.set(key,command);saving=true;render();

@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {translator,validLanguage} from './web/i18n/runtime.js';
 const namespaces=Object.freeze(['figureDisplay','figureHeatmap','figureMarkerArea','figureIntervals','figureComposition','figureObservations','measurementTransform','measurements','retainedFigureData','surfaceViewer']);
 const cache=new Map();
-export const validRetainedFigureLanguage=(command,{exporting=false}={})=>!Object.hasOwn(command??{},'language')||!exporting&&['svg','surface-still'].includes(command.operation)&&validLanguage(command.language);
+// A saved picture keeps its one canonical form, except that of a 3D surface figure,
+// whose export may be asked for in the reader's language (`exportLanguage`).
+export const validRetainedFigureLanguage=(command,{exporting=false,exportLanguage=false}={})=>!Object.hasOwn(command??{},'language')||(exporting?exportLanguage&&command.format==='svg':['svg','surface-still'].includes(command.operation))&&validLanguage(command.language);
 const catalogue=async(locale,name)=>{
  const value=JSON.parse(await readFile(new URL('./web/locales/'+locale+'/'+name+'.json',import.meta.url),'utf8'));
  for(const entry of Object.values(value))if(entry&&typeof entry==='object')Object.freeze(entry);

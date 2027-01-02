@@ -1,0 +1,9 @@
+{
+ "loading": "S’està obrint la imatge …",
+ "failed": "No s’ha pogut obrir la figura 3D.",
+ "openElsewhere": "Obre la figura 3D",
+ "download": "Baixa",
+ "svg": "Imatge (SVG)",
+ "csv": "Valors (CSV)",
+ "json": "Figura sencera (JSON)"
+}

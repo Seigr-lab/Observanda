@@ -62,6 +62,7 @@
  "figureAbsent": "This figure is not present in the saved record.",
  "addFigure": "Add figure",
  "addFigurePanels": "Add multi-panel figure",
+ "addFigureSurface": "Add 3D figure",
  "duplicateFigure": "Duplicate figure",
  "removeFigure": "Remove figure",
  "confirmRemoveFigure": "Remove “{title}” from this record? Earlier revisions and retained calculation sources will remain available.",

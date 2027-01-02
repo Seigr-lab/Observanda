@@ -7,7 +7,8 @@ import {researchId} from './web/research-reference.js';
 import {revisionId} from './web/revision-model.js';
 import {validRecordValueBase,figureValueId} from './web/record-value-model.js';
 import {validMaterialReference} from './web/material-reference.js';
-import {validRetainedFigure} from './web/retained-figure-model.js';
+import {validRetainedFigure,isSurfaceFigure,isSurfaceDraft} from './web/retained-figure-model.js';
+import {requireSurfaceFigures} from './surface-figure-format.js';
 import {RecordValueDrafts} from './record-value-drafts.js';
 import {ResearchDrafts} from './research-drafts.js';
 import {ResearchMaterials} from './research-materials.js';
@@ -43,7 +44,7 @@ export class RecordFigureDrafts{
    return this.value(store,saved,async value=>{
     // Drawing uses a strictly finished checkpoint. Incomplete measurements are
     // recoverable editor data, never a scientific preview or published figure.
-    if(['svg','cells'].includes(command.operation)&&!validRetainedFigure(value.value))throw new AppError('MATERIAL_INVALID');
+    if(['svg','cells','surface-still'].includes(command.operation)&&!validRetainedFigure(value.value))throw new AppError('MATERIAL_INVALID');
     const {RetainedFigureAuthoring}=await import('./retained-figure-authoring.js');
     const reader=await new RetainedFigureAuthoring(this.workspace,{signal,readOnly:true}).open(value.value);
     return dispatchRetainedFigure(reader,saved.revision,command,{signal});
@@ -56,7 +57,7 @@ export class RecordFigureDrafts{
  import(command,options){return this.mutate('import',command,options);}
  async mutate(action,command,{signal}={}){
   const extras=action==='start'?['create']:action==='change'?['operation']:action==='import'?['source','mode','plotId']:[];
-  if(!exact(command,[...fields,'operationId',...extras])||!target(command)||!researchId(command.operationId)||action==='start'&&![null,'plot','panels'].includes(command.create)||action==='import'&&(!(validMaterialReference(command.source)&&command.source.kind==='analysis'||recordImport(command.source))||!['replace','append','panel'].includes(command.mode)||!researchId(command.plotId)))invalid();
+  if(!exact(command,[...fields,'operationId',...extras])||!target(command)||!researchId(command.operationId)||action==='start'&&![null,'plot','panels','surface'].includes(command.create)||action==='import'&&(!(validMaterialReference(command.source)&&command.source.kind==='analysis'||recordImport(command.source))||!['replace','append','panel'].includes(command.mode)||!researchId(command.plotId)))invalid();
   const request=digest(serialize({action,command}));
   return this.workspace.withLock(()=>this.workspace.catalogue(async store=>{
    signal?.throwIfAborted();const previous=await this.current(store,command,{optional:action==='start'});
@@ -64,6 +65,8 @@ export class RecordFigureDrafts{
    if((previous?.revision??null)!==command.expectedRevision)throw new AppError('DRAFT_CHANGED');
    return this.selected.retainedBase(store,command.workspaceId,command.recordId,command.selection,async({document:base,selected,baseRevision})=>{
     const run=async(value,original)=>{
+     // A 3D surface figure has its own edits and its own admission, once it holds something.
+     if(action==='start'&&command.create==='surface'||isSurfaceFigure(value.value)){const figure=await this.surface(store,action,command,value.value,{signal});return this.keep({store,command,request,previous,base,original,baseRevision,figure,copies:[],signal});}
      await requireFigureAuthoring(store.db);
      const {RetainedFigureAuthoring}=await import('./retained-figure-authoring.js');
      const authoring=new RetainedFigureAuthoring(this.workspace,{signal}),current=value.value;let figure,copies=value.copies??[];
@@ -90,6 +93,22 @@ export class RecordFigureDrafts{
 
       }
      }
+     return this.keep({store,command,request,previous,base,original,baseRevision,figure,copies,signal});
+    };
+    return previous?this.value(store,previous,run):run(selected.value,base);
+   },{mutable:true});
+  }));
+ }
+ async surface(store,action,command,current,{signal}={}){
+  const {SurfaceFigureAuthoring}=await import('./surface-figure-authoring.js'),authoring=new SurfaceFigureAuthoring(this.workspace,{signal});
+  if(action==='start'?command.create!==null&&(command.create!=='surface'||current!==null):!['change','finish'].includes(action)||!isSurfaceDraft(current))invalid();
+  // The draft remembers its last edit, which belongs to figure editing.
+  await requireFigureAuthoring(store.db);await requireSurfaceFigures(store.db);
+  if(action==='change')return authoring.change(current,command.operation);if(action==='finish')return authoring.finish(current);
+  return authoring.start(current,{id:figureValueId(command.selection.field)});
+ }
+ // The edited figure replaces the one in the checkpoint, which remembers the request it answered.
+ async keep({store,command,request,previous,base,original,baseRevision,figure,copies,signal}){
      if(figure.id!==figureValueId(command.selection.field)||!validRetainedFigure(figure,{draft:true}))throw new AppError('CATALOGUE_DAMAGED');
      const retainedCopies=[];for(const copy of copies)if(await hasRetainedFigureTarget(this.workspace,figure,copy.targetId,{signal,draft:true}))retainedCopies.push(copy);if(retainedCopies.length)await requireFigureCopyDrafts(store.db);
      const nextValue={value:figure,...(retainedCopies.length?{copies:retainedCopies}:{})},mutable=new RecordDocument(original.blocks,original.root,{mutable:true}),changed=await replaceRecordValue(mutable,command.selection.field,nextValue);
@@ -98,9 +117,5 @@ export class RecordFigureDrafts{
      const raw=serialize(draft),saved={draft,revision:digest(raw)};
      await this.workspace.writeMetadata('.observanda/drafts/'+command.id+'.json',raw);if(previous)await this.drafts.index.removeLocked(previous.draft);await this.drafts.index.putLocked(saved,digest(serialize({text:raw})));
      return {revision:saved.revision,updatedAt:draft.updatedAt,value:nextValue,validationIssues:[]};
-    };
-    return previous?this.value(store,previous,run):run(selected.value,base);
-   },{mutable:true});
-  }));
  }
 }

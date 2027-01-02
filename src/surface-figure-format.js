@@ -5,7 +5,7 @@
 // such a figure keeps its format. Detection reads figure kinds and document formats
 // only, never values.
 import {catalogueFormat,catalogueRequiresExtension,requireCatalogueExtension} from './catalogue-format.js';
-import {isSurfaceFigure,SURFACE_DOCUMENT} from './web/retained-figure-model.js';
+import {isSurfaceFigure,isSurfaceDocument} from './web/retained-figure-model.js';
 export const SURFACE_FIGURES='surfaceFigures';
 export const hasSurfaceFigure=figure=>isSurfaceFigure(figure)||figure?.kind==='panels'&&figure.panels?.some(panel=>isSurfaceFigure(panel.figure))===true;
 export const hasSurfaceFigures=record=>record?.figures?.some(hasSurfaceFigure)===true;
@@ -14,7 +14,7 @@ export const surfaceFigureMetadata=(relative,value)=>/^\.observanda\/materials\/
 export async function surfaceFigureDocument(document,{signal}={}){
  signal?.throwIfAborted();
  if(!await document.tree.select(document.root,['figures']))return false;
- const surface=async(root,path=[])=>(await document.tree.selected(root,[...path,'kind'])).value==='retained'&&(await document.tree.selected(root,[...path,'document','format'])).value===SURFACE_DOCUMENT;
+ const surface=async(root,path=[])=>(await document.tree.selected(root,[...path,'kind'])).value==='retained'&&isSurfaceDocument({format:(await document.tree.selected(root,[...path,'document','format'])).value});
  for await(const item of document.items(['figures'],{signal})){
   signal?.throwIfAborted();if(await surface(item.value))return true;
   if((await document.tree.selected(item.value,['kind'])).value==='panels')for await(const panel of document.items(['figures',String(item.index),'panels'],{signal})){

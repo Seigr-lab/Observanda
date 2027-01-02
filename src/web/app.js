@@ -15,6 +15,7 @@ import {projectDirectory} from './project-directory.js';
 import {projectAccessUI} from './project-access-ui.js';
 import {projectContexts,projectApiRoute,projectRoute,ownedRoute,researchContext,researchOwner,ownedAssetURL} from './project-context.js';
 import {retainedFigureReadingSlots} from './retained-figure-reader.js';
+import {surfaceFigureSlots} from './surface-figure-reading.js';
 import {publicationErrorView} from './publication-error-view.js';
 import {startApplication} from './application-startup.js';
 import {activityUI} from './activity-ui.js';
@@ -475,6 +476,15 @@ retainedFigureReadingSlots({root:document.body,current:()=>JSON.stringify([state
  selection:node=>{const figureId=node.dataset.figureId;if(!state.book||state.access?.locked)return null;if(!node.dataset.figureRef)return {workspaceId:state.book.id,recordId:node.dataset.recordId,figureId};const ref=JSON.parse(node.dataset.figureRef);return ref.workspaceId&&ref.workspaceId!==state.book.id?null:{ref:{kind:ref.kind,id:ref.id,revision:ref.revision},figureId};},
  imageURL:selected=>ownedAssetURL(state,'/api/research/materials/retained-figure-export')+'?context='+encodeURIComponent(state.storage?.contextId??'')+'&selection='+encodeURIComponent(JSON.stringify({...selected,format:'svg'})),
  read:body=>api('/api/research/materials/retained-figure',body,{adopt:false})});
+// 3D figures show their picture first and open the view to turn on demand. One kept in
+// another workspace opens through the evidence window, which asks for access there.
+surfaceFigureSlots({root:document.body,source:node=>{
+ const figureId=node.dataset.figureId;if(!state.book||state.access?.locked)return null;
+ const ref=node.dataset.figureRef?JSON.parse(node.dataset.figureRef):null;
+ if(ref?.workspaceId&&ref.workspaceId!==state.book.id){node.innerHTML='<button type="button" class="button" data-action="material-retained-figure" data-figure-surface data-figure-id="'+esc(figureId)+'" data-figure-ref="'+esc(JSON.stringify(ref))+'">'+esc(t('surfaceReading','openElsewhere'))+'</button>';return null;}
+ const selected=ref?{ref:{kind:ref.kind,id:ref.id,revision:ref.revision},figureId}:{workspaceId:state.book.id,recordId:node.dataset.recordId,figureId},exported=ownedAssetURL(state,'/api/research/materials/retained-figure-export')+'?context='+encodeURIComponent(state.storage?.contextId??'')+'&selection=';
+ return {request:(fields,options)=>api('/api/research/materials/retained-figure',{...selected,...fields},{...options,adopt:false}),downloadURL:(format,expectedRevision,language)=>exported+encodeURIComponent(JSON.stringify({...selected,expectedRevision,format,...(format==='svg'?{language}:{})}))};
+}});
 const attempts=attemptUI({getRecord:displayedRecord,esc,openReference:ref=>materials.openReference(ref)});
 const results=resultStatementsUI({api,esc,openReference:ref=>materials.openReference(ref)});
 const mediaImports=mediaImportsUI({state,api,esc,showDialog,notify,apply:applyMedia,busy:value=>{uploading=value;updateSaveStatus();}});
@@ -942,7 +952,7 @@ async function rawAction(button) {
   if(button.dataset.action==='record-value-edit')return recordValues.open({recordId:state.selected,field:button.dataset.valueField,focusTarget:button});
   if(button.dataset.action==='record-value-add-contributor')return recordValues.open({recordId:state.selected,field:'contributor:'+crypto.randomUUID()});
   if(button.dataset.action==='record-value-add-relation')return recordValues.open({recordId:state.selected,field:'relation:'+crypto.randomUUID()});
-  if(button.dataset.action==='record-value-add-figure')return recordValues.open({recordId:state.selected,field:'figure:'+crypto.randomUUID(),create:button.dataset.kind==='panels'?'panels':'plot'});
+  if(button.dataset.action==='record-value-add-figure')return recordValues.open({recordId:state.selected,field:'figure:'+crypto.randomUUID(),create:['panels','surface'].includes(button.dataset.kind)?button.dataset.kind:'plot'});
   if(button.dataset.action==='record-value-add-attempt')return recordValues.open({recordId:state.selected,field:'attempt:'+button.dataset.kind+':'+crypto.randomUUID(),prior:button.dataset.prior});
   if(button.dataset.action==='record-value-add-result')return recordValues.open({recordId:state.selected,field:'result:'+crypto.randomUUID()});
   if(button.dataset.action==='writing-focus')return recordWriting.open({recordId:state.selected,focused:true,focusTarget:button});

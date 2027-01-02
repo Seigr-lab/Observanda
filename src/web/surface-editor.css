@@ -1,0 +1,55 @@
+/* The editor of 3D surface figures and the way readers meet them. */
+.surface-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-width:0;color:var(--ui-text)}
+.surface-editor [hidden]{display:none!important}
+.surface-editor .se-status p{margin:0;overflow-wrap:anywhere}
+.surface-editor .se-status p:empty{display:none}
+.surface-editor .error{color:var(--ui-danger,var(--ui-text));font-weight:600}
+.surface-editor .se-fields,.surface-editor .se-view{min-width:0}
+.surface-editor h3{margin:1rem 0 .5rem;font-size:1.05rem}
+.surface-editor h4{margin:0 0 .5rem}
+.surface-editor fieldset{min-width:0;margin:1rem 0;padding:.75rem;border:1px solid var(--ui-border);border-radius:var(--ui-radius,8px)}
+.surface-editor legend{padding-inline:.3rem;font-weight:600}
+.surface-editor .se-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:0 .75rem;align-items:start}
+.surface-editor .se-even{align-items:end}
+.surface-editor .se-field{display:block;margin:.5rem 0 0;font-size:.875rem;color:var(--ui-text)}
+.surface-editor .se-field>span{display:block;margin-bottom:.25rem}
+.surface-editor .se-field small,.surface-editor .se-help{display:block;margin:.25rem 0;font-size:.82rem;color:var(--ui-muted)}
+.surface-editor .se-field input,.surface-editor .se-field select,.surface-editor .se-field textarea,.surface-editor .se-grid input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:36px;padding:.4rem .5rem;border:1px solid var(--ui-border);border-radius:var(--ui-control-radius,5px);background:var(--ui-surface);color:var(--ui-text);font:inherit}
+.surface-editor .se-field textarea{resize:vertical}
+.surface-editor [aria-invalid=true]{border-color:var(--ui-danger,var(--ui-text));border-width:2px}
+.surface-editor .se-check{display:flex;align-items:center;gap:.5rem;min-height:36px;margin:.25rem 0;font-size:.875rem;color:var(--ui-text)}
+.surface-editor .se-check input{flex:none;width:1.15rem;height:1.15rem;margin:0}
+.surface-editor .se-problem{display:block;margin-top:.25rem;font-size:.85rem;font-weight:600;color:var(--ui-danger,var(--ui-text))}
+.surface-editor .se-problem:empty{display:none}
+.surface-editor .inline-actions{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin:.5rem 0}
+.surface-editor .inline-actions .se-field{flex:0 1 6rem;margin:0}
+.surface-editor .button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.surface-editor .se-surfaces{margin:0;padding:0;list-style:none;display:grid;gap:.35rem}
+.surface-editor .se-surface{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .75rem;width:100%;min-height:36px;padding:.45rem .6rem;border:1px solid var(--ui-border);border-radius:var(--ui-control-radius,5px);background:var(--ui-surface);color:var(--ui-text);font:inherit;text-align:start;cursor:pointer}
+.surface-editor .se-surface>span{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere}
+.surface-editor .se-surface small{color:var(--ui-muted)}
+.surface-editor .se-surface .se-count{color:var(--ui-danger,var(--ui-text));font-weight:600}
+.surface-editor .se-surface[aria-current]{border-color:var(--ui-accent);box-shadow:inset 3px 0 0 var(--ui-accent);font-weight:600}
+.surface-editor .se-import{margin:.75rem 0;padding:.75rem;border:1px solid var(--ui-border);border-radius:var(--ui-radius,8px)}
+.surface-editor .se-grid-scroll{max-width:100%;overflow:auto}
+.surface-editor .se-grid,.surface-editor .se-preview{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.surface-editor .se-grid th,.surface-editor .se-preview td{padding:.3rem .4rem;font-size:.82rem;text-align:end;white-space:nowrap;border:1px solid var(--ui-border)}
+.surface-editor .se-grid td{padding:0;border:1px solid var(--ui-border)}
+.surface-editor .se-grid input{width:5.4rem;border-color:transparent;border-radius:0;text-align:end}
+.surface-editor .se-preview caption{padding-bottom:.3rem;text-align:start;font-size:.82rem;color:var(--ui-muted)}
+.surface-editor .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.surface-editor [data-se-summary]:not(:empty){margin:.75rem 0;padding:.75rem;border:1px solid var(--ui-danger,var(--ui-border));border-radius:var(--ui-radius,8px)}
+.surface-editor [data-se-summary] h3{margin-top:0}
+.surface-editor [data-se-summary] ul{display:grid;gap:.35rem;margin:0;padding:0;list-style:none}
+.surface-editor [data-se-summary] .button{width:100%;justify-content:flex-start;text-align:start}
+.surface-editor :is(input,select,textarea,button,[tabindex]):focus-visible{outline:2px solid var(--ui-accent);outline-offset:1px}
+@media(min-width:1100px){
+ .surface-editor{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+ .surface-editor .se-status{grid-column:1 / -1}
+ .surface-editor .se-view{position:sticky;top:0;align-self:start}
+}
+.surface-reading{min-width:0;max-width:100%}
+.surface-reading [hidden]{display:none!important}
+.surface-reading .inline-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.surface-reading .surface-reading-note{overflow-wrap:anywhere;white-space:pre-line}
+@media print{.surface-reading .inline-actions,.surface-reading [data-surface-view]{display:none}}

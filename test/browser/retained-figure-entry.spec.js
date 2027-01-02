@@ -9,7 +9,8 @@ async function fixture(page){
    const name=path.split('/').at(-1);calls.push({name,body:structuredClone(body)});
    if(name==='source-resolve'){dialogWasOpen.push(document.getElementById('dialog').open);if(hold&&body.ref.revision===references.first.revision)await new Promise(resolve=>release=resolve);return {workspaceId:state.book.id,reference:body.ref,owner:{workspaceId:state.book.id,projectId:null,labBookId:null},title:'Pinned record'};}
    if(name!=='retained-figure')throw Error('Unexpected '+name);const revision=body.ref.revision;let value;
-   if(body.operation==='header')value={header:{kind:'line',title:'Pinned '+revision[0],x:{label:'X'},y:{label:'Y'}},counts:{series:1}};
+   if(body.figureId===window.surfaceId)value=body.operation==='header'?{surface:true,header:{title:'Turning '+revision[0],description:'A slope.',note:''}}:{language:body.language,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"></svg>'};
+   else if(body.operation==='header')value={header:{kind:'line',title:'Pinned '+revision[0],x:{label:'X'},y:{label:'Y'}},counts:{series:1}};
    else if(body.operation==='svg')value={language:body.language,svg:'<svg data-pinned="'+revision+'"><text>Pinned '+revision[0]+'</text></svg>'};
    else if(body.operation==='window'){const collection=body.selection.collection;value={items:collection==='panels'?[{plotId,value:{plotId}}]:collection==='series'?[{id:seriesId,position:0,value:{name:'Series '+revision[0]}}]:[{id:pointId,position:0,value:{x:'Reading',y:1}}],total:1,next:null};}
    else throw Error('Unexpected figure operation');return {value:{...value,revision},namespaceId:state.book.id,projectId:null,labBookId:null};
@@ -31,4 +32,10 @@ test('panel results belong only to the exact current record and are rechecked be
  await page.evaluate(()=>openFigure(references.second));await expect(page.locator('[data-rf="results"]')).toHaveText('Results for Pinned b');
  await page.evaluate(()=>currentRevision=references.first.revision);await page.locator('[data-rf="results"]').click();expect(await page.evaluate(()=>resultTargets)).toEqual([]);await expect(page.locator('#dialog')).toBeVisible();
  await page.evaluate(()=>{currentRevision=references.second.revision;return openFigure(references.second);});await page.locator('[data-rf="results"]').click();expect(await page.evaluate(()=>resultTargets.length)).toBe(1);await expect(page.locator('#dialog')).not.toBeVisible();
+});
+test('a 3D figure opens in the same dialog with its picture first and its own downloads',async({page})=>{
+ await fixture(page);await page.evaluate(()=>{window.surfaceId=crypto.randomUUID();return ui.action({dataset:{action:'material-retained-figure',recordId:record.id,figureId:surfaceId,figureRef:JSON.stringify(references.first),figureSurface:''}});});
+ const dialog=page.locator('#dialog');await expect(dialog.getByRole('img',{name:'A slope.',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'Open in 3D',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>calls.filter(call=>call.name==='retained-figure').map(call=>call.body.operation))).toEqual(['header','surface-still']);
+ const downloads=await dialog.locator('a[download]').evaluateAll(nodes=>nodes.map(node=>JSON.parse(new URL(node.href).searchParams.get('selection'))));expect(downloads.map(item=>item.format)).toEqual(['svg','csv','json']);for(const item of downloads)expect(item.expectedRevision).toBe('a'.repeat(64));expect(await page.evaluate(()=>errors)).toEqual([]);
 });

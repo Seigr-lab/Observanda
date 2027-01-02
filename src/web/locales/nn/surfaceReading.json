@@ -1,0 +1,9 @@
+{
+ "loading": "Opnar biletet …",
+ "failed": "3D-figuren kunne ikkje opnast.",
+ "openElsewhere": "Opne 3D-figur",
+ "download": "Last ned",
+ "svg": "Bilete (SVG)",
+ "csv": "Verdiar (CSV)",
+ "json": "Heile figuren (JSON)"
+}

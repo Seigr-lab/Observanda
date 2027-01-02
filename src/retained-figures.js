@@ -50,8 +50,8 @@ export async function withRetainedFigure(materials,command,consume,{signal}={}){
 const selectorKeys=['ref','workspaceId','recordId','figureId','expectedRevision'];
 const SOURCE_LIMIT=32,SOURCE_POINTS=512;
 export function retainedFigureRequest(materials,command,{signal,download,exporting=false}={}){
- const allowed=[...selectorKeys,...(exporting?['format']:['operation','selection','window','language'])];
- if(!command||typeof command!=='object'||Object.keys(command).some(key=>!allowed.includes(key))||!validRetainedFigureLanguage(command,{exporting}))throw new AppError('INVALID');
+ const allowed=[...selectorKeys,...(exporting?['format','language']:['operation','selection','window','language'])];
+ if(!command||typeof command!=='object'||Object.keys(command).some(key=>!allowed.includes(key))||!validRetainedFigureLanguage(command,{exporting,exportLanguage:true}))throw new AppError('INVALID');
  return withRetainedFigure(materials,command,async(reader,{revision})=>{
   return dispatchRetainedFigure(reader,revision,command,{signal,download,exporting});
  },{signal});
@@ -61,7 +61,7 @@ export function retainedFigureRequest(materials,command,{signal,download,exporti
 async function dispatchSurfaceFigure(reader,revision,command,{signal,download,exporting}){
  if(exporting){
   if(typeof download!=='function'||!['svg','csv','json'].includes(command.format))throw new AppError('INVALID');
-  const chunks=command.format==='svg'?(async function*(){yield await reader.still({signal});})():command.format==='csv'?reader.csv({signal}):reader.json({signal});
+  const chunks=command.format==='svg'?(async function*(){yield await reader.still({signal,...(Object.hasOwn(command,'language')?{language:command.language}:{})});})():command.format==='csv'?reader.csv({signal}):reader.json({signal});
   return download({name:'figure.'+command.format,contentType:command.format==='svg'?'image/svg+xml':command.format==='csv'?'text/csv; charset=utf-8':'application/json; charset=utf-8',chunks});
  }
  const selection=command.selection??{},keys=selection&&typeof selection==='object'&&!Array.isArray(selection)?Object.keys(selection).sort():null;
@@ -83,7 +83,7 @@ async function dispatchSurfaceFigure(reader,revision,command,{signal,download,ex
 // Callers authorize and select an immutable figure before dispatching a bounded
 // read or complete export. This helper never accepts a client document root.
 export async function dispatchRetainedFigure(reader,revision,command,{signal,download,exporting=false}={}){
- if(!validRetainedFigureLanguage(command,{exporting}))throw new AppError('INVALID');
+ if(!validRetainedFigureLanguage(command,{exporting,exportLanguage:reader instanceof SurfaceFigureReader}))throw new AppError('INVALID');
  if(command.expectedRevision!==undefined&&command.expectedRevision!==revision)throw new AppError('RECORD_CHANGED');
   if(reader instanceof SurfaceFigureReader)return dispatchSurfaceFigure(reader,revision,command,{signal,download,exporting});
   if(exporting){

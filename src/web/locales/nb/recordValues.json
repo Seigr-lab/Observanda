@@ -62,6 +62,7 @@
  "figureAbsent": "Denne figuren finnes ikke i den lagrede oppføringen.",
  "addFigure": "Legg til figur",
  "addFigurePanels": "Legg til figur med flere paneler",
+ "addFigureSurface": "Legg til 3D-figur",
  "duplicateFigure": "Dupliser figur",
  "removeFigure": "Fjern figur",
  "confirmRemoveFigure": "Fjerne «{title}» fra denne oppføringen? Tidligere revisjoner og bevarte beregningskilder vil fortsatt være tilgjengelige.",

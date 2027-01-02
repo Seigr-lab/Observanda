@@ -1,0 +1,9 @@
+{
+ "loading": "Abriendo la imagen …",
+ "failed": "No se pudo abrir la figura 3D.",
+ "openElsewhere": "Abrir figura 3D",
+ "download": "Descargar",
+ "svg": "Imagen (SVG)",
+ "csv": "Valores (CSV)",
+ "json": "Figura completa (JSON)"
+}

@@ -62,6 +62,7 @@
  "figureAbsent": "Aquesta figura no és present al registre guardat.",
  "addFigure": "Afegeix una figura",
  "addFigurePanels": "Afegeix una figura de diversos panells",
+ "addFigureSurface": "Afegeix una figura 3D",
  "duplicateFigure": "Duplica la figura",
  "removeFigure": "Elimina la figura",
  "confirmRemoveFigure": "Vols eliminar «{title}» d'aquest registre? Les revisions anteriors i les fonts de càlcul conservades continuaran disponibles.",

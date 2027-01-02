@@ -62,6 +62,7 @@
  "figureAbsent": "Esta figura no está presente en el registro guardado.",
  "addFigure": "Añadir figura",
  "addFigurePanels": "Añadir figura de varios paneles",
+ "addFigureSurface": "Añadir figura 3D",
  "duplicateFigure": "Duplicar figura",
  "removeFigure": "Eliminar figura",
  "confirmRemoveFigure": "¿Eliminar «{title}» de este registro? Las revisiones anteriores y las fuentes de cálculo conservadas seguirán disponibles.",

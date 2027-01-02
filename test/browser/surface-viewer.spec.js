@@ -66,7 +66,7 @@ test('one surface seen alone keeps the stored choice, which can be brought back'
 test('cuts open with a graph each and move by keyboard',async({page})=>{
  const problems=await open(page,{surfaces:'plainSheet'}),cuts=page.getByRole('complementary',{name:'Cuts through the surface'});
  await expect(cuts).toBeHidden();await page.getByRole('button',{name:'Cuts',exact:true}).click();await expect(cuts).toBeVisible();await expect(cuts.getByRole('img')).toHaveCount(2);
- const slider=cuts.getByRole('slider').first(),before=await slider.getAttribute('aria-valuetext');expect(before).toContain('Measured value');
+ const slider=cuts.getByRole('slider').first();await expect(slider).toHaveAttribute('aria-valuetext',/Measured value/);const before=await slider.getAttribute('aria-valuetext');
  await slider.focus();for(let i=0;i<12;i++)await page.keyboard.press('PageUp');await expect.poll(()=>slider.getAttribute('aria-valuetext')).not.toBe(before);
  await page.getByRole('button',{name:'Close cuts'}).click();await expect(cuts).toBeHidden();await expect(page.getByRole('button',{name:'Cuts',exact:true})).toBeFocused();expect(problems).toEqual([]);
 });
